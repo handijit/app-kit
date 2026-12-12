@@ -1,0 +1,204 @@
+{
+  "name": "@handijitcom/app-kit",
+  "version": "1.0.0",
+  "description": "The shell of Han Dijit desktop programs on React and @handijitcom/ui: the sidebar app shell, navigation with a leave guard, the screen patterns, the record screen from an engine-kit definition, ready screens, main's scheduler and tray, data hooks over the bridge, and Turkish formatting at the data contract's scales.",
+  "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/handijit/app-kit.git"
+  },
+  "homepage": "https://github.com/handijit/app-kit#readme",
+  "bugs": {
+    "url": "https://github.com/handijit/app-kit/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./build/index.cjs",
+  "module": "./build/index.mjs",
+  "types": "./build/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./build/index.d.mts",
+        "default": "./build/index.mjs"
+      },
+      "require": {
+        "types": "./build/index.d.ts",
+        "default": "./build/index.cjs"
+      },
+      "default": "./build/index.mjs"
+    },
+    "./react": {
+      "import": {
+        "types": "./build/react.d.mts",
+        "default": "./build/react.mjs"
+      },
+      "require": {
+        "types": "./build/react.d.ts",
+        "default": "./build/react.cjs"
+      },
+      "default": "./build/react.mjs"
+    },
+    "./main": {
+      "import": {
+        "types": "./build/main.d.mts",
+        "default": "./build/main.mjs"
+      },
+      "require": {
+        "types": "./build/main.d.ts",
+        "default": "./build/main.cjs"
+      },
+      "default": "./build/main.mjs"
+    },
+    "./records": {
+      "import": {
+        "types": "./build/records.d.mts",
+        "default": "./build/records.mjs"
+      },
+      "require": {
+        "types": "./build/records.d.ts",
+        "default": "./build/records.cjs"
+      },
+      "default": "./build/records.mjs"
+    },
+    "./styles.css": "./build/styles.css",
+    "./records.css": "./build/records.css",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "react": [
+        "./build/react.d.ts"
+      ],
+      "main": [
+        "./build/main.d.ts"
+      ],
+      "records": [
+        "./build/records.d.ts"
+      ]
+    }
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "build",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "prettier": "@handijitcom/config/prettier",
+  "scripts": {
+    "build": "sh ./scripts/prod-build.sh",
+    "dev": "sh ./scripts/dev-build.sh",
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "format": "prettier --write .",
+    "architecture": "depcruise lib --config .dependency-cruiser.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run --coverage",
+    "size": "node ./scripts/report-size.mjs",
+    "verify:build": "node ./scripts/verify-build.mjs",
+    "lint:package": "publint && attw --pack . --exclude-entrypoints styles.css records.css",
+    "test:smoke": "sh ./scripts/smoke-test.sh",
+    "verify": "npm run lint && npm run architecture && npm run typecheck && npm run test && npm run build && npm run verify:build && npm run size && npm run lint:package && npm run test:smoke",
+    "prepublishOnly": "npm run verify"
+  },
+  "keywords": [
+    "react",
+    "app-shell",
+    "sidebar",
+    "navigation",
+    "leave-guard",
+    "virtual-table",
+    "keyset-pagination",
+    "command-palette",
+    "global-search",
+    "barcode",
+    "read-only",
+    "settings",
+    "data-hooks",
+    "electron",
+    "desktop",
+    "turkish",
+    "fixed-point",
+    "formatting",
+    "scheduler",
+    "system-tray",
+    "screen-patterns",
+    "kanban",
+    "wizard",
+    "calendar",
+    "dashboard",
+    "editable-grid",
+    "keyboard-map",
+    "record-screen",
+    "crud",
+    "import-wizard",
+    "drafts",
+    "handijit"
+  ],
+  "peerDependencies": {
+    "@handijitcom/data": "^2.0.0",
+    "@handijitcom/date": "^1.0.0",
+    "@handijitcom/decimal": "^1.0.0",
+    "@handijitcom/engine-kit": "^1.0.0",
+    "@handijitcom/tr": "^1.1.0",
+    "@handijitcom/tr-codes": "^1.0.0",
+    "@handijitcom/ui": "^3.20.0",
+    "react": "^19.0.0",
+    "react-bootstrap-icons": ">=1.11.0"
+  },
+  "peerDependenciesMeta": {
+    "@handijitcom/engine-kit": {
+      "optional": true
+    },
+    "@handijitcom/ui": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-bootstrap-icons": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@handijitcom/config": "^1.0.1",
+    "@handijitcom/data": "^2.0.0",
+    "@handijitcom/date": "^1.0.0",
+    "@handijitcom/decimal": "^1.0.0",
+    "@handijitcom/engine-kit": "^1.0.0",
+    "@handijitcom/tr": "^1.1.0",
+    "@handijitcom/tr-codes": "^1.0.0",
+    "@handijitcom/ui": "^3.20.0",
+    "@handijitcom/utils": "^1.0.0",
+    "@rollup/plugin-typescript": "^12.4.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "axe-core": "^4.14.1",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^10.17.0",
+    "jsdom": "^31.2.0",
+    "prettier": "^3.10.2",
+    "publint": "^0.3.25",
+    "react": "^19.3.1",
+    "react-bootstrap-icons": "^1.11.6",
+    "react-dom": "^19.3.1",
+    "rollup": "^4.70.2",
+    "rollup-plugin-dts": "^6.5.1",
+    "tslib": "^2.9.1",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^5.1.2"
+  }
+}

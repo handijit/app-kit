@@ -1,0 +1,705 @@
+import { act, fireEvent, screen } from "@testing-library/react";
+import { useState } from "react";
+import type { ReactElement } from "react";
+import { describe, expect, test, vi } from "vitest";
+
+import { EditableGrid } from "../../lib/react";
+import type {
+  CellParse,
+  EditableGridProps,
+  GridChange,
+  GridColumn,
+} from "../../lib/react";
+import { violationsInBothThemes } from "../support/dom";
+import { renderPattern } from "./support";
+
+type Result = {
+  id: string;
+  name: string;
+  score: number | null;
+  note: string;
+  locked?: boolean;
+};
+
+const RESULTS: Result[] = [
+  { id: "r1", name: "Ayşe", score: 80, note: "" },
+  { id: "r2", name: "Mehmet", score: null, note: "geç" },
+  { id: "r3", name: "Zeynep", score: 95, note: "", locked: true },
+];
+
+const parseScore = (text: string): CellParse =>
+  /^(100|\d{1,2})?$/.test(text)
+    ? { value: text === "" ? null : Number(text) }
+    : { error: "0 ile 100 arası" };
+
+const COLUMNS: GridColumn<Result>[] = [
+  {
+    key: "name",
+    label: "Öğrenci",
+    width: "1fr",
+    isRowHeader: true,
+    render: (row) => row.name,
+    // A row header is never edited, even with an editor.
+    edit: { text: (row) => row.name, parse: (text) => ({ value: text }) },
+  },
+  {
+    key: "score",
+    label: "Puan",
+    width: "90px",
+    align: "end",
+    render: (row) => (row.score === null ? "" : String(row.score)),
+    edit: {
+      text: (row) => (row.score === null ? "" : String(row.score)),
+      parse: parseScore,
+      isDisabled: (row) => row.locked === true,
+    },
+    total: "Ort. 87,5",
+  },
+  {
+    key: "note",
+    label: "Not",
+    width: "1fr",
+    align: "center",
+    render: (row) => row.note,
+    edit: { text: (row) => row.note, parse: (text) => ({ value: text }) },
+  },
+  {
+    key: "class",
+    label: "Sınıf",
+    width: "60px",
+    render: () => "9-A",
+  },
+];
+
+type Props = Partial<EditableGridProps<Result>> & {
+  /** Rejects every change with this cause. */
+  reject?: unknown;
+};
+
+/** A results sheet that keeps its rows, as a program does. */
+const Sheet = ({
+  reject,
+  onChange,
+  onAddRow,
+  onRemoveRow,
+  ...props
+}: Props): ReactElement => {
+  const [rows, setRows] = useState<readonly Result[]>(RESULTS);
+  return (
+    <EditableGrid<Result>
+      label="Sınav sonuçları"
+      columns={COLUMNS}
+      rows={rows}
+      rowKey={(row) => row.id}
+      onChange={(changes: readonly GridChange<Result>[]) => {
+        void onChange?.(changes);
+        if (reject !== undefined) return Promise.reject(reject);
+        setRows((all) =>
+          all.map((row) => {
+            const mine = changes.filter((change) => change.rowKey === row.id);
+            return mine.reduce<Result>(
+              (next, change) => ({ ...next, [change.columnKey]: change.value }),
+              row
+            );
+          })
+        );
+        return undefined;
+      }}
+      onAddRow={
+        onAddRow === undefined
+          ? undefined
+          : () => {
+              onAddRow();
+              setRows((all) => [
+                ...all,
+                {
+                  id: `r${String(all.length + 1)}`,
+                  name: "Yeni",
+                  score: null,
+                  note: "",
+                },
+              ]);
+            }
+      }
+      onRemoveRow={
+        onRemoveRow === undefined
+          ? undefined
+          : (row) => {
+              onRemoveRow(row);
+              setRows((all) => all.filter((item) => item.id !== row.id));
+            }
+      }
+      {...props}
+    />
+  );
+};
+
+const renderSheet = (props: Props = {}): ReturnType<typeof renderPattern> =>
+  renderPattern(<Sheet {...props} />);
+
+const cell = (row: number, col: number): HTMLElement =>
+  document.querySelector(
+    `[data-cell="${String(row)}:${String(col)}"]`
+  ) as HTMLElement;
+const active = (): string | null =>
+  document.querySelector("[data-active]")?.getAttribute("data-cell") ?? null;
+const editor = (): HTMLInputElement | null =>
+  document.querySelector<HTMLInputElement>(".hd-grid__editor");
+const press = (key: string, init: Partial<KeyboardEventInit> = {}): boolean =>
+  fireEvent.keyDown(document.activeElement as Element, { key, ...init });
+/** Starts on a cell with the focus inside the grid. */
+const focusCell = (row: number, col: number): void => {
+  fireEvent.click(cell(row, col));
+  cell(row, col).focus();
+};
+const settle = async (): Promise<void> => {
+  await act(async () => {
+    await Promise.resolve();
+  });
+};
+
+describe("EditableGrid", () => {
+  test("should draw a named grid with its heads, row headers and totals", async () => {
+    renderSheet({ testId: "sheet" });
+    const grid = screen.getByRole("grid", { name: "Sınav sonuçları" });
+    expect(grid.getAttribute("aria-rowcount")).toBe("5");
+    expect(grid.getAttribute("aria-colcount")).toBe("4");
+    expect(grid.getAttribute("aria-readonly")).toBeNull();
+    expect(
+      screen.getAllByRole("columnheader").map((head) => head.textContent)
+    ).toEqual(["Öğrenci", "Puan", "Not", "Sınıf"]);
+    expect(
+      screen.getAllByRole("rowheader").map((head) => head.textContent)
+    ).toEqual(["Ayşe", "Mehmet", "Zeynep"]);
+    expect(cell(0, 0).getAttribute("aria-readonly")).toBeNull();
+    expect(cell(0, 1).getAttribute("aria-readonly")).toBeNull();
+    expect(cell(2, 1).getAttribute("aria-readonly")).toBe("true");
+    expect(cell(0, 3).getAttribute("aria-readonly")).toBe("true");
+    expect(cell(0, 1).className).toBe("hd-grid__cell hd-grid__cell--end");
+    expect(cell(0, 2).className).toBe("hd-grid__cell hd-grid__cell--center");
+    expect(cell(0, 3).className).toBe("hd-grid__cell hd-grid__cell--start");
+    expect(screen.getByText("Ort. 87,5").getAttribute("role")).toBe("gridcell");
+    expect(cell(0, 0).tabIndex).toBe(0);
+    expect(cell(0, 1).tabIndex).toBe(-1);
+    // The cursor does not take the focus from the page.
+    expect(document.activeElement).toBe(document.body);
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("should count no totals row without totals", () => {
+    renderSheet({
+      columns: COLUMNS.map((column) => ({ ...column, total: undefined })),
+    });
+    expect(screen.getByRole("grid").getAttribute("aria-rowcount")).toBe("4");
+    expect(document.querySelector(".hd-grid__row--foot")).toBeNull();
+  });
+
+  test.each([
+    ["ArrowDown", {}, [0, 1], "1:1"],
+    ["ArrowUp", {}, [1, 1], "0:1"],
+    ["ArrowRight", {}, [0, 1], "0:2"],
+    ["ArrowLeft", {}, [0, 1], "0:0"],
+    ["ArrowUp", {}, [0, 1], "0:1"],
+    ["ArrowLeft", {}, [0, 0], "0:0"],
+    ["ArrowRight", {}, [0, 3], "0:3"],
+    ["ArrowDown", {}, [2, 1], "2:1"],
+    ["Home", {}, [1, 2], "1:0"],
+    ["Home", { ctrlKey: true }, [1, 2], "0:0"],
+    ["End", {}, [1, 1], "1:3"],
+    ["End", { metaKey: true }, [0, 1], "2:3"],
+    ["Tab", {}, [0, 1], "0:2"],
+    ["Tab", {}, [0, 3], "1:0"],
+    ["Tab", { shiftKey: true }, [1, 2], "1:1"],
+    ["Tab", { shiftKey: true }, [1, 0], "0:3"],
+  ])(
+    "should move with %s %o from %o to %s and take the focus there",
+    (key, init, [row, col], to) => {
+      renderSheet();
+      focusCell(row as number, col as number);
+      press(key, init);
+      expect(active()).toBe(to);
+      expect(document.activeElement?.getAttribute("data-cell")).toBe(to);
+    }
+  );
+
+  test("should let Tab leave the grid at its ends", () => {
+    renderSheet();
+    focusCell(2, 3);
+    expect(press("Tab")).toBe(true);
+    expect(active()).toBe("2:3");
+    focusCell(0, 0);
+    expect(press("Tab", { shiftKey: true })).toBe(true);
+    expect(active()).toBe("0:0");
+  });
+
+  test("should edit with a typed key and save with Enter, going down", async () => {
+    const onChange = vi.fn();
+    renderSheet({ onChange });
+    focusCell(1, 1);
+    press("7");
+    const field = editor() as HTMLInputElement;
+    expect(field.defaultValue).toBe("7");
+    expect(field.getAttribute("aria-label")).toBe("Puan");
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, { target: { value: "75" } });
+    expect(await violationsInBothThemes()).toEqual([]);
+    press("Enter");
+    await settle();
+    expect(onChange).toHaveBeenCalledWith([
+      { row: RESULTS[1], rowKey: "r2", columnKey: "score", value: 75 },
+    ]);
+    expect(editor()).toBeNull();
+    expect(cell(1, 1).textContent).toBe("75");
+    expect(active()).toBe("2:1");
+    expect(document.activeElement).toBe(cell(2, 1));
+  });
+
+  test("should open the cell's text with Enter, F2 or a double click, selected", () => {
+    renderSheet();
+    focusCell(0, 1);
+    press("Enter");
+    const field = editor() as HTMLInputElement;
+    expect(field.defaultValue).toBe("80");
+    expect(field.selectionStart).toBe(0);
+    expect(field.selectionEnd).toBe(2);
+    press("Escape");
+    expect(editor()).toBeNull();
+    expect(document.activeElement).toBe(cell(0, 1));
+    press("F2");
+    expect(editor()?.defaultValue).toBe("80");
+    press("Escape");
+    fireEvent.doubleClick(cell(0, 1));
+    expect(editor()?.defaultValue).toBe("80");
+  });
+
+  test("should not open a cell that cannot be edited", () => {
+    renderSheet();
+    for (const [row, col] of [
+      [0, 0],
+      [2, 1],
+      [0, 3],
+    ] as const) {
+      focusCell(row, col);
+      press("Enter");
+      press("5");
+      expect(editor()).toBeNull();
+    }
+  });
+
+  test("should leave a key with Ctrl, Alt or a name to the program", () => {
+    renderSheet();
+    focusCell(0, 1);
+    expect(press("c", { ctrlKey: true })).toBe(true);
+    expect(press("c", { metaKey: true })).toBe(true);
+    expect(press("c", { altKey: true })).toBe(true);
+    expect(press("Shift")).toBe(true);
+    expect(editor()).toBeNull();
+  });
+
+  test("should refuse what the cell refuses, keep the text and say why", async () => {
+    const onChange = vi.fn();
+    renderSheet({ onChange });
+    focusCell(0, 1);
+    press("1");
+    const field = editor() as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "120" } });
+    press("Enter");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(editor()).toBe(field);
+    expect(field.value).toBe("120");
+    expect(cell(0, 1).getAttribute("aria-invalid")).toBe("true");
+    expect(cell(0, 1).getAttribute("data-invalid")).toBe("");
+    const message = document.getElementById(
+      cell(0, 1).getAttribute("aria-describedby") as string
+    );
+    expect(message?.textContent).toBe("Puan: 0 ile 100 arası");
+    expect(await violationsInBothThemes()).toEqual([]);
+    // Tab refuses it too and stays.
+    press("Tab");
+    expect(editor()).toBe(field);
+    expect(active()).toBe("0:1");
+    fireEvent.change(field, { target: { value: "12" } });
+    press("Tab");
+    await settle();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(active()).toBe("0:2");
+    expect(cell(0, 1).getAttribute("aria-invalid")).toBeNull();
+  });
+
+  test("should drop the edit with Escape", () => {
+    const onChange = vi.fn();
+    renderSheet({ onChange });
+    focusCell(0, 2);
+    press("x");
+    press("Escape");
+    expect(editor()).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(cell(0, 2));
+  });
+
+  test("should let the editor keep its own typing keys", () => {
+    renderSheet();
+    focusCell(0, 2);
+    press("x");
+    const field = editor() as HTMLInputElement;
+    expect(press("ArrowLeft")).toBe(true);
+    expect(press("a")).toBe(true);
+    expect(editor()).toBe(field);
+    expect(active()).toBe("0:2");
+  });
+
+  test.each([
+    ["Enter", { shiftKey: true }, [1, 2], "0:2"],
+    ["Tab", {}, [1, 2], "1:3"],
+    ["Tab", { shiftKey: true }, [1, 2], "1:1"],
+    ["Tab", {}, [2, 3], "2:3"],
+  ])(
+    "should save with %s %o in the editor and move from %o to %s",
+    async (key, init, [row, col], to) => {
+      const onChange = vi.fn();
+      renderSheet({
+        onChange,
+        columns: COLUMNS.map((column) =>
+          column.key === "class"
+            ? {
+                ...column,
+                edit: { text: () => "9-A", parse: (text) => ({ value: text }) },
+              }
+            : column
+        ),
+      });
+      focusCell(row as number, col as number);
+      press("z");
+      press(key, init);
+      await settle();
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(editor()).toBeNull();
+      expect(active()).toBe(to);
+      expect(document.activeElement).toBe(
+        document.querySelector(`[data-cell="${to}"]`)
+      );
+    }
+  );
+
+  test("should go right after a save when told", async () => {
+    renderSheet({ enterMoves: "right" });
+    focusCell(0, 1);
+    press("9");
+    press("Enter");
+    await settle();
+    expect(active()).toBe("0:2");
+  });
+
+  test("should save what the editor holds when it loses the focus", async () => {
+    const onChange = vi.fn();
+    renderSheet({ onChange });
+    focusCell(1, 2);
+    press("a");
+    const field = editor() as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "ara" } });
+    fireEvent.blur(field);
+    await settle();
+    expect(onChange).toHaveBeenCalledWith([
+      { row: RESULTS[1], rowKey: "r2", columnKey: "note", value: "ara" },
+    ]);
+    expect(editor()).toBeNull();
+    expect(cell(1, 2).textContent).toBe("ara");
+  });
+
+  test("should save nothing more when the editor closed by a key loses the focus", async () => {
+    const onChange = vi.fn();
+    renderSheet({ onChange });
+    focusCell(1, 2);
+    press("a");
+    const field = editor() as HTMLInputElement;
+    press("Escape");
+    // A browser may still blur the removed editor.
+    fireEvent.blur(field);
+    await settle();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("should drop an edit when another cell is clicked and keep it on its own", () => {
+    renderSheet();
+    focusCell(0, 2);
+    press("q");
+    fireEvent.click(cell(0, 2));
+    expect(editor()).not.toBeNull();
+    fireEvent.click(cell(1, 2));
+    expect(editor()).toBeNull();
+    expect(active()).toBe("1:2");
+  });
+
+  test("should clear a cell with Delete or Backspace", async () => {
+    const onChange = vi.fn();
+    renderSheet({ onChange });
+    focusCell(0, 1);
+    press("Delete");
+    await settle();
+    expect(onChange).toHaveBeenLastCalledWith([
+      { row: RESULTS[0], rowKey: "r1", columnKey: "score", value: null },
+    ]);
+    expect(cell(0, 1).textContent).toBe("");
+    focusCell(1, 2);
+    press("Backspace");
+    await settle();
+    expect(cell(1, 2).textContent).toBe("");
+    // A read-only cell keeps its value and the key.
+    focusCell(0, 3);
+    expect(press("Delete")).toBe(true);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  test("should open the editor with the reason when a cell refuses to be emptied", () => {
+    renderSheet({
+      columns: COLUMNS.map((column) =>
+        column.key === "score"
+          ? {
+              ...column,
+              edit: {
+                text: () => "",
+                parse: (text: string) =>
+                  text === "" ? { error: "Puan zorunlu" } : { value: text },
+              },
+            }
+          : column
+      ),
+    });
+    focusCell(0, 1);
+    press("Delete");
+    expect(editor()?.defaultValue).toBe("");
+    expect(cell(0, 1).textContent).toBe("Puan: Puan zorunlu");
+  });
+
+  test("should remove the active row with Ctrl+Backspace", () => {
+    const onRemoveRow = vi.fn();
+    renderSheet({ onRemoveRow });
+    focusCell(1, 2);
+    press("Backspace", { ctrlKey: true });
+    expect(onRemoveRow).toHaveBeenCalledWith(RESULTS[1]);
+    expect(screen.getAllByRole("rowheader")).toHaveLength(2);
+  });
+
+  test("should clear instead of removing without onRemoveRow", async () => {
+    const onChange = vi.fn();
+    renderSheet({ onChange });
+    focusCell(1, 2);
+    press("Backspace", { metaKey: true });
+    await settle();
+    expect(onChange).toHaveBeenCalledWith([
+      { row: RESULTS[1], rowKey: "r2", columnKey: "note", value: "" },
+    ]);
+  });
+
+  test("should add a row when Enter or the down arrow leaves the last one", async () => {
+    const onAddRow = vi.fn();
+    renderSheet({ onAddRow });
+    focusCell(2, 2);
+    press("ArrowDown");
+    expect(onAddRow).toHaveBeenCalledTimes(1);
+    expect(active()).toBe("3:2");
+    expect(document.activeElement).toBe(cell(3, 2));
+    press("y");
+    press("Enter");
+    await settle();
+    expect(onAddRow).toHaveBeenCalledTimes(2);
+    expect(active()).toBe("4:2");
+    expect(cell(3, 2).textContent).toBe("y");
+    // Tab from the very last cell goes on into a new row too.
+    focusCell(4, 3);
+    press("Tab");
+    expect(onAddRow).toHaveBeenCalledTimes(3);
+    expect(active()).toBe("5:0");
+  });
+
+  test("should keep the cursor on the last row while a new one has not come", () => {
+    const onAddRow = vi.fn();
+    renderPattern(
+      <EditableGrid<Result>
+        label="Satırlar"
+        columns={COLUMNS}
+        rows={RESULTS}
+        rowKey={(row) => row.id}
+        onChange={vi.fn()}
+        onAddRow={onAddRow}
+      />
+    );
+    focusCell(2, 1);
+    press("ArrowDown");
+    expect(onAddRow).toHaveBeenCalledTimes(1);
+    expect(active()).toBe("2:1");
+  });
+
+  test("should show a rejected change's message on its cell until the next change", async () => {
+    renderSheet({ reject: new Error("Sunucuya yazılamadı") });
+    focusCell(0, 2);
+    press("a");
+    press("Enter");
+    await settle();
+    expect(cell(0, 2).textContent).toBe("Not: Sunucuya yazılamadı");
+    expect(cell(0, 2).getAttribute("aria-invalid")).toBe("true");
+    // Editing again shows the message until the editor has its own.
+    focusCell(0, 2);
+    press("b");
+    expect(cell(0, 2).textContent).toBe("Not: Sunucuya yazılamadı");
+  });
+
+  test("should show a rejection that is not an Error as text", async () => {
+    renderSheet({ reject: "kilitli" });
+    focusCell(0, 2);
+    press("Delete");
+    await settle();
+    expect(cell(0, 2).textContent).toBe("Not: kilitli");
+  });
+
+  test("should show the program's own messages on cells", () => {
+    renderSheet({ errors: { "r2:score": "Ortalama düştü" } });
+    expect(cell(1, 1).textContent).toBe("Puan: Ortalama düştü");
+    expect(cell(1, 1).getAttribute("aria-invalid")).toBe("true");
+  });
+
+  test("should fill the cells from a pasted sheet and refuse what does not fit", async () => {
+    const onChange = vi.fn();
+    renderSheet({ onChange });
+    focusCell(0, 1);
+    fireEvent.paste(cell(0, 1), {
+      clipboardData: {
+        getData: (type: string) =>
+          type === "text/plain"
+            ? "90\tiyi\tx\textra\r\nabc\tok\r\n70\r\n60\n"
+            : "",
+      },
+    });
+    await settle();
+    expect(onChange).toHaveBeenCalledWith([
+      { row: RESULTS[0], rowKey: "r1", columnKey: "score", value: 90 },
+      { row: RESULTS[0], rowKey: "r1", columnKey: "note", value: "iyi" },
+      { row: RESULTS[1], rowKey: "r2", columnKey: "note", value: "ok" },
+    ]);
+    expect(cell(0, 1).textContent).toBe("90");
+    expect(cell(0, 2).textContent).toBe("iyi");
+    expect(cell(1, 1).textContent).toBe("Puan: 0 ile 100 arası");
+    expect(cell(2, 1).textContent).toBe("95");
+    expect(screen.getByRole("status").textContent).toBe("3 hücre yapıştırıldı");
+  });
+
+  test("should apply nothing from a paste it refuses whole and clear a refusal once the cell takes a value", async () => {
+    const onChange = vi.fn();
+    renderSheet({ onChange });
+    focusCell(1, 1);
+    fireEvent.paste(cell(1, 1), {
+      clipboardData: { getData: () => "abc" },
+    });
+    await settle();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(cell(1, 1).textContent).toBe("Puan: 0 ile 100 arası");
+    expect(screen.getByRole("status").textContent).toBe("0 hücre yapıştırıldı");
+    press("5");
+    press("Enter");
+    await settle();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(cell(1, 1).textContent).toBe("5");
+    expect(cell(1, 1).getAttribute("aria-invalid")).toBeNull();
+  });
+
+  test("should save once when the program moves the focus while a key closes the editor", async () => {
+    const onChange = vi.fn();
+    renderSheet({
+      onChange,
+      onAddRow: () => {
+        (document.activeElement as HTMLElement).blur();
+      },
+    });
+    focusCell(2, 2);
+    press("s");
+    press("Enter");
+    await settle();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(cell(2, 2).textContent).toBe("s");
+  });
+
+  test("should paste nothing while editing, read only or empty", () => {
+    const onChange = vi.fn();
+    const paste = (text: string): boolean =>
+      fireEvent.paste(document.activeElement as Element, {
+        clipboardData: { getData: () => text },
+      });
+    const { unmount } = renderSheet({ onChange });
+    focusCell(0, 1);
+    expect(paste("")).toBe(true);
+    press("5");
+    expect(paste("7")).toBe(true);
+    unmount();
+    renderSheet({ onChange, isReadOnly: true });
+    focusCell(0, 1);
+    expect(paste("7")).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  test("should edit, clear and add nothing when read only", async () => {
+    const onChange = vi.fn();
+    const onAddRow = vi.fn();
+    const onRemoveRow = vi.fn();
+    renderSheet({ onChange, onAddRow, onRemoveRow, isReadOnly: true });
+    expect(screen.getByRole("grid").getAttribute("aria-readonly")).toBe("true");
+    expect(cell(0, 1).getAttribute("aria-readonly")).toBe("true");
+    focusCell(2, 3);
+    press("ArrowDown");
+    expect(press("Tab")).toBe(true);
+    press("Backspace", { ctrlKey: true });
+    press("Delete");
+    press("Enter");
+    await settle();
+    expect(onAddRow).not.toHaveBeenCalled();
+    expect(onRemoveRow).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(editor()).toBeNull();
+  });
+
+  test("should keep the cursor on the last row when the rows get fewer", () => {
+    const { rerender } = renderPattern(
+      <EditableGrid<Result>
+        label="Satırlar"
+        columns={COLUMNS}
+        rows={RESULTS}
+        rowKey={(row) => row.id}
+        onChange={vi.fn()}
+      />
+    );
+    focusCell(2, 3);
+    rerender(
+      <EditableGrid<Result>
+        label="Satırlar"
+        columns={COLUMNS.slice(0, 2)}
+        rows={RESULTS.slice(0, 1)}
+        rowKey={(row) => row.id}
+        onChange={vi.fn()}
+      />
+    );
+    expect(active()).toBe("0:1");
+  });
+
+  test("should draw its loading, failed and empty states", async () => {
+    const onRetry = vi.fn();
+    const { rerender } = renderSheet({ isLoading: true });
+    expect(screen.queryByRole("grid")).toBeNull();
+    expect(await violationsInBothThemes()).toEqual([]);
+    rerender(<Sheet error="Sonuçlar okunamadı" onRetry={onRetry} />);
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(await violationsInBothThemes()).toEqual([]);
+    rerender(
+      <EditableGrid<Result>
+        label="Satırlar"
+        columns={COLUMNS}
+        rows={[]}
+        rowKey={(row) => row.id}
+        onChange={vi.fn()}
+        empty={{ title: "Öğrenci yok" }}
+      />
+    );
+    expect(screen.getByText("Öğrenci yok").textContent).toBe("Öğrenci yok");
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+});

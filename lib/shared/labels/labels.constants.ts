@@ -1,0 +1,185 @@
+import { DEFAULT_FEATURE_LABELS } from "./feature-labels";
+import type { FeatureLabels } from "./feature-labels";
+import { mergeTexts } from "../texts/merge-texts";
+import type { TextOverrides } from "../texts/merge-texts";
+
+/** The read-only mode's texts as the shell draws it (the program's notice gives the line). */
+type ReadOnlyLabels = {
+  /** The accessible name of the banner. */
+  label: string;
+};
+
+/** Every word the kit shows. Turkish by default; a program overrides any of them. */
+type AppKitLabels = FeatureLabels & {
+  shell: {
+    /** The accessible name of the sidebar's navigation. */
+    navigation: string;
+    /** The toolbar button that opens the command palette. */
+    commands: string;
+    /** The sidebar's entry to the Add-ons screen. */
+    addons: string;
+    /** The skip link to the screen (ui's `AppShell`). */
+    skipToContent: string;
+    /** The narrow window's menu button. */
+    openNavigation: string;
+    /** The sidebar's toggle, expanded. */
+    collapse: string;
+    /** The sidebar's toggle, on the icon rail. */
+    expand: string;
+    /** A section's count as a screen reader reads it. */
+    badge: (count: number) => string;
+  };
+  page: {
+    /** The accessible name of a detail screen's back button. */
+    back: string;
+    /** Its tooltip, with the shortcut. */
+    backHint: string;
+  };
+  table: {
+    /** The header checkbox. */
+    selectAll: string;
+    /** A row's checkbox. */
+    selectRow: string;
+    /** The empty state's title when the screen gives none. */
+    empty: string;
+    /** The line of a list that could not be loaded. */
+    failed: string;
+    /** Its retry button. */
+    retry: string;
+    /** The footer count: "12 kayıt", "12 / 40 kayıt", "200+ kayıt". */
+    rows: (shown: string, total: string | null, isOpenEnded: boolean) => string;
+    /** The footer's selection prefix: "3 seçili · ". */
+    selected: (count: string) => string;
+  };
+  search: {
+    /** The accessible name of the search box. */
+    label: string;
+    /** Its placeholder. */
+    placeholder: string;
+    /** The accessible name of the result list. */
+    results: string;
+    /** The line of a search without a hit. */
+    empty: string;
+    /** The line of a search that failed. */
+    failed: string;
+  };
+  settings: {
+    /** The accessible name of the settings section list. */
+    sections: string;
+  };
+  readOnly: ReadOnlyLabels;
+  errors: {
+    /** A failure without a message written for the user. */
+    unexpected: string;
+    /** After a summary ("Yedek alınamadı") whose reason is not known (`failureText`). */
+    unchanged: string;
+    /** The title of a screen a render error stopped (`ScreenErrorBoundary`). */
+    screenTitle: string;
+    /** Its explanation. */
+    screenDescription: string;
+    /** Its button, which reloads the window. */
+    reload: string;
+  };
+  /** The question before unsaved changes are dropped (`UnsavedWorkGuard`). */
+  unsavedWork: {
+    title: string;
+    description: string;
+    /** Go on and drop them. */
+    confirm: string;
+    /** Stay with the work. */
+    cancel: string;
+  };
+  /** Main's question when a window with unsaved changes is closed (`will-prevent-unload`). */
+  unload: {
+    title: string;
+    message: string;
+    detail: string;
+    /** Close without saving. */
+    leave: string;
+    /** Keep the window. */
+    stay: string;
+  };
+};
+
+/** A program's overrides: any label of any section. */
+type AppKitLabelOverrides = TextOverrides<AppKitLabels>;
+
+const DEFAULT_READ_ONLY_LABELS: ReadOnlyLabels = {
+  label: "Salt okunur kullanım",
+};
+
+/** The Turkish defaults, as Stok Takip Programı wrote them. */
+const DEFAULT_LABELS: AppKitLabels = {
+  shell: {
+    navigation: "Bölümler",
+    commands: "Komutlar",
+    addons: "Eklentiler",
+    skipToContent: "İçeriğe geç",
+    openNavigation: "Bölümleri aç",
+    collapse: "Kenar çubuğunu daralt",
+    expand: "Kenar çubuğunu genişlet",
+    badge: (count) => `${String(count)} bekleyen`,
+  },
+  page: {
+    back: "Geri",
+    backHint: "Geri (Alt+←)",
+  },
+  table: {
+    selectAll: "Tümünü seç",
+    selectRow: "Seç",
+    empty: "Kayıt yok",
+    failed: "Liste yüklenemedi; kayıtlarınız yerinde. Yeniden deneyin.",
+    retry: "Yeniden dene",
+    rows: (shown, total, isOpenEnded) =>
+      total === null
+        ? `${shown}${isOpenEnded ? "+" : ""} kayıt`
+        : `${shown} / ${total} kayıt`,
+    selected: (count) => `${count} seçili · `,
+  },
+  search: {
+    label: "Ara",
+    placeholder: "Ara",
+    results: "Arama sonuçları",
+    empty: "Eşleşen kayıt yok; başka bir sözcük deneyin.",
+    failed: "Arama yapılamadı; yeniden deneyin.",
+  },
+  settings: {
+    sections: "Ayar bölümleri",
+  },
+  readOnly: DEFAULT_READ_ONLY_LABELS,
+  errors: {
+    unexpected:
+      "İşlem tamamlanamadı; kayıtlarınız değişmedi. Yeniden deneyin; sürerse programı kapatıp açın.",
+    unchanged:
+      "kayıtlarınız değişmedi. Yeniden deneyin; sürerse programı kapatıp açın.",
+    screenTitle: "Bir şeyler ters gitti",
+    screenDescription:
+      "Bu ekran beklenmedik bir hatayla durdu. Verileriniz yerinde; yeniden yükleyerek devam edebilirsiniz.",
+    reload: "Yeniden yükle",
+  },
+  unsavedWork: {
+    title: "Kaydedilmemiş değişiklikler var",
+    description:
+      "Açık ekrandaki değişiklikler kaydedilmedi; devam ederseniz kaybolur. Önce kaydetmek için Vazgeç’e basın.",
+    confirm: "Kaydetmeden devam et",
+    cancel: "Vazgeç",
+  },
+  unload: {
+    title: "Kaydedilmemiş değişiklikler var",
+    message: "Kaydedilmemiş değişiklikler var",
+    detail:
+      "Açık ekrandaki değişiklikler kaydedilmedi; program kapanırsa kaybolur. Önce kaydetmek için Vazgeç’i seçin.",
+    leave: "Kaydetmeden kapat",
+    stay: "Vazgeç",
+  },
+  ...DEFAULT_FEATURE_LABELS,
+};
+
+/** The defaults (or `base`) with a program's overrides laid over them, at any depth (`mergeTexts`). */
+const mergeLabels = (
+  overrides?: AppKitLabelOverrides,
+  base: AppKitLabels = DEFAULT_LABELS
+): AppKitLabels => mergeTexts(base, overrides);
+
+export type { AppKitLabelOverrides, AppKitLabels, ReadOnlyLabels };
+export { DEFAULT_LABELS, mergeLabels };

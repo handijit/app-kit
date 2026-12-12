@@ -1,0 +1,147 @@
+/*
+ * The record screen (`@handijitcom/app-kit/records`): plain CSS over @handijitcom/ui/design's tokens,
+ * beside the kit's own stylesheet. No colour or size of its own.
+ */
+
+/* --------------------------------------------------------------- Screen */
+
+.hd-record-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.hd-record-screen__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-record-screen__search {
+  flex: 1 1 14rem;
+  min-width: 12rem;
+  max-width: 24rem;
+}
+
+.hd-record-screen__empty-actions,
+.hd-draft-notice__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--hd-space-2);
+}
+
+/* --------------------------------------------------------------- Filters and bulk bar */
+
+.hd-record-filters,
+.hd-record-filters__range,
+.hd-record-bulk {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-record-filters__item {
+  min-width: 9rem;
+}
+
+.hd-record-filters__range {
+  flex-wrap: nowrap;
+}
+
+.hd-record-bulk {
+  flex-basis: 100%;
+  padding: var(--hd-space-1) var(--hd-space-2);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-primary-soft);
+}
+
+.hd-record-bulk__count {
+  margin-inline-end: var(--hd-space-2);
+  color: var(--hd-text);
+  font-weight: var(--hd-font-weight-semibold);
+  font-size: var(--hd-type-small-size);
+}
+
+/* --------------------------------------------------------------- Form */
+
+.hd-record-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+}
+
+.hd-record-form__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--hd-space-3) var(--hd-space-4);
+}
+
+.hd-record-form__field {
+  min-width: 0;
+}
+
+.hd-record-form__field--wide {
+  grid-column: 1 / -1;
+}
+
+.hd-record-form__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+  padding-top: var(--hd-space-3);
+  border-top: 1px solid var(--hd-border);
+}
+
+.hd-record-form__spacer {
+  flex: 1;
+}
+
+/* --------------------------------------------------------------- Import */
+
+.hd-record-import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+}
+
+.hd-record-import__text {
+  margin: 0;
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+}
+
+.hd-record-import__mapping {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--hd-space-3) var(--hd-space-4);
+}
+
+.hd-record-import__summary {
+  margin: 0;
+  color: var(--hd-text);
+  font-weight: var(--hd-font-weight-semibold);
+}
+
+.hd-record-import__errors {
+  padding: var(--hd-space-3);
+  border: 1px solid var(--hd-danger-line);
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-bg-inset);
+}
+
+.hd-record-import__heading {
+  margin: 0 0 var(--hd-space-2);
+  color: var(--hd-text);
+  font-size: var(--hd-type-body-size);
+}
+
+.hd-record-import__list {
+  margin: 0;
+  padding-inline-start: var(--hd-space-4);
+  color: var(--hd-text);
+  font-size: var(--hd-type-small-size);
+}

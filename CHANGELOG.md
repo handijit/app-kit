@@ -1,0 +1,122 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-12
+
+The archived `@handijit/app-kit` 0.5.0 (with its unreleased record screen) rebuilt as
+`@handijitcom/app-kit` on the `@handijitcom` packages and `@handijitcom/ui` 3. The surface is
+0.5.0's except the changes below; on 801,057 seeded random calls of the pure, main and record
+functions against the archive's build, every difference is one listed here.
+
+### Added
+
+- The record screen covers engine-kit 1.0's whole definition: a `document` whose `final` field
+  has a value is read-only with why and never deleted (`RECORD_TEXTS.form.finalNotice`,
+  `remove.final`); the definition's `children` are tabs of the detail (`childRecords`,
+  `onOpenChild`, `onCreateChild`; `RECORD_TEXTS.children`), listed through the child's `ref`
+  filter on `via`; its `permissions` are obeyed through `can` (no `read`: the screen says so and
+  asks nothing, `RECORD_TEXTS.list.noAccess`; no `write`: no new, save, import or bulk change; no
+  `remove`: no delete or bring-back).
+- `SHELL_KEYS`: the shell's keys for the program's keyboard map and conflict check.
+- `AppShell`: `onOpenAddons` (the sidebar's "Eklentiler" entry to `@handijitcom/subscription`'s
+  Add-ons screen; the screen is not the shell's), `isSidebarCollapsed` and
+  `onSidebarCollapsedChange` (ui's collapsible sidebar, controlled), a section's `badge`.
+- `ReadOnlyBanner`'s `actions`: the license package's buttons at the strip's end.
+- `DEFAULT_LABELS.shell`: `addons`, `skipToContent`, `openNavigation`, `collapse`, `expand`,
+  `badge`, handed to ui's `AppShell`.
+- `AnyRecordDefinition` and the `DataPage` alias are exported again (the 0.5.0 barrels had lost
+  them).
+- `scripts/verify-build.mjs` fails on a `--hd-*` token `@handijitcom/ui/design` does not have and
+  on any colour of the stylesheets' own (ORTAK §15).
+
+### Changed
+
+- Shortcuts, as the engines' shell asks: Ctrl+K (⌘K on a Mac) focuses `GlobalSearch` (with `/`
+  outside a field); the command palette moves to Ctrl+Shift+P (⇧⌘P: `useCommandPalette`'s
+  `paletteProps.hotkey`, `AppShell`'s button); ⌘F is no longer the search box's, so the record
+  list keeps its own.
+- The import wizard takes engine-kit's `recordImportFields` instead of a copy: the import key is
+  no longer required (a row without it is new), a code with a sequence is never required, a
+  field's `help` is its hint, `specName` is no header alias.
+- Name `@handijit/app-kit` → `@handijitcom/app-kit`. Peers: `@handijitcom/data` ^2,
+  `@handijitcom/date` ^1 (days and time zones, formerly `@handijit/tr`'s), `@handijitcom/decimal` ^1,
+  `@handijitcom/engine-kit` ^1 (the record types and `recordImportFields`), `@handijitcom/tr` ^1.1, `@handijitcom/tr-codes` ^1,
+  `@handijitcom/ui` ^3.20 (its design tokens replace `@handijit/design`), `react` ^19,
+  `react-bootstrap-icons` ≥ 1.11.
+- `AppShell` renders ui's `AppShell` and `AppShellNav` (sidebar collapsing to icons, drawer below
+  the tablet width, skip link, `aria-current`) instead of a sidebar of its own; sections are links
+  whose click and middle click move the program's stack. The notices are inset by ui's
+  `--app-sidebar-width`. ⌘1–9, Alt+←, ⌘[, the program's keys, the command button (ui's `Button`
+  and `Kbd`), the banner, the title-bar drag areas and the footer clearance stay.
+- ui 3's palette: `KanbanCard.tone` is `info` · `ink` · `danger`; the kanban's over-limit badge is
+  `ink`; `ReturnEntry`'s done and skipped badges are `info` and `ink`; the current company's badge
+  is `info`; the stylesheets read `--hd-border-strong`, `--hd-text`, `--hd-info-*` and
+  `--hd-primary` / `--hd-on-primary` where they read the removed `warning`, `success` and `band`
+  tokens.
+- `ReadOnlyNotice` is `{ message, tooltip }` and `ReadOnlyBanner` a generic strip (`notice`,
+  `actions`); `DEFAULT_LABELS.readOnly` is `{ label }`.
+- `formatMoney` and `parseKurus` call `@handijitcom/tr`'s `formatLira` / `parseLira`; record
+  fields check phones, IBANs, VKN and TCKN with its `normalizePhone`, `isIban`, `isVkn`, `isTckn`;
+  a phone reads "0532 123 45 67" (formerly "0 (532) 123 45 67"). The keyboard map's search folds
+  with `foldTurkish`, record terms lower-case with `toLowerTr`.
+- `parseKurus` keeps the data contract's grammar ahead of tr: "0.250" is 0,25 TL, while
+  `@handijitcom/tr` 1.1's `parseLira` reads 250 TL; tr reads only an amount with its sign or "TL".
+- Error messages of an unknown time zone or a time outside 0001–9999 name
+  `instantToZonedTime` (`@handijitcom/date`) instead of tr's `formatDate`.
+- The record screen follows engine-kit 1.0: no sorting by a `ref` column (main refuses it), the
+  list print only for `print.list: true`, several rows deleted through `bulk-remove` only for
+  `bulk.remove: true` (one by one otherwise).
+- Folders of the patterns are English (`list-detail`, `editable-grid`, `dashboard`, `wizard`,
+  `calendar`, `kanban`, `sales-register`, `document-editor`, `return-entry`, `comparison`).
+- Tests: Vitest in node and jsdom only, 100 % in all four metrics, axe in both themes.
+
+### Removed
+
+- `licenseFactsOf`, `readOnlyNotice`, `isWritable`, `isDeciding`, `LicenseFacts`,
+  `LicenseStatus`, `SubscriptionStateLike`, `UnavailableReason`, `ReadOnlyAction` and the license
+  sentences of the labels: the license decision belongs to `@handijitcom/subscription` (D16).
+  `ReadOnlyBanner`'s purchase, sign-in, device and retry props go with them.
+- `CallerCard`, `useCallerCard`, `callerNumberOf`, `CallerCall`, `CallerCardOptions`,
+  `CallerCardProps`, `CallerEvent`, `CallerMatch`, `labels.caller`: no caller-ID device in this
+  version (service engine, Ek A).
+- `SyncScreen`, `SyncScreenProps`, `SyncStatus`, `SyncConflict`, `labels.sync`: no local network
+  and no sync (D18).
+- `KanbanBoard`'s `mode="tv"` and `updatedAt`, `labels.kanban.updatedAt`: the workshop board's TV
+  mode (Ek A).
+- `AppShell`'s `sidebarWidth`: ui's shell sizes the sidebar.
+- `PASSWORD_REQUIRED` and `WRONG_PASSWORD` as user-facing data codes: no backup password (D32).
+- The Playwright browser test (`e2e/`), the `program-tools` contract gate (D10), the vendored
+  siblings and the dependency-scanning test; the archive's unreleased, unexported drafts
+  (`plan` and `istasyon` patterns, a tree view, manual entry, long press, a records app and
+  bridge, a main-process program shell, duplicate draft modules) were not carried over.
+
+### Fixed
+
+- `matchesShortcut` matched ⌘⇧Z (redo) to "Mod+Z": `UndoButton` undid one more step; a letter's
+  Shift must now match.
+- `shiftRange("month", …)` moved the years 0–99 into the 1900s.
+- `redact` left an Authorization header's bearer or basic credential readable.
+- `messageOf` showed the raw IPC text of a `HANDLER_FAILED` with an empty detail.
+- `isUserFacing` and `userMessageOf` read a code from the code table's prototype (`toString`).
+- The scheduler did not start when the store's `load` threw at once, rejected `runNow` when
+  `save` threw at once, stopped at a damaged last-run time in the store, and called a run of a
+  `catchUp: false` job a catch-up with every time since its last run.
+- `GlobalSearch` took its keys from a screen that had handled them (the record list's ⌘F) and
+  from an open dialog.
+- `useCommandPalette` reopened a palette a block had closed, with the words typed before.
+- `SalesRegister` scanned an empty code on Enter in a bar of blanks.
+- `EditableGrid` dropped the value typed into an editor a refused Delete opened after an edit
+  closed by a key.
+- `Comparison` threw on a value that is an element drawn in a component's render.
+
+## [0.5.0] - 2026-11-13
+
+The last version of `@handijit/app-kit`, never published; its history is in the archive.
+
+[Unreleased]: https://github.com/handijit/app-kit/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/handijit/app-kit/releases/tag/v1.0.0

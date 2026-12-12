@@ -1,0 +1,259 @@
+import { act, fireEvent, screen } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
+
+import { Wizard, WIZARD_KEYS } from "../../lib/react";
+import type { WizardProps, WizardStep } from "../../lib/react";
+import { violationsInBothThemes } from "../support/dom";
+import { renderPattern } from "./support";
+
+const STEPS: WizardStep[] = [
+  {
+    id: "firm",
+    label: "Firma",
+    description: "Unvan ve vergi numarası",
+    render: () => <input aria-label="Unvan" />,
+  },
+  {
+    id: "logo",
+    label: "Logo",
+    isOptional: true,
+    render: () => <p>Logo seçin</p>,
+  },
+  {
+    id: "done",
+    label: "Özet",
+    render: () => <textarea aria-label="Not" />,
+  },
+];
+
+const renderWizard = (
+  props: Partial<WizardProps> = {}
+): ReturnType<typeof renderPattern> =>
+  renderPattern(
+    <Wizard title="Yeni kayıt" steps={STEPS} onFinish={vi.fn()} {...props} />
+  );
+
+const root = (): HTMLElement => screen.getByTestId("wizard");
+const heading = (): string =>
+  screen.getByRole("heading", { level: 2 }).textContent;
+/** A key on the focused element inside the wizard (its root when the step has no field). */
+const press = (key: string, init: Partial<KeyboardEventInit> = {}): void => {
+  const focused = document.activeElement;
+  const target =
+    focused !== null && root().contains(focused) ? focused : root();
+  fireEvent.keyDown(target, { key, ...init });
+};
+/** Lets the wizard's check (a promise) settle. */
+const settle = async (): Promise<void> => {
+  await act(async () => {
+    await Promise.resolve();
+  });
+};
+
+describe("Wizard", () => {
+  test("should show the first step with its fields focused", async () => {
+    renderWizard({ testId: "wizard" });
+    expect(heading()).toBe("Firma");
+    expect(screen.getByText("Adım 1 / 3").textContent).toBe("Adım 1 / 3");
+    expect(document.activeElement).toBe(
+      screen.getByRole("textbox", { name: "Unvan" })
+    );
+    expect(screen.getByText("Logo (isteğe bağlı)").textContent).toBe(
+      "Logo (isteğe bağlı)"
+    );
+    expect(screen.getByText("Unvan ve vergi numarası").textContent).toBe(
+      "Unvan ve vergi numarası"
+    );
+    expect(
+      (screen.getByRole("button", { name: "Geri" }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
+    expect(screen.queryByRole("button", { name: "Vazgeç" })).toBeNull();
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("should document its keys", () => {
+    expect(WIZARD_KEYS.map((key) => [key.id, key.shortcut])).toEqual([
+      ["wizard.next", "Mod+Enter"],
+      ["wizard.back", "Mod+Shift+Enter"],
+      ["wizard.cancel", "Escape"],
+    ]);
+  });
+
+  test("should go on, back and cancel from the keyboard", async () => {
+    const onCancel = vi.fn();
+    const onStepChange = vi.fn();
+    renderWizard({ testId: "wizard", onCancel, onStepChange });
+    press("Enter", { ctrlKey: true });
+    await settle();
+    expect(heading()).toBe("Logo");
+    expect(onStepChange).toHaveBeenLastCalledWith(1);
+    press("Enter", { ctrlKey: true });
+    await settle();
+    expect(heading()).toBe("Özet");
+    expect(document.activeElement).toBe(
+      screen.getByRole("textbox", { name: "Not" })
+    );
+    expect(screen.getByRole("button", { name: "Bitir" }).textContent).toBe(
+      "Bitir"
+    );
+    press("Enter", { ctrlKey: true, shiftKey: true });
+    expect(heading()).toBe("Logo");
+    expect(onStepChange).toHaveBeenLastCalledWith(1);
+    press("Escape");
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  test("should not go back from the first step nor cancel without onCancel", () => {
+    renderWizard({ testId: "wizard" });
+    press("Enter", { ctrlKey: true, shiftKey: true });
+    press("Escape");
+    expect(heading()).toBe("Firma");
+  });
+
+  test("should go on and back with its buttons and cancel with 'Vazgeç'", async () => {
+    const onCancel = vi.fn();
+    renderWizard({ onCancel });
+    fireEvent.click(screen.getByRole("button", { name: "İleri" }));
+    await settle();
+    expect(heading()).toBe("Logo");
+    fireEvent.click(screen.getByRole("button", { name: "Geri" }));
+    expect(heading()).toBe("Firma");
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  test("should keep the step and say what is missing", async () => {
+    const validate = vi
+      .fn<() => string | null | Promise<string | null>>()
+      .mockReturnValueOnce("Unvan yazın")
+      .mockResolvedValueOnce(null);
+    renderWizard({
+      testId: "wizard",
+      steps: [{ ...(STEPS[0] as WizardStep), validate }, ...STEPS.slice(1)],
+    });
+    press("Enter", { ctrlKey: true });
+    await settle();
+    expect(heading()).toBe("Firma");
+    expect(screen.getByRole("alert").textContent).toBe("Unvan yazın");
+    expect(await violationsInBothThemes()).toEqual([]);
+    press("Enter", { ctrlKey: true });
+    await settle();
+    expect(heading()).toBe("Logo");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("should say why a check that threw failed", async () => {
+    renderWizard({
+      steps: [
+        {
+          ...(STEPS[0] as WizardStep),
+          validate: () => Promise.reject(new Error("Vergi numarası kayıtlı")),
+        },
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Bitir" }));
+    await settle();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Yeni kayıt: Vergi numarası kayıtlı"
+    );
+  });
+
+  test("should check once while a check is running", async () => {
+    let resolve: (value: string | null) => void = () => undefined;
+    const validate = vi.fn(
+      () =>
+        new Promise<string | null>((done) => {
+          resolve = done;
+        })
+    );
+    renderWizard({
+      testId: "wizard",
+      steps: [{ ...(STEPS[0] as WizardStep), validate }, ...STEPS.slice(1)],
+    });
+    press("Enter", { ctrlKey: true });
+    await settle();
+    expect(
+      (screen.getByRole("button", { name: "İleri" }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
+    press("Enter", { ctrlKey: true });
+    await settle();
+    expect(validate).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolve(null);
+      await Promise.resolve();
+    });
+    expect(heading()).toBe("Logo");
+  });
+
+  test("should finish after the last step and say why a finish failed", async () => {
+    const onFinish = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error("Kayıt yazılamadı"))
+      .mockResolvedValueOnce(undefined);
+    renderWizard({ onFinish, stepIndex: 2, finishLabel: "Kaydet" });
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    await settle();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Yeni kayıt: Kayıt yazılamadı"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    await settle();
+    expect(onFinish).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("should keep the step the program gives, within the steps", () => {
+    const { rerender } = renderWizard({ stepIndex: 9 });
+    expect(heading()).toBe("Özet");
+    rerender(
+      <Wizard
+        title="Yeni kayıt"
+        steps={STEPS}
+        stepIndex={-3}
+        onFinish={vi.fn()}
+      />
+    );
+    expect(heading()).toBe("Firma");
+  });
+
+  test("should go back to a step already done by its name, unless told not to", () => {
+    const onStepChange = vi.fn();
+    const { rerender } = renderWizard({ stepIndex: 2, onStepChange });
+    fireEvent.click(screen.getByRole("button", { name: /Firma/ }));
+    expect(onStepChange).toHaveBeenCalledWith(0);
+    rerender(
+      <Wizard
+        title="Yeni kayıt"
+        steps={STEPS}
+        stepIndex={2}
+        canJump={false}
+        onFinish={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole("button", { name: /Firma/ })).toBeNull();
+  });
+
+  test("should draw its loading, failed and empty states", async () => {
+    const onRetry = vi.fn();
+    const { rerender } = renderWizard({ isLoading: true });
+    expect(screen.getByText("Yükleniyor").textContent).toBe("Yükleniyor");
+    expect(await violationsInBothThemes()).toEqual([]);
+    rerender(
+      <Wizard
+        title="Yeni kayıt"
+        steps={STEPS}
+        error="Taslak okunamadı"
+        onRetry={onRetry}
+        onFinish={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(await violationsInBothThemes()).toEqual([]);
+    rerender(<Wizard title="Yeni kayıt" steps={[]} onFinish={vi.fn()} />);
+    expect(screen.getByText("Kayıt yok").textContent).toBe("Kayıt yok");
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+});

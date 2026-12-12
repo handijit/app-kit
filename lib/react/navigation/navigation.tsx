@@ -1,0 +1,297 @@
+import type { NavigationMove, RouteLike } from "@handijitcom/app-kit";
+import { applyMove, sameRoute } from "@handijitcom/app-kit";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { ReactElement, ReactNode } from "react";
+
+import { armEarlyInput } from "../early-input/early-input-store";
+import { useEarlyInput } from "../early-input/use-early-input";
+import { useUnsavedWork } from "../unsaved-work/unsaved-work";
+
+/** Where the user is, the way back, and the leave guard. */
+type Navigation<Route extends RouteLike> = {
+  /** The screen on top. */
+  route: Route;
+  /** Opens a route over the current one (Back returns). Stopped by a leave guard. */
+  navigate: (route: Route) => void;
+  /** Puts a route in place of the current one (after a save: new record → its id). Never stopped. */
+  replace: (route: Route) => void;
+  /** Returns to the previous route. Stopped by a leave guard. */
+  back: () => void;
+  /** Whether there is a previous route. */
+  canGoBack: boolean;
+  /** The move a leave guard stopped, waiting for the user's answer. */
+  pending: NavigationMove<Route> | null;
+  /** Carries the stopped move out. */
+  proceed: () => void;
+  /** Drops the stopped move. */
+  stay: () => void;
+  /** Adds a function that stops moves while it returns true; returns its removal. */
+  addBlocker: (blocker: () => boolean) => () => void;
+};
+
+type NavigationProviderProps<Route extends RouteLike> = {
+  /** The first screen. */
+  initial: Route;
+  /** The most routes kept for Back (default 50). */
+  maxDepth?: number;
+  /** Whether two routes are the same (default: deep equality of their parameters). */
+  isSame?: (a: Route, b: Route) => boolean;
+  /** The program. */
+  children: ReactNode;
+};
+
+type LeaveGuard = {
+  /** This guard stopped a move: show "Kaydedilmemiş değişiklikler var". */
+  isAsking: boolean;
+  /** Leave anyway: the stopped move is carried out. */
+  proceed: () => void;
+  /** Stay on the screen. */
+  stay: () => void;
+  /** Lets the next move through without asking (the screen's own "leave anyway"). */
+  release: () => void;
+};
+
+type Pending<Route extends RouteLike> = {
+  move: NavigationMove<Route>;
+  /** The guard that stopped it: only that screen asks. */
+  blocker: () => boolean;
+};
+
+/** The context's value: the public navigation and which guard stopped the pending move. */
+type InternalNavigation = Navigation<RouteLike> & {
+  pendingBlocker: (() => boolean) | null;
+};
+
+const NavigationContext = createContext<InternalNavigation | null>(null);
+
+/**
+ * The navigation of a program without a URL bar and without a router: a screen is a name and a
+ * few parameters, and Back returns the way the user came. A screen with unsaved changes stops
+ * every way out (the sidebar, a shortcut, Back, the command palette) through `useLeaveGuard`.
+ */
+const NavigationProvider = <Route extends RouteLike>({
+  initial,
+  maxDepth,
+  isSame = sameRoute,
+  children,
+}: NavigationProviderProps<Route>): ReactElement => {
+  const [stack, setStack] = useState<readonly Route[]>(() => [initial]);
+  const [pending, setPending] = useState<Pending<Route> | null>(null);
+  const pendingRef = useRef<Pending<Route> | null>(null);
+  const blockers = useRef(new Set<() => boolean>());
+  const options = useRef({ maxDepth, isSame });
+  useEffect(() => {
+    options.current = { maxDepth, isSame };
+  }, [maxDepth, isSame]);
+
+  const apply = useCallback((move: NavigationMove<Route>) => {
+    setStack((previous) => applyMove(previous, move, options.current));
+  }, []);
+
+  const ask = useCallback((next: Pending<Route> | null) => {
+    pendingRef.current = next;
+    setPending(next);
+  }, []);
+
+  const attempt = useCallback(
+    (move: NavigationMove<Route>) => {
+      for (const blocker of blockers.current) {
+        if (blocker()) {
+          ask({ move, blocker });
+          return;
+        }
+      }
+      apply(move);
+    },
+    [apply, ask]
+  );
+
+  const navigate = useCallback(
+    (route: Route) => attempt({ kind: "navigate", route }),
+    [attempt]
+  );
+  const replace = useCallback(
+    (route: Route) => apply({ kind: "replace", route }),
+    [apply]
+  );
+  const back = useCallback(() => attempt({ kind: "back" }), [attempt]);
+  // Read from a ref, outside any state updater: React may run an updater twice (StrictMode
+  // does in development), which applied the stopped Back twice and skipped a screen.
+  const proceed = useCallback(() => {
+    const current = pendingRef.current;
+    if (current === null) return;
+    ask(null);
+    apply(current.move);
+  }, [apply, ask]);
+  const stay = useCallback(() => ask(null), [ask]);
+  const addBlocker = useCallback(
+    (blocker: () => boolean) => {
+      blockers.current.add(blocker);
+      return () => {
+        blockers.current.delete(blocker);
+        // A screen that goes away takes its question with it.
+        if (pendingRef.current?.blocker === blocker) ask(null);
+      };
+    },
+    [ask]
+  );
+
+  const route = stack[stack.length - 1] as Route;
+  const value = useMemo<
+    Navigation<Route> & Omit<InternalNavigation, keyof Navigation<RouteLike>>
+  >(
+    () => ({
+      route,
+      navigate,
+      replace,
+      back,
+      canGoBack: stack.length > 1,
+      pending: pending?.move ?? null,
+      pendingBlocker: pending?.blocker ?? null,
+      proceed,
+      stay,
+      addBlocker,
+    }),
+    [
+      route,
+      stack.length,
+      navigate,
+      replace,
+      back,
+      pending,
+      proceed,
+      stay,
+      addBlocker,
+    ]
+  );
+  return (
+    <NavigationContext.Provider value={value as unknown as InternalNavigation}>
+      {children}
+    </NavigationContext.Provider>
+  );
+};
+
+/** The navigation of the nearest `NavigationProvider`, or null outside one. */
+const useOptionalNavigation = <
+  Route extends RouteLike = RouteLike,
+>(): Navigation<Route> | null =>
+  useContext(NavigationContext) as unknown as Navigation<Route> | null;
+
+/** The navigation of the nearest `NavigationProvider`; throws outside one. */
+const useNavigation = <
+  Route extends RouteLike = RouteLike,
+>(): Navigation<Route> => {
+  const navigation = useOptionalNavigation<Route>();
+  if (navigation === null) {
+    throw new Error(
+      "useNavigation: no NavigationProvider above this component; wrap the program in one"
+    );
+  }
+  return navigation;
+};
+
+/**
+ * Stops every way out of a screen while `isDirty`, and tells the screen when a move waits for
+ * its answer. Several guards may be mounted at once (a screen and a drawer in it): the first
+ * dirty one asks, and each removes only its own stop when it goes away.
+ */
+const useLeaveGuard = (isDirty: boolean): LeaveGuard => {
+  // The session's exits (a change of user, closing the window) ask before dropping it too.
+  useUnsavedWork(isDirty);
+  const navigation = useNavigation() as InternalNavigation;
+  const { addBlocker, proceed, stay, pendingBlocker } = navigation;
+  const dirty = useRef(isDirty);
+  const released = useRef(false);
+  const [blocker] = useState(() => () => dirty.current && !released.current);
+  useEffect(() => {
+    dirty.current = isDirty;
+    if (!isDirty) released.current = false;
+  }, [isDirty]);
+  useEffect(() => addBlocker(blocker), [addBlocker, blocker]);
+  const release = useCallback(() => {
+    released.current = true;
+  }, []);
+  return { isAsking: pendingBlocker === blocker, proceed, stay, release };
+};
+
+/** The provider and hooks typed for a program's own `Route` union. */
+type TypedNavigation<Route extends RouteLike> = {
+  NavigationProvider: (props: NavigationProviderProps<Route>) => ReactElement;
+  useNavigation: () => Navigation<Route>;
+  useLeaveGuard: (isDirty: boolean) => LeaveGuard;
+  /**
+   * Arms or releases the holder of early keys for the route on view (`useEarlyInput`): call it
+   * once, in the component that draws the current screen.
+   */
+  useRouteEarlyInput: (route: Route) => void;
+};
+
+/** How a program's routes meet the holder of early keys. */
+type CreateNavigationOptions<Route extends RouteLike> = {
+  /**
+   * The screens that open to be typed into (a new record's name, a scan bar): a move to one
+   * arms the holder of early keys at once, in the task of the key or click that moved, so the
+   * keys typed while it mounts reach its field. Default: none.
+   */
+  takesEarlyInput?: (route: Route) => boolean;
+  /** What makes a screen another screen (`createRouteIdentity`). Default: its view. */
+  identity?: (route: Route) => string;
+};
+
+/**
+ * The navigation typed for a program's routes: `const { NavigationProvider, useNavigation } =
+ * createNavigation<Route>({ takesEarlyInput })`. Every pair shares one context, so the kit's
+ * own components (`AppShell`, `Page`) see the same navigation.
+ */
+const createNavigation = <Route extends RouteLike>({
+  takesEarlyInput = () => false,
+  identity = (route) => route.view,
+}: CreateNavigationOptions<Route> = {}): TypedNavigation<Route> => ({
+  NavigationProvider: (props) => <NavigationProvider<Route> {...props} />,
+  useNavigation: () => {
+    const kit = useNavigation<Route>();
+    const { navigate, replace } = kit;
+    // As stable as the kit's own moves: screens list them in their effects' dependencies.
+    const moves = useMemo(
+      () => ({
+        navigate: (route: Route) => {
+          if (takesEarlyInput(route)) armEarlyInput();
+          navigate(route);
+        },
+        replace: (route: Route) => {
+          if (takesEarlyInput(route)) armEarlyInput();
+          replace(route);
+        },
+      }),
+      [navigate, replace]
+    );
+    return { ...kit, ...moves };
+  },
+  useLeaveGuard,
+  useRouteEarlyInput: (route) => {
+    useEarlyInput(identity(route), takesEarlyInput(route));
+  },
+});
+
+export type {
+  CreateNavigationOptions,
+  LeaveGuard,
+  Navigation,
+  NavigationProviderProps,
+  TypedNavigation,
+};
+export {
+  createNavigation,
+  NavigationProvider,
+  useLeaveGuard,
+  useNavigation,
+  useOptionalNavigation,
+};

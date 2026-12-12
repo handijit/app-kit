@@ -1,0 +1,248 @@
+import { formatShortcut } from "@handijitcom/app-kit";
+import type { KeyBinding } from "@handijitcom/app-kit";
+import { Alert, Badge, Button, UISize, UIVariant } from "@handijitcom/ui";
+import type { BadgeTone } from "@handijitcom/ui";
+import type { ReactElement, ReactNode } from "react";
+
+import { currentPlatform, useShortcuts } from "../../keymap/use-shortcuts";
+import { useAppKit } from "../../provider/app-kit-provider";
+import { useReadOnly } from "../../read-only/read-only-provider";
+import { WriteButton } from "../../read-only/write-button";
+import { EditableGrid } from "../editable-grid/editable-grid";
+import type { GridChange, GridColumn } from "../editable-grid/editable-grid";
+import { PatternState } from "../pattern-state";
+
+/** A button of the document's bar, with its shortcut. */
+type DocumentAction = {
+  id: string;
+  label: string;
+  /** "Mod+S", "Mod+Enter", "Mod+P". */
+  shortcut?: string;
+  run: () => void;
+  isPrimary?: boolean;
+  /** A write (save, approve): greyed in the read-only mode. Default true. */
+  isWrite?: boolean;
+  isDisabled?: boolean;
+};
+
+/** A row of the totals ("Ara toplam", "KDV %20", "Genel toplam"), already written. */
+type DocumentTotal = { label: string; value: ReactNode; isGrand?: boolean };
+
+type DocumentEditorProps<Line> = {
+  /** "Satış faturası SF-2026-0042". */
+  title: ReactNode;
+  /** The document's state ("Taslak", "Onaylı"). */
+  status?: { label: string; tone?: BadgeTone };
+  /** A final document cannot change (data contract §9.1): the lines are read only, with why. */
+  isFinal?: boolean;
+  /** The head: the party, the dates, the number, the warehouse. */
+  header: ReactNode;
+  /** The lines' columns (`EditableGrid`): product, quantity, price, discount, VAT, total. */
+  columns: readonly GridColumn<Line>[];
+  lines: readonly Line[];
+  lineKey: (line: Line) => string;
+  /** Edited cells; the engine prices the lines again and the totals follow ("canlı toplam"). */
+  onLinesChange: (changes: readonly GridChange<Line>[]) => void | Promise<void>;
+  /** A new empty line (Enter or ↓ under the last one, or the button). */
+  onAddLine?: () => void;
+  onRemoveLine?: (line: Line) => void;
+  /** Messages the engine keeps on cells (stock short, a price below cost). */
+  lineErrors?: Readonly<Record<string, string>>;
+  totals: readonly DocumentTotal[];
+  actions: readonly DocumentAction[];
+  /** Under the lines: notes, attachments. */
+  footer?: ReactNode;
+  /** The engine's refusal of the last save or approval (`messageOf`). */
+  problem?: string | null;
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  testId?: string;
+};
+
+/** The document editor's keys besides its actions' own. */
+const DOCUMENT_KEYS: readonly KeyBinding[] = [
+  {
+    id: "document.save",
+    shortcut: "Mod+S",
+    label: "Kaydet",
+    group: "Belge",
+    scope: "document",
+  },
+  {
+    id: "document.approve",
+    shortcut: "Mod+Enter",
+    label: "Onayla",
+    group: "Belge",
+    scope: "document",
+  },
+  {
+    id: "document.removeLine",
+    shortcut: "Mod+Backspace",
+    label: "Satırı sil",
+    group: "Belge",
+    scope: "document",
+  },
+];
+
+/**
+ * The `belge-duzenleyici` pattern: the document's head, its lines as a keyboard-filled sheet
+ * (`EditableGrid`: Enter goes to the next line and adds one under the last), the totals the
+ * engine computes again after every edit, and the bar of actions on their shortcuts (⌘S, ⌘↵ …).
+ * A final document shows its lines read only and says why.
+ */
+const DocumentEditor = <Line,>({
+  title,
+  status,
+  isFinal = false,
+  header,
+  columns,
+  lines,
+  lineKey,
+  onLinesChange,
+  onAddLine,
+  onRemoveLine,
+  lineErrors,
+  totals,
+  actions,
+  footer,
+  problem = null,
+  isLoading = false,
+  error = null,
+  onRetry,
+  testId,
+}: DocumentEditorProps<Line>): ReactElement => {
+  const { labels } = useAppKit();
+  const words = labels.document;
+  const platform = currentPlatform();
+  const isReadOnly = useReadOnly() !== null;
+  const onKeyDown = useShortcuts(
+    actions
+      .filter((action) => action.shortcut !== undefined)
+      .map((action) => ({
+        shortcut: action.shortcut as string,
+        run: action.run,
+        isEnabled:
+          action.isDisabled !== true &&
+          !((isFinal || isReadOnly) && action.isWrite !== false),
+      }))
+  );
+  return (
+    <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
+      <div className="hd-document" data-testid={testId} onKeyDown={onKeyDown}>
+        <header className="hd-document__header">
+          <h2 className="hd-document__title">{title}</h2>
+          {status !== undefined && (
+            <Badge tone={status.tone ?? "neutral"}>{status.label}</Badge>
+          )}
+        </header>
+        <div className="hd-document__head">{header}</div>
+        {isFinal && (
+          <Alert tone="info">
+            <span>{words.final}</span>
+          </Alert>
+        )}
+        <section className="hd-document__lines" aria-label={words.lines}>
+          <EditableGrid<Line>
+            label={words.lines}
+            columns={columns}
+            rows={lines}
+            rowKey={lineKey}
+            onChange={onLinesChange}
+            errors={lineErrors}
+            onAddRow={onAddLine}
+            onRemoveRow={onRemoveLine}
+            isReadOnly={isFinal}
+            empty={{
+              title: words.lines,
+              action:
+                onAddLine !== undefined && !isFinal ? (
+                  <Button
+                    variant={UIVariant.PRIMARY}
+                    size={UISize.SMALL}
+                    onClick={onAddLine}
+                  >
+                    {words.addLine}
+                  </Button>
+                ) : undefined,
+            }}
+          />
+          {onAddLine !== undefined && !isFinal && lines.length > 0 && (
+            <Button
+              variant={UIVariant.GHOST}
+              size={UISize.SMALL}
+              onClick={onAddLine}
+            >
+              {words.addLine}
+            </Button>
+          )}
+        </section>
+        <div className="hd-document__foot">
+          <div className="hd-document__notes">{footer}</div>
+          <dl className="hd-document__totals" aria-label={words.totals}>
+            {totals.map((total) => (
+              <div
+                key={total.label}
+                className="hd-document__total"
+                data-grand={total.isGrand === true || undefined}
+              >
+                <dt>{total.label}</dt>
+                <dd>{total.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        {problem !== null && <Alert tone="danger">{problem}</Alert>}
+        <div
+          className="hd-document__actions"
+          role="group"
+          aria-label={words.actions}
+        >
+          {actions.map((action) => {
+            const content = (
+              <>
+                {action.label}
+                {action.shortcut !== undefined && (
+                  <kbd className="hd-document__key">
+                    {formatShortcut(action.shortcut, platform)}
+                  </kbd>
+                )}
+              </>
+            );
+            const variant =
+              action.isPrimary === true
+                ? UIVariant.PRIMARY
+                : UIVariant.SECONDARY;
+            const disabled =
+              action.isDisabled === true ||
+              (isFinal && action.isWrite !== false);
+            return action.isWrite === false ? (
+              <Button
+                key={action.id}
+                variant={variant}
+                size={UISize.SMALL}
+                disabled={disabled}
+                onClick={action.run}
+              >
+                {content}
+              </Button>
+            ) : (
+              <WriteButton
+                key={action.id}
+                variant={variant}
+                size={UISize.SMALL}
+                disabled={disabled}
+                onClick={action.run}
+              >
+                {content}
+              </WriteButton>
+            );
+          })}
+        </div>
+      </div>
+    </PatternState>
+  );
+};
+
+export type { DocumentAction, DocumentEditorProps, DocumentTotal };
+export { DOCUMENT_KEYS, DocumentEditor };

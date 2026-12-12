@@ -1,0 +1,339 @@
+import { failureText } from "@handijitcom/app-kit";
+import { Page, Wizard } from "@handijitcom/app-kit/react";
+import type { WizardStep } from "@handijitcom/app-kit/react";
+import { suggestMapping } from "@handijitcom/data";
+import type { ImportField } from "@handijitcom/data";
+import { recordImportFields } from "@handijitcom/engine-kit";
+import {
+  Alert,
+  Button,
+  Field,
+  Select,
+  toast,
+  UISize,
+  UIVariant,
+} from "@handijitcom/ui";
+import { useAppKit } from "@handijitcom/app-kit/react";
+import { useState } from "react";
+import type { ReactElement } from "react";
+
+import type { ImportSheet } from "../client";
+import type {
+  RecordClient,
+  AnyRecordDefinition,
+  RecordDefinition,
+  RecordImportReport,
+} from "../definition";
+import type { RecordTerms } from "../terms";
+import { RecordRefusal } from "../client";
+import { useRecordTexts } from "../texts";
+
+type ImportWizardProps = {
+  definition: AnyRecordDefinition;
+  terms: RecordTerms;
+  client: Pick<RecordClient, "importPreview" | "importCommit" | "importUndo">;
+  /** Main's file dialog and sheet reading. */
+  pickImport: () => Promise<ImportSheet | null>;
+  /** The import was written (or undone): the list reads again. */
+  onDone: () => void;
+  onCancel: () => void;
+};
+
+/** How many problem rows the preview lists before "ve N satır daha". */
+const SHOWN_ERRORS = 50;
+
+/**
+ * The fields an import fills: engine-kit's own list (every writable field, its header texts, a
+ * code with a sequence never required), the labels in the sector's terms.
+ */
+const importFieldsOf = (
+  definition: AnyRecordDefinition,
+  terms: RecordTerms
+): readonly ImportField[] =>
+  recordImportFields(definition as RecordDefinition, terms.label);
+
+/** The first value under a column, as the example beside its field. */
+const exampleOf = (sheet: ImportSheet, column: number): string => {
+  for (const row of sheet.rows) {
+    const cell = row[column];
+    if (cell !== null && cell !== undefined && String(cell).trim() !== "")
+      return String(cell).trim();
+  }
+  return "";
+};
+
+/** Every problem of a dry run, one per row and field, in the sheet's order. */
+const problemsOf = (
+  report: RecordImportReport
+): { key: string; row: number; field: string | null; message: string }[] =>
+  report.rows
+    .filter((row) => row.action === "error")
+    .flatMap((row) =>
+      row.issues.map((issue, index) => ({
+        key: `${String(row.row)}:${String(index)}`,
+        row: row.row,
+        field: issue.field === "" ? null : issue.field,
+        message: issue.message,
+      }))
+    );
+
+/** The column a picker lists: "B · Ürün adı". */
+const columnLabel = (
+  index: number,
+  header: string,
+  untitled: string
+): string => {
+  let letters = "";
+  for (let rest = index; rest >= 0; rest = Math.floor(rest / 26) - 1)
+    letters = String.fromCharCode(65 + (rest % 26)) + letters;
+  return `${letters} · ${header.trim() === "" ? untitled : header}`;
+};
+
+/**
+ * Importing records from a file, as the data contract runs it: main opens the file and reads
+ * the sheet, each field finds its column (similar headers already matched, `suggestMapping`), a
+ * dry run counts what would be added and changed and lists every problem row, and only a file
+ * without problems is written, whole, in one batch that "Geri al" takes back.
+ */
+const ImportWizard = ({
+  definition,
+  terms,
+  client,
+  pickImport,
+  onDone,
+  onCancel,
+}: ImportWizardProps): ReactElement => {
+  const texts = useRecordTexts();
+  const words = texts.importing;
+  const { locale } = useAppKit();
+  const count = (value: number): string => value.toLocaleString(locale);
+  const fields = importFieldsOf(definition, terms);
+  const [file, setFile] = useState<ImportSheet | null>(null);
+  const [mapping, setMapping] = useState<Record<string, number | null>>({});
+  const [preview, setPreview] = useState<RecordImportReport | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const pick = (): void => {
+    setProblem(null);
+    pickImport()
+      .then((picked) => {
+        if (picked === null) return;
+        setFile(picked);
+        setPreview(null);
+        setMapping(suggestMapping(picked.headers, fields));
+      })
+      .catch((cause: unknown) => {
+        setProblem(failureText(words.failed, cause));
+      });
+  };
+
+  const request = (sheet: ImportSheet) => ({
+    fileName: sheet.fileName,
+    rows: sheet.rows,
+    mapping,
+    firstRow: sheet.firstRow,
+  });
+
+  const missing = (): string[] =>
+    fields
+      .filter(
+        (field) => field.required && (mapping[field.key] ?? null) === null
+      )
+      .map((field) => field.label);
+
+  const steps: WizardStep[] = [
+    {
+      id: "file",
+      label: words.fileStep,
+      description: words.fileDescription,
+      render: () => (
+        <div className="hd-record-import">
+          <p className="hd-record-import__text">{words.fileDescription}</p>
+          <Button
+            type="button"
+            variant={UIVariant.SECONDARY}
+            size={UISize.SMALL}
+            onClick={pick}
+          >
+            {words.pick}
+          </Button>
+          {file !== null && (
+            <p className="hd-record-import__text">
+              {words.picked(file.fileName, count(file.rows.length))}
+            </p>
+          )}
+          {problem !== null && <Alert tone="danger">{problem}</Alert>}
+        </div>
+      ),
+      validate: () => (file === null ? words.noFile : null),
+    },
+    {
+      id: "mapping",
+      label: words.mappingStep,
+      description: words.mappingDescription,
+      render: () => (
+        <div className="hd-record-import">
+          <p className="hd-record-import__text">{words.mappingDescription}</p>
+          <div className="hd-record-import__mapping">
+            {fields.map((field) => {
+              const column = mapping[field.key] ?? null;
+              const example =
+                column === null ? "" : exampleOf(file as ImportSheet, column);
+              return (
+                <Field
+                  key={field.key}
+                  label={field.label}
+                  isRequired={field.required}
+                  requiredLabel={texts.form.required}
+                  hint={example === "" ? undefined : words.example(example)}
+                >
+                  {(control) => (
+                    <Select<string>
+                      {...control}
+                      label={words.column(field.label)}
+                      options={[
+                        { value: "", label: words.unused },
+                        ...(file as ImportSheet).headers.map(
+                          (header, index) => ({
+                            value: String(index),
+                            label: columnLabel(index, header, words.untitled),
+                          })
+                        ),
+                      ]}
+                      value={column === null ? "" : String(column)}
+                      onChange={(next) => {
+                        setPreview(null);
+                        setMapping((before) => ({
+                          ...before,
+                          [field.key]: next === "" ? null : Number(next),
+                        }));
+                      }}
+                    />
+                  )}
+                </Field>
+              );
+            })}
+          </div>
+        </div>
+      ),
+      validate: async () => {
+        const absent = missing();
+        if (absent.length > 0) return words.missing(absent.join(", "));
+        setPreview(await client.importPreview(request(file as ImportSheet)));
+        return null;
+      },
+    },
+    {
+      id: "preview",
+      label: words.previewStep,
+      description: words.previewDescription,
+      render: () => {
+        // The mapping step has run the dry run before this step opens.
+        const report = preview as RecordImportReport;
+        return (
+          <div className="hd-record-import">
+            <p className="hd-record-import__text">{words.previewDescription}</p>
+            <p className="hd-record-import__summary">
+              {words.summary(
+                count(report.createCount),
+                count(report.updateCount)
+              )}
+            </p>
+            {report.errorCount > 0 && (
+              <section
+                className="hd-record-import__errors"
+                aria-label={words.errors(count(report.errorCount))}
+              >
+                <h3 className="hd-record-import__heading">
+                  {words.errors(count(report.errorCount))}
+                </h3>
+                <ul className="hd-record-import__list">
+                  {problemsOf(report)
+                    .slice(0, SHOWN_ERRORS)
+                    .map((problem) => (
+                      <li key={problem.key}>
+                        {words.errorRow(
+                          count(problem.row),
+                          problem.field === null
+                            ? null
+                            : (fields.find(
+                                (field) => field.key === problem.field
+                              )?.label ?? problem.field),
+                          problem.message
+                        )}
+                      </li>
+                    ))}
+                </ul>
+                {problemsOf(report).length > SHOWN_ERRORS && (
+                  <p className="hd-record-import__text">
+                    {words.moreErrors(
+                      count(problemsOf(report).length - SHOWN_ERRORS)
+                    )}
+                  </p>
+                )}
+              </section>
+            )}
+          </div>
+        );
+      },
+      validate: () => {
+        const { errorCount } = preview as RecordImportReport;
+        return errorCount > 0 ? words.hasErrors(count(errorCount)) : null;
+      },
+    },
+  ];
+
+  const finish = async (): Promise<void> => {
+    const result = await client.importCommit(request(file as ImportSheet));
+    if (!result.ok) {
+      if (result.report !== undefined) setPreview(result.report);
+      throw new RecordRefusal(result);
+    }
+    toast.success(
+      words.done(
+        count(result.report.createCount),
+        count(result.report.updateCount)
+      ),
+      {
+        duration: 0,
+        action: {
+          label: words.undo,
+          onClick: () => {
+            client
+              .importUndo(result.batchId)
+              .then((outcome) => {
+                toast.success(words.undone(count(outcome.done)), {
+                  description:
+                    outcome.skipped.length === 0
+                      ? undefined
+                      : words.undoSkipped(count(outcome.skipped.length)),
+                });
+                onDone();
+              })
+              .catch((cause: unknown) => {
+                toast.error(failureText(texts.remove.restoreFailed, cause));
+              });
+          },
+        },
+      }
+    );
+    onDone();
+  };
+
+  return (
+    <Page title={words.title(terms.many)}>
+      <Wizard
+        title={words.title(terms.many)}
+        steps={steps}
+        onFinish={finish}
+        onCancel={onCancel}
+        finishLabel={words.commit}
+        canJump
+        testId="record-import"
+      />
+    </Page>
+  );
+};
+
+export type { ImportWizardProps };
+export { importFieldsOf, ImportWizard };

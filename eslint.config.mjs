@@ -1,0 +1,90 @@
+import { library } from "@handijitcom/config/eslint";
+
+// One layer per entry (section 21). The pure entry loads in main and in a page, so it stays off
+// Node, Electron, React and the DOM; the main entry runs in Electron's main process without
+// importing Electron; the react and records entries run in the renderer. An entry reaches
+// another only by its published name, so a page that imports three entries holds one copy of
+// each (one labels object, one navigation context).
+const otherEntries = (own) => ({
+  group: [
+    ...["shared", "react", "main", "records", "types"]
+      .filter((entry) => entry !== own)
+      .flatMap((entry) => [`../${entry}/*`, `../../${entry}/*`]),
+    "../index",
+    "../../index",
+    `@handijitcom/app-kit/${own}`,
+  ],
+  message:
+    "Import another entry by its published name: @handijitcom/app-kit or @handijitcom/app-kit/<entry>.",
+});
+
+export default [
+  ...library({
+    rootDir: import.meta.dirname,
+    react: ["lib/react/**/*.{ts,tsx}", "lib/records/**/*.{ts,tsx}"],
+    layers: {
+      index: {
+        environment: "shared",
+        files: ["lib/index.ts", "lib/shared/**/*.ts", "lib/types/**/*.ts"],
+        zod: "forbid",
+        restrict: [
+          {
+            group: ["@handijitcom/app-kit", "@handijitcom/app-kit/*"],
+            message:
+              "The pure entry stands alone; it depends on no other entry.",
+          },
+          {
+            regex: "^react(-dom)?(/.*)?$",
+            message: "The pure entry carries no React.",
+          },
+          {
+            group: ["@handijitcom/ui", "@handijitcom/ui/*"],
+            message: "The pure entry carries no components.",
+          },
+        ],
+      },
+      main: {
+        environment: "main",
+        zod: "forbid",
+        restrict: [
+          otherEntries("main"),
+          {
+            group: ["electron", "@handijitcom/ui", "@handijitcom/ui/*"],
+            message:
+              "The main entry imports neither Electron (the program passes its tray in) nor components.",
+          },
+          {
+            regex: "^react(-dom)?(/.*)?$",
+            message: "The main entry carries no React.",
+          },
+        ],
+      },
+      react: {
+        environment: "renderer",
+        restrict: [
+          otherEntries("react"),
+          {
+            group: ["@handijitcom/app-kit/records"],
+            message: "The react entry does not depend on the records entry.",
+          },
+        ],
+      },
+      records: { environment: "renderer", restrict: [otherEntries("records")] },
+    },
+  }),
+  {
+    files: ["scripts/**/*.mjs"],
+    rules: { "no-console": "off" },
+  },
+  {
+    // Test harnesses capture what a hook returned from inside components; the React Compiler
+    // rules guard library code, not that.
+    files: ["__tests__/**"],
+    rules: {
+      "react-hooks/globals": "off",
+      "react-hooks/immutability": "off",
+      "react-hooks/refs": "off",
+      "react-hooks/purity": "off",
+    },
+  },
+];

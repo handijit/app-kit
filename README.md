@@ -1,0 +1,566 @@
+# @handijitcom/app-kit
+
+[![npm version](https://img.shields.io/npm/v/@handijitcom/app-kit.svg)](https://www.npmjs.com/package/@handijitcom/app-kit)
+[![npm downloads](https://img.shields.io/npm/dm/@handijitcom/app-kit.svg)](https://www.npmjs.com/package/@handijitcom/app-kit)
+[![license](https://img.shields.io/npm/l/@handijitcom/app-kit.svg)](./LICENSE)
+
+> Formerly `@handijit/app-kit` (0.5.0, never published). 1.0.0 is that package rebuilt on the
+> `@handijitcom` packages and `@handijitcom/ui` 3; see [Migrating from 0.5](#migrating-from-handijitapp-kit-05).
+
+The shell of Han Dijit's desktop programs (Electron + React): the frame every screen sits in,
+the navigation between screens, the screen patterns every engine builds its screens from, the
+record screen drawn from an engine-kit record definition, the ready screens every program has,
+and main's scheduler and tray. The controls, the shell's frame and the design tokens are
+`@handijitcom/ui`'s; this package composes them into a program and keeps the program-shell logic
+on top.
+
+- **`AppShell`** on ui's `AppShell`: the program's sections from its groups (engine-kit's
+  `composeSector` gives them), driven by the program's routes instead of URLs; Ctrl+K (⌘K) for
+  the global search, Ctrl+Shift+P (⇧⌘P) for the command palette, ⌘1–9 for the first nine
+  sections, Alt+← and ⌘[ for Back, the program's own keys (`SHELL_KEYS` lists the shell's);
+  the command button, a banner strip, the "Eklentiler" entry, and the notices kept clear of the
+  sidebar and of the screen's action bar. In a window without a system title bar the brand row and the title drag it.
+- **Navigation without a router**: a typed stack of routes with Back, and `useLeaveGuard`, which
+  stops every way out of a screen with unsaved changes.
+- **`Page`**, **`VirtualTable`** (virtualised, keyboard-first, paged), **`GlobalSearch`** (the
+  barcode reader's code opens its record), **`SettingsLayout`**.
+- **Screen patterns**, each with its four states and its keyboard map: `ListDetail`
+  (`liste-ayrinti`), `EditableGrid` (`izgara`), `Dashboard` (`pano`), `Wizard` (`sihirbaz`),
+  `CalendarBoard` (`takvim`), `KanbanBoard` (`kanban`), `SalesRegister` (`satis`),
+  `DocumentEditor` (`belge-duzenleyici`), `ReturnEntry` (`donus-girisi`), `Comparison`
+  (`karsilastirma`).
+- **The record screen** (`/records`): one `RecordScreen` per engine-kit `defineRecord` — list,
+  search, filters, sorting, multi-select, the form with Turkish checks, delete with undo, the
+  Trash, bulk change, print, export, the import wizard, drafts of half-filled forms; a final
+  document locked, the child records as tabs, the definition's permissions obeyed.
+- **Ready screens**: company picker and Settings › Companies, the Trash, undo, keyboard map,
+  diagnostics, Help, first run, the trial-limit notice, the unsaved-work guard, the screen error
+  boundary.
+- **Main's scheduler and tray** (`/main`), without importing Electron.
+- **Turkish formatting and parsing** of the data contract's scaled integers, days and instants.
+- **Four entries and two stylesheets**; no colour, font or palette of its own: every colour,
+  space and type size is a `@handijitcom/ui/design` token, checked on every build.
+- **1,090 tests, 100 % coverage** of statements, branches, functions and lines; every component
+  scanned by axe in its states and both themes.
+
+## Table of contents
+
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [When to use it](#when-to-use-it)
+- [API reference](#api-reference)
+- [Guides](#guides)
+- [Semantics](#semantics)
+- [Bundle size](#bundle-size)
+- [TypeScript](#typescript)
+- [FAQ and troubleshooting](#faq-and-troubleshooting)
+- [Migrating from @handijit/app-kit 0.5](#migrating-from-handijitapp-kit-05)
+- [Contributing](#contributing)
+- [Releasing](#releasing)
+- [License](#license)
+
+## Requirements
+
+Node.js 24 or later (the `engines` floor); the components run in an Electron renderer or an
+evergreen browser.
+
+| Entry                             | Runs in                        | Peers                                                                                                                         |
+| --------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `@handijitcom/app-kit`            | main, the data process, a page | `@handijitcom/data` ^2, `@handijitcom/date` ^1, `@handijitcom/decimal` ^1, `@handijitcom/tr` ^1.1, `@handijitcom/tr-codes` ^1 |
+| `@handijitcom/app-kit/main`       | Electron's main process        | `@handijitcom/date` ^1 (the tray is a port: `createTray` of `@handijitcom/electron/main`)                                     |
+| `@handijitcom/app-kit/react`      | the renderer                   | the pure entry's, and `react` ^19, `@handijitcom/ui` ^3.20 (with its peers), `react-bootstrap-icons` ≥ 1.11                   |
+| `@handijitcom/app-kit/records`    | the renderer                   | the react entry's, and `@handijitcom/engine-kit` ^1 (its record types and the pure `recordImportFields`)                      |
+| `@handijitcom/app-kit/styles.css` | the renderer                   | `@handijitcom/ui/tokens.css` and `@handijitcom/ui/styles.css` before it                                                       |
+
+`engine-kit`, `ui`, `react` and `react-bootstrap-icons` are optional peers: main and the data
+process need none of them.
+
+## Installation
+
+```sh
+npm install @handijitcom/app-kit @handijitcom/data @handijitcom/date @handijitcom/decimal @handijitcom/tr @handijitcom/tr-codes
+# the renderer
+npm install @handijitcom/ui @handijitcom/utils react react-dom react-bootstrap-icons
+# the record screen
+npm install @handijitcom/engine-kit
+```
+
+Load the stylesheets once, after ui's:
+
+```ts
+import "@handijitcom/ui/tokens.css";
+import "@handijitcom/ui/styles.css";
+import "@handijitcom/app-kit/styles.css";
+import "@handijitcom/app-kit/records.css"; // with the record screen
+```
+
+The table, the shell and the toast stack set a few inline `style` attributes (row positions, grid
+tracks, the stack's inset): the program's CSP needs `style-src-attr 'unsafe-inline'`, which
+`@handijitcom/ui` already asks for. Nothing is injected as a `<style>` element.
+
+## Quick start
+
+```tsx
+import type { Kurus } from "@handijitcom/decimal";
+import { createFormat } from "@handijitcom/app-kit";
+import type { ReadOnlyNotice } from "@handijitcom/app-kit";
+import {
+  AppShell,
+  createDataHooks,
+  createNavigation,
+  Page,
+  ReadOnlyBanner,
+  ReadOnlyProvider,
+  VirtualTable,
+  type ShellNavGroup,
+} from "@handijitcom/app-kit/react";
+
+type Route = { view: "products" } | { view: "product"; id: string | null };
+type Product = { id: string; name: string; price: Kurus };
+type Channels = {
+  "products:list": { input: { query: string }; output: Product[] };
+};
+
+const { NavigationProvider, useNavigation } = createNavigation<Route>();
+const { useQuery } = createDataHooks<Channels>({
+  invoke: (channel, input) => window.desktop.invoke(channel, input),
+});
+const { formatMoney } = createFormat();
+
+const GROUPS: ShellNavGroup<Route>[] = [
+  {
+    id: "work",
+    items: [{ id: "products", label: "Ürünler", route: { view: "products" } }],
+  },
+];
+
+const Products = () => {
+  const { navigate } = useNavigation();
+  const products = useQuery("products:list", { query: "" });
+  return (
+    <Page title="Ürünler">
+      <VirtualTable<Product>
+        label="Ürünler"
+        rows={products.data ?? []}
+        rowKey={(row) => row.id}
+        isLoading={products.isLoading}
+        error={products.error}
+        onOpen={(row) => navigate({ view: "product", id: row.id })}
+        columns={[
+          {
+            key: "name",
+            label: "Ad",
+            width: "minmax(160px, 1fr)",
+            render: (row) => row.name,
+          },
+          {
+            key: "price",
+            label: "Fiyat",
+            width: "120px",
+            align: "end",
+            render: (row) => formatMoney(row.price),
+          },
+        ]}
+      />
+    </Page>
+  );
+};
+
+// `notice` comes from the license (@handijitcom/subscription); null while writing is allowed.
+export const Program = ({ notice }: { notice: ReadOnlyNotice | null }) => (
+  <NavigationProvider initial={{ view: "products" }}>
+    <ReadOnlyProvider notice={notice}>
+      <AppShell<Route>
+        brand={{ name: "Han Dijit Oto Servis" }}
+        groups={GROUPS}
+        banner={<ReadOnlyBanner />}
+        onOpenAddons={() => openAddons()}
+      >
+        <Products />
+      </AppShell>
+    </ReadOnlyProvider>
+  </NavigationProvider>
+);
+```
+
+## When to use it
+
+Use it for the renderer (and main's scheduler) of a Han Dijit desktop program: one window, a
+sidebar of sections, screens without URLs, data from main through IPC. It is not a router for a
+web site, not an HTTP data-fetching library and not a component library — the controls are
+`@handijitcom/ui`'s. It holds no license logic: the trial, the subscription, the read-only
+decision and the Add-ons screen are `@handijitcom/subscription`'s; the shell only draws the strip,
+greys the writes and opens the entry. Customer-facing documents (invoices, receipts, labels) are
+the document packages' (`doc-template`, `print`), not this one's.
+
+## API reference
+
+### Pure (`@handijitcom/app-kit`)
+
+| Name                                                                                                                | What it does                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `createFormat(options?)`                                                                                            | The formatters of one locale and one company. Options: `locale` (`tr-TR`), `currency` (`TRY`), `liraSign` (`false`), `timeZone` (`Europe/Istanbul`), `empty` (`–`), `percent`, `relative`, `byteUnits`.                                                                                                                              |
+| `formatScaled(value, scale, { minDecimals?, maxDecimals? })`                                                        | Any safe integer at a scale: `formatScaled(125000, 4)` → "12,5".                                                                                                                                                                                                                                                                     |
+| `formatQuantity(qty4, unitDecimals, unit?)`                                                                         | A `Qty4` with the unit's 0–4 decimals: "12,5 kg".                                                                                                                                                                                                                                                                                    |
+| `formatMoney(kurus, currency?)`, `formatKurus(kurus, currency?)`                                                    | A `Kurus` at its currency's minor digits: "1.234,56 TL" (the digits are `@handijitcom/tr`'s `formatLira`), "50,00 USD", "3.750 JPY"; `formatKurus` without the currency.                                                                                                                                                             |
+| `formatPrice(price4, currency?)`, `formatRate(rate6)`, `formatPct(pct2)`, `formatPpm(ppm)`                          | "12,30"; "34,123456"; "%20", "%12,5"; "%1,7925".                                                                                                                                                                                                                                                                                     |
+| `formatDay(value, { timeZone? })`, `formatDateTime(value, { timeZone? })`                                           | A calendar day as it stands, an instant on its day; an instant as "10.11.2026 14:05" — in the company's time zone, never the computer's.                                                                                                                                                                                             |
+| `formatRelativeDay(iso, today)`, `formatBytes(bytes)`                                                               | "bugün", "dün", "3 gün önce", "yarın"; "4,2 MB".                                                                                                                                                                                                                                                                                     |
+| `parseDecimal(text, scale)`, `parseQuantity`, `parseKurus(text, currency?)`, `parsePrice`, `parseRate`, `parsePct`  | Typed text in the data contract's grammar: "12,5" at 4 → 125000, "1.250" → 12500000, "0.250" → 0,25; null when it is not a number. A lira amount with its sign or "TL" ("₺3.490,50") is read by `@handijitcom/tr`'s `parseLira`.                                                                                                     |
+| `todayIso(time?, timeZone?)`, `daysUntil(iso, today?)`, `DEFAULT_TIME_ZONE`                                         | Today (or an instant's day) in the company's time zone; whole days between two calendar days (`@handijitcom/date`).                                                                                                                                                                                                                  |
+| `mergeTexts(defaults, overrides?)`, `fillText(text, values)`                                                        | A package's texts with a program's words laid over them at any depth; `{name}` placeholders filled.                                                                                                                                                                                                                                  |
+| `applyMove`, `sameRoute`, `createRouteIdentity`                                                                     | The navigation stack as pure functions (at most 50 routes); the key that makes a record screen start fresh.                                                                                                                                                                                                                          |
+| `visibleNavGroups`, `navItemsOf`, `currentNavItem`, `navShortcutOf`, `navCommands`, `withoutWriteCommands`          | The sidebar's model (engine-kit's `NavGroupLike` fits `NavGroupBase`): hidden sections out, the current one, ⌘1–9, a palette command per section, the palette of a read-only program.                                                                                                                                                |
+| `ReadOnlyNotice`                                                                                                    | `{ message, tooltip }`: what the shell says while the program is read-only. The license package derives it.                                                                                                                                                                                                                          |
+| `createDataBus({ areaOf?, depends? })`                                                                              | Who reads what: `invalidate(...areas)`, `reloadAll()`, `subscribe(channel, listener)`.                                                                                                                                                                                                                                               |
+| `fitColumns`, `trackMinWidth`, `platformOf`, `modifierLabel`                                                        | Which columns fit a table; `mac` / `windows` / `other`; "⌘" or "Ctrl+".                                                                                                                                                                                                                                                              |
+| `UserError`, `isUserFacing`, `userMessageOf`, `failedResult`, `withUserErrors`                                      | Main's failures in Turkish: a refusal raised on purpose, whether a failure's message is the user's (a `ServiceError` of a package, a data process code, the program's `refusalCodes`), the sentence, a channel's `{ ok: false }`; every IPC handler wrapped so a failure reaches the window as `@handijitcom/electron`'s `IpcError`. |
+| `messageOf`, `failureText`, `reasonFirst`                                                                           | The page's reading of a failed `invoke`: main's Turkish sentence, or the fallback.                                                                                                                                                                                                                                                   |
+| `createQuitSequence({ windows, stop, quit, stopTimeoutMs? })`                                                       | Main's quit in order: windows, then the data process, then the program.                                                                                                                                                                                                                                                              |
+| `parseShortcut`, `matchesShortcut`, `formatShortcut`, `shortcutKeys`, `findShortcutConflicts`, `RESERVED_SHORTCUTS` | Shortcuts as text ("Mod+Shift+Enter"; `Mod` is ⌘ on a Mac, Ctrl elsewhere): read, matched (a letter by its position too; a letter's Shift counts), written per platform, and a keyboard map's conflicts.                                                                                                                             |
+| `calendarDays`, `shiftRange`, `rangeStart`, `rangeTitle`, `overlappingEvents`, `SHORT_DAY_NAMES`                    | The days a calendar draws, the range before or after, its heading, the events of one resource that overlap.                                                                                                                                                                                                                          |
+| `createDiagnostics(input)`, `redact(text)`                                                                          | The diagnostics bundle's text, with e-mail addresses, phone numbers, IBANs, identity numbers, keys, tokens and home folders blacked out.                                                                                                                                                                                             |
+| `DEFAULT_LABELS`, `mergeLabels(overrides?)`                                                                         | Every word the kit shows (Turkish), and a program's overrides.                                                                                                                                                                                                                                                                       |
+
+### React (`@handijitcom/app-kit/react`)
+
+| Name                                                                                                                                                                                                                                               | What it does                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AppKitProvider`, `useAppKit`                                                                                                                                                                                                                      | `labels` (any word), `locale`, `reloadAll`. Optional.                                                                                                                                                                                                                                       |
+| `createNavigation<Route>(options?)`, `NavigationProvider`, `useNavigation`, `useOptionalNavigation`, `useLeaveGuard`                                                                                                                               | The program's typed stack; `useLeaveGuard(isDirty)` → `{ isAsking, proceed, stay, release }`.                                                                                                                                                                                               |
+| `AppShell`                                                                                                                                                                                                                                         | `brand`, `groups` (items: `id`, `label`, `route`, `icon`, `badge`, `matches`, `isHidden`, `tourId`), `title`, `search`, `onOpenCommands`, `commandsHotkey`, `actions`, `banner`, `onOpenAddons`, `footer`, `user`, `shortcuts`, `toasts`, `isSidebarCollapsed`, `onSidebarCollapsedChange`. |
+| `Page`, `useFooterClearance`                                                                                                                                                                                                                       | A screen with its sticky action bar (`footer`); a bar a screen draws itself.                                                                                                                                                                                                                |
+| `VirtualTable`                                                                                                                                                                                                                                     | `columns`, `rows`, `rowKey`, `total` / `hasMore`, `onEndReached`, `isLoading`, `error`, `onRetry`, `empty`, `sort` / `onSort`, `onOpen`, `onActiveChange`, `activeKey`, `selection` / `onSelectionChange`, `rowTone`, `rowHeight`, `footer`.                                                |
+| `GlobalSearch`                                                                                                                                                                                                                                     | `search(query)`, `onOpen(hit, { isScanned })`, `isScan`, `icons`, `kindLabels`, `placeholder`, `debounceMs`. Ctrl+K (⌘K) and `/` outside a field focus it unless a screen took the key; ⌘F stays the screen's (the record list's search).                                                   |
+| `SHELL_KEYS`                                                                                                                                                                                                                                       | The shell's keys for the program's keyboard map and conflict check: global search Ctrl+K (⌘K) and `/`, commands Ctrl+Shift+P (⇧⌘P), sections ⌘1–9, Back Alt+← and ⌘[.                                                                                                                       |
+| `useCommandPalette({ isBlocked? })`                                                                                                                                                                                                                | `{ isOpen, open, close, paletteKey, paletteProps }` for ui's `CommandPalette`; `paletteProps.hotkey` is Ctrl+Shift+P (⇧⌘P).                                                                                                                                                                 |
+| `ReadOnlyProvider`, `useReadOnly`, `ReadOnlyBanner`, `WriteButton`                                                                                                                                                                                 | The notice for everything below; the strip (`notice`, `actions`: the license's buttons); ui's `Button`, greyed with a tooltip while read-only.                                                                                                                                              |
+| `LimitNotice`                                                                                                                                                                                                                                      | Main's refusal at a trial limit (engine-kit's `trialRefusal`) and the way on: `message`, `onSubscribe`, `title`.                                                                                                                                                                            |
+| `SettingsLayout`, `SettingsGroup`, `SettingsRow`, `SettingsBlock`                                                                                                                                                                                  | The settings screen.                                                                                                                                                                                                                                                                        |
+| `createDataHooks<Channels>(options)`, `offsetPaging`                                                                                                                                                                                               | `useQuery`, `useAction`, `usePagedQuery`, `call`, `invalidate`, `reloadAll`, `bus`.                                                                                                                                                                                                         |
+| `hasOpenDialog`, `createTextsContext`, `ScreenErrorBoundary`                                                                                                                                                                                       | A surface owns the keyboard; a package's texts provider; "Bir şeyler ters gitti" instead of a blank window.                                                                                                                                                                                 |
+| `UnsavedWorkGuard`, `askBeforeLosingWork`, `hasUnsavedWork`, `useUnsavedWork`, `signInKeepingWork`, `resetLossAcceptance`, `useLossQuestion`, `answerLossQuestion`                                                                                 | The one question before a session exit drops unsaved changes.                                                                                                                                                                                                                               |
+| `installEarlyInput`, `armEarlyInput`, `releaseEarlyInput`, `holdWhileLoading`, `uninstallEarlyInput`, `ScreenLoading`, `useEarlyInput`, `useReleaseEarlyInput`, `createEarlyInput`, `typesCharacter`, `isShortcut`, `isTypingTarget`, `insertText` | Keys typed while a screen opens land in its first field.                                                                                                                                                                                                                                    |
+| `ListDetail`, `EditableGrid`, `Dashboard`, `Wizard`, `CalendarBoard`, `KanbanBoard`, `SalesRegister`, `DocumentEditor`, `ReturnEntry`, `Comparison`, `PatternState`                                                                                | The screen patterns and their four states.                                                                                                                                                                                                                                                  |
+| `WIZARD_KEYS`, `DASHBOARD_KEYS`, `CALENDAR_KEYS`, `KANBAN_KEYS`, `SALES_KEYS`, `DOCUMENT_KEYS`, `RETURN_ENTRY_KEYS`, `COMPARISON_KEYS`, `useShortcuts`, `currentPlatform`                                                                          | Each pattern's keyboard map; a screen's shortcuts as one `onKeyDown`.                                                                                                                                                                                                                       |
+| `CompanyPicker`, `CompaniesSettings`, `TrashScreen`, `UndoButton`, `KeyboardMap`, `DiagnosticsPanel`, `HelpScreen`, `FirstRun`                                                                                                                     | The ready screens. Help's tour button calls the program's `onStartTour` (ui's `Tour`).                                                                                                                                                                                                      |
+
+### Main (`@handijitcom/app-kit/main`)
+
+| Name                                                                                                    | What it does                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `createScheduler({ store, timeZone?, now?, maxWaitMs?, retryMs?, concurrency?, messageOf?, onError? })` | The program's clock: `register(job)`, `start()` (reads the last runs, makes up the missed ones), `stop()`, `runNow(id)`, `statuses()`, `subscribe(listener)`. A store that throws, or a damaged time in it, never stops the clock.                                 |
+| `Job`                                                                                                   | `id`, `label`, `schedule` (`every` minutes, `daily` at "HH:MM", `day-change`), `run({ reason, since, missed, signal })`, `runAtStart`, `catchUp` (default true; false skips to the next time and counts only the times since the start), `timeoutMs`, `isEnabled`. |
+| `bindSchedulerTray`, `schedulerTrayItems`, `nextOccurrence`, `occurrencesBetween`                       | The jobs in the system tray; when a schedule fires next; the times it fired between two instants.                                                                                                                                                                  |
+
+### Records (`@handijitcom/app-kit/records`)
+
+| Name                                                                                                            | What it does                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RecordScreen`                                                                                                  | A record's whole screen from engine-kit's `RecordDefinition` and its `RecordClient` (`recordChannels` through the bridge): list, search (⌘F), filters, sorting, multi-select, the bulk bar, the form, the Trash, print, export and import when `files` has main's `print`, `saveExport`, `pickImport`.                                                                                                        |
+| `RecordForm`, `RecordField`, `FieldRenderer`                                                                    | The form of one record and one field by its kind, on ui's controls.                                                                                                                                                                                                                                                                                                                                           |
+| `ImportWizard`, `BulkBar`, `RecordFilters`, `useRecordList`, `useRefLabels`                                     | The import (engine-kit's `recordImportFields` matched by `@handijitcom/data`'s `suggestMapping`, a dry run, one undo); the selection bar; the filter strip; the list's rows; the names a `ref` field points at.                                                                                                                                                                                               |
+| `rowOf`, `isRefusal`, `RecordRefusal`, `displayValue`, `fieldProblem`, `valuesToSave`, `titleOf`, `recordTerms` | An answer's row or refusal; a value as read; why a value cannot be saved; the values as main stores them; a record's title and names in the sector's terms.                                                                                                                                                                                                                                                   |
+| `createDraftStore`, `memoryStorage`, `useDraft`, `DraftNotice`                                                  | Drafts of half-filled forms, offered back when the form opens again; 30 days.                                                                                                                                                                                                                                                                                                                                 |
+| `RecordScreen` `can`, `childRecords`, `onOpenChild`, `onCreateChild`                                            | engine-kit's `permissions`: without `read` the screen says so and asks nothing; without `write` no new, save, import or bulk change; without `remove` (default `write`) no delete or bring-back. `children`: a tab per child whose `{ definition, client }` the program gives, listed through the child's `ref` filter on `via`. A `document` whose `final` field has a value is read-only and never deleted. |
+| `RECORD_TEXTS`, `RecordTextsProvider`, `useRecordTexts`, `RECORD_KEYS`, `AnyRecordDefinition`                   | The screen's words, its keys (⌘N, ⌘S, ⌘⇧S, ⌘F, Delete, ⌘P, ⌘⇧E, ⌘O) and the definition type it takes.                                                                                                                                                                                                                                                                                                         |
+
+## Guides
+
+### The shell of an engine
+
+engine-kit composes the sidebar (`composeSector`: the engine's groups, the sector's group, the
+add-ons the license opens); the shell draws it, numbers the first nine sections and keeps the
+program's keys:
+
+```tsx
+const program = composeSector({ engine, sector, isAddonEnabled });
+
+<AppShell<Route>
+  brand={{ name: "Han Dijit Oto Servis", mark: "OS" }}
+  groups={program.groups}
+  search={<GlobalSearch search={find} onOpen={openHit} isScan={looksScanned} />}
+  onOpenCommands={palette.open}
+  banner={<ReadOnlyBanner actions={<SubscriptionActions />} />}
+  onOpenAddons={() => navigate({ view: "addons" })} // @handijitcom/subscription's screen
+  footer={<TrialCounters />} // @handijitcom/subscription's view of describeTrialUsage
+  shortcuts={[{ key: "F2", run: () => navigate({ view: "intake" }) }]}
+  isSidebarCollapsed={settings.sidebarCollapsed}
+  onSidebarCollapsedChange={(value) => saveSetting("sidebarCollapsed", value)}
+>
+  <Screen />
+</AppShell>;
+```
+
+The shell draws no trial counter and no Add-ons screen: `@handijitcom/subscription` draws both,
+in the `footer` slot and on the route `onOpenAddons` goes to.
+
+**A window without a system title bar** is the program's choice (`titleBarStyle: "hidden"` with
+`titleBarOverlay` in main). Then the program sets `<html data-platform="mac">` on a Mac so the
+brand row leaves room for the traffic lights; the brand row and the title drag the window, the
+actions keep clear of Windows' controls (`env(titlebar-area-*)`). With a native frame nothing is
+needed.
+
+Section links are `<a href="#<id>">` whose click (and middle click) is kept in the window: the
+move goes through the program's stack. The program's `UiProvider` needs no `linkComponent` for
+them.
+
+### Wiring the data hooks to main
+
+```ts
+export const engine = createDataHooks<Channels>({
+  invoke: (channel, input) => desktop.invoke(channel as never, input as never),
+  bus: { depends: { stock: ["products", "documents"] } },
+  connect: (bus) => {
+    desktop.on("data:changed", () => bus.reloadAll());
+  },
+  messageOf: (error) => messageOf(error),
+});
+```
+
+A write names the areas it touched: `useAction("products:save")` touches `products`;
+`useAction("documents:approve", ["documents", "stock"])` touches both. Every query whose area —
+or an area in its `depends` list — matches reads again. Paging: `offsetPaging(200)` as a module
+constant, or a `Paging` of your own for keyset pages.
+
+### Failures in Turkish, unsaved work and the quit
+
+```ts
+// main
+const handlers = withUserErrors(
+  {
+    "products:save": (input) => {
+      if (!canWrite())
+        throw new UserError("Bu işlem için yetkiniz yok.", "FORBIDDEN");
+      return products.save(input);
+    },
+  },
+  {
+    isIpcError: (cause) => cause instanceof IpcError,
+    toIpcError: (channel, message) =>
+      new IpcError("HANDLER_FAILED", channel, message),
+    onUnexpected: (channel, cause) => log.error(channel, cause),
+  }
+);
+const quit = createQuitSequence({
+  windows: () => BrowserWindow.getAllWindows(),
+  stop: () => Promise.all([scheduler.stop(), dataProcess.close()]),
+  quit: () => app.quit(),
+});
+app.on("before-quit", quit.onBeforeQuit);
+
+// renderer
+toast.error(failureText("Ürün kaydedilemedi", error));
+```
+
+### The record screen
+
+```tsx
+import { RecordScreen } from "@handijitcom/app-kit/records";
+
+<RecordScreen
+  definition={PRODUCT} // engine-kit's defineRecord
+  client={productClient} // engine-kit's RecordClient over recordChannels
+  files={{
+    pickImport: () => desktop.invoke("files:read-sheet"),
+    saveExport: (table, format) =>
+      desktop.invoke("files:save-export", { table, format }),
+    print: (model) => desktop.invoke("print:record", model),
+  }}
+  options={(record, search) => desktop.invoke(`${record}:options`, { search })}
+  refLabels={refLabels}
+  term={term} // "product" → "Lastik" in a tyre program
+/>;
+```
+
+The screen follows the definition: it sorts only by sortable non-reference columns, offers the
+list print only for `print.list: true`, and deletes several rows through `bulk-remove` only when
+`bulk.remove: true` (one by one otherwise), as engine-kit declares its channels. It also covers
+the rest of engine-kit 1.0's definition:
+
+```tsx
+<RecordScreen
+  definition={WORK_ORDER} // class "document", final "closed_at", children, permissions
+  client={workOrders}
+  can={(key) => session.can(key)} // @handijitcom/access
+  childRecords={{ "workorder.line": { definition: LINE, client: lines } }}
+  onOpenChild={(record, row) => navigate({ view: record, id: row.id })}
+  onCreateChild={(record, parent) =>
+    navigate({ view: record, id: null, parent: parent.id })
+  }
+/>
+```
+
+- **Final documents**: once the `final` field has a value the form is read-only with why, and a
+  delete leaves the document where it is (data refuses every change of it). engine-kit 1.0 has
+  no field that a final document may still take, so none stays editable.
+- **Child records**: a tab per entry of `children` the program gives a client for (and the user
+  may read), listing the rows whose `via` field is the open record through the child's `ref`
+  filter on `via` — a child without one says so in its tab instead of listing.
+- **Permissions**: `read`, `write` and `remove` (default `write`) as engine-kit's
+  `recordChannelRules` asks main to check them; what the user may not do is not offered.
+
+### The scheduler and the tray
+
+```ts
+const scheduler = createScheduler({
+  store: {
+    load: () => settings.get("jobs") ?? {},
+    save: (jobs) => settings.set("jobs", jobs),
+  },
+  timeZone: company.timeZone,
+  onError: (job, cause) => log.warn(job.id, cause),
+});
+scheduler.register({
+  id: "recall.scan",
+  label: "Hatırlatma taraması",
+  schedule: { kind: "daily", at: "02:00" },
+  runAtStart: true,
+  run: ({ since, signal }) => recall.scan({ since, signal }),
+});
+bindSchedulerTray({
+  scheduler,
+  tray: createTray({ icon, onOpen: showWindow }),
+  programName,
+});
+await scheduler.start();
+```
+
+### A package's texts
+
+```ts
+export const TREASURY_TEXTS = {
+  title: "Kasa",
+  receipt: { number: "Makbuz no {number}" },
+};
+export const {
+  TextsProvider: TreasuryTextsProvider,
+  useTexts: useTreasuryTexts,
+} = createTextsContext(TREASURY_TEXTS, { name: "TreasuryTexts" });
+
+fillText(useTreasuryTexts().receipt.number, { number: "K-000123" }); // "Makbuz no K-000123"
+```
+
+### A keyboard map without conflicts
+
+```ts
+const MAP = [...PROGRAM_KEYS, ...WIZARD_KEYS, ...RECORD_KEYS];
+expect(findShortcutConflicts(MAP, "windows")).toEqual([]);
+expect(findShortcutConflicts(MAP, "mac")).toEqual([]);
+```
+
+## Semantics
+
+- **Patterns**: a failure wins over loading; an empty pattern shows its empty state with the way
+  on; each pattern's keys work while the focus is inside it, a plain key never while a text field
+  has the focus, none while a dialog is open.
+- **Shortcuts yield**: ⌘1–9, Alt+←, ⌘[, the program's `shortcuts` and the search box's ⌘K and `/`
+  do nothing while `hasOpenDialog()` is true or another listener already took the key. A letter's
+  Shift is part of the shortcut (⌘⇧Z is not ⌘Z); a symbol's is not.
+- **⌘1–9 number the visible sections**; a hidden section takes no number.
+- **Navigation**: navigating to the route on top changes nothing; Back on the first route stays;
+  the stack keeps 50 routes; routes compare by value.
+- **Queries** keep the previous answer while the next loads; answers for an input or a screen
+  that is gone are dropped.
+- **Notices and action bars**: at a bottom placement the stack stands above the highest marked
+  bar; top placements are not moved; the stack is inset by ui's `--app-sidebar-width`.
+- **Formatting**: halves round away from zero, once, in the text; parsing reads the digits, never
+  a float; "12.34,5" and "0.250,00" are not numbers; `null` shows the empty mark, never "0".
+- **Days and times**: a calendar day is shown as it stands; an instant in the company's time zone
+  (`@handijitcom/date`). `todayIso` takes only an instant.
+- **The scheduler**: a job never runs twice at once; a failed run is retried after `retryMs`; the
+  times a closed program missed are made up once with `missed` and `since`; a job with
+  `catchUp: false` counts only the times since the start.
+
+## Bundle size
+
+Measured by `npm run size` on the unminified ESM build (the program's bundler minifies and leaves
+out what a program does not draw):
+
+| File                | Gzip     | Budget  |
+| ------------------- | -------- | ------- |
+| `build/index.mjs`   | 20.18 kB | 22.5 kB |
+| `build/main.mjs`    | 4.49 kB  | 5.0 kB  |
+| `build/react.mjs`   | 43.33 kB | 47.0 kB |
+| `build/records.mjs` | 25.61 kB | 26.5 kB |
+| `build/styles.css`  | 5.62 kB  | 6.2 kB  |
+| `build/records.css` | 0.80 kB  | 0.9 kB  |
+
+| Entry      | ESM                 | CommonJS            | Types                                        |
+| ---------- | ------------------- | ------------------- | -------------------------------------------- |
+| `.`        | `build/index.mjs`   | `build/index.cjs`   | `build/index.d.mts` / `build/index.d.ts`     |
+| `/main`    | `build/main.mjs`    | `build/main.cjs`    | `build/main.d.mts` / `build/main.d.ts`       |
+| `/react`   | `build/react.mjs`   | `build/react.cjs`   | `build/react.d.mts` / `build/react.d.ts`     |
+| `/records` | `build/records.mjs` | `build/records.cjs` | `build/records.d.mts` / `build/records.d.ts` |
+
+## TypeScript
+
+Types ship for ESM (`.d.mts`) and CommonJS (`.d.ts`), checked by `attw`. `createNavigation<Route>`
+and `createDataHooks<Channels>` carry the program's own route union and channel map through every
+hook. The record screen takes engine-kit 1.0's `RecordDefinition` of any fields
+(`AnyRecordDefinition`).
+
+## FAQ and troubleshooting
+
+- **A ui control has no name.** ui reads its words from `UiProvider` (`labels`); the shell's own
+  are this package's (`DEFAULT_LABELS.shell`).
+- **A list never loads its second page.** Pass `hasMore` and `onEndReached` (or `total`); make a
+  `Paging` object a module constant.
+- **⌘2 does nothing.** A dialog, a drawer, the command palette or a tour is open, or a screen's
+  own handler took the key.
+- **The screen scrolls the whole window.** Put screens in `Page` (`layout="fill"` lets a table
+  scroll inside); the shell's screen box is the window's height under ui's top bar.
+
+## Migrating from @handijit/app-kit 0.5
+
+| 0.5 (`@handijit/app-kit`)                                                                                                                                            | 1.0 (`@handijitcom/app-kit`)                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| peers `@handijit/data` ^0.9, `decimal` ^0.1, `engine-kit` ^0.3, `tr` ^1.3, `tr-codes` ^0.4, `ui` ^2.5, `@handijit/design`                                            | `@handijitcom/data` ^2, `date` ^1, `decimal` ^1, `engine-kit` ^1, `tr` ^1.1, `tr-codes` ^1, `ui` ^3.20 (tokens from `@handijitcom/ui/design`)                                     |
+| `AppShell` drew its own sidebar and title bar; `sidebarWidth`                                                                                                        | ui's `AppShell` underneath (collapsible sidebar, drawer, skip link); `sidebarWidth` removed; `isSidebarCollapsed`, `onSidebarCollapsedChange`, `onOpenAddons`, item `badge` added |
+| `licenseFactsOf`, `readOnlyNotice`, `isWritable`, `isDeciding`, `LicenseFacts`, `LicenseStatus`, `SubscriptionStateLike`, `UnavailableReason`, `ReadOnlyAction`      | removed: the license decision is `@handijitcom/subscription`'s (D16)                                                                                                              |
+| `ReadOnlyNotice` `{ message, action, offerSignIn, tooltip }`                                                                                                         | `{ message, tooltip }`                                                                                                                                                            |
+| `ReadOnlyBanner` `isPurchasePending`, `onSubscribe`, `onSignIn`, `onReleaseDevice`, `onRetry`, `onReopenPurchase`, `onCancelPurchase`, `isSigningIn`, `isRefreshing` | `notice`, `actions` (the license package's buttons)                                                                                                                               |
+| `DEFAULT_LABELS.readOnly` (every license sentence)                                                                                                                   | `{ label }`; `shell` gains `addons`, `skipToContent`, `openNavigation`, `collapse`, `expand`, `badge`                                                                             |
+| `CallerCard`, `useCallerCard`, `callerNumberOf` and their types, `labels.caller`                                                                                     | removed: no caller-ID device in this version (engine doc Ek A)                                                                                                                    |
+| `SyncScreen` and its types, `labels.sync`                                                                                                                            | removed: no local network or sync (D18)                                                                                                                                           |
+| `KanbanBoard` `mode="tv"`, `updatedAt`, `labels.kanban.updatedAt`                                                                                                    | removed: the workshop board's TV mode (Ek A)                                                                                                                                      |
+| `KanbanCard.tone` `info` · `success` · `warning` · `danger`                                                                                                          | `info` · `ink` · `danger` (ui 3)                                                                                                                                                  |
+| `ReturnEntry` badges `success` / `warning`, the current company's badge `success`                                                                                    | `info` / `ink`, `info` (ui 3)                                                                                                                                                     |
+| `PASSWORD_REQUIRED`, `WRONG_PASSWORD` as user-facing data codes                                                                                                      | gone with the backup password (D32)                                                                                                                                               |
+| a phone shown "0 (532) 123 45 67"                                                                                                                                    | "0532 123 45 67" (`@handijitcom/tr`)                                                                                                                                              |
+| `matchesShortcut` matched ⌘⇧Z to "Mod+Z"                                                                                                                             | a letter's Shift must match (see CHANGELOG, Fixed)                                                                                                                                |
+| the record screen sorted by a `ref` column, printed the list without `print.list`, called `bulk-remove` without `bulk.remove`                                        | it follows engine-kit 1.0's channels                                                                                                                                              |
+| the palette on ⌘K, the search box on ⌘F                                                                                                                              | the global search on Ctrl+K (⌘K) as the engines' shell asks, the palette on Ctrl+Shift+P (⇧⌘P); ⌘F is the screen's own                                                            |
+| the record screen ignored `class: "document"` / `final`, `children`, `permissions`; its import fields were a copy                                                    | final documents locked, child tabs, `can`; engine-kit's `recordImportFields` (an import key is no longer required)                                                                |
+| `e2e/` Playwright browser test, `program-tools` contract gate, `vendor/`                                                                                             | removed; the program's own tests take the browser checks                                                                                                                          |
+
+## Contributing
+
+```sh
+npm install
+npm run verify   # lint, architecture, typecheck, tests (100 % coverage), build, build checks, size, publint + attw, smoke test
+```
+
+`lib/index.ts` and `lib/shared/` are the pure entry, `lib/main.ts` and `lib/main/` main's,
+`lib/react.ts` and `lib/react/` the React one (patterns in `lib/react/patterns/<pattern>/`),
+`lib/records.ts` and `lib/records/` the record screen's. An entry reaches another only by the
+package's published name (ESLint, dependency-cruiser and `scripts/verify-build.mjs` check it).
+`verify-build` also fails on a `--hd-*` token ui's design does not have and on any colour of the
+stylesheets' own. The library style is Prettier's library preset of `@handijitcom/config`.
+
+## Releasing
+
+1. The CHANGELOG has the release's section and `package.json` its version.
+2. `npm run verify` and `CI=true npm run verify`, also in a Linux container.
+3. Push to `master`: `.github/workflows/publish.yml` verifies, publishes with `--provenance` using
+   the repository's `NPM_ACCESS_TOKEN` secret (token method; the maintainer account has no 2FA),
+   tags `v<version>` and creates the GitHub Release from the CHANGELOG section. A version already
+   on npm is skipped.
+
+Its peers reach the registry first: `@handijitcom/date`, `decimal`, `tr`, `tr-codes`, `data`,
+`engine-kit` and `ui` are all published.
+
+## License
+
+[MIT](./LICENSE)

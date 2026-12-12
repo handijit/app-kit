@@ -1,0 +1,546 @@
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type {
+  ClipboardEvent,
+  KeyboardEvent,
+  ReactElement,
+  ReactNode,
+} from "react";
+
+import { useAppKit } from "../../provider/app-kit-provider";
+import { PatternState } from "../pattern-state";
+import type { EmptyContent } from "../pattern-state";
+
+/** What typed or pasted text becomes: the cell's new value, or why it cannot be one. */
+type CellParse = { value: unknown } | { error: string };
+
+/** A column of the grid. */
+type GridColumn<Row> = {
+  key: string;
+  label: string;
+  /** CSS grid track: `140px`, `minmax(120px, 1fr)`. */
+  width: string;
+  align?: "start" | "end" | "center";
+  /** The cell at rest. */
+  render: (row: Row) => ReactNode;
+  /** The row's name in this column (a person, a product): a row header, never edited. */
+  isRowHeader?: boolean;
+  /** How the cell is edited; without it the cell is read only. */
+  edit?: {
+    /** The text the editor starts with. */
+    text: (row: Row) => string;
+    /** Reads the typed text (`parseQuantity`, `parseKurus`, a list of choices). */
+    parse: (text: string, row: Row) => CellParse;
+    /** A row whose cell is not editable now (an approved line). */
+    isDisabled?: (row: Row) => boolean;
+  };
+  /** The column's footer cell: a total that follows the rows ("canlı toplam"). */
+  total?: ReactNode;
+};
+
+/** One edited cell. */
+type GridChange<Row> = {
+  row: Row;
+  rowKey: string;
+  columnKey: string;
+  value: unknown;
+};
+
+type EditableGridProps<Row> = {
+  /** The grid's accessible name ("Sınav sonuçları", "Haftalık uygunluk"). */
+  label: string;
+  columns: readonly GridColumn<Row>[];
+  rows: readonly Row[];
+  rowKey: (row: Row) => string;
+  /**
+   * The edits, one or many (a paste). Controlled: a value stands once `rows` carry it. A
+   * rejection's message is shown on the cell.
+   */
+  onChange: (changes: readonly GridChange<Row>[]) => void | Promise<void>;
+  /** Messages the program keeps on cells (a rule across rows), by `${rowKey}:${columnKey}`. */
+  errors?: Readonly<Record<string, string>>;
+  /** Where Enter goes after a commit. Default `down` (the next row, as a results sheet wants). */
+  enterMoves?: "down" | "right";
+  /** Adds a row when Enter or ↓ leaves the last one (a document's lines). */
+  onAddRow?: () => void;
+  /** Removes the active row on ⌘⌫ / Ctrl+Backspace. */
+  onRemoveRow?: (row: Row) => void;
+  isReadOnly?: boolean;
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  empty?: EmptyContent;
+  testId?: string;
+};
+
+type Cell = { row: number; col: number };
+type Editing = { text: string; error: string | null };
+
+const cellId = (key: string, column: string): string => `${key}:${column}`;
+
+const CELL_CLASSES = {
+  start: "hd-grid__cell hd-grid__cell--start",
+  end: "hd-grid__cell hd-grid__cell--end",
+  center: "hd-grid__cell hd-grid__cell--center",
+} as const;
+
+const cellClass = (align: keyof typeof CELL_CLASSES | undefined): string =>
+  CELL_CLASSES[align ?? "start"];
+
+/**
+ * The `izgara` pattern and the inline editing of `liste-ayrinti`: a sheet a person fills from
+ * the keyboard alone (15 exam results in a minute, a week of availability, a document's lines).
+ * Arrows move; typing, Enter or F2 edits; Enter saves and goes down (or right), Tab right,
+ * Shift+Enter up, Escape drops the edit; Delete clears; a paste from a spreadsheet fills the
+ * cells from the active one on. A cell refuses what its `parse` refuses, and says why. Not
+ * virtualised: a few hundred rows.
+ */
+const EditableGrid = <Row,>({
+  label,
+  columns,
+  rows,
+  rowKey,
+  onChange,
+  errors = {},
+  enterMoves = "down",
+  onAddRow,
+  onRemoveRow,
+  isReadOnly = false,
+  isLoading = false,
+  error = null,
+  onRetry,
+  empty,
+  testId,
+}: EditableGridProps<Row>): ReactElement => {
+  const { labels, locale } = useAppKit();
+  const words = labels.grid;
+  const [active, setActive] = useState<Cell>({ row: 0, col: 0 });
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [failures, setFailures] = useState<Readonly<Record<string, string>>>(
+    {}
+  );
+  const [announcement, setAnnouncement] = useState("");
+  const gridRef = useRef<HTMLDivElement>(null);
+  const pendingAdd = useRef(false);
+  /** The editor is closing by a key (Enter, Tab, Escape): its blur saves nothing more. */
+  const closing = useRef(false);
+  /** The editor closed by a key: the cursor's cell takes the focus back from the page. */
+  const refocus = useRef(false);
+  const base = useId();
+  const hasTotals = columns.some((column) => column.total !== undefined);
+  const template = useMemo(
+    () => columns.map((column) => column.width).join(" "),
+    [columns]
+  );
+  const rowCount = rows.length;
+  const current: Cell = {
+    row: Math.max(0, Math.min(active.row, rowCount - 1)),
+    col: Math.max(0, Math.min(active.col, columns.length - 1)),
+  };
+
+  // A row added at the foot (Enter on the last line): the cursor goes into it.
+  const previousCount = useRef(rowCount);
+  useEffect(() => {
+    if (pendingAdd.current && rowCount > previousCount.current) {
+      pendingAdd.current = false;
+      setActive((cell) => ({ ...cell, row: rowCount - 1 }));
+    }
+    previousCount.current = rowCount;
+  }, [rowCount]);
+
+  // The focus follows the cursor while the grid has it.
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (grid === null || editing !== null) return;
+    if (!refocus.current && !grid.contains(document.activeElement)) return;
+    refocus.current = false;
+    grid
+      .querySelector<HTMLElement>(
+        `[data-cell="${String(current.row)}:${String(current.col)}"]`
+      )
+      ?.focus();
+  }, [current.row, current.col, editing]);
+
+  const editable = (rowIndex: number, colIndex: number): boolean => {
+    const column = columns[colIndex] as GridColumn<Row>;
+    const row = rows[rowIndex] as Row;
+    return (
+      !isReadOnly &&
+      column.edit !== undefined &&
+      column.isRowHeader !== true &&
+      column.edit.isDisabled?.(row) !== true
+    );
+  };
+
+  const move = (rowIndex: number, colIndex: number): void => {
+    if (rowIndex >= rowCount && onAddRow !== undefined && !isReadOnly) {
+      pendingAdd.current = true;
+      onAddRow();
+      setActive({ row: rowCount - 1, col: colIndex });
+      return;
+    }
+    setActive({
+      row: Math.max(0, Math.min(rowIndex, rowCount - 1)),
+      col: Math.max(0, Math.min(colIndex, columns.length - 1)),
+    });
+  };
+
+  const lastCol = columns.length - 1;
+  /** Whether Tab (or Shift+Tab) leaves the grid from the active cell. */
+  const tabLeaves = (forward: boolean): boolean =>
+    forward
+      ? current.row === rowCount - 1 &&
+        current.col === lastCol &&
+        (onAddRow === undefined || isReadOnly)
+      : current.row === 0 && current.col === 0;
+
+  /** Tab order: right, then the next row's first cell. */
+  const step = (forward: boolean): void => {
+    if (tabLeaves(forward)) return;
+    if (forward)
+      move(
+        current.col === lastCol ? current.row + 1 : current.row,
+        current.col === lastCol ? 0 : current.col + 1
+      );
+    else if (current.col > 0) move(current.row, current.col - 1);
+    else move(current.row - 1, lastCol);
+  };
+
+  const apply = (changes: GridChange<Row>[]): void => {
+    if (changes.length === 0) return;
+    const keys = changes.map((change) =>
+      cellId(change.rowKey, change.columnKey)
+    );
+    setFailures((all) =>
+      Object.fromEntries(
+        Object.entries(all).filter(([key]) => !keys.includes(key))
+      )
+    );
+    void Promise.resolve()
+      .then(() => onChange(changes))
+      .catch((cause: unknown) => {
+        const message = cause instanceof Error ? cause.message : String(cause);
+        setFailures((all) => ({
+          ...all,
+          ...Object.fromEntries(keys.map((key) => [key, message])),
+        }));
+      });
+  };
+
+  /** Reads the editor's text into the cell; false when the cell refused it. */
+  const commit = (text: string): boolean => {
+    const column = columns[current.col] as GridColumn<Row>;
+    const row = rows[current.row] as Row;
+    const parsed = (column.edit as NonNullable<GridColumn<Row>["edit"]>).parse(
+      text,
+      row
+    );
+    if ("error" in parsed) {
+      // The editor stays (or opens) with the reason: its blur saves again.
+      closing.current = false;
+      setEditing({ text, error: parsed.error });
+      return false;
+    }
+    setEditing(null);
+    apply([
+      { row, rowKey: rowKey(row), columnKey: column.key, value: parsed.value },
+    ]);
+    return true;
+  };
+
+  const startEditing = (text?: string): void => {
+    if (!editable(current.row, current.col)) return;
+    const column = columns[current.col] as GridColumn<Row>;
+    const row = rows[current.row] as Row;
+    closing.current = false;
+    setEditing({
+      text:
+        text ?? (column.edit as NonNullable<GridColumn<Row>["edit"]>).text(row),
+      error: null,
+    });
+  };
+
+  const onEditorKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    event.stopPropagation();
+    const text = event.currentTarget.value;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closing.current = true;
+      refocus.current = true;
+      setEditing(null);
+      return;
+    }
+    if (event.key !== "Enter" && event.key !== "Tab") return;
+    event.preventDefault();
+    closing.current = true;
+    refocus.current = true;
+    if (!commit(text)) {
+      refocus.current = false;
+      return;
+    }
+    if (event.key === "Tab") step(!event.shiftKey);
+    else if (event.shiftKey) move(current.row - 1, current.col);
+    else if (enterMoves === "right") step(true);
+    else move(current.row + 1, current.col);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    // The editor keeps its own keys (it stops them), and an empty grid is not drawn.
+    const mod = event.metaKey || event.ctrlKey;
+    const handled = (): void => {
+      event.preventDefault();
+    };
+    switch (event.key) {
+      case "ArrowDown":
+        handled();
+        move(current.row + 1, current.col);
+        return;
+      case "ArrowUp":
+        handled();
+        move(current.row - 1, current.col);
+        return;
+      case "ArrowRight":
+        handled();
+        move(current.row, current.col + 1);
+        return;
+      case "ArrowLeft":
+        handled();
+        move(current.row, current.col - 1);
+        return;
+      case "Home":
+        handled();
+        move(mod ? 0 : current.row, 0);
+        return;
+      case "End":
+        handled();
+        move(mod ? rowCount - 1 : current.row, columns.length - 1);
+        return;
+      case "Tab":
+        if (tabLeaves(!event.shiftKey)) return;
+        handled();
+        step(!event.shiftKey);
+        return;
+      case "Enter":
+      case "F2":
+        handled();
+        startEditing();
+        return;
+      case "Delete":
+      case "Backspace":
+        if (
+          mod &&
+          event.key === "Backspace" &&
+          onRemoveRow !== undefined &&
+          !isReadOnly
+        ) {
+          handled();
+          onRemoveRow(rows[current.row] as Row);
+          return;
+        }
+        if (!editable(current.row, current.col)) return;
+        handled();
+        commit("");
+        return;
+      default:
+        if ([...event.key].length === 1 && !mod && !event.altKey) {
+          handled();
+          startEditing(event.key);
+        }
+    }
+  };
+
+  const onPaste = (event: ClipboardEvent<HTMLDivElement>): void => {
+    if (editing !== null || isReadOnly) return;
+    const text = event.clipboardData.getData("text/plain");
+    if (text === "") return;
+    event.preventDefault();
+    const lines = text.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n");
+    const changes: GridChange<Row>[] = [];
+    const refused: Record<string, string> = {};
+    lines.forEach((line, lineIndex) => {
+      const rowIndex = current.row + lineIndex;
+      if (rowIndex >= rowCount) return;
+      const row = rows[rowIndex] as Row;
+      line.split("\t").forEach((piece, pieceIndex) => {
+        const colIndex = current.col + pieceIndex;
+        if (colIndex >= columns.length || !editable(rowIndex, colIndex)) return;
+        const column = columns[colIndex] as GridColumn<Row>;
+        const parsed = (
+          column.edit as NonNullable<GridColumn<Row>["edit"]>
+        ).parse(piece.trim(), row);
+        if ("error" in parsed)
+          refused[cellId(rowKey(row), column.key)] = parsed.error;
+        else
+          changes.push({
+            row,
+            rowKey: rowKey(row),
+            columnKey: column.key,
+            value: parsed.value,
+          });
+      });
+    });
+    apply(changes);
+    setFailures((all) => ({ ...all, ...refused }));
+    setAnnouncement(words.pasted(changes.length.toLocaleString(locale)));
+  };
+
+  return (
+    <PatternState
+      isLoading={isLoading}
+      error={error}
+      onRetry={onRetry}
+      isEmpty={rowCount === 0}
+      empty={empty}
+    >
+      <div className="hd-grid" data-testid={testId}>
+        <p id={`${base}-help`} className="hd-visually-hidden">
+          {words.instructions}
+        </p>
+        <div
+          ref={gridRef}
+          className="hd-grid__table"
+          role="grid"
+          aria-label={label}
+          aria-rowcount={rowCount + (hasTotals ? 2 : 1)}
+          aria-colcount={columns.length}
+          aria-readonly={isReadOnly || undefined}
+          aria-describedby={`${base}-help`}
+          onKeyDown={onKeyDown}
+          onPaste={onPaste}
+        >
+          <div
+            className="hd-grid__row hd-grid__row--head"
+            role="row"
+            aria-rowindex={1}
+            style={{ gridTemplateColumns: template }}
+          >
+            {columns.map((column) => (
+              <span
+                key={column.key}
+                role="columnheader"
+                className={cellClass(column.align)}
+              >
+                {column.label}
+              </span>
+            ))}
+          </div>
+          {rows.map((row, rowIndex) => {
+            const key = rowKey(row);
+            return (
+              <div
+                key={key}
+                className="hd-grid__row"
+                role="row"
+                aria-rowindex={rowIndex + 2}
+                style={{ gridTemplateColumns: template }}
+              >
+                {columns.map((column, colIndex) => {
+                  const id = cellId(key, column.key);
+                  const isActive =
+                    rowIndex === current.row && colIndex === current.col;
+                  const message = failures[id] ?? errors[id];
+                  const isEditing = isActive && editing !== null;
+                  const canEdit = editable(rowIndex, colIndex);
+                  const errorId = `${base}-${String(rowIndex)}-${String(colIndex)}`;
+                  const shownError = isEditing
+                    ? (editing.error ?? message)
+                    : message;
+                  return (
+                    <div
+                      key={column.key}
+                      role={
+                        column.isRowHeader === true ? "rowheader" : "gridcell"
+                      }
+                      data-cell={`${String(rowIndex)}:${String(colIndex)}`}
+                      data-active={isActive || undefined}
+                      data-invalid={
+                        shownError === undefined || shownError === null
+                          ? undefined
+                          : ""
+                      }
+                      aria-readonly={
+                        column.isRowHeader === true
+                          ? undefined
+                          : !canEdit || undefined
+                      }
+                      aria-invalid={
+                        shownError === undefined || shownError === null
+                          ? undefined
+                          : true
+                      }
+                      aria-describedby={
+                        shownError === undefined || shownError === null
+                          ? undefined
+                          : errorId
+                      }
+                      tabIndex={isActive ? 0 : -1}
+                      className={cellClass(column.align)}
+                      onClick={() => {
+                        if (!isActive) {
+                          setEditing(null);
+                          setActive({ row: rowIndex, col: colIndex });
+                        }
+                      }}
+                      onDoubleClick={() => {
+                        startEditing();
+                      }}
+                    >
+                      {isEditing ? (
+                        <input
+                          className="hd-grid__editor"
+                          aria-label={`${column.label}`}
+                          defaultValue={editing.text}
+                          // The editor opens with the first typed key or the cell's text.
+                          autoFocus
+                          onFocus={(event) => {
+                            if (editing.text.length > 1)
+                              event.currentTarget.select();
+                          }}
+                          onKeyDown={onEditorKeyDown}
+                          onBlur={(event) => {
+                            if (closing.current) closing.current = false;
+                            else commit(event.currentTarget.value);
+                          }}
+                        />
+                      ) : (
+                        column.render(row)
+                      )}
+                      {shownError !== undefined && shownError !== null && (
+                        <span id={errorId} className="hd-grid__error">
+                          {words.invalid(column.label, shownError)}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+          {hasTotals && (
+            <div
+              className="hd-grid__row hd-grid__row--foot"
+              role="row"
+              aria-rowindex={rowCount + 2}
+              style={{ gridTemplateColumns: template }}
+            >
+              {columns.map((column) => (
+                <span
+                  key={column.key}
+                  role="gridcell"
+                  className={cellClass(column.align)}
+                >
+                  {column.total}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+        <p className="hd-visually-hidden" role="status">
+          {announcement}
+        </p>
+      </div>
+    </PatternState>
+  );
+};
+
+export type { CellParse, EditableGridProps, GridChange, GridColumn };
+export { EditableGrid };

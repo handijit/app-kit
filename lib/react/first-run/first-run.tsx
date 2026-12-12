@@ -1,0 +1,62 @@
+import { Button, UISize, UIVariant } from "@handijitcom/ui";
+import type { ReactElement } from "react";
+
+import { useAppKit } from "../provider/app-kit-provider";
+import { Wizard } from "../patterns/wizard/wizard";
+import type { WizardStep } from "../patterns/wizard/wizard";
+
+type FirstRunProps = {
+  /** The program's name. */
+  programName: string;
+  /** The first start's steps: the company's name and tax number, sample data, the backup folder. */
+  steps: readonly WizardStep[];
+  /** Saves what the steps gathered; the program opens. */
+  onFinish: () => void | Promise<void>;
+  /** "Şimdilik geç": the program opens with its defaults; the steps stay in Settings. */
+  onSkip?: () => void;
+  stepIndex?: number;
+  onStepChange?: (index: number) => void;
+};
+
+/**
+ * The first start of a program: a welcome, a few steps (`Wizard`) and a way past them. Every
+ * step's setting can be changed later in Settings; the program decides which steps there are.
+ */
+const FirstRun = ({
+  programName,
+  steps,
+  onFinish,
+  onSkip,
+  stepIndex,
+  onStepChange,
+}: FirstRunProps): ReactElement => {
+  const { labels } = useAppKit();
+  const words = labels.firstRun;
+  return (
+    <main className="hd-first-run">
+      <header className="hd-first-run__header">
+        <h1 className="hd-first-run__title">{words.welcome(programName)}</h1>
+        <p className="hd-first-run__description">{words.description}</p>
+        {onSkip !== undefined && (
+          <Button
+            variant={UIVariant.GHOST}
+            size={UISize.SMALL}
+            onClick={onSkip}
+          >
+            {words.skip}
+          </Button>
+        )}
+      </header>
+      <Wizard
+        title={words.welcome(programName)}
+        steps={steps}
+        stepIndex={stepIndex}
+        onStepChange={onStepChange}
+        onFinish={onFinish}
+      />
+    </main>
+  );
+};
+
+export type { FirstRunProps };
+export { FirstRun };

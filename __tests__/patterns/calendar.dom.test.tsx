@@ -1,0 +1,325 @@
+import { fireEvent, screen } from "@testing-library/react";
+import type { CalendarRangeView } from "@handijitcom/app-kit";
+import type { CalendarEvent } from "@handijitcom/ui/calendar";
+import { useState } from "react";
+import type { ReactElement } from "react";
+import { describe, expect, test, vi } from "vitest";
+
+import { CALENDAR_KEYS, CalendarBoard } from "../../lib/react";
+import type { CalendarBoardProps } from "../../lib/react";
+import { violationsInBothThemes } from "../support/dom";
+import { renderPattern } from "./support";
+
+const EVENTS: CalendarEvent[] = [
+  {
+    id: "e1",
+    title: "Fren bakımı",
+    start: "2026-12-09T09:00",
+    end: "2026-12-09T10:00",
+    resourceId: "lift1",
+  },
+  {
+    id: "e2",
+    title: "Yağ değişimi",
+    start: "2026-12-09T09:30",
+    end: "2026-12-09T10:30",
+    resourceId: "lift1",
+  },
+  {
+    id: "e3",
+    title: "Lastik",
+    start: "2026-12-10T11:00",
+    end: "2026-12-10T12:00",
+    resourceId: "lift2",
+  },
+];
+
+const RESOURCES = [
+  { id: "lift1", label: "Lift 1" },
+  { id: "lift2", label: "Lift 2" },
+];
+
+type Props = Partial<CalendarBoardProps> & {
+  onView?: (view: CalendarRangeView) => void;
+  onDate?: (date: string) => void;
+};
+
+/** A plan that keeps its view and day, as a program does. */
+const Plan = ({ onView, onDate, ...props }: Props): ReactElement => {
+  const [view, setView] = useState<CalendarRangeView>(props.view ?? "week");
+  const [date, setDate] = useState(props.date ?? "2026-12-09");
+  return (
+    <CalendarBoard
+      label="Atölye planı"
+      today="2026-12-09"
+      events={EVENTS}
+      resources={RESOURCES}
+      startTime="08:00"
+      endTime="18:00"
+      testId="plan"
+      {...props}
+      view={view}
+      date={date}
+      onViewChange={(next) => {
+        onView?.(next);
+        setView(next);
+      }}
+      onDateChange={(next) => {
+        onDate?.(next);
+        setDate(next);
+      }}
+    />
+  );
+};
+
+const title = (): string =>
+  document.querySelector(".hd-calendar-board__title")?.textContent ?? "";
+const root = (): HTMLElement => screen.getByTestId("plan");
+const press = (key: string, init: Partial<KeyboardEventInit> = {}): boolean =>
+  fireEvent.keyDown(root(), { key, ...init });
+const eventButton = (name: RegExp): HTMLElement =>
+  screen
+    .getAllByRole("button")
+    .find((button) => name.test(button.textContent)) as HTMLElement;
+
+/** A drag's data, as the browser carries it between dragstart and drop. */
+const transfer = (): DataTransfer => {
+  const data = new Map<string, string>();
+  return {
+    effectAllowed: "none",
+    dropEffect: "none",
+    setData: (type: string, value: string) => {
+      data.set(type, value);
+    },
+    getData: (type: string) => data.get(type) ?? "",
+  } as unknown as DataTransfer;
+};
+
+/** Each event's title and the tone it is drawn in. */
+const tones = (): string[][] =>
+  [...document.querySelectorAll<HTMLElement>("button[data-key]")].map(
+    (element) => [
+      element.querySelector("span + span")?.textContent ?? "",
+      /event--(primary|danger|info|ink)/.exec(element.className)?.[1] ?? "",
+    ]
+  );
+
+describe("CalendarBoard", () => {
+  test("should draw the week with its title and the overlapping events marked", async () => {
+    renderPattern(<Plan />);
+    expect(title()).toBe("7–13 Aralık 2026");
+    expect(
+      screen.getByRole("heading", { level: 2 }).getAttribute("aria-live")
+    ).toBe("polite");
+    expect(document.querySelector(".hd-calendar-board__empty")).toBeNull();
+    expect(screen.getAllByRole("group", { name: /Lift 1/ })).toHaveLength(7);
+    expect(tones()).toEqual([
+      ["Fren bakımı", "danger"],
+      ["Yağ değişimi", "danger"],
+      ["Lastik", "primary"],
+    ]);
+    expect(
+      screen.getByRole("radio", { name: "Hafta" }).getAttribute("aria-checked")
+    ).toBe("true");
+    expect(document.querySelector(".hd-calendar-board__pool")).toBeNull();
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("should document its keys", () => {
+    expect(CALENDAR_KEYS.map((key) => [key.id, key.shortcut])).toEqual([
+      ["calendar.today", "T"],
+      ["calendar.previous", "PageUp"],
+      ["calendar.next", "PageDown"],
+      ["calendar.day", "D"],
+      ["calendar.week", "W"],
+      ["calendar.month", "M"],
+    ]);
+  });
+
+  test("should leave overlapping events in their own tone when told", () => {
+    renderPattern(<Plan showConflicts={false} />);
+    expect(tones().map(([, tone]) => tone)).toEqual([
+      "primary",
+      "primary",
+      "primary",
+    ]);
+  });
+
+  test("should change the range and the view from the keyboard", () => {
+    const onDate = vi.fn();
+    const onView = vi.fn();
+    renderPattern(<Plan onDate={onDate} onView={onView} />);
+    press("PageDown");
+    expect(title()).toBe("14–20 Aralık 2026");
+    // Nothing in this week.
+    expect(
+      document.querySelector(".hd-calendar-board__empty")?.textContent
+    ).toBe("Bu aralıkta kayıt yok");
+    press("PageUp");
+    press("PageUp");
+    expect(title()).toBe("30 Kasım – 6 Aralık 2026");
+    press("t");
+    expect(onDate).toHaveBeenLastCalledWith("2026-12-09");
+    press("d");
+    expect(onView).toHaveBeenLastCalledWith("day");
+    expect(title()).toBe("9 Aralık 2026");
+    press("PageDown");
+    expect(title()).toBe("10 Aralık 2026");
+    press("m");
+    expect(title()).toBe("Aralık 2026");
+    press("PageDown");
+    expect(title()).toBe("Ocak 2027");
+    press("PageUp");
+    press("PageUp");
+    expect(title()).toBe("Kasım 2026");
+    press("w");
+    expect(onView).toHaveBeenLastCalledWith("week");
+    expect(title()).toBe("26 Ekim – 1 Kasım 2026");
+  });
+
+  test("should leave the plain keys to a text field inside it", () => {
+    const onView = vi.fn();
+    renderPattern(<Plan onView={onView} />);
+    const field = document.createElement("input");
+    root().append(field);
+    expect(fireEvent.keyDown(field, { key: "m" })).toBe(true);
+    expect(onView).not.toHaveBeenCalled();
+    field.remove();
+  });
+
+  test("should change the range and the view with its buttons", () => {
+    renderPattern(<Plan />);
+    fireEvent.click(screen.getByRole("button", { name: "Sonraki" }));
+    expect(title()).toBe("14–20 Aralık 2026");
+    fireEvent.click(screen.getByRole("button", { name: "Önceki" }));
+    fireEvent.click(screen.getByRole("button", { name: "Önceki" }));
+    expect(title()).toBe("30 Kasım – 6 Aralık 2026");
+    fireEvent.click(screen.getByRole("button", { name: "Bugün" }));
+    expect(title()).toBe("7–13 Aralık 2026");
+    fireEvent.click(screen.getByRole("radio", { name: "Ay" }));
+    expect(title()).toBe("Aralık 2026");
+  });
+
+  test("should open a day of the month in the day view", async () => {
+    const onView = vi.fn();
+    renderPattern(<Plan view="month" onView={onView} />);
+    expect(
+      screen
+        .getByRole("button", { name: "Çarşamba 9 Aralık" })
+        .getAttribute("aria-pressed")
+    ).toBe("true");
+    // The month draws no resource columns.
+    expect(screen.queryByRole("group", { name: /Lift 1/ })).toBeNull();
+    expect(await violationsInBothThemes()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Perşembe 10 Aralık" }));
+    expect(onView).toHaveBeenLastCalledWith("day");
+    expect(title()).toBe("10 Aralık 2026");
+  });
+
+  test("should pass the calendar's own events on", () => {
+    const onEventOpen = vi.fn();
+    const onSlotSelect = vi.fn();
+    const onEventChange = vi.fn();
+    renderPattern(
+      <Plan
+        view="day"
+        onEventOpen={onEventOpen}
+        onSlotSelect={onSlotSelect}
+        onEventChange={onEventChange}
+        isOff={() => false}
+        bands={[{ label: "Sabah", start: "08:00", end: "12:00" }]}
+        slotMinutes={30}
+        renderEvent={(event) => `${event.title} · 2 kişi`}
+      />
+    );
+    fireEvent.click(eventButton(/Fren bakımı · 2 kişi/));
+    expect(onEventOpen).toHaveBeenCalledWith("e1");
+    fireEvent.click(
+      screen.getByRole("group", { name: "Çarşamba 9 Aralık, Lift 2" })
+    );
+    expect(onSlotSelect).toHaveBeenCalledWith(
+      expect.objectContaining({
+        start: "2026-12-09T08:00",
+        resourceId: "lift2",
+      })
+    );
+  });
+
+  test("should place a job of the pool by dragging it onto the calendar", async () => {
+    const onPoolDrop = vi.fn();
+    renderPattern(
+      <Plan
+        view="day"
+        pool={[
+          { id: "j1", title: "Boya", detail: "34 AB 123" },
+          { id: "j2", title: "Cam" },
+        ]}
+        onPoolDrop={onPoolDrop}
+      />
+    );
+    const pool = screen.getByRole("complementary", {
+      name: "Atanmamış işler",
+    });
+    expect(pool.textContent).toBe(
+      "Atanmamış işlerBir işi takvimde boş bir yere sürükleyin.Boya34 AB 123Cam"
+    );
+    const job = screen.getByText("Boya").closest("li") as HTMLElement;
+    expect(job.draggable).toBe(true);
+    expect(await violationsInBothThemes()).toEqual([]);
+    const dataTransfer = transfer();
+    fireEvent.dragStart(job, { dataTransfer });
+    expect(dataTransfer.getData("text/plain")).toBe("j1");
+    expect(dataTransfer.effectAllowed).toBe("move");
+    const slot = screen.getByRole("group", {
+      name: "Çarşamba 9 Aralık, Lift 1",
+    });
+    fireEvent.dragOver(slot, { dataTransfer });
+    fireEvent.drop(slot, { dataTransfer });
+    expect(onPoolDrop).toHaveBeenCalledWith(
+      "j1",
+      expect.objectContaining({
+        start: "2026-12-09T08:00",
+        resourceId: "lift1",
+      })
+    );
+    expect(onPoolDrop.mock.calls[0]?.[1]).not.toHaveProperty("data");
+  });
+
+  test("should open a job of the pool from the keyboard", () => {
+    const onPoolOpen = vi.fn();
+    renderPattern(
+      <Plan
+        pool={[
+          { id: "j1", title: "Boya", detail: "34 AB 123" },
+          { id: "j2", title: "Cam" },
+        ]}
+        onPoolOpen={onPoolOpen}
+      />
+    );
+    const job = screen.getByRole("button", { name: "Boya34 AB 123" });
+    expect((job.closest("li") as HTMLElement).draggable).toBe(false);
+    fireEvent.click(job);
+    expect(onPoolOpen).toHaveBeenCalledWith("j1");
+    expect(screen.getByRole("button", { name: "Cam" }).textContent).toBe("Cam");
+  });
+
+  test("should keep its bar while the events load or fail", async () => {
+    const onRetry = vi.fn();
+    const { rerender } = renderPattern(<Plan isLoading />);
+    expect(title()).toBe("7–13 Aralık 2026");
+    expect(screen.queryByRole("group", { name: /Lift 1/ })).toBeNull();
+    expect(await violationsInBothThemes()).toEqual([]);
+    rerender(<Plan error="Plan okunamadı" onRetry={onRetry} />);
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("should say an empty range has no records", async () => {
+    renderPattern(<Plan events={[]} />);
+    expect(
+      document.querySelector(".hd-calendar-board__empty")?.textContent
+    ).toBe("Bu aralıkta kayıt yok");
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+});
