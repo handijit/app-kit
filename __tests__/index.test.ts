@@ -173,6 +173,7 @@ const RECORDS = [
   "RecordScreen",
   "RecordTextsProvider",
   "createDraftStore",
+  "createRecordClient",
   "displayValue",
   "fieldProblem",
   "isRefusal",

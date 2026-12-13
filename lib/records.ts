@@ -2,11 +2,17 @@ export type { AnyRecordDefinition } from "./records/definition";
 export type {
   ImportSheet,
   RecordFiles,
+  RecordInvoke,
   RecordRow,
   RefOption,
   RefOptions,
 } from "./records/client";
-export { isRefusal, RecordRefusal, rowOf } from "./records/client";
+export {
+  createRecordClient,
+  isRefusal,
+  RecordRefusal,
+  rowOf,
+} from "./records/client";
 export type { DraftNoticeProps } from "./records/drafts/draft-notice";
 export { DraftNotice } from "./records/drafts/draft-notice";
 export type {

@@ -19,6 +19,7 @@ type AnyRecordDefinition = Omit<RecordDefinition, "rules" | "sample"> & {
 export type { AnyRecordDefinition };
 export type {
   FieldDef,
+  FieldMap,
   FilterDef,
   FilterValue,
   NumberScale,

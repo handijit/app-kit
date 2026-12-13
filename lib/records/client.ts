@@ -1,7 +1,19 @@
+import {
+  DATA_TEXTS,
+  isServiceError,
+  isServiceFailure,
+  ServiceError,
+  serviceErrorFrom,
+} from "@handijitcom/data";
 import type { WireCell } from "@handijitcom/data";
+import { recordChannelNames } from "@handijitcom/engine-kit";
 
 import type {
+  AnyRecordDefinition,
+  FieldMap,
   RecordAnswer,
+  RecordClient,
+  RecordDefinition,
   RecordExportTable,
   RecordPrintModel,
   RowOf,
@@ -76,5 +88,82 @@ const rowOf = (answer: RecordAnswer): RecordRow => {
 const isRefusal = (cause: unknown, code?: string): cause is RecordRefusal =>
   cause instanceof RecordRefusal && (code === undefined || cause.code === code);
 
-export type { ImportSheet, RecordFiles, RecordRow, RefOption, RefOptions };
-export { isRefusal, RecordRefusal, rowOf };
+/** Sends one operation to main: the program's bridge (`window.desktop.invoke`). */
+type RecordInvoke = (channel: string, input?: unknown) => Promise<unknown>;
+
+/** The client's methods by the channel action each one calls. */
+const METHODS = {
+  list: "list",
+  get: "get",
+  save: "save",
+  remove: "remove",
+  restore: "restore",
+  bulkUpdate: "bulk-update",
+  bulkRemove: "bulk-remove",
+  export: "export",
+  importPreview: "import-preview",
+  importCommit: "import-commit",
+  importUndo: "import-undo",
+  print: "print",
+} as const;
+
+/**
+ * A failure as it crossed IPC, in its shape (`{ name, code, message, fields, details }`): a
+ * `ServiceError`, also one sent as plain data, rebuilt with its name and code. Anything else is
+ * a fault and is left as it is.
+ */
+const failureOf = (cause: unknown): unknown =>
+  isServiceError(cause)
+    ? cause
+    : isServiceFailure(cause)
+      ? serviceErrorFrom(cause)
+      : cause;
+
+/**
+ * A record's client over its channels (ORTAK §10: `<channel>:list`, `get`, `save`, `remove`,
+ * `restore` and what the definition declares), what `RecordScreen` takes: each method invokes
+ * its channel with the input as it is. A refusal comes back as the channel answers it
+ * (`{ ok: false, … }`); a thrown failure rejects as a `ServiceError`. An action the record does
+ * not declare (an import, a bulk update) rejects as `UNKNOWN_METHOD` with nothing sent.
+ */
+const createRecordClient = <F extends FieldMap = FieldMap>(
+  definition: RecordDefinition<F> | AnyRecordDefinition,
+  invoke: RecordInvoke
+): RecordClient<F> => {
+  const names = recordChannelNames(definition as RecordDefinition) as Readonly<
+    Record<string, string | undefined>
+  >;
+  const call =
+    (action: string) =>
+    async (input?: unknown): Promise<never> => {
+      const channel = names[action];
+      if (channel === undefined)
+        throw new ServiceError(
+          DATA_TEXTS.service.unknownMethod,
+          "UNKNOWN_METHOD",
+          {
+            details: { record: definition.id, action },
+          }
+        );
+      try {
+        return (await invoke(channel, input)) as never;
+      } catch (cause) {
+        throw failureOf(cause);
+      }
+    };
+  return Object.freeze(
+    Object.fromEntries(
+      Object.entries(METHODS).map(([method, action]) => [method, call(action)])
+    )
+  ) as unknown as RecordClient<F>;
+};
+
+export type {
+  ImportSheet,
+  RecordFiles,
+  RecordInvoke,
+  RecordRow,
+  RefOption,
+  RefOptions,
+};
+export { createRecordClient, isRefusal, RecordRefusal, rowOf };

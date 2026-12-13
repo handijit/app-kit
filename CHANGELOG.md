@@ -6,6 +6,25 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-13
+
+### Added
+
+- **`createRecordClient(definition, invoke)`** (`/records`): engine-kit's `RecordClient` over a
+  record's channels (ORTAK §10: `<channel>:list`, `get`, `save`, `remove`, `restore` and what the
+  definition declares, `party.account:save` too), typed by the definition. Each method invokes
+  its channel with its input as it is; a thrown failure rejects as a `ServiceError` in its IPC
+  shape (`{ name, code, message, fields, details }`, rebuilt when it crossed as plain data), a
+  fault as it is; an action the record does not declare rejects as `UNKNOWN_METHOD` with nothing
+  sent. Type `RecordInvoke`.
+
+### Changed
+
+- **`RecordScreen` takes main's `invoke` instead of a client**: given `invoke`, it makes its
+  client over the definition's channels itself (`createRecordClient`), so an engine passes only
+  the definition and the invoker. A `client` of the program's own is still taken and wins; with
+  neither the screen throws a `TypeError`.
+
 ## [1.0.0] - 2026-12-12
 
 The archived `@handijit/app-kit` 0.5.0 (with its unreleased record screen) rebuilt as

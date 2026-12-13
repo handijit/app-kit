@@ -25,8 +25,13 @@ import { Search } from "react-bootstrap-icons";
 
 import { ChildRecords } from "./children/child-records";
 import type { ChildRecord } from "./children/child-records";
-import { RecordRefusal, rowOf } from "./client";
-import type { RecordFiles, RecordRow, RefOptions } from "./client";
+import { createRecordClient, RecordRefusal, rowOf } from "./client";
+import type {
+  RecordFiles,
+  RecordInvoke,
+  RecordRow,
+  RefOptions,
+} from "./client";
 import type {
   FieldDef,
   RecordBulkReport,
@@ -61,8 +66,13 @@ type DetailTab = {
 type RecordScreenProps = {
   /** The record, as the engine defined it (`defineRecord`). */
   definition: AnyRecordDefinition;
-  /** The record channels through the program's bridge (engine-kit's `recordChannels`). */
-  client: RecordClient;
+  /**
+   * Calls a channel in main (the program's bridge, `window.desktop.invoke`): the screen makes
+   * its client over the definition's channels (`createRecordClient`). Give this or `client`.
+   */
+  invoke?: RecordInvoke;
+  /** The record channels through a client of the program's own; it wins over `invoke`. */
+  client?: RecordClient;
   /** Main's file dialogs and printer: import, export and print are offered with them. */
   files?: RecordFiles;
   /** The choices of the `ref` fields and filters. */
@@ -131,6 +141,10 @@ const reportOf = (
 const RecordScreen = (props: RecordScreenProps): ReactElement => {
   const texts = useRecordTexts();
   const { definition, can = allowAll, testId } = props;
+  if (props.client === undefined && props.invoke === undefined)
+    throw new TypeError(
+      "RecordScreen: give it main's invoke (or a client) to reach the record's channels"
+    );
   if (definition.permissions !== undefined && !can(definition.permissions.read))
     return (
       <div className="hd-record-screen" data-testid={testId}>
@@ -147,7 +161,8 @@ const allowAll = (): boolean => true;
 
 const RecordScreenContent = ({
   definition,
-  client,
+  client: given,
+  invoke,
   files = {},
   options,
   refLabels,
@@ -166,6 +181,10 @@ const RecordScreenContent = ({
 }: RecordScreenProps): ReactElement => {
   const texts = useRecordTexts();
   const words = texts.list;
+  const client = useMemo(
+    () => given ?? createRecordClient(definition, invoke as RecordInvoke),
+    [given, invoke, definition]
+  );
   const { locale } = useAppKit();
   const isReadOnly = useReadOnly() !== null;
   const { permissions } = definition;
