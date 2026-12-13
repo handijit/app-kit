@@ -9,6 +9,7 @@ import type {
   FilterValue,
   AnyRecordDefinition,
 } from "../definition";
+import { RefListPicker } from "../fields/ref-list-picker";
 import { isPercent, SCALE_DIGITS } from "../fields/values";
 import type { RecordTerms } from "../terms";
 import { useRecordTexts } from "../texts";
@@ -85,7 +86,7 @@ const RefFilter = ({
 
 /**
  * The filters of a list, from the definition: a choice or a yes/no as a select ("Tümü" first), a
- * reference as a searchable list, a number or a date as a range. Each applies at once.
+ * reference as a searchable list (over a `ref-list`, several: a record that has any of them), a number or a date as a range. Each applies at once.
  */
 const RecordFilters = ({
   definition,
@@ -141,7 +142,20 @@ const RecordFilters = ({
           />
         );
       case "ref":
-        return (
+        // Over a `ref-list`, a record that has any of the chosen ones: several may be chosen.
+        return field.kind === "ref-list" ? (
+          <RefListPicker
+            record={field.record}
+            value={Array.isArray(value) ? (value as string[]) : []}
+            onChange={(next) =>
+              onChange(filter.id, next.length === 0 ? null : next)
+            }
+            search={options}
+            label={label}
+            placeholder={`${label}: ${words.any}`}
+            size="sm"
+          />
+        ) : (
           <RefFilter
             record={(field as Extract<FieldDef, { kind: "ref" }>).record}
             label={label}

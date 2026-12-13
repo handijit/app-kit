@@ -145,3 +145,59 @@
   color: var(--hd-text);
   font-size: var(--hd-type-small-size);
 }
+
+/* --------------------------------------------------------------- Reference lists and rows */
+
+.hd-record-ref-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-record-ref-list__chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--hd-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-record-ref-list__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hd-space-1);
+  padding-inline-start: var(--hd-space-2);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-sm);
+  font-size: var(--hd-type-small-size);
+}
+
+.hd-record-rows__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.hd-record-rows__table th {
+  text-align: start;
+  font-weight: var(--hd-font-weight-semibold);
+  font-size: var(--hd-type-small-size);
+}
+
+.hd-record-rows__table th,
+.hd-record-rows__table td {
+  padding: var(--hd-space-1);
+  vertical-align: top;
+}
+
+.hd-record-rows__required {
+  color: var(--hd-text-2);
+  font-weight: normal;
+}
+
+.hd-record-rows__error {
+  margin: var(--hd-space-1) 0 0;
+  color: var(--hd-danger-fg);
+  font-size: var(--hd-type-caption-size);
+}

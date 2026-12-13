@@ -248,9 +248,14 @@ const RecordScreenContent = ({
               ? "minmax(8rem, 1fr)"
               : `${String(column.width)}px`,
           align,
-          // engine-kit orders a list by no `ref` field.
+          // engine-kit orders a list by no reference and no `rows` field.
           sortKey:
-            column.sortable === false || field.kind === "ref" ? undefined : key,
+            column.sortable === false ||
+            field.kind === "ref" ||
+            field.kind === "ref-list" ||
+            field.kind === "rows"
+              ? undefined
+              : key,
           // The first column (the record's name) stays; the last gives way first.
           drop: index === 0 ? undefined : all.length - index,
           render: (row: RecordRow) =>

@@ -6,6 +6,37 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-13
+
+### Added
+
+- **`ref-list` fields** (engine-kit 1.4) on the record screen: the form picks several records
+  with main's search (each chosen one a chip with a remove button, read-only as names alone), a
+  list column shows their names joined by commas (`useRefLabels` reads them like a `ref`'s), and
+  a `ref` filter over a `ref-list` field takes several records (a record that has any of them).
+  `RecordField` takes `displays`, the names of a `ref-list`'s ids.
+- **`rows` fields** (engine-kit 1.7) as a small table editor: a cell per column with the control
+  its kind takes (text, number, integer, boolean, date, time of day, choice), add and remove
+  buttons (add off at `maxRows`, default 100), the focus on a new row's first cell; once the save
+  finds the field wrong, each refused cell shows under itself a sentence naming its row and
+  column. A list column, a comparison and a print show engine-kit's export text form
+  (`Kabul | 20; Onarım | 80`).
+- **`wall-time` fields** (engine-kit 1.4, the company's clock `YYYY-MM-DDTHH:MM`): ui's date and
+  time input in the form, kept as typed (never moved through UTC), checked as a day and a time
+  of day, shown as `13.12.2026 09:30`. Until now such a field fell through to the reference
+  picker. engine-kit filters only a `date` field by a day range, so it has no filter.
+- `fieldProblem` checks a `rows` field's row count and its cells; its fifth argument reads the
+  columns' labels (the terms). `valuesToSave` keeps a `ref-list`'s distinct ids and every column
+  of a `rows` field's rows (text trimmed, empty null, a boolean false).
+- `RecordTexts`: `form.removeChoice`, `form.addRow`, `form.removeRow`, `form.rowActions`,
+  `form.cellLabel`, `validation.rowsCell`, `validation.rowsTooMany`.
+
+### Changed
+
+- A list field opens as the empty list, and two forms compare lists and rows by their content.
+- `build/records.mjs`'s gzip budget is 33.5 kB (was 26.5 kB) and `build/records.css`'s 1.05 kB
+  (was 0.9 kB): the new editors add about 4.6 kB and 0.2 kB.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added

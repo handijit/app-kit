@@ -70,6 +70,24 @@ const ownDisplay: RefDisplay = (key, row) => {
   return typeof given === "string" ? given : undefined;
 };
 
+/**
+ * A `ref-list` field's names in a row by id, each read alone (`RefDisplay` joins them); an id not
+ * read yet is left out.
+ */
+const namesOf = (
+  refDisplay: RefDisplay,
+  key: string,
+  row: Readonly<Record<string, unknown>>
+): Record<string, string> => {
+  const ids = Array.isArray(row[key]) ? (row[key] as unknown[]) : [];
+  return Object.fromEntries(
+    ids.flatMap((id) => {
+      const name = refDisplay(key, { [key]: [id] });
+      return name === undefined ? [] : [[id, name]];
+    })
+  );
+};
+
 /** Field key → the sentence under it. */
 type Problems = Record<string, string>;
 
@@ -155,7 +173,8 @@ const RecordForm = ({
         field,
         labelOf(key),
         next[key],
-        texts.validation
+        texts.validation,
+        terms.label
       );
       if (problem !== null) fields[key] = problem;
     }
@@ -200,7 +219,8 @@ const RecordForm = ({
         fieldOf(key),
         labelOf(key),
         value,
-        texts.validation
+        texts.validation,
+        terms.label
       );
       setProblems((before) => {
         const after = { ...before };
@@ -431,7 +451,8 @@ const RecordForm = ({
           <div
             key={key}
             className={
-              field.kind === "text" && field.multiline === true
+              (field.kind === "text" && field.multiline === true) ||
+              field.kind === "rows"
                 ? "hd-record-form__field hd-record-form__field--wide"
                 : "hd-record-form__field"
             }
@@ -444,6 +465,11 @@ const RecordForm = ({
               onChange={(value) => change(key, value)}
               error={problems[key]}
               display={row === null ? undefined : refDisplay(key, row)}
+              displays={
+                row === null || field.kind !== "ref-list"
+                  ? undefined
+                  : namesOf(refDisplay, key, row)
+              }
               resolve={terms.label}
               options={options}
               isReadOnly={locked || field.readOnly === true}

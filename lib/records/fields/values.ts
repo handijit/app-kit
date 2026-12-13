@@ -5,6 +5,7 @@ import {
   isTimeOfDay,
   zonedTimeToInstant,
 } from "@handijitcom/date";
+import { toNumber } from "@handijitcom/decimal";
 import {
   formatIban,
   formatPhone,
@@ -22,8 +23,28 @@ import type {
 } from "../definition";
 import type { RecordTexts } from "../texts";
 
-/** A form's values by field key: text, a scaled integer, a boolean or null for an empty field. */
+/**
+ * A form's values by field key: text, a scaled integer, a boolean or null for an empty field; a
+ * `ref-list` field's ids and a `rows` field's rows as lists (none: the empty list).
+ */
 type FormValues = Record<string, unknown>;
+
+/** A `rows` field (engine-kit 1.7): a small table of typed columns. */
+type RowsField = Extract<FieldDef, { kind: "rows" }>;
+
+/** A `rows` field's row as the form edits it: each column's value by its name. */
+type RowsRow = Readonly<Record<string, unknown>>;
+
+/** The most rows a `rows` field keeps when its definition does not say (engine-kit's). */
+const MAX_ROWS = 100;
+
+/** Whether the field's value is a list: a `ref-list`'s ids, a `rows` field's rows. */
+const isListKind = (field: FieldDef): boolean =>
+  field.kind === "ref-list" || field.kind === "rows";
+
+/** A list field's value as a list: anything else (none, a stray value) is the empty list. */
+const listOf = (value: unknown): readonly unknown[] =>
+  Array.isArray(value) ? value : [];
 
 /** The digits a scale's integer is shown with, and the sign before it (a percent). */
 const SCALE_DIGITS: Readonly<Record<NumberScale, number>> = {
@@ -40,18 +61,23 @@ const SCALE_DIGITS: Readonly<Record<NumberScale, number>> = {
 const isPercent = (scale: NumberScale): boolean =>
   scale === "pct2" || scale === "ppm";
 
-/** Whether a value counts as empty: null, undefined or text of blanks. */
+/** Whether a value counts as empty: null, undefined, text of blanks or the empty list. */
 const isEmpty = (value: unknown): boolean =>
   value === null ||
   value === undefined ||
-  (typeof value === "string" && value.trim() === "");
+  (typeof value === "string" && value.trim() === "") ||
+  (Array.isArray(value) && value.length === 0);
 
-/** The values a new record's form opens with: each field's default, a boolean false, else empty. */
+/**
+ * The values a new record's form opens with: each field's default, a boolean false, a list
+ * field the empty list, else empty.
+ */
 const initialValues = (definition: AnyRecordDefinition): FormValues =>
   Object.fromEntries(
     Object.entries(definition.fields).map(([key, field]) => [
       key,
-      field.default ?? (field.kind === "boolean" ? false : null),
+      field.default ??
+        (field.kind === "boolean" ? false : isListKind(field) ? [] : null),
     ])
   );
 
@@ -61,14 +87,98 @@ const valuesOf = (
   row: Readonly<Record<string, unknown>>
 ): FormValues =>
   Object.fromEntries(
-    Object.keys(definition.fields).map((key) => [key, row[key] ?? null])
+    Object.entries(definition.fields).map(([key, field]) => [
+      key,
+      row[key] ?? (isListKind(field) ? [] : null),
+    ])
   );
 
-/** Whether two forms hold the same values (a scaled integer, a text, a boolean or null). */
+/** Whether two values are the same: equal, or lists and rows of the same JSON. */
+const sameValue = (a: unknown, b: unknown): boolean =>
+  a === b ||
+  (typeof a === "object" &&
+    typeof b === "object" &&
+    a !== null &&
+    b !== null &&
+    JSON.stringify(a) === JSON.stringify(b));
+
+/** Whether two forms hold the same values (a scaled integer, a text, a boolean, a list or null). */
 const sameValues = (a: FormValues, b: FormValues): boolean =>
-  Object.keys({ ...a, ...b }).every(
-    (key) => (a[key] ?? null) === (b[key] ?? null)
+  Object.keys({ ...a, ...b }).every((key) =>
+    sameValue(a[key] ?? null, b[key] ?? null)
   );
+
+/** A new row of a `rows` field: every column empty, a boolean false. */
+const emptyRow = (field: RowsField): RowsRow =>
+  Object.fromEntries(
+    Object.entries(field.columns).map(([name, column]) => [
+      name,
+      column.kind === "boolean" ? false : null,
+    ])
+  );
+
+/** A day as `GG.AA.YYYY`, the text form's (and the export's) way. */
+const dottedDay = (day: string): string => day.split("-").reverse().join(".");
+
+/**
+ * A `rows` cell in engine-kit's text form: a number as the real number it means with a decimal
+ * comma (`20`, `12,5`), a day as `GG.AA.YYYY`, a boolean as "Evet" (false: empty), an option as
+ * its label; anything else as it is.
+ */
+const rowsCellText = (
+  column: FieldDef,
+  value: unknown,
+  yes: string,
+  label: (text: TextRef) => string
+): string => {
+  if (column.kind === "boolean") return value === true ? yes : "";
+  if (isEmpty(value)) return "";
+  if (typeof value === "number")
+    return String(
+      toNumber(value, column.kind === "number" ? SCALE_DIGITS[column.scale] : 0)
+    ).replace(".", ",");
+  if (column.kind === "date" && typeof value === "string")
+    return dottedDay(value);
+  if (column.kind === "choice")
+    return label(
+      column.options.find((option) => option.value === value)?.label ??
+        String(value)
+    );
+  return String(value);
+};
+
+/**
+ * A `rows` field's rows as engine-kit's export writes them (`Kabul | 20; Onarım | 80`): rows
+ * separated by `; `, a row's cells by ` | ` in the columns' order, an empty cell keeping its
+ * place and trailing empty cells left out.
+ */
+const rowsText = (
+  field: RowsField,
+  rows: readonly unknown[],
+  yes: string,
+  label: (text: TextRef) => string
+): string => {
+  const columns = Object.entries(field.columns);
+  return rows
+    .map((row) =>
+      columns
+        .map(([name, column]) =>
+          rowsCellText(
+            column as FieldDef,
+            (row as RowsRow | null)?.[name],
+            yes,
+            label
+          )
+        )
+        .reduce(
+          (line, cell, index) =>
+            index === 0 ? cell : `${line} |${cell === "" ? "" : ` ${cell}`}`,
+          ""
+        )
+        .replace(/[\s|]+$/, "")
+    )
+    .join("; ");
+};
 
 /** A number at its scale as a person reads it ("1.234,56", "%12,5"); null for a plain integer. */
 const formatNumber = (scale: NumberScale | null, value: number): string => {
@@ -99,6 +209,26 @@ const fromLocalInput = (text: string): string | null => {
   ).toISOString();
 };
 
+/** A wall clock (engine-kit 1.4's `wall-time`): the company's day and time, never UTC. */
+const WALL_TIME = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/;
+
+/** Whether the value is a wall clock: a calendar day and a time of day (`2026-12-13T09:30`). */
+const isWallTime = (value: unknown): value is string => {
+  const parts = typeof value === "string" ? WALL_TIME.exec(value) : null;
+  return (
+    parts !== null &&
+    isCalendarDate(parts[1] as string) &&
+    isTimeOfDay(parts[2])
+  );
+};
+
+/**
+ * A wall clock from an `<input type="datetime-local">` value as it is (no time zone: the
+ * company's clock); seconds left out; null for none.
+ */
+const fromWallInput = (text: string): string | null =>
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.exec(text)?.[0] ?? null;
+
 /** How a field's value reads in a list cell, a comparison or a print: "–" for none. */
 const displayValue = (
   field: FieldDef,
@@ -126,6 +256,11 @@ const displayValue = (
       return typeof value === "string" && isInstant(value)
         ? formatDateTime(value)
         : String(value);
+    case "wall-time":
+      // "13.12.2026 09:30": the day as a date reads, the time as written.
+      return isWallTime(value)
+        ? `${formatDay(value.slice(0, 10))} ${value.slice(11)}`
+        : String(value);
     case "choice": {
       const option = field.options.find((item) => item.value === value);
       return option === undefined ? String(value) : label(option.label);
@@ -133,6 +268,15 @@ const displayValue = (
     case "ref":
       return typeof display === "string" && display !== ""
         ? display
+        : String(value);
+    case "ref-list":
+      // The names `useRefLabels` read, joined as engine-kit's export joins them.
+      return typeof display === "string" && display !== ""
+        ? display
+        : listOf(value).map(String).join(", ");
+    case "rows":
+      return Array.isArray(value)
+        ? rowsText(field, value, texts.yes, label)
         : String(value);
     case "phone":
       return formatPhone(String(value)) ?? String(value);
@@ -145,18 +289,59 @@ const displayValue = (
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** A refused cell of a `rows` field: its row (from 0), its column's name and why. */
+type RowsCellProblem = { row: number; column: string; message: string };
+
+/** The text of a label as written: a term's key when no resolver is given. */
+const plainLabel = (text: TextRef): string =>
+  typeof text === "string" ? text : text.term;
+
+/**
+ * Why a `rows` field's rows cannot be saved, cell by cell in reading order, each sentence naming
+ * its row (from 1) and, through the cell's own sentence, its column (`2. satır: Pay boş …`): a required column left empty, and each cell
+ * checked as a field of its column's kind. Too many rows is the field's problem, not a cell's.
+ */
+const rowsProblems = (
+  field: RowsField,
+  value: unknown,
+  texts: RecordTexts["validation"],
+  label: (text: TextRef) => string = plainLabel
+): RowsCellProblem[] =>
+  listOf(value).flatMap((row, index) =>
+    Object.entries(field.columns).flatMap(([name, column]) => {
+      const columnLabel = label(column.label);
+      const problem = fieldProblem(
+        column as FieldDef,
+        columnLabel,
+        (row as RowsRow | null)?.[name],
+        texts
+      );
+      return problem === null
+        ? []
+        : [
+            {
+              row: index,
+              column: name,
+              message: texts.rowsCell(index + 1, problem),
+            },
+          ];
+    })
+  );
+
 /**
  * Why a field's value cannot be saved, in a sentence that says what to do; null when it can.
  * The checks are the data contract's: required, length, the scale's bounds, a calendar date, an
  * instant, a time of day, a choice from the list, and tr's checks of a phone, an IBAN, a tax
- * number and an identity number.
+ * number and an identity number; a `rows` field's row count and its first refused cell
+ * (`rowsProblems`, its column labels read by `resolve`).
  */
-const fieldProblem = (
+function fieldProblem(
   field: FieldDef,
   label: string,
   value: unknown,
-  texts: RecordTexts["validation"]
-): string | null => {
+  texts: RecordTexts["validation"],
+  resolve?: (text: TextRef) => string
+): string | null {
   if (isEmpty(value) || (field.kind === "boolean" && value === false)) {
     return field.required === true && field.kind !== "boolean"
       ? texts.required(label)
@@ -190,6 +375,8 @@ const fieldProblem = (
       return typeof value === "string" && isInstant(value)
         ? null
         : texts.date(label);
+    case "wall-time":
+      return isWallTime(value) ? null : texts.date(label);
     case "time-of-day":
       return isTimeOfDay(value) ? null : texts.time(label);
     case "choice":
@@ -208,13 +395,33 @@ const fieldProblem = (
       return isVkn(value) ? null : texts.vkn;
     case "tckn":
       return isTckn(value) ? null : texts.tckn;
+    case "rows": {
+      const max = field.maxRows ?? MAX_ROWS;
+      if (listOf(value).length > max) return texts.rowsTooMany(label, max);
+      return rowsProblems(field, value, texts, resolve)[0]?.message ?? null;
+    }
     default:
       return null;
   }
-};
+}
 
 /**
- * The form's values as main stores them: text trimmed, an empty text null, a phone in E.164
+ * A `rows` field's row as main stores it: every column and only those, text trimmed, an empty
+ * cell null, a boolean false when not true.
+ */
+const rowToSave = (field: RowsField, row: unknown): RowsRow =>
+  Object.fromEntries(
+    Object.entries(field.columns).map(([name, column]) => {
+      const cell = (row as RowsRow | null)?.[name];
+      if (column.kind === "boolean") return [name, cell === true];
+      const text = typeof cell === "string" ? cell.trim() : cell;
+      return [name, text === "" || text === undefined ? null : text];
+    })
+  );
+
+/**
+ * The form's values as main stores them: a `ref-list`'s distinct ids, a `rows` field's rows
+ * (`rowToSave`), text trimmed, an empty text null, a phone in E.164
  * ("+905321234567"), an IBAN without spaces in capitals, an e-mail address in lower case.
  * Read-only fields (main fills them) are left out.
  */
@@ -226,6 +433,14 @@ const valuesToSave = (
   for (const [key, field] of Object.entries(definition.fields)) {
     if (field.readOnly === true) continue;
     const value = values[key];
+    if (field.kind === "ref-list") {
+      saved[key] = [...new Set(listOf(value))];
+      continue;
+    }
+    if (field.kind === "rows") {
+      saved[key] = listOf(value).map((row) => rowToSave(field, row));
+      continue;
+    }
     if (typeof value !== "string") {
       saved[key] = value ?? null;
       continue;
@@ -242,15 +457,20 @@ const valuesToSave = (
   return saved;
 };
 
-export type { FormValues };
+export type { FormValues, RowsCellProblem, RowsField, RowsRow };
 export {
   displayValue,
+  emptyRow,
   fieldProblem,
   formatNumber,
   fromLocalInput,
+  fromWallInput,
   initialValues,
   isEmpty,
   isPercent,
+  MAX_ROWS,
+  rowsProblems,
+  rowsText,
   sameValues,
   SCALE_DIGITS,
   toLocalInput,

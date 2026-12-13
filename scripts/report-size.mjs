@@ -9,9 +9,9 @@ const BUDGETS = {
   "build/index.mjs": 22_500,
   "build/main.mjs": 5_000,
   "build/react.mjs": 47_000,
-  "build/records.mjs": 26_500,
+  "build/records.mjs": 33_500,
   "build/styles.css": 6_200,
-  "build/records.css": 900,
+  "build/records.css": 1_050,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),

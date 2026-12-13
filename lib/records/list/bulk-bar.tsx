@@ -66,7 +66,8 @@ const BulkBar = ({
       field as FieldDef,
       label,
       value,
-      texts.validation
+      texts.validation,
+      terms.label
     );
     if (found !== null) {
       setProblem(found);

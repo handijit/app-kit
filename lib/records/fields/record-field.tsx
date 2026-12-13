@@ -9,15 +9,20 @@ import {
   Textarea,
 } from "@handijitcom/ui";
 import type { FieldChildProps } from "@handijitcom/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import type { RefOption, RefOptions } from "../client";
 import type { FieldDef, TextRef } from "../definition";
 import { useRecordTexts } from "../texts";
+import { RefListPicker } from "./ref-list-picker";
+import { RowsEditor } from "./rows-editor";
+import { useRefSearch } from "./use-ref-search";
 import {
   fromLocalInput,
+  fromWallInput,
   isPercent,
+  rowsProblems,
   SCALE_DIGITS,
   toLocalInput,
 } from "./values";
@@ -37,6 +42,8 @@ type RecordFieldProps = {
   resolve: (text: TextRef) => string;
   /** A `ref` field's display text for its current value ("Ankara Şubesi"). */
   display?: string;
+  /** A `ref-list` field's display texts of its current ids, by id (`useRefLabels`). */
+  displays?: Readonly<Record<string, string>>;
   /** The choices of a `ref` field. */
   options?: RefOptions;
   /** Read-only for this form (the Trash, the read-only mode). */
@@ -59,35 +66,7 @@ const useRefOptions = (
   isLoading: boolean;
   onSearch: (query: string) => void;
 } => {
-  const [found, setFound] = useState<RefOption[]>([]);
-  /** Every choice main has named, so a chosen one keeps its name when the list changes. */
-  const [known, setKnown] = useState<ReadonlyMap<string, RefOption>>(new Map());
-  const [isLoading, setLoading] = useState(false);
-  const asked = useRef(0);
-  const onSearch = (query: string): void => {
-    if (search === undefined) return;
-    asked.current += 1;
-    const call = asked.current;
-    setLoading(true);
-    search(record, query)
-      .then((rows) => {
-        if (call !== asked.current) return;
-        setFound([...rows]);
-        setKnown(
-          (before) =>
-            new Map([
-              ...before,
-              ...rows.map((row) => [row.value, row] as const),
-            ])
-        );
-      })
-      .catch(() => {
-        if (call === asked.current) setFound([]);
-      })
-      .finally(() => {
-        if (call === asked.current) setLoading(false);
-      });
-  };
+  const { found, known, isLoading, onSearch } = useRefSearch(record, search);
   // The current value stays among the choices, so the trigger shows its name.
   const current =
     typeof value === "string" && value !== ""
@@ -259,6 +238,16 @@ const controlOf = (
           onChange={(event) => onChange(fromLocalInput(event.target.value))}
         />
       );
+    case "wall-time":
+      // The company's clock as typed: never moved through a time zone.
+      return (
+        <DateField
+          {...common}
+          type="datetime-local"
+          value={text}
+          onChange={(event) => onChange(fromWallInput(event.target.value))}
+        />
+      );
     case "choice":
       return (
         <Select<string>
@@ -272,6 +261,35 @@ const controlOf = (
           onChange={(next) => onChange(next)}
           isReadOnly={isReadOnly}
           testId={`field-${name}`}
+        />
+      );
+    case "ref-list":
+      return (
+        <RefListPicker
+          record={field.record}
+          value={Array.isArray(value) ? (value as string[]) : []}
+          onChange={onChange}
+          search={props.options}
+          names={props.displays}
+          label={props.label}
+          control={control}
+          isReadOnly={isReadOnly}
+          testId={`field-${name}`}
+        />
+      );
+    case "rows":
+      return (
+        <RowsEditor
+          name={name}
+          field={field}
+          label={props.label}
+          value={value}
+          onChange={onChange}
+          resolve={props.resolve}
+          control={control}
+          isChecked={props.error !== undefined}
+          isReadOnly={isReadOnly}
+          cell={controlOf}
         />
       );
   }
@@ -293,8 +311,16 @@ const RecordField = ({
   render,
   ...props
 }: RecordFieldProps & { render?: FieldRenderer }): ReactElement => {
-  const words = useRecordTexts().form;
+  const texts = useRecordTexts();
+  const words = texts.form;
   const { field, label, error, isReadOnly } = props;
+  // A `rows` field's refused cells carry its problem under themselves, each naming its place.
+  const isInCells =
+    field.kind === "rows" &&
+    render === undefined &&
+    error !== undefined &&
+    rowsProblems(field, props.value, texts.validation, props.resolve).length >
+      0;
   const hint =
     field.help === undefined
       ? field.readOnly === true
@@ -318,7 +344,7 @@ const RecordField = ({
     <Field
       label={label}
       hint={hint}
-      error={error}
+      error={isInCells ? undefined : error}
       isRequired={field.required === true}
       requiredLabel={words.required}
     >

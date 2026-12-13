@@ -65,6 +65,16 @@ type RecordTexts = {
     conflictTheirs: string;
     conflictCompare: string;
     conflictLoadTheirs: string;
+    /** A `ref-list` chip's remove button: "Kaldır: Ankara". */
+    removeChoice: (name: string) => string;
+    /** A `rows` field's button that adds a row. */
+    addRow: string;
+    /** A `rows` field's button that removes a row: "2. satırı sil". */
+    removeRow: (row: number) => string;
+    /** The header of a `rows` field's column of remove buttons (hidden, read aloud). */
+    rowActions: string;
+    /** A `rows` field's cell as read aloud: "2. satır, Pay". */
+    cellLabel: (row: number, column: string) => string;
   };
   validation: {
     required: (label: string) => string;
@@ -80,6 +90,10 @@ type RecordTexts = {
     iban: string;
     vkn: string;
     tckn: string;
+    /** A `rows` field's refused cell: its row from 1 and the cell's own sentence. */
+    rowsCell: (row: number, message: string) => string;
+    /** A `rows` field with more rows than it keeps. */
+    rowsTooMany: (label: string, max: number) => string;
   };
   remove: {
     action: string;
@@ -236,6 +250,11 @@ const RECORD_TEXTS: RecordTexts = {
     conflictTheirs: "Kayıttaki son hâli",
     conflictCompare: "Karşılaştır",
     conflictLoadTheirs: "Son hâlini aç",
+    removeChoice: (name) => `Kaldır: ${name}`,
+    addRow: "Satır ekle",
+    removeRow: (row) => `${String(row)}. satırı sil`,
+    rowActions: "Satır işlemleri",
+    cellLabel: (row, column) => `${String(row)}. satır, ${column}`,
   },
   validation: {
     required: (label) => `${label} boş bırakılamaz; bir değer yazın.`,
@@ -253,6 +272,9 @@ const RECORD_TEXTS: RecordTexts = {
     iban: "IBAN TR ile başlayan 26 karakter olmalı; harf ve rakamları denetleyin.",
     vkn: "Vergi kimlik numarası 10 haneli olmalı; rakamları denetleyin.",
     tckn: "T.C. kimlik numarası 11 haneli olmalı; rakamları denetleyin.",
+    rowsCell: (row, message) => `${String(row)}. satır: ${message}`,
+    rowsTooMany: (label, max) =>
+      `${label} en çok ${String(max)} satır olabilir; fazlasını silin.`,
   },
   remove: {
     action: "Sil",
