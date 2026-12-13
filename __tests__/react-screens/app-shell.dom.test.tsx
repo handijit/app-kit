@@ -124,9 +124,28 @@ describe("AppShell", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Satış");
   });
 
+  test("should draw the logo in the mark's place when the brand has one", () => {
+    renderUi(
+      shell({
+        brand: {
+          name: "Stok Takip",
+          logo: <svg className="logo" />,
+          mark: "ST",
+        },
+      })
+    );
+    const brand = document.querySelector(".hd-app-shell__brand") as Element;
+    expect(brand.textContent).toBe("Stok Takip");
+    expect(brand.querySelector(".hd-app-shell__mark")).toBeNull();
+    const logo = brand.querySelector(".hd-app-shell__logo") as Element;
+    expect(logo.getAttribute("aria-hidden")).toBe("true");
+    expect(logo.querySelector("svg.logo")).not.toBeNull();
+  });
+
   test("should leave the mark out when the brand has none", () => {
     renderUi(shell());
     expect(document.querySelector(".hd-app-shell__mark")).toBeNull();
+    expect(document.querySelector(".hd-app-shell__logo")).toBeNull();
   });
 
   test("should title the screen by the program's name when no section is current", () => {

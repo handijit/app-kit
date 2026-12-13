@@ -279,7 +279,10 @@ program's keys:
 const program = composeSector({ engine, sector, isAddonEnabled });
 
 <AppShell<Route>
-  brand={{ name: "Han Dijit Oto Servis", mark: "OS" }}
+  brand={{
+    name: "Han Dijit Oto Servis",
+    logo: <ProgramLogo glyph="car" size={22} />,
+  }}
   groups={program.groups}
   search={<GlobalSearch search={find} onOpen={openHit} isScan={looksScanned} />}
   onOpenCommands={palette.open}
@@ -293,6 +296,9 @@ const program = composeSector({ engine, sector, isAddonEnabled });
   <Screen />
 </AppShell>;
 ```
+
+`brand.logo` (the program's logo, `@handijitcom/program-identity/react`'s `ProgramLogo` at 22 px)
+is drawn as it is; without one, `brand.mark` (e.g. letters) sits on the primary tile.
 
 The shell draws no trial counter and no Add-ons screen: `@handijitcom/subscription` draws both,
 in the `footer` slot and on the route `onOpenAddons` goes to.

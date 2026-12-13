@@ -61,11 +61,16 @@ type ShellShortcut = {
 };
 
 type AppShellProps<Route extends RouteLike> = {
-  /** The program's name and mark, in the sidebar's top row (ui's `AppShell` `brand`). */
+  /** The program's name and logo, in the sidebar's top row (ui's `AppShell` `brand`). */
   brand: {
     /** The program's name; also the toolbar title when no section is current. */
     name: string;
-    /** A small mark before the name (`aria-hidden`). */
+    /**
+     * The program's logo before the name, drawn as it is (e.g. program-identity's `ProgramLogo`
+     * at 22 px; `aria-hidden`, the name follows). Given, it takes the mark's place.
+     */
+    logo?: ReactNode;
+    /** A small mark before the name on the primary tile (`aria-hidden`), when there is no logo. */
     mark?: ReactNode;
   };
   /** The sidebar's sections, group by group. */
@@ -272,9 +277,15 @@ const AppShell = <Route extends RouteLike>({
         className="hd-app-shell"
         brand={
           <div className="hd-app-shell__brand">
-            {brand.mark !== undefined && (
-              <span className="hd-app-shell__mark" aria-hidden="true">
-                {brand.mark}
+            {brand.logo === undefined ? (
+              brand.mark !== undefined && (
+                <span className="hd-app-shell__mark" aria-hidden="true">
+                  {brand.mark}
+                </span>
+              )
+            ) : (
+              <span className="hd-app-shell__logo" aria-hidden="true">
+                {brand.logo}
               </span>
             )}
             <span className="hd-app-shell__name">{brand.name}</span>

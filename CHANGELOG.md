@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-14
+
+### Added
+
+- `AppShell`'s `brand.logo`: the program's logo (program-identity's `ProgramLogo`, D35) before
+  the name, drawn as it is (`.hd-app-shell__logo`, `aria-hidden`). Given, it takes the place of
+  `brand.mark`, which stays the letters on the primary tile for a program without a logo.
+
 ## [1.2.0] - 2026-12-13
 
 ### Added
@@ -168,5 +176,6 @@ functions against the archive's build, every difference is one listed here.
 
 The last version of `@handijit/app-kit`, never published; its history is in the archive.
 
-[Unreleased]: https://github.com/handijit/app-kit/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/handijit/app-kit/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/handijit/app-kit/compare/v1.2.0...v1.3.0
 [1.0.0]: https://github.com/handijit/app-kit/releases/tag/v1.0.0

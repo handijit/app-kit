@@ -41,6 +41,12 @@ html[data-platform="mac"] .hd-app-shell__brand {
   font-weight: var(--hd-font-weight-bold);
 }
 
+.hd-app-shell__logo {
+  display: inline-flex;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
 .hd-app-shell__name {
   overflow: hidden;
   text-overflow: ellipsis;
