@@ -1,6 +1,13 @@
 import { failureText } from "@handijitcom/app-kit";
 import type { KeyBinding } from "@handijitcom/app-kit";
-import { Alert, Button, Steps, UISize, UIVariant } from "@handijitcom/ui";
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  Steps,
+  UISize,
+  UIVariant,
+} from "@handijitcom/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -40,6 +47,11 @@ type WizardProps = {
   isLoading?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  /**
+   * Something was entered (1.8): leaving (Vazgeç, Escape) asks first with the kit's
+   * `unsavedWork` question (TASARIM §3).
+   */
+  isDirty?: boolean;
   testId?: string;
 };
 
@@ -86,6 +98,7 @@ const Wizard = ({
   isLoading = false,
   error = null,
   onRetry,
+  isDirty = false,
   testId,
 }: WizardProps): ReactElement => {
   const { labels, locale } = useAppKit();
@@ -94,6 +107,7 @@ const Wizard = ({
   const index = Math.max(0, Math.min(stepIndex ?? ownIndex, steps.length - 1));
   const [problem, setProblem] = useState<string | null>(null);
   const [isBusy, setBusy] = useState(false);
+  const [isAsking, setAsking] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const headingId = useId();
   const step = steps[index];
@@ -143,12 +157,17 @@ const Wizard = ({
     go(index - 1);
   };
 
+  const cancel = (): void => {
+    if (isDirty) setAsking(true);
+    else onCancel?.();
+  };
+
   const onKeyDown = useShortcuts([
     { shortcut: "Mod+Enter", run: forward },
     { shortcut: "Mod+Shift+Enter", run: back, isEnabled: index > 0 && !isBusy },
     {
       shortcut: "Escape",
-      run: () => onCancel?.(),
+      run: cancel,
       isEnabled: onCancel !== undefined,
     },
   ]);
@@ -194,29 +213,36 @@ const Wizard = ({
             {step?.render()}
           </div>
           {problem !== null && <Alert tone="danger">{problem}</Alert>}
+          {/*
+            1.8 (TASARIM §3): a sticky foot, Back at the left, Next at the right. Back is not drawn
+            on the first step (a passive button without a reason is a finding); the primary waits
+            while a step is checked.
+          */}
           <footer className="hd-wizard__footer">
+            {index > 0 && (
+              <Button
+                variant={UIVariant.SECONDARY}
+                size={UISize.MEDIUM}
+                disabled={isBusy}
+                onClick={back}
+              >
+                {words.back}
+              </Button>
+            )}
+            <span className="hd-wizard__spacer" />
             {onCancel !== undefined && (
               <Button
                 variant={UIVariant.GHOST}
-                size={UISize.SMALL}
-                onClick={onCancel}
+                size={UISize.MEDIUM}
+                onClick={cancel}
               >
                 {words.cancel}
               </Button>
             )}
-            <span className="hd-wizard__spacer" />
-            <Button
-              variant={UIVariant.SECONDARY}
-              size={UISize.SMALL}
-              disabled={index === 0 || isBusy}
-              onClick={back}
-            >
-              {words.back}
-            </Button>
             <Button
               variant={UIVariant.PRIMARY}
-              size={UISize.SMALL}
-              disabled={isBusy}
+              size={UISize.MEDIUM}
+              isLoading={isBusy}
               onClick={forward}
             >
               {isLast ? (finishLabel ?? words.finish) : words.next}
@@ -224,6 +250,19 @@ const Wizard = ({
           </footer>
         </section>
       </div>
+      <ConfirmDialog
+        isOpen={isAsking}
+        onClose={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false);
+          onCancel?.();
+        }}
+        variant="warning"
+        title={labels.unsavedWork.title}
+        description={labels.unsavedWork.description}
+        confirmLabel={labels.unsavedWork.confirm}
+        cancelLabel={labels.unsavedWork.cancel}
+      />
     </PatternState>
   );
 };

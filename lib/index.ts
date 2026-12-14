@@ -82,6 +82,7 @@ export {
   shortcutKeys,
 } from "./shared/keymap/keymap";
 export type { FeatureLabels } from "./shared/labels/feature-labels";
+export type { TemplateLabels } from "./shared/labels/template-labels";
 export type {
   AppKitLabelOverrides,
   AppKitLabels,

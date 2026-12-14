@@ -8,9 +8,11 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 const BUDGETS = {
   "build/index.mjs": 22_500,
   "build/main.mjs": 5_000,
-  "build/react.mjs": 47_000,
+  // 1.8: the page templates, first run and help (52.75 kB measured; was 47 kB).
+  "build/react.mjs": 58_000,
   "build/records.mjs": 33_500,
-  "build/styles.css": 6_200,
+  // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
+  "build/styles.css": 8_600,
   "build/records.css": 1_050,
 };
 const OUTPUTS = [

@@ -52,8 +52,9 @@ describe("PatternState", () => {
         <p>içerik</p>
       </PatternState>
     );
+    // 1.8: the screen's sentence alone, never joined to the kit's.
     expect(screen.getByRole("alert").textContent).toBe(
-      `${FAILED} Bağlantı koptuYeniden dene`
+      "Bağlantı koptuYeniden dene"
     );
     fireEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
     expect(onRetry).toHaveBeenCalledTimes(1);

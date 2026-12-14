@@ -1,0 +1,461 @@
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { useState } from "react";
+import type { ReactElement } from "react";
+import { describe, expect, test, vi } from "vitest";
+
+import type { FEATURES_SECTION } from "../../lib/react";
+import {
+  HOME_LIST_LIMIT,
+  HomePage,
+  ListPage,
+  RecordPage,
+  ReportsList,
+  SettingsPage,
+} from "../../lib/react";
+import { violationsInBothThemes } from "../support/dom";
+import { renderUi as renderBare } from "../react-screens/ui";
+import { expectNoDeadButtons, expectNoRawKeys } from "./guards";
+
+/** A template inside the shell's main landmark, as a program draws it. */
+const renderUi = (ui: ReactElement) => {
+  const result = renderBare(<main>{ui}</main>);
+  return {
+    ...result,
+    rerender: (next: ReactElement) => result.rerender(<main>{next}</main>),
+  };
+};
+
+const rows = (count: number, onOpen: () => void) =>
+  Array.from({ length: count }, (_, index) => ({
+    id: String(index),
+    title: `34 ABC ${String(100 + index)} · Müşteri ${String(index)}`,
+    meta: "Kabul 09:30",
+    status: { label: "İşlemde", tone: "info" as const },
+    onOpen,
+  }));
+
+describe("HomePage", () => {
+  test("a failure shows exactly the screen's one sentence and the retry", () => {
+    const retry = vi.fn();
+    renderUi(
+      <HomePage
+        primaryAction={{ label: "Araç kabul", onClick: vi.fn() }}
+        tiles={[]}
+        nextUp={[]}
+        error="Bugünün işleri yüklenemedi. Yeniden deneyin."
+        onRetry={retry}
+      />
+    );
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Bugünün işleri yüklenemedi. Yeniden deneyin.Yeniden dene"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  const home = (
+    spy: () => void,
+    extra: Partial<Parameters<typeof HomePage>[0]> = {}
+  ) => (
+    <HomePage
+      subtitle="Pazartesi"
+      primaryAction={{ label: "Araç kabul", onClick: spy }}
+      tiles={[
+        {
+          id: "w",
+          label: "Onay bekleyen",
+          count: 3,
+          tone: "warning",
+          onOpen: spy,
+        },
+        { id: "a", label: "Toplam", count: 9, onOpen: spy },
+      ]}
+      nextUp={rows(12, spy)}
+      onShowAll={spy}
+      checklist={<p>liste</p>}
+      tip={<p>ipucu</p>}
+      {...extra}
+    />
+  );
+
+  test("answers what to do now: one primary, counted tiles, ten waiting rows; every button works", async () => {
+    const spy = vi.fn();
+    renderUi(home(spy));
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Bugün" })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Sırada ne var?" })
+    ).toBeTruthy();
+    expect(screen.getAllByText(/^34 ABC/)).toHaveLength(HOME_LIST_LIMIT);
+    expect(screen.getByText("ipucu")).toBeTruthy();
+    expectNoRawKeys();
+    expect(expectNoDeadButtons(document.body, spy)).toBe(
+      1 + 2 + 1 + HOME_LIST_LIMIT
+    );
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("an empty list says what to do and offers it; without an action it says so alone", () => {
+    const spy = vi.fn();
+    const { rerender } = renderUi(
+      home(spy, {
+        nextUp: [],
+        title: "Pano",
+        nextUpTitle: "Bekleyenler",
+        emptyNextUp: {
+          text: "Bugün iş yok.",
+          action: { label: "Araç kabul et", onClick: spy },
+        },
+      })
+    );
+
+    expect(screen.queryByRole("button", { name: "Tümü" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Araç kabul et" }));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("heading", { name: "Bekleyenler" })).toBeTruthy();
+    rerender(
+      home(spy, {
+        nextUp: [],
+        onShowAll: undefined,
+        checklist: undefined,
+        tip: undefined,
+      })
+    );
+    expect(screen.getByText("Bekleyen iş yok.")).toBeTruthy();
+    rerender(home(spy, { nextUp: [{ id: "x", title: "Tek", onOpen: spy }] }));
+    expect(screen.getByRole("button", { name: "Tek" })).toBeTruthy();
+  });
+});
+
+const TABS = [
+  { id: "open", label: "Açık", count: 3 },
+  { id: "all", label: "Tümü", count: 9 },
+];
+
+const List = ({
+  spy,
+  isEmpty = false,
+  isFiltered = false,
+  hasExtras = true,
+}: {
+  spy: () => void;
+  isEmpty?: boolean;
+  isFiltered?: boolean;
+  hasExtras?: boolean;
+}): ReactElement => {
+  const [tab, setTab] = useState("open");
+  const [query, setQuery] = useState("");
+  return (
+    <ListPage
+      title="İş emirleri"
+      primaryAction={
+        hasExtras ? { label: "Yeni iş emri", onClick: spy } : undefined
+      }
+      tabs={
+        hasExtras ? { items: TABS, activeId: tab, onChange: setTab } : undefined
+      }
+      search={{
+        value: query,
+        onChange: setQuery,
+        placeholder: "Plaka, müşteri ya da telefon",
+      }}
+      onOpenFilter={hasExtras ? spy : undefined}
+      moreActions={
+        hasExtras
+          ? [{ id: "deleted", label: "Silinenleri göster", onSelect: spy }]
+          : undefined
+      }
+      isEmpty={isEmpty}
+      empty={{
+        title: "Henüz iş emri yok.",
+        description: "İlk iş emrini araç kabulle açın.",
+        action: hasExtras ? { label: "Araç kabul", onClick: spy } : undefined,
+      }}
+      isFiltered={isFiltered}
+      onClearFilter={spy}
+    >
+      <button type="button" onClick={spy}>
+        34 ABC 123
+      </button>
+    </ListPage>
+  );
+};
+
+describe("ListPage", () => {
+  test("title, counted tabs, the search in its place, the table; every button works", async () => {
+    const spy = vi.fn();
+    renderUi(<List spy={spy} />);
+
+    expect(
+      screen.getByRole("tab", { name: /^Açık/ }).getAttribute("aria-selected")
+    ).toBe("true");
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Plaka, müşteri ya da telefon" }),
+      {
+        target: { value: "34" },
+      }
+    );
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe(
+      "34"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Diğer işlemler" }));
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Silinenleri göster" })
+    );
+    expect(spy).toHaveBeenCalledTimes(1);
+    expectNoRawKeys();
+    expectNoDeadButtons(document.body, spy);
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("an empty list offers its action, a filtered one offers to clear the filter", () => {
+    const spy = vi.fn();
+    const { rerender } = renderUi(<List spy={spy} isEmpty />);
+
+    expect(screen.getByText("Henüz iş emri yok.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Araç kabul" }));
+    rerender(<List spy={spy} isEmpty isFiltered />);
+    fireEvent.click(screen.getByRole("button", { name: "Süzgeci temizle" }));
+    expect(spy).toHaveBeenCalledTimes(2);
+    rerender(<List spy={spy} isEmpty hasExtras={false} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("tablist")).toBeNull();
+  });
+});
+
+describe("RecordPage", () => {
+  const record = (
+    spy: () => void,
+    extra: Partial<Parameters<typeof RecordPage>[0]> = {}
+  ) => (
+    <RecordPage
+      title="34 ABC 123 · Ahmet Yılmaz"
+      status={{ label: "Onay bekliyor", tone: "warning" }}
+      meta="Kabul 14.12.2026"
+      stages={[
+        { id: "a", label: "Kabul" },
+        { id: "b", label: "Onay" },
+      ]}
+      currentStageId="b"
+      back={{ label: "İş emirleri", onClick: spy }}
+      nextStep={{ label: "Onaya gönder", onClick: spy }}
+      actions={[
+        { id: "delete", label: "Sil", onSelect: spy, isDanger: true },
+        { id: "print", label: "Yazdır", onSelect: spy },
+      ]}
+      tabs={[
+        { id: "summary", label: "Özet", content: <p>Özet içeriği</p> },
+        {
+          id: "lines",
+          label: "Kalemler",
+          count: 4,
+          content: <p>Kalem içeriği</p>,
+        },
+      ]}
+      side={<p>Müşteri özeti</p>}
+      {...extra}
+    />
+  );
+
+  test("the identity, the next step, ⋯ with delete last, the tabs and the side; every button works", async () => {
+    const spy = vi.fn();
+    renderUi(record(spy));
+
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "34 ABC 123 · Ahmet Yılmaz",
+      })
+    ).toBeTruthy();
+    expect(screen.getByText("Müşteri özeti")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Diğer işlemler" }));
+    const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Yazdır", "Sil"]);
+    act(() => {
+      fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /^Kalemler/ }));
+    expect(screen.getByText("Kalem içeriği")).toBeTruthy();
+    expectNoRawKeys();
+    expectNoDeadButtons(document.body, spy);
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("a finished record has no next step and no way back; the main column fills the page", () => {
+    renderUi(
+      record(vi.fn(), {
+        back: undefined,
+        nextStep: undefined,
+        actions: undefined,
+        side: undefined,
+      })
+    );
+
+    expect(screen.queryByRole("button", { name: "İş emirleri" })).toBeNull();
+    expect(
+      document
+        .querySelector(".hd-record__layout")
+        ?.hasAttribute("data-has-side")
+    ).toBe(false);
+  });
+});
+
+type Id = "company" | "backup";
+
+const Settings = ({
+  spy,
+  withFeatures = true,
+}: {
+  spy: () => void;
+  withFeatures?: boolean;
+}): ReactElement => {
+  const [current, setCurrent] = useState<Id | typeof FEATURES_SECTION>(
+    "company"
+  );
+  const [isOn, setOn] = useState(false);
+  return (
+    <SettingsPage<Id>
+      sections={[
+        {
+          id: "company",
+          label: "Firma",
+          content: <p>Firma alanları</p>,
+          onSave: spy,
+          isDirty: true,
+        },
+        {
+          id: "backup",
+          label: "Yedek",
+          content: <p>Yedek alanları</p>,
+          onSave: spy,
+          nothingToSave: undefined,
+        } as never,
+      ]}
+      current={current}
+      onSelect={setCurrent}
+      nothingToSave="Kaydedilecek değişiklik yok."
+      features={
+        withFeatures
+          ? [
+              {
+                id: "appointments",
+                label: "Randevular",
+                description: "Saatli randevu verin.",
+                isOn,
+                onChange: (next) => {
+                  spy();
+                  setOn(next);
+                },
+              },
+            ]
+          : undefined
+      }
+    />
+  );
+};
+
+describe("SettingsPage", () => {
+  test("sections at the left, the fields and a sticky save; Özellikler turns a feature on", async () => {
+    const spy = vi.fn();
+    renderUi(<Settings spy={spy} />);
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Ayarlar" })
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expectNoDeadButtons(document.body, spy);
+    fireEvent.click(screen.getByRole("button", { name: "Yedek" }));
+    expect(
+      screen
+        .getByRole("button", { name: "Kaydet" })
+        .getAttribute("aria-disabled")
+    ).toBe("true");
+    expect(screen.getByRole("button", { name: "Kaydet" })).toHaveProperty(
+      "textContent",
+      "KaydetKaydedilecek değişiklik yok."
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Özellikler" }));
+    const toggle = screen.getByRole("switch", { name: "Randevular" });
+    fireEvent.click(toggle);
+    expect((toggle as HTMLInputElement).checked).toBe(true);
+    expectNoRawKeys();
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("without features there is no Özellikler; a section without save draws none", () => {
+    renderUi(
+      <SettingsPage<Id>
+        title="Seçenekler"
+        sections={[{ id: "company", label: "Firma", content: <p>Firma</p> }]}
+        current="company"
+        onSelect={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole("button", { name: "Özellikler" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Kaydet" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Seçenekler" })).toBeTruthy();
+  });
+
+  test("an unknown section shows nothing to save", () => {
+    renderUi(
+      <SettingsPage<Id> sections={[]} current="company" onSelect={vi.fn()} />
+    );
+
+    expect(screen.queryByRole("button", { name: "Kaydet" })).toBeNull();
+  });
+});
+
+describe("ReportsList", () => {
+  test("grouped reports, a name and a sentence each; every report opens", async () => {
+    const spy = vi.fn();
+    renderUi(
+      <ReportsList
+        groups={[
+          {
+            id: "work",
+            title: "İş",
+            reports: [
+              {
+                id: "a",
+                title: "Günlük iş özeti",
+                description: "Bugünün işleri.",
+                onOpen: spy,
+              },
+            ],
+          },
+          {
+            id: "money",
+            title: "Para",
+            reports: [
+              {
+                id: "b",
+                title: "Tahsilatlar",
+                description: "Alınan ödemeler.",
+                onOpen: spy,
+              },
+            ],
+          },
+          { id: "none", title: "Boş", reports: [] },
+        ]}
+      />
+    );
+
+    expect(screen.getByRole("heading", { name: "İş" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Boş" })).toBeNull();
+    expect(expectNoDeadButtons(document.body, spy)).toBe(2);
+    expectNoRawKeys();
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("no report says so", () => {
+    renderUi(<ReportsList title="Dökümler" groups={[]} />);
+
+    expect(screen.getByText("Henüz rapor yok.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Dökümler" })).toBeTruthy();
+  });
+});

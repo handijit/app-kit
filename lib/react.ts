@@ -163,6 +163,7 @@ export type {
   AppKitProviderProps,
 } from "./react/provider/app-kit-provider";
 export { AppKitProvider, useAppKit } from "./react/provider/app-kit-provider";
+export { APP_KIT_UI_LABELS, layerUiLabels } from "./react/provider/ui-labels";
 export type { ReadOnlyBannerProps } from "./react/read-only/read-only-banner";
 export { ReadOnlyBanner } from "./react/read-only/read-only-banner";
 export type { ReadOnlyProviderProps } from "./react/read-only/read-only-provider";
@@ -191,11 +192,12 @@ export type { SettingsRowProps } from "./react/settings/settings-row";
 export { SettingsRow } from "./react/settings/settings-row";
 export type {
   AppShellProps,
+  ShellMenu,
   ShellNavGroup,
   ShellNavItem,
   ShellShortcut,
 } from "./react/shell/app-shell";
-export { AppShell } from "./react/shell/app-shell";
+export { AppShell, SHELL_MENU_LIMIT } from "./react/shell/app-shell";
 export { SHELL_KEYS } from "./react/shell/shell-keys";
 export { useFooterClearance } from "./react/shell/footer-clearance";
 export type {
@@ -225,3 +227,43 @@ export {
   useUnsavedWork,
 } from "./react/unsaved-work/unsaved-work";
 export { UnsavedWorkGuard } from "./react/unsaved-work/unsaved-work-guard";
+export type { ContextualTipProps } from "./react/onboarding/contextual-tip";
+export { ContextualTip } from "./react/onboarding/contextual-tip";
+export type { HelpPanelProps } from "./react/onboarding/help-panel";
+export { HelpPanel } from "./react/onboarding/help-panel";
+export type { HelpArticle } from "./react/onboarding/help-search";
+export { searchHelp } from "./react/onboarding/help-search";
+export type {
+  ChecklistItem,
+  StartChecklistProps,
+} from "./react/onboarding/start-checklist";
+export { StartChecklist } from "./react/onboarding/start-checklist";
+export { shouldShowWhatsNew } from "./react/onboarding/whats-new";
+export type { WhatsNewProps } from "./react/onboarding/whats-new-dialog";
+export { WhatsNew } from "./react/onboarding/whats-new-dialog";
+export type {
+  HomeAction,
+  HomeListItem,
+  HomePageProps,
+  HomeTile,
+} from "./react/templates/home-page";
+export { HOME_LIST_LIMIT, HomePage } from "./react/templates/home-page";
+export type { ListAction, ListPageProps } from "./react/templates/list-page";
+export { ListPage } from "./react/templates/list-page";
+export type { RecordPageProps, RecordTab } from "./react/templates/record-page";
+export { RecordPage } from "./react/templates/record-page";
+export type {
+  ReportEntry,
+  ReportGroup,
+  ReportsListProps,
+} from "./react/templates/reports-list";
+export { ReportsList } from "./react/templates/reports-list";
+export type {
+  FeatureToggle,
+  SettingsPageProps,
+  SettingsPageSection,
+} from "./react/templates/settings-page";
+export {
+  FEATURES_SECTION,
+  SettingsPage,
+} from "./react/templates/settings-page";

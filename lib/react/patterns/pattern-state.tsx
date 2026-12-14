@@ -16,7 +16,10 @@ type EmptyContent = { title: string; description?: string; action?: ReactNode };
 /** The four states every pattern has; the pattern draws its content in the last. */
 type PatternStateProps = {
   isLoading?: boolean;
-  /** Why the content could not be loaded; shown with a retry. */
+  /**
+   * Why the content could not be loaded, as one sentence with what to do ("Liste yüklenemedi:
+   * bağlantı yok. Yeniden deneyin."); shown alone with a retry. Empty: the kit's sentence.
+   */
   error?: string | null;
   onRetry?: () => void;
   /** Whether there is nothing to show (and the empty state stands in for the content). */
@@ -44,14 +47,12 @@ const PatternState = ({
   const words = labels.states;
   const retry = onRetry ?? reloadAll;
   if (error !== null) {
-    const detail = error !== "" && error !== words.failed ? error : null;
+    // One sentence (1.8, TASARIM §3): the screen's own when it gives one, else the kit's. The two
+    // were joined before, and a screen that wrote a whole sentence showed two.
     return (
       <div className="hd-pattern-state" role="alert">
         <ExclamationTriangle aria-hidden="true" />
-        <p>
-          {words.failed}
-          {detail !== null && <> {detail}</>}
-        </p>
+        <p>{error === "" ? words.failed : error}</p>
         {retry !== undefined && (
           <Button
             variant={UIVariant.SECONDARY}

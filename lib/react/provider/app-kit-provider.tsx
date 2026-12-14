@@ -1,7 +1,11 @@
 import type { AppKitLabelOverrides, AppKitLabels } from "@handijitcom/app-kit";
 import { DEFAULT_LABELS, mergeLabels } from "@handijitcom/app-kit";
+import { UiProvider, useUi } from "@handijitcom/ui";
+import type { UiLabels } from "@handijitcom/ui";
 import { createContext, useContext, useMemo } from "react";
 import type { ReactElement, ReactNode } from "react";
+
+import { APP_KIT_UI_LABELS, layerUiLabels } from "./ui-labels";
 
 /** What every component of the kit reads from its provider. */
 type AppKit = {
@@ -20,6 +24,12 @@ type AppKitProviderProps = {
   locale?: string;
   /** Reloads every query on screen (`reloadAll` of `createDataHooks`). */
   reloadAll?: () => void;
+  /**
+   * Words of `@handijitcom/ui`'s components (1.8). The kit gives ui its Turkish defaults
+   * (`APP_KIT_UI_LABELS`) under an outer `UiProvider`'s labels and these; the outer provider's
+   * link component is kept.
+   */
+  uiLabels?: UiLabels;
   /** The program. */
   children: ReactNode;
 };
@@ -33,21 +43,30 @@ const DEFAULT_APP_KIT: AppKit = {
 const AppKitContext = createContext<AppKit>(DEFAULT_APP_KIT);
 
 /**
- * The program's words and locale for every component of the kit. Optional: without it the
- * components speak the Turkish defaults.
+ * The program's words and locale for every component of the kit, and ui's Turkish words
+ * (`APP_KIT_UI_LABELS`, 1.8). Optional for the kit's own words; a program that draws ui's dialogs
+ * (`FormDialog`, `Modal`) wraps itself in it so their buttons are named.
  */
 const AppKitProvider = ({
   labels,
   locale = "tr-TR",
   reloadAll,
+  uiLabels,
   children,
 }: AppKitProviderProps): ReactElement => {
+  const outer = useUi();
   const value = useMemo<AppKit>(
     () => ({ labels: mergeLabels(labels), locale, reloadAll }),
     [labels, locale, reloadAll]
   );
+  const ui = useMemo(
+    () => layerUiLabels(APP_KIT_UI_LABELS, outer.labels, uiLabels),
+    [outer.labels, uiLabels]
+  );
   return (
-    <AppKitContext.Provider value={value}>{children}</AppKitContext.Provider>
+    <UiProvider linkComponent={outer.linkComponent} labels={ui}>
+      <AppKitContext.Provider value={value}>{children}</AppKitContext.Provider>
+    </UiProvider>
   );
 };
 

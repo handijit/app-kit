@@ -15,7 +15,7 @@ npm init -y >/dev/null
 npm install --ignore-scripts --no-audit --no-fund --loglevel=error \
   "$TARBALL" @handijitcom/data@^2.0.0 @handijitcom/date@^1.0.0 \
   @handijitcom/decimal@^1.0.0 @handijitcom/engine-kit@^1.0.0 \
-  @handijitcom/tr@^1.1.0 @handijitcom/tr-codes@^1.0.0 @handijitcom/ui@^3.20.0 \
+  @handijitcom/tr@^1.1.0 @handijitcom/tr-codes@^1.0.0 @handijitcom/ui@^3.27.0 \
   @handijitcom/utils@^1.0.0 react@^19.0.0 react-dom@^19.0.0 \
   react-bootstrap-icons@^1.11.0
 

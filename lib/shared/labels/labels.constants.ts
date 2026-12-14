@@ -1,5 +1,7 @@
 import { DEFAULT_FEATURE_LABELS } from "./feature-labels";
 import type { FeatureLabels } from "./feature-labels";
+import { DEFAULT_TEMPLATE_LABELS } from "./template-labels";
+import type { TemplateLabels } from "./template-labels";
 import { mergeTexts } from "../texts/merge-texts";
 import type { TextOverrides } from "../texts/merge-texts";
 
@@ -11,6 +13,8 @@ type ReadOnlyLabels = {
 
 /** Every word the kit shows. Turkish by default; a program overrides any of them. */
 type AppKitLabels = FeatureLabels & {
+  /** The page templates, first run and help (1.8). */
+  templates: TemplateLabels;
   shell: {
     /** The accessible name of the sidebar's navigation. */
     navigation: string;
@@ -172,6 +176,7 @@ const DEFAULT_LABELS: AppKitLabels = {
     leave: "Kaydetmeden kapat",
     stay: "Vazgeç",
   },
+  templates: DEFAULT_TEMPLATE_LABELS,
   ...DEFAULT_FEATURE_LABELS,
 };
 

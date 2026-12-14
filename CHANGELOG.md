@@ -6,6 +6,51 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-15
+
+The page templates of the Han Dijit design standard (TASARIM §2–§4, §11; STANDART_PLANI S2).
+Additive; a 1.7 program changes nothing. Needs `@handijitcom/ui` 3.27.
+
+### Added
+
+- **`HomePage`** ("Bugün"): the day's one action, counted tiles that open filtered lists, the
+  waiting work (ten rows and "Tümü"), the start checklist and a tip.
+- **`ListPage`**: title and "Yeni …", counted status tabs, the search under them, "Süz" and ⋯, the
+  table, an empty state that offers its action or "Süzgeci temizle".
+- **`RecordPage`**: ui's `RecordHeader` with the stage bar and the `NextStepBar`, the tabs, a side
+  summary.
+- **`SettingsPage`**: sections, a sticky "Kaydet" per section (leaving with changes asks), the
+  "Özellikler" section of optional features (`FEATURES_SECTION`, `FeatureToggle`).
+- **`ReportsList`**: reports grouped by subject, a name and one sentence each.
+- **First run and help** (from the archived `tour`): `StartChecklist`, `HelpPanel` (offline,
+  searchable, the open screen's topics first; `HelpArticle`, `searchHelp`), `ContextualTip`,
+  `WhatsNew` and `shouldShowWhatsNew`.
+- **`AppShell`**: `items` (at most eight work items, `ShellMenu`, a ninth is a type error;
+  `SHELL_MENU_LIMIT`), `settings` and `onOpenHelp` at the sidebar's foot (F1 opens help),
+  `enabledFeatures` with `ShellNavItem.feature`.
+- **`Wizard.isDirty`**: leaving with entered data asks first.
+- `AppKitLabels.templates` (`TemplateLabels`), Turkish by default.
+- **ui's words**: `AppKitProvider` gives `@handijitcom/ui` its Turkish labels (`APP_KIT_UI_LABELS`,
+  `layerUiLabels`) under an outer `UiProvider`'s and its new `uiLabels` prop: a `FormDialog`'s
+  "Vazgeç" is never blank under the kit.
+- **The shell's title on a record page** reads "<list> / <record identity>" (`RecordPage` sets it).
+
+### Changed
+
+- **Settings' chosen section** is marked as the sidebar marks its item (cobalt fill and the 2px bar).
+- **`Wizard`'s foot** follows the standard: sticky, Back at the left (not drawn on the first step),
+  "Vazgeç" and the primary at the right, medium buttons; the primary waits while a step is checked.
+
+### Fixed
+
+- **A failure is one sentence**: `PatternState` (and every template and pattern on it) shows the
+  screen's own error sentence alone, or the kit's when the screen gives none; the two were joined
+  and a screen that wrote a whole sentence showed two.
+
+### Deprecated
+
+- `AppShell.groups`: use `items` (at most eight, one level). 2.0 removes the groups.
+
 ## [1.7.1] - 2026-12-14
 
 ### Fixed

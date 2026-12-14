@@ -1,0 +1,147 @@
+import {
+  Button,
+  Drawer,
+  EmptyState,
+  Input,
+  UISize,
+  UIVariant,
+} from "@handijitcom/ui";
+import { useId, useState } from "react";
+import type { ReactElement } from "react";
+import { ArrowLeft, ChevronRight, Search } from "react-bootstrap-icons";
+
+import { useAppKit } from "../provider/app-kit-provider";
+import { searchHelp } from "./help-search";
+import type { HelpArticle } from "./help-search";
+
+type HelpPanelProps<Route> = {
+  isOpen: boolean;
+  onClose: () => void;
+  topics: readonly HelpArticle<Route>[];
+  /** The open screen: its topics come first ("Bu ekran"). */
+  screen?: string;
+  /** Opens a topic's screen; without it the article has no button. */
+  onNavigate?: (route: Route) => void;
+  testId?: string;
+};
+
+/**
+ * The help centre (TASARIM §11): a panel from the right, opened by "Yardım" and F1; searchable and
+ * offline (the topics ship with the program), the open screen's topics first, an article with the
+ * way to its screen.
+ */
+const HelpPanel = <Route,>({
+  isOpen,
+  onClose,
+  topics,
+  screen,
+  onNavigate,
+  testId,
+}: HelpPanelProps<Route>): ReactElement => {
+  const { labels } = useAppKit();
+  const words = labels.templates.help;
+  const [query, setQuery] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const searchId = useId();
+  const open = topics.find((topic) => topic.id === openId);
+  const hits = searchHelp(topics, query, screen);
+  const here =
+    query === ""
+      ? hits.filter(
+          (topic) =>
+            screen !== undefined && (topic.screens ?? []).includes(screen)
+        )
+      : [];
+  const rest = hits.filter((topic) => !here.includes(topic));
+
+  const list = (
+    heading: string,
+    items: readonly HelpArticle<Route>[]
+  ): ReactElement | null =>
+    items.length === 0 ? null : (
+      <section className="hd-help-panel__group">
+        <h3 className="hd-help-panel__heading">{heading}</h3>
+        <ul className="hd-help-panel__list">
+          {items.map((topic) => (
+            <li key={topic.id}>
+              <button
+                type="button"
+                className="hd-help-panel__topic"
+                onClick={() => setOpenId(topic.id)}
+              >
+                <span className="hd-help-panel__text">
+                  <span className="hd-help-panel__title">{topic.title}</span>
+                  <span className="hd-help-panel__summary">
+                    {topic.summary}
+                  </span>
+                </span>
+                <ChevronRight aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+
+  return (
+    <Drawer
+      isOpen={isOpen}
+      onClose={onClose}
+      title={open?.title ?? words.title}
+      closeLabel={words.close}
+      size="md"
+      testId={testId}
+    >
+      {open === undefined ? (
+        <div className="hd-help-panel">
+          <label htmlFor={searchId} className="hd-visually-hidden">
+            {words.search}
+          </label>
+          <Input
+            id={searchId}
+            type="search"
+            value={query}
+            placeholder={words.searchPlaceholder}
+            prefix={<Search aria-hidden="true" />}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {hits.length === 0 ? (
+            <EmptyState title={words.empty} size="sm" />
+          ) : (
+            <>
+              {list(words.thisScreen, here)}
+              {list(words.allTopics, rest)}
+            </>
+          )}
+        </div>
+      ) : (
+        <article className="hd-help-panel__article">
+          <Button
+            variant={UIVariant.GHOST}
+            size={UISize.SMALL}
+            startIcon={<ArrowLeft aria-hidden="true" />}
+            onClick={() => setOpenId(null)}
+          >
+            {words.back}
+          </Button>
+          <div className="hd-help-panel__body">{open.body}</div>
+          {open.route !== undefined && onNavigate !== undefined && (
+            <Button
+              variant={UIVariant.SECONDARY}
+              size={UISize.MEDIUM}
+              onClick={() => {
+                onNavigate(open.route as Route);
+                onClose();
+              }}
+            >
+              {words.openScreen}
+            </Button>
+          )}
+        </article>
+      )}
+    </Drawer>
+  );
+};
+
+export type { HelpPanelProps };
+export { HelpPanel };

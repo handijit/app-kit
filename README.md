@@ -14,6 +14,9 @@ and main's scheduler and tray. The controls, the shell's frame and the design to
 `@handijitcom/ui`'s; this package composes them into a program and keeps the program-shell logic
 on top.
 
+- **Page templates (1.8)**: `AppShell` with at most eight work items, `HomePage`, `ListPage`,
+  `RecordPage`, `Wizard`, `SettingsPage` (+ Özellikler), `ReportsList`, and first run and help
+  (`StartChecklist`, `HelpPanel`, `ContextualTip`, `WhatsNew`); see the catalogue below.
 - **`AppShell`** on ui's `AppShell`: the program's sections from its groups (engine-kit's
   `composeSector` gives them), driven by the program's routes instead of URLs; Ctrl+K (⌘K) for
   the global search, Ctrl+Shift+P (⇧⌘P) for the command palette, ⌘1–9 for the first nine
@@ -40,7 +43,7 @@ on top.
 - **Turkish formatting and parsing** of the data contract's scaled integers, days and instants.
 - **Four entries and two stylesheets**; no colour, font or palette of its own: every colour,
   space and type size is a `@handijitcom/ui/design` token, checked on every build.
-- **1,090 tests, 100 % coverage** of statements, branches, functions and lines; every component
+- **1,175 tests, 100 % coverage** of statements, branches, functions and lines; every component
   scanned by axe in its states and both themes.
 
 ## Table of contents
@@ -48,6 +51,7 @@ on top.
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quick start](#quick-start)
+- [Page templates: which job, which template](#page-templates-which-job-which-template-18)
 - [When to use it](#when-to-use-it)
 - [API reference](#api-reference)
 - [Guides](#guides)
@@ -184,6 +188,91 @@ export const Program = ({ notice }: { notice: ReadOnlyNotice | null }) => (
 );
 ```
 
+## Page templates: which job, which template (1.8)
+
+Every screen of a Han Dijit program is one of these templates, built from `@handijitcom/ui`'s
+parts (the design standard, TASARIM). A program fills them with its words and data; it draws no
+frame, header, tab strip or empty state of its own. Screenshots: `docs/catalogue/` (1280×800,
+`data-density="app"`, light; the gallery also checks dark and 1920×1080).
+
+| The job                                                                                        | Template                                                                                        | Screenshot                                     |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| The program's frame: at most eight work items, Settings and Help at the foot, the program logo | `AppShell` (`items`, `settings`, `onOpenHelp`, `enabledFeatures`, `brand.logo` = `ProgramLogo`) | every screenshot                               |
+| "What do I do now?" — the first screen                                                         | `HomePage` + `StartChecklist`                                                                   | ![Bugün](docs/catalogue/home.png)              |
+| All records of a kind, filtered by state, searched                                             | `ListPage` (+ ui `DataTable`, `StatusBadge`, formatters)                                        | ![Liste](docs/catalogue/list.png)              |
+| An empty list says what to do                                                                  | `ListPage` `isEmpty`, `empty`                                                                   | ![Boş liste](docs/catalogue/list-empty.png)    |
+| Everything about one record, its next step                                                     | `RecordPage` (ui `RecordHeader`, `NextStepBar`, `ReadOnlyValue`)                                | ![Kayıt](docs/catalogue/record.png)            |
+| A new or changed record of 1–4 fields                                                          | ui `FormDialog` (480px, `FormGrid`)                                                             | ![Küçük form](docs/catalogue/form-compact.png) |
+| 5–7 fields                                                                                     | ui `FormDialog` (640px, two columns)                                                            | ![Form](docs/catalogue/form.png)               |
+| An ordered job, a new record of more than 7 fields, an import                                  | `Wizard`                                                                                        | ![Sihirbaz](docs/catalogue/wizard.png)         |
+| Settings, saved per section                                                                    | `SettingsPage`                                                                                  | ![Ayarlar](docs/catalogue/settings.png)        |
+| Optional features, off by default; their menu items hidden while off                           | `SettingsPage` `features` + `AppShell` `enabledFeatures`                                        | ![Özellikler](docs/catalogue/features.png)     |
+| The reports                                                                                    | `ReportsList`                                                                                   | ![Raporlar](docs/catalogue/reports.png)        |
+| Help: searchable, offline, this screen first (Yardım, F1)                                      | `HelpPanel`                                                                                     | ![Yardım](docs/catalogue/help.png)             |
+| After an update, once                                                                          | `WhatsNew` + `shouldShowWhatsNew`                                                               | ![Yenilikler](docs/catalogue/whats-new.png)    |
+| A screen's one tip                                                                             | `ContextualTip`                                                                                 | —                                              |
+| A delete or another irreversible step                                                          | ui `ConfirmDialog`                                                                              | —                                              |
+
+Rules every template keeps (and tests: each template's test clicks every button and fails on a
+button that does nothing or on a raw value on screen):
+
+- One primary per view: the page's action in its title row, a record's `NextStepBar`, a dialog's
+  footer. An empty state's action is secondary.
+- Counted status tabs, the search in the same place, an empty state that offers the next step.
+- A passive button says why (`disabledReason`); a status is a `StatusBadge` of one of five roles.
+- Money, dates, phones and plates through ui's formatters.
+
+```tsx
+<AppShell<Route>
+  brand={{
+    name: "Oto Servis",
+    logo: <ProgramLogo glyph="car" size={28} label="Oto Servis logosu" />,
+  }}
+  items={[
+    {
+      id: "today",
+      label: "Bugün",
+      route: { view: "home" },
+      icon: <HouseDoor />,
+    },
+    {
+      id: "orders",
+      label: "İş emirleri",
+      route: { view: "orders" },
+      icon: <ClipboardCheck />,
+    },
+    {
+      id: "plan",
+      label: "Randevular",
+      route: { view: "plan" },
+      feature: "appointments",
+    },
+  ]}
+  settings={{ id: "settings", route: { view: "settings" } }}
+  onOpenHelp={() => setHelpOpen(true)}
+  enabledFeatures={enabled}
+>
+  <ListPage
+    title="İş emirleri"
+    primaryAction={{ label: "Araç kabul", onClick: openIntake }}
+    tabs={{ items: counts, activeId: tab, onChange: setTab }}
+    search={{
+      value: query,
+      onChange: setQuery,
+      placeholder: "Plaka, müşteri ya da telefon",
+    }}
+    empty={{
+      title: "Henüz iş emri yok.",
+      description: "İlk iş emrini araç kabulle açın.",
+      action: { label: "Araç kabul", onClick: openIntake },
+    }}
+    isEmpty={rows.length === 0}
+  >
+    <DataTable columns={columns} rows={rows} onRowActivate={openRecord} />
+  </ListPage>
+</AppShell>
+```
+
 ## When to use it
 
 Use it for the renderer (and main's scheduler) of a Han Dijit desktop program: one window, a
@@ -225,26 +314,28 @@ the document packages' (`doc-template`, `print`), not this one's.
 
 ### React (`@handijitcom/app-kit/react`)
 
-| Name                                                                                                                                                                                                                                               | What it does                                                                                                                                                                                                                                                                                |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AppKitProvider`, `useAppKit`                                                                                                                                                                                                                      | `labels` (any word), `locale`, `reloadAll`. Optional.                                                                                                                                                                                                                                       |
-| `createNavigation<Route>(options?)`, `NavigationProvider`, `useNavigation`, `useOptionalNavigation`, `useLeaveGuard`                                                                                                                               | The program's typed stack; `useLeaveGuard(isDirty)` → `{ isAsking, proceed, stay, release }`.                                                                                                                                                                                               |
-| `AppShell`                                                                                                                                                                                                                                         | `brand`, `groups` (items: `id`, `label`, `route`, `icon`, `badge`, `matches`, `isHidden`, `tourId`), `title`, `search`, `onOpenCommands`, `commandsHotkey`, `actions`, `banner`, `onOpenAddons`, `footer`, `user`, `shortcuts`, `toasts`, `isSidebarCollapsed`, `onSidebarCollapsedChange`. |
-| `Page`, `useFooterClearance`                                                                                                                                                                                                                       | A screen with its sticky action bar (`footer`); a bar a screen draws itself.                                                                                                                                                                                                                |
-| `VirtualTable`                                                                                                                                                                                                                                     | `columns`, `rows`, `rowKey`, `total` / `hasMore`, `onEndReached`, `isLoading`, `error`, `onRetry`, `empty`, `sort` / `onSort`, `onOpen`, `onActiveChange`, `activeKey`, `selection` / `onSelectionChange`, `rowTone`, `rowHeight`, `footer`.                                                |
-| `GlobalSearch`                                                                                                                                                                                                                                     | `search(query)`, `onOpen(hit, { isScanned })`, `isScan`, `icons`, `kindLabels`, `placeholder`, `debounceMs`. Ctrl+K (⌘K) and `/` outside a field focus it unless a screen took the key; ⌘F stays the screen's (the record list's search).                                                   |
-| `SHELL_KEYS`                                                                                                                                                                                                                                       | The shell's keys for the program's keyboard map and conflict check: global search Ctrl+K (⌘K) and `/`, commands Ctrl+Shift+P (⇧⌘P), sections ⌘1–9, Back Alt+← and ⌘[.                                                                                                                       |
-| `useCommandPalette({ isBlocked? })`                                                                                                                                                                                                                | `{ isOpen, open, close, paletteKey, paletteProps }` for ui's `CommandPalette`; `paletteProps.hotkey` is Ctrl+Shift+P (⇧⌘P).                                                                                                                                                                 |
-| `ReadOnlyProvider`, `useReadOnly`, `ReadOnlyBanner`, `WriteButton`                                                                                                                                                                                 | The notice for everything below; the strip (`notice`, `actions`: the license's buttons); ui's `Button`, greyed with a tooltip while read-only.                                                                                                                                              |
-| `LimitNotice`                                                                                                                                                                                                                                      | Main's refusal at a trial limit (engine-kit's `trialRefusal`) and the way on: `message`, `onSubscribe`, `title`.                                                                                                                                                                            |
-| `SettingsLayout`, `SettingsGroup`, `SettingsRow`, `SettingsBlock`                                                                                                                                                                                  | The settings screen.                                                                                                                                                                                                                                                                        |
-| `createDataHooks<Channels>(options)`, `offsetPaging`                                                                                                                                                                                               | `useQuery`, `useAction`, `usePagedQuery`, `call`, `invalidate`, `reloadAll`, `bus`.                                                                                                                                                                                                         |
-| `hasOpenDialog`, `createTextsContext`, `ScreenErrorBoundary`                                                                                                                                                                                       | A surface owns the keyboard; a package's texts provider; "Bir şeyler ters gitti" instead of a blank window.                                                                                                                                                                                 |
-| `UnsavedWorkGuard`, `askBeforeLosingWork`, `hasUnsavedWork`, `useUnsavedWork`, `signInKeepingWork`, `resetLossAcceptance`, `useLossQuestion`, `answerLossQuestion`                                                                                 | The one question before a session exit drops unsaved changes.                                                                                                                                                                                                                               |
-| `installEarlyInput`, `armEarlyInput`, `releaseEarlyInput`, `holdWhileLoading`, `uninstallEarlyInput`, `ScreenLoading`, `useEarlyInput`, `useReleaseEarlyInput`, `createEarlyInput`, `typesCharacter`, `isShortcut`, `isTypingTarget`, `insertText` | Keys typed while a screen opens land in its first field.                                                                                                                                                                                                                                    |
-| `ListDetail`, `EditableGrid`, `Dashboard`, `Wizard`, `CalendarBoard`, `KanbanBoard`, `SalesRegister`, `DocumentEditor`, `ReturnEntry`, `Comparison`, `PatternState`                                                                                | The screen patterns and their four states.                                                                                                                                                                                                                                                  |
-| `WIZARD_KEYS`, `DASHBOARD_KEYS`, `CALENDAR_KEYS`, `KANBAN_KEYS`, `SALES_KEYS`, `DOCUMENT_KEYS`, `RETURN_ENTRY_KEYS`, `COMPARISON_KEYS`, `useShortcuts`, `currentPlatform`                                                                          | Each pattern's keyboard map; a screen's shortcuts as one `onKeyDown`.                                                                                                                                                                                                                       |
-| `CompanyPicker`, `CompaniesSettings`, `TrashScreen`, `UndoButton`, `KeyboardMap`, `DiagnosticsPanel`, `HelpScreen`, `FirstRun`                                                                                                                     | The ready screens. Help's tour button calls the program's `onStartTour` (ui's `Tour`).                                                                                                                                                                                                      |
+| Name                                                                                                                                                                                                                                               | What it does                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AppKitProvider`, `useAppKit`                                                                                                                                                                                                                      | `labels` (any word), `locale`, `reloadAll`. Optional.                                                                                                                                                                                                                                                                                                                                                            |
+| `createNavigation<Route>(options?)`, `NavigationProvider`, `useNavigation`, `useOptionalNavigation`, `useLeaveGuard`                                                                                                                               | The program's typed stack; `useLeaveGuard(isDirty)` → `{ isAsking, proceed, stay, release }`.                                                                                                                                                                                                                                                                                                                    |
+| `AppShell`, `SHELL_MENU_LIMIT`                                                                                                                                                                                                                     | `brand`, `items` (1.8: at most eight, `ShellMenu`; `feature`), `settings`, `onOpenHelp` (F1), `enabledFeatures`, `groups` (deprecated) (items: `id`, `label`, `route`, `icon`, `badge`, `matches`, `isHidden`, `tourId`), `title`, `search`, `onOpenCommands`, `commandsHotkey`, `actions`, `banner`, `onOpenAddons`, `footer`, `user`, `shortcuts`, `toasts`, `isSidebarCollapsed`, `onSidebarCollapsedChange`. |
+| `HomePage`, `ListPage`, `RecordPage`, `SettingsPage` (`FEATURES_SECTION`), `ReportsList`, `HOME_LIST_LIMIT` (1.8)                                                                                                                                  | The page templates: see "Page templates".                                                                                                                                                                                                                                                                                                                                                                        |
+| `StartChecklist`, `HelpPanel`, `searchHelp`, `ContextualTip`, `WhatsNew`, `shouldShowWhatsNew` (1.8)                                                                                                                                               | First run and help (TASARIM §11).                                                                                                                                                                                                                                                                                                                                                                                |
+| `Page`, `useFooterClearance`                                                                                                                                                                                                                       | A screen with its sticky action bar (`footer`); a bar a screen draws itself.                                                                                                                                                                                                                                                                                                                                     |
+| `VirtualTable`                                                                                                                                                                                                                                     | `columns`, `rows`, `rowKey`, `total` / `hasMore`, `onEndReached`, `isLoading`, `error`, `onRetry`, `empty`, `sort` / `onSort`, `onOpen`, `onActiveChange`, `activeKey`, `selection` / `onSelectionChange`, `rowTone`, `rowHeight`, `footer`.                                                                                                                                                                     |
+| `GlobalSearch`                                                                                                                                                                                                                                     | `search(query)`, `onOpen(hit, { isScanned })`, `isScan`, `icons`, `kindLabels`, `placeholder`, `debounceMs`. Ctrl+K (⌘K) and `/` outside a field focus it unless a screen took the key; ⌘F stays the screen's (the record list's search).                                                                                                                                                                        |
+| `SHELL_KEYS`                                                                                                                                                                                                                                       | The shell's keys for the program's keyboard map and conflict check: global search Ctrl+K (⌘K) and `/`, commands Ctrl+Shift+P (⇧⌘P), sections ⌘1–9, Back Alt+← and ⌘[.                                                                                                                                                                                                                                            |
+| `useCommandPalette({ isBlocked? })`                                                                                                                                                                                                                | `{ isOpen, open, close, paletteKey, paletteProps }` for ui's `CommandPalette`; `paletteProps.hotkey` is Ctrl+Shift+P (⇧⌘P).                                                                                                                                                                                                                                                                                      |
+| `ReadOnlyProvider`, `useReadOnly`, `ReadOnlyBanner`, `WriteButton`                                                                                                                                                                                 | The notice for everything below; the strip (`notice`, `actions`: the license's buttons); ui's `Button`, greyed with a tooltip while read-only.                                                                                                                                                                                                                                                                   |
+| `LimitNotice`                                                                                                                                                                                                                                      | Main's refusal at a trial limit (engine-kit's `trialRefusal`) and the way on: `message`, `onSubscribe`, `title`.                                                                                                                                                                                                                                                                                                 |
+| `SettingsLayout`, `SettingsGroup`, `SettingsRow`, `SettingsBlock`                                                                                                                                                                                  | The settings screen.                                                                                                                                                                                                                                                                                                                                                                                             |
+| `createDataHooks<Channels>(options)`, `offsetPaging`                                                                                                                                                                                               | `useQuery`, `useAction`, `usePagedQuery`, `call`, `invalidate`, `reloadAll`, `bus`.                                                                                                                                                                                                                                                                                                                              |
+| `hasOpenDialog`, `createTextsContext`, `ScreenErrorBoundary`                                                                                                                                                                                       | A surface owns the keyboard; a package's texts provider; "Bir şeyler ters gitti" instead of a blank window.                                                                                                                                                                                                                                                                                                      |
+| `UnsavedWorkGuard`, `askBeforeLosingWork`, `hasUnsavedWork`, `useUnsavedWork`, `signInKeepingWork`, `resetLossAcceptance`, `useLossQuestion`, `answerLossQuestion`                                                                                 | The one question before a session exit drops unsaved changes.                                                                                                                                                                                                                                                                                                                                                    |
+| `installEarlyInput`, `armEarlyInput`, `releaseEarlyInput`, `holdWhileLoading`, `uninstallEarlyInput`, `ScreenLoading`, `useEarlyInput`, `useReleaseEarlyInput`, `createEarlyInput`, `typesCharacter`, `isShortcut`, `isTypingTarget`, `insertText` | Keys typed while a screen opens land in its first field.                                                                                                                                                                                                                                                                                                                                                         |
+| `ListDetail`, `EditableGrid`, `Dashboard`, `Wizard`, `CalendarBoard`, `KanbanBoard`, `SalesRegister`, `DocumentEditor`, `ReturnEntry`, `Comparison`, `PatternState`                                                                                | The screen patterns and their four states.                                                                                                                                                                                                                                                                                                                                                                       |
+| `WIZARD_KEYS`, `DASHBOARD_KEYS`, `CALENDAR_KEYS`, `KANBAN_KEYS`, `SALES_KEYS`, `DOCUMENT_KEYS`, `RETURN_ENTRY_KEYS`, `COMPARISON_KEYS`, `useShortcuts`, `currentPlatform`                                                                          | Each pattern's keyboard map; a screen's shortcuts as one `onKeyDown`.                                                                                                                                                                                                                                                                                                                                            |
+| `CompanyPicker`, `CompaniesSettings`, `TrashScreen`, `UndoButton`, `KeyboardMap`, `DiagnosticsPanel`, `HelpScreen`, `FirstRun`                                                                                                                     | The ready screens. Help's tour button calls the program's `onStartTour` (ui's `Tour`).                                                                                                                                                                                                                                                                                                                           |
 
 ### Main (`@handijitcom/app-kit/main`)
 

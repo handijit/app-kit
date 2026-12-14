@@ -26,10 +26,11 @@ import type {
 } from "@handijitcom/ui";
 import { useEffect, useRef } from "react";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
-import { Puzzle } from "react-bootstrap-icons";
+import { Puzzle, QuestionCircle } from "react-bootstrap-icons";
 
 import { hasOpenDialog } from "../platform/has-open-dialog";
 import { FooterClearanceContext, useFooterRegistry } from "./footer-clearance";
+import { ShellTrailContext, useTrailState } from "./shell-trail";
 import { useAppKit } from "../provider/app-kit-provider";
 import { useNavigation } from "../navigation/navigation";
 
@@ -41,7 +42,30 @@ type ShellNavItem<Route extends RouteLike> = NavItemBase<Route> & {
   tourId?: string;
   /** A count at the row's end (the waiting approvals); ui's `AppShellNav` draws it. */
   badge?: number;
+  /**
+   * The optional feature this item belongs to (1.8): hidden while the feature is off in
+   * Settings › Özellikler (`AppShell`'s `enabledFeatures`).
+   */
+  feature?: string;
 };
+
+/**
+ * The work items of the sidebar (1.8, TASARIM §2): at most eight, one level, the first "Bugün",
+ * Settings and Help apart at the foot. A ninth item is a type error.
+ */
+type ShellMenu<Item> =
+  | readonly []
+  | readonly [Item]
+  | readonly [Item, Item]
+  | readonly [Item, Item, Item]
+  | readonly [Item, Item, Item, Item]
+  | readonly [Item, Item, Item, Item, Item]
+  | readonly [Item, Item, Item, Item, Item, Item]
+  | readonly [Item, Item, Item, Item, Item, Item, Item]
+  | readonly [Item, Item, Item, Item, Item, Item, Item, Item];
+
+/** The most work items the sidebar takes (Settings and Help are not counted). */
+const SHELL_MENU_LIMIT = 8;
 
 /** A group of sidebar sections. */
 type ShellNavGroup<Route extends RouteLike> = NavGroupBase<ShellNavItem<Route>>;
@@ -73,8 +97,22 @@ type AppShellProps<Route extends RouteLike> = {
     /** A small mark before the name on the primary tile (`aria-hidden`), when there is no logo. */
     mark?: ReactNode;
   };
-  /** The sidebar's sections, group by group. */
-  groups: readonly ShellNavGroup<Route>[];
+  /**
+   * The sidebar's work items (1.8): at most eight (`ShellMenu`), one level, no group headings.
+   * Given, `groups` is not read.
+   */
+  items?: ShellMenu<ShellNavItem<Route>>;
+  /**
+   * The sidebar's sections, group by group.
+   * @deprecated Use `items` (at most eight, TASARIM §2); 2.0 removes the groups.
+   */
+  groups?: readonly ShellNavGroup<Route>[];
+  /** The Settings entry at the sidebar's foot (1.8); its label is `templates.frame.settings`. */
+  settings?: Omit<ShellNavItem<Route>, "label"> & { label?: string };
+  /** Opens the help panel (`HelpPanel`): "Yardım" at the sidebar's foot and F1 (1.8). */
+  onOpenHelp?: () => void;
+  /** The optional features turned on (1.8): an item whose `feature` is not here is hidden. */
+  enabledFeatures?: readonly string[];
   /** The toolbar title (default: the current section's label, else the program's name). */
   title?: ReactNode;
   /** The search box of the toolbar (`GlobalSearch`). */
@@ -140,6 +178,22 @@ const matches = (event: KeyboardEvent, shortcut: ShellShortcut): boolean =>
 
 const DIGIT = /^[1-9]$/;
 
+/** The groups with the items of features that are off hidden (1.8). */
+const withFeatures = <Route extends RouteLike>(
+  groups: readonly ShellNavGroup<Route>[],
+  enabled: readonly string[] | undefined
+): ShellNavGroup<Route>[] =>
+  groups.map((group) => ({
+    ...group,
+    items: group.items.map((item) =>
+      item.feature === undefined ||
+      enabled === undefined ||
+      enabled.includes(item.feature)
+        ? item
+        : { ...item, isHidden: true }
+    ),
+  }));
+
 /** ui's `AppShell` writes the sidebar's current width here (0 below the tablet width). */
 const SIDEBAR_WIDTH = "var(--app-sidebar-width, 0px)";
 
@@ -172,7 +226,11 @@ const toastInset = (
  */
 const AppShell = <Route extends RouteLike>({
   brand,
-  groups,
+  items: menu,
+  groups: legacyGroups = [],
+  settings,
+  onOpenHelp,
+  enabledFeatures,
   title,
   search,
   onOpenCommands,
@@ -191,6 +249,10 @@ const AppShell = <Route extends RouteLike>({
 }: AppShellProps<Route>): ReactElement => {
   const { route, navigate, back } = useNavigation<Route>();
   const { labels } = useAppKit();
+  const groups = withFeatures(
+    menu === undefined ? legacyGroups : [{ id: "work", items: menu }],
+    enabledFeatures
+  );
   const visible = visibleNavGroups<Route, ShellNavItem<Route>>(groups);
   const items = navItemsOf<Route, ShellNavItem<Route>>(groups);
   const current = currentNavItem<Route, ShellNavItem<Route>>(groups, route);
@@ -199,9 +261,9 @@ const AppShell = <Route extends RouteLike>({
   );
 
   // The listener is added once; it reads the latest sections and keys from here.
-  const latest = useRef({ items, shortcuts, navigate, back });
+  const latest = useRef({ items, shortcuts, navigate, back, onOpenHelp });
   useEffect(() => {
-    latest.current = { items, shortcuts, navigate, back };
+    latest.current = { items, shortcuts, navigate, back, onOpenHelp };
   });
 
   useEffect(() => {
@@ -212,7 +274,13 @@ const AppShell = <Route extends RouteLike>({
         shortcuts: own,
         navigate: go,
         back: goBack,
+        onOpenHelp: openHelp,
       } = latest.current;
+      if (event.key === "F1" && openHelp !== undefined) {
+        openHelp();
+        event.preventDefault();
+        return;
+      }
       const mod = event.metaKey || event.ctrlKey;
       if (mod && !event.shiftKey && !event.altKey && DIGIT.test(event.key)) {
         const item = sections[Number(event.key) - 1];
@@ -244,32 +312,73 @@ const AppShell = <Route extends RouteLike>({
   }, []);
 
   const footers = useFooterRegistry();
+  const [trail, setTrail] = useTrailState();
+  const words = labels.templates.frame;
+  // No URL: the link names its section and a click moves the program's own stack.
+  const link = (
+    id: string,
+    label: string,
+    run: () => void,
+    extra: Pick<ShellNavItem<Route>, "icon" | "badge" | "tourId"> & {
+      isActive?: boolean;
+    } = {}
+  ) => ({
+    id,
+    label,
+    href: `#${id}`,
+    icon: extra.icon,
+    badge: extra.badge,
+    isActive: extra.isActive === true,
+    linkProps: {
+      "data-tour": extra.tourId,
+      onClick: (event: MouseEvent) => {
+        event.preventDefault();
+        run();
+      },
+      // A middle click would open "#<id>" in a window of its own.
+      onAuxClick: (event: MouseEvent) => {
+        event.preventDefault();
+      },
+    },
+  });
   const sections: AppShellNavSection[] = visible.map((group) => ({
     id: group.id,
     label: group.label,
-    items: group.items.map((item) => ({
-      id: item.id,
-      label: item.label,
-      // No URL: the link names its section and a click moves the program's own stack.
-      href: `#${item.id}`,
-      icon: item.icon,
-      badge: item.badge,
-      isActive: item === current,
-      linkProps: {
-        "data-tour": item.tourId,
-        onClick: (event: MouseEvent) => {
-          event.preventDefault();
-          navigate(item.route);
-        },
-        // A middle click would open "#<id>" in a window of its own.
-        onAuxClick: (event: MouseEvent) => {
-          event.preventDefault();
-        },
-      },
-    })),
+    items: group.items.map((item) =>
+      link(item.id, item.label, () => navigate(item.route), {
+        ...item,
+        isActive: item === current,
+      })
+    ),
   }));
+  const isSettingsCurrent =
+    settings !== undefined &&
+    (route.view === settings.route.view ||
+      (settings.matches ?? []).includes(route.view));
+  const programItems = [
+    ...(settings === undefined
+      ? []
+      : [
+          link(
+            settings.id,
+            settings.label ?? words.settings,
+            () => navigate(settings.route),
+            { ...settings, isActive: isSettingsCurrent }
+          ),
+        ]),
+    ...(onOpenHelp === undefined
+      ? []
+      : [
+          link("help", words.help, onOpenHelp, {
+            icon: <QuestionCircle aria-hidden="true" />,
+          }),
+        ]),
+  ];
   const hasFoot =
-    onOpenAddons !== undefined || footer !== undefined || user !== undefined;
+    onOpenAddons !== undefined ||
+    footer !== undefined ||
+    user !== undefined ||
+    programItems.length > 0;
 
   return (
     <>
@@ -297,6 +406,12 @@ const AppShell = <Route extends RouteLike>({
         sidebarFooter={
           hasFoot ? (
             <div className="hd-app-shell__foot">
+              {programItems.length > 0 && (
+                <AppShellNav
+                  label={words.program}
+                  sections={[{ id: "program", items: programItems }]}
+                />
+              )}
               {onOpenAddons !== undefined && (
                 <Button
                   variant={UIVariant.GHOST}
@@ -314,7 +429,20 @@ const AppShell = <Route extends RouteLike>({
         }
         title={
           <h1 className="hd-app-shell__title">
-            {title ?? current?.label ?? brand.name}
+            {title ?? (
+              <>
+                {current?.label ??
+                  (isSettingsCurrent
+                    ? (settings.label ?? words.settings)
+                    : brand.name)}
+                {trail !== null && (
+                  <>
+                    <span className="hd-app-shell__trail-sep">{" / "}</span>
+                    <span className="hd-app-shell__trail">{trail}</span>
+                  </>
+                )}
+              </>
+            )}
           </h1>
         }
         search={search}
@@ -356,7 +484,9 @@ const AppShell = <Route extends RouteLike>({
           {banner}
           <div className="hd-app-shell__content">
             <FooterClearanceContext.Provider value={footers.register}>
-              {children}
+              <ShellTrailContext.Provider value={setTrail}>
+                {children}
+              </ShellTrailContext.Provider>
             </FooterClearanceContext.Provider>
           </div>
         </div>
@@ -372,5 +502,11 @@ const AppShell = <Route extends RouteLike>({
   );
 };
 
-export type { AppShellProps, ShellNavGroup, ShellNavItem, ShellShortcut };
-export { AppShell };
+export type {
+  AppShellProps,
+  ShellMenu,
+  ShellNavGroup,
+  ShellNavItem,
+  ShellShortcut,
+};
+export { AppShell, SHELL_MENU_LIMIT };

@@ -53,10 +53,20 @@ html[data-platform="mac"] .hd-app-shell__brand {
   white-space: nowrap;
 }
 
+.hd-app-shell__trail-sep {
+  color: var(--hd-text-3);
+}
+
+.hd-app-shell__trail {
+  color: var(--hd-text);
+}
+
 .hd-app-shell__foot {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--hd-space-2);
+  min-width: 0;
 }
 
 .hd-app-shell__foot > :empty {
@@ -715,11 +725,26 @@ html[data-platform="mac"] .hd-app-shell__brand {
   outline-offset: 1px;
 }
 
+/*
+ * 1.8: the chosen section is marked as the sidebar marks its current item (ui's AppShell): the
+ * soft cobalt fill, cobalt text and the 2px bar at the start. The list sits on the page ground,
+ * where the lightest cobalt step reads grey, so it takes the next one.
+ */
 .hd-settings__nav-item[aria-current="page"],
 .hd-settings__nav-item[aria-current="page"]:hover {
-  background: var(--hd-primary-soft);
+  position: relative;
+  background: var(--hd-primary-soft-hover);
   color: var(--hd-primary-text);
   font-weight: var(--hd-font-weight-semibold);
+}
+
+.hd-settings__nav-item[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-block: var(--hd-space-1);
+  inset-inline-start: 0;
+  width: 2px;
+  background: var(--hd-primary);
 }
 
 .hd-settings__aside {
@@ -1391,6 +1416,15 @@ html[data-platform="mac"] .hd-app-shell__brand {
   border-top: 1px solid var(--hd-border);
 }
 
+/* 1.8: the wizard's foot stays in view while a long step scrolls (TASARIM §3). */
+.hd-wizard__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-bottom: var(--hd-space-3);
+  background: var(--hd-bg-page);
+}
+
 .hd-wizard__spacer,
 .hd-return__spacer {
   flex: 1;
@@ -1897,4 +1931,496 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 .hd-comparison__footer {
   justify-content: flex-end;
+}
+
+/* ------------------------------------------------------- Page templates (1.8) */
+/*
+ * The design standard's page templates (TASARIM §3, §6): a 24px page edge, 32px between sections,
+ * the page title at the title-2 role (28px), sections at title-4 (18px). Layout only: every
+ * control and colour comes from @handijitcom/ui and its tokens.
+ */
+
+.hd-tpl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-6);
+  min-width: 0;
+  padding: var(--hd-space-6);
+}
+
+.hd-tpl__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hd-space-4);
+}
+
+.hd-tpl__titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-1);
+  min-width: 0;
+}
+
+.hd-tpl__title {
+  margin: 0;
+  color: var(--hd-text);
+  font-family: var(--hd-font-display);
+  font-size: var(--hd-type-title-2-size);
+  font-weight: var(--hd-type-title-2-weight);
+  font-stretch: var(--hd-type-title-2-stretch);
+  letter-spacing: var(--hd-type-title-2-letter-spacing);
+  line-height: var(--hd-type-title-2-line-height);
+}
+
+.hd-tpl__subtitle {
+  margin: 0;
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-body-size);
+}
+
+.hd-tpl__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-tpl__section-title {
+  margin: 0;
+  color: var(--hd-text);
+  font-family: var(--hd-font-display);
+  font-size: var(--hd-type-title-4-size);
+  font-weight: var(--hd-type-title-4-weight);
+  line-height: var(--hd-type-title-4-line-height);
+}
+
+/* Home: counted tiles, the waiting work. */
+
+.hd-home__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--hd-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-home__tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+  width: 100%;
+  padding: var(--hd-space-4) var(--hd-space-6);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-bg-surface);
+  color: var(--hd-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.hd-home__tile:hover {
+  border-color: var(--hd-border-strong);
+  background: var(--hd-bg-raised);
+}
+
+.hd-home__tile:focus-visible,
+.hd-home__row:focus-visible,
+.hd-reports__item:focus-visible,
+.hd-checklist__item:focus-visible,
+.hd-help-panel__topic:focus-visible {
+  outline: 2px solid var(--hd-focus);
+  outline-offset: 2px;
+}
+
+/* The tile's role is a dot before its label (TASARIM §7); the label carries the meaning. */
+.hd-home__tile[data-tone] .hd-home__label::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: var(--hd-space-2);
+  border-radius: 50%;
+  background: var(--hd-text-3);
+  vertical-align: 1px;
+}
+
+.hd-home__tile[data-tone="info"] .hd-home__label::before {
+  background: var(--hd-info-solid);
+}
+
+.hd-home__tile[data-tone="warning"] .hd-home__label::before {
+  background: var(--hd-warning-solid);
+}
+
+.hd-home__tile[data-tone="success"] .hd-home__label::before {
+  background: var(--hd-success-solid);
+}
+
+.hd-home__tile[data-tone="danger"] .hd-home__label::before {
+  background: var(--hd-danger-solid);
+}
+
+.hd-home__count {
+  font-family: var(--hd-font-display);
+  font-size: var(--hd-type-title-1-size);
+  font-weight: var(--hd-type-title-1-weight);
+  line-height: var(--hd-type-title-1-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-home__label {
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-body-size);
+  font-weight: var(--hd-font-weight-medium);
+}
+
+.hd-home__next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+}
+
+.hd-home__next-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hd-space-4);
+}
+
+.hd-home__list,
+.hd-reports__list,
+.hd-checklist__list,
+.hd-help-panel__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-bg-surface);
+  overflow: hidden;
+}
+
+.hd-home__list > li + li,
+.hd-reports__list > li + li,
+.hd-checklist__list > li + li,
+.hd-help-panel__list > li + li {
+  border-top: 1px solid var(--hd-border);
+}
+
+.hd-home__row,
+.hd-reports__item,
+.hd-checklist__item,
+.hd-help-panel__topic {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--hd-space-3) var(--hd-space-4);
+  border: 0;
+  background: transparent;
+  color: var(--hd-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.hd-home__row:hover,
+.hd-reports__item:hover,
+.hd-checklist__item:hover,
+.hd-help-panel__topic:hover {
+  background: var(--hd-bg-raised);
+}
+
+.hd-home__row-text,
+.hd-reports__text,
+.hd-checklist__text,
+.hd-help-panel__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--hd-space-1);
+  min-width: 0;
+}
+
+.hd-home__row-title,
+.hd-reports__name,
+.hd-checklist__label,
+.hd-help-panel__title {
+  overflow: hidden;
+  font-size: var(--hd-type-body-size);
+  font-weight: var(--hd-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-home__row-meta,
+.hd-reports__description,
+.hd-checklist__hint,
+.hd-help-panel__summary {
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+}
+
+.hd-home__row-chevron,
+.hd-reports__chevron,
+.hd-checklist__chevron {
+  flex-shrink: 0;
+  color: var(--hd-text-3);
+}
+
+.hd-home__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--hd-space-3);
+  padding: var(--hd-space-6);
+  border: 1px dashed var(--hd-border-strong);
+  border-radius: var(--hd-radius-md);
+  color: var(--hd-text-2);
+}
+
+.hd-home__empty p {
+  margin: 0;
+}
+
+/* List: tabs, the search row, the table. */
+
+.hd-tpl--list {
+  gap: var(--hd-space-4);
+}
+
+.hd-list__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hd-space-3);
+}
+
+.hd-list__search {
+  flex: 0 1 28rem;
+  min-width: 0;
+}
+
+.hd-list__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-list__body {
+  min-width: 0;
+}
+
+/* Record: header, tabs, side summary. */
+
+.hd-tpl--record {
+  gap: var(--hd-space-4);
+  padding-top: 0;
+}
+
+.hd-record__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hd-space-6);
+  align-items: start;
+}
+
+.hd-record__layout[data-has-side] {
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+}
+
+.hd-record__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-4);
+}
+
+@media (max-width: 1100px) {
+  .hd-record__layout[data-has-side] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Settings: the section's fields and its sticky save; the features. */
+
+.hd-settings-page__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-4);
+  min-width: 0;
+}
+
+.hd-settings-page__lead {
+  margin: 0;
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-body-size);
+}
+
+.hd-settings-page__save {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding-block: var(--hd-space-3);
+  border-top: 1px solid var(--hd-border);
+  background: var(--hd-bg-page);
+}
+
+.hd-features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-bg-surface);
+}
+
+.hd-features__row {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-4);
+  padding: var(--hd-space-4);
+}
+
+.hd-features__row + .hd-features__row {
+  border-top: 1px solid var(--hd-border);
+}
+
+.hd-features__switch {
+  flex: 1;
+}
+
+.hd-features__name {
+  color: var(--hd-text);
+  font-size: var(--hd-type-body-size);
+  font-weight: var(--hd-font-weight-semibold);
+}
+
+/* Reports. */
+
+.hd-reports {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-8);
+}
+
+.hd-reports__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+}
+
+/* Start checklist, tip, what's new, help panel. */
+
+.hd-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+  padding: var(--hd-space-4) var(--hd-space-6);
+  border: 1px solid var(--hd-primary-line);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-primary-soft);
+}
+
+.hd-checklist__head {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+}
+
+.hd-checklist__count {
+  flex: 1;
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+}
+
+.hd-checklist__mark {
+  flex-shrink: 0;
+  color: var(--hd-text-3);
+  font-size: 18px;
+}
+
+.hd-checklist__item[data-done] .hd-checklist__mark {
+  color: var(--hd-success-solid);
+}
+
+.hd-checklist__item[data-done] .hd-checklist__label {
+  color: var(--hd-text-2);
+  text-decoration: line-through;
+}
+
+.hd-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hd-space-3);
+  padding: var(--hd-space-3) var(--hd-space-4);
+  border: 1px solid var(--hd-info-line);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-info-bg);
+  color: var(--hd-info-fg);
+}
+
+.hd-tip__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-size: 18px;
+}
+
+.hd-tip__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.hd-tip__title {
+  margin: 0;
+  font-weight: var(--hd-font-weight-semibold);
+}
+
+.hd-tip__body {
+  color: var(--hd-text);
+  font-size: var(--hd-type-small-size);
+}
+
+.hd-whats-new {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+  margin: 0;
+  padding-inline-start: var(--hd-space-6);
+}
+
+.hd-help-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-4);
+}
+
+.hd-help-panel__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+}
+
+.hd-help-panel__heading {
+  margin: 0;
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+  font-weight: var(--hd-font-weight-semibold);
+}
+
+.hd-help-panel__article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--hd-space-4);
+}
+
+.hd-help-panel__body {
+  max-width: 70ch;
+  color: var(--hd-text);
+  line-height: var(--hd-type-body-line-height);
 }

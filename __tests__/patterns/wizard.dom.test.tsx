@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import { Wizard, WIZARD_KEYS } from "../../lib/react";
@@ -64,10 +64,8 @@ describe("Wizard", () => {
     expect(screen.getByText("Unvan ve vergi numarası").textContent).toBe(
       "Unvan ve vergi numarası"
     );
-    expect(
-      (screen.getByRole("button", { name: "Geri" }) as HTMLButtonElement)
-        .disabled
-    ).toBe(true);
+    // 1.8: the first step has no Back (a passive button without a reason is a finding).
+    expect(screen.queryByRole("button", { name: "Geri" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Vazgeç" })).toBeNull();
     expect(await violationsInBothThemes()).toEqual([]);
   });
@@ -255,5 +253,21 @@ describe("Wizard", () => {
     rerender(<Wizard title="Yeni kayıt" steps={[]} onFinish={vi.fn()} />);
     expect(screen.getByText("Kayıt yok").textContent).toBe("Kayıt yok");
     expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("should ask before leaving entered data (1.8) and keep the work on 'Vazgeç'", () => {
+    const onCancel = vi.fn();
+    renderWizard({ testId: "wizard", onCancel, isDirty: true });
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    const question = screen.getByRole("dialog", {
+      name: "Kaydedilmemiş değişiklikler var",
+    });
+    fireEvent.click(within(question).getByRole("button", { name: "Vazgeç" }));
+    expect(onCancel).not.toHaveBeenCalled();
+    press("Escape");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Kaydetmeden devam et" })
+    );
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
