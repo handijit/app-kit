@@ -67,6 +67,7 @@ const INDEX = [
   "trackMinWidth",
   "userMessageOf",
   "visibleNavGroups",
+  "widenTrack",
   "withUserErrors",
   "withoutWriteCommands",
 ] as const;

@@ -1,4 +1,4 @@
-import { fitColumns } from "@handijitcom/app-kit";
+import { fitColumns, trackMinWidth, widenTrack } from "@handijitcom/app-kit";
 import {
   Button,
   EmptyState,
@@ -25,7 +25,10 @@ type Column<Row> = {
   key: string;
   /** The header text. */
   label: string;
-  /** CSS grid track: `120px`, `minmax(160px, 2fr)`, `1fr`. */
+  /**
+   * CSS grid track: `120px`, `minmax(160px, 2fr)`, `minmax(8rem, 1fr)`, `1fr`. Its minimum rises
+   * to what the header and the drawn cells need (up to 320px), so content is cut only past that.
+   */
   width: string;
   /** Alignment of the header and the cells (`end` for numbers). */
   align?: "start" | "end" | "center";
@@ -104,6 +107,61 @@ const OVERSCAN = 8;
 /** How close to the end, in rows, the next page is asked for. */
 const END_THRESHOLD = 20;
 const SELECT_COLUMN = 36;
+/** The widest a column grows for its content; longer text ends in an ellipsis. */
+const MAX_CONTENT = 320;
+/** The sort arrow beside a sortable header and its gap (`.hd-table__sort`). */
+const SORT_ARROW = 15;
+
+/** The widths the content of these rows and columns needs, by column key. */
+type Measured<Row> = {
+  rows: readonly Row[];
+  columns: readonly Column<Row>[];
+  widths: ReadonlyMap<string, number>;
+};
+
+const NOTHING_MEASURED: ReadonlyMap<string, number> = new Map();
+
+/** Which sides of the grid hold columns scrolled out of view. */
+type Edges = { start: boolean; end: boolean };
+
+const edgesOf = (element: HTMLElement): Edges => {
+  // `scrollLeft` is negative in a right-to-left grid; the distance is what counts. 1px of slack:
+  // a fractional layout never adds up exactly.
+  const offset = Math.abs(element.scrollLeft);
+  return {
+    start: offset > 1,
+    end: offset + element.clientWidth < element.scrollWidth - 1,
+  };
+};
+
+const pxOf = (value: string): number => {
+  const px = Number.parseFloat(value);
+  return Number.isFinite(px) ? px : 0;
+};
+
+/**
+ * The width each drawn column needs, in px: its header label or its widest drawn cell, the
+ * cell's padding and a sortable header's arrow included, at most `MAX_CONTENT`. A column whose
+ * content is not laid out (scroll width 0) is left out.
+ */
+const measureColumns = (grid: HTMLElement): Map<string, number> => {
+  const needed = new Map<string, number>();
+  // Every cell has the same padding: one cell's is read.
+  const cell = grid.querySelector<HTMLElement>(".hd-table__cell");
+  if (cell === null) return needed;
+  const style = getComputedStyle(cell);
+  const padding = pxOf(style.paddingLeft) + pxOf(style.paddingRight);
+  for (const content of grid.querySelectorAll<HTMLElement>("[data-column]")) {
+    // `scrollWidth` is rounded: 1px more keeps a fractional text clear of the ellipsis.
+    const natural = content.scrollWidth;
+    if (natural === 0) continue;
+    const key = content.dataset.column as string;
+    const arrow = content.dataset.sortable === undefined ? 0 : SORT_ARROW;
+    const width = Math.min(MAX_CONTENT, natural + 1 + padding + arrow);
+    if (width > (needed.get(key) ?? 0)) needed.set(key, width);
+  }
+  return needed;
+};
 
 const cellClass = (align: Column<unknown>["align"]): string =>
   `hd-table__cell hd-table__cell--${align ?? "start"}`;
@@ -152,6 +210,20 @@ const VirtualTable = <Row,>({
   const [scrollTop, setScrollTop] = useState(0);
   const [viewport, setViewport] = useState(480);
   const [tableWidth, setTableWidth] = useState(0);
+  const [rootFontSize, setRootFontSize] = useState(16);
+  // What each column's content needs, grown as wider content is drawn: never shrunk while the
+  // rows and the columns stay (a column keeps its width while rows scroll by, and one that gave
+  // way comes back as wide), measured afresh for new ones (a reference's id gives way to its name).
+  const [measured, setMeasured] = useState<Measured<Row>>(() => ({
+    rows,
+    columns,
+    widths: new Map(),
+  }));
+  const needed =
+    measured.rows === rows && measured.columns === columns
+      ? measured.widths
+      : NOTHING_MEASURED;
+  const [edges, setEdges] = useState<Edges>({ start: false, end: false });
   const wantedIndex =
     wantedKey === null
       ? -1
@@ -166,17 +238,43 @@ const VirtualTable = <Row,>({
   // A shorter list (a new filter) keeps the cursor on its last row.
   const active = Math.max(0, Math.min(activeIndex, rows.length - 1));
   const selectable = selection !== undefined && onSelectionChange !== undefined;
+  const reserved = selectable ? SELECT_COLUMN : 0;
+  // Each column at least as wide as its content needs, then fitted to the table.
+  const sized = useMemo(
+    () =>
+      columns.map((column) => ({
+        column,
+        width: widenTrack(
+          column.width,
+          needed.get(column.key) ?? 0,
+          rootFontSize
+        ),
+      })),
+    [columns, needed, rootFontSize]
+  );
   const shown = useMemo(
-    () => fitColumns(columns, tableWidth, selectable ? SELECT_COLUMN : 0),
-    [columns, tableWidth, selectable]
+    () =>
+      fitColumns(
+        sized.map((entry) => ({ ...entry, drop: entry.column.drop })),
+        tableWidth,
+        reserved,
+        rootFontSize
+      ),
+    [sized, tableWidth, reserved, rootFontSize]
   );
   const template = useMemo(
     () =>
       [
         ...(selectable ? [`${String(SELECT_COLUMN)}px`] : []),
-        ...shown.map((column) => column.width),
+        ...shown.map((entry) => entry.width),
       ].join(" "),
     [shown, selectable]
+  );
+  // Columns that still do not fit scroll sideways: the header and the rows are as wide as the
+  // narrowest widths of the columns, so their lines and the cursor run under every column.
+  const contentWidth = shown.reduce(
+    (sum, entry) => sum + trackMinWidth(entry.width, rootFontSize),
+    reserved
   );
   const moreExist = hasMore ?? (total !== undefined && rows.length < total);
 
@@ -196,6 +294,9 @@ const VirtualTable = <Row,>({
   useLayoutEffect(() => {
     const element = scrollRef.current as HTMLDivElement;
     const measure = (): void => {
+      setRootFontSize(
+        pxOf(getComputedStyle(document.documentElement).fontSize) || 16
+      );
       setViewport(element.clientHeight);
       setTableWidth(element.clientWidth);
     };
@@ -233,9 +334,35 @@ const VirtualTable = <Row,>({
     Math.ceil((scrollTop + viewport) / rowHeight) + OVERSCAN
   );
 
+  // After a draw that can change them: the content's widths (a state only when one grows) and the scrolled edges.
+  useLayoutEffect(() => {
+    const element = scrollRef.current as HTMLDivElement;
+    const drawn = measureColumns(element);
+    setMeasured((previous) => {
+      const isSame = previous.rows === rows && previous.columns === columns;
+      const widths = new Map(isSame ? previous.widths : undefined);
+      let grew = !isSame;
+      for (const [key, width] of drawn) {
+        if (width > (widths.get(key) ?? 0)) {
+          widths.set(key, width);
+          grew = true;
+        }
+      }
+      return grew ? { rows, columns, widths } : previous;
+    });
+    const now = edgesOf(element);
+    setEdges((previous) =>
+      previous.start === now.start && previous.end === now.end ? previous : now
+    );
+  }, [rows, columns, start, end, shown, sort, contentWidth, tableWidth]);
+
   const onScroll = (event: UIEvent<HTMLDivElement>): void => {
     const element = event.currentTarget;
     setScrollTop(element.scrollTop);
+    const now = edgesOf(element);
+    setEdges((previous) =>
+      previous.start === now.start && previous.end === now.end ? previous : now
+    );
     if (
       onEndReached !== undefined &&
       moreExist &&
@@ -332,7 +459,11 @@ const VirtualTable = <Row,>({
   const header = (
     <div
       className="hd-table__header"
-      style={{ gridTemplateColumns: template, height: rowHeight }}
+      style={{
+        gridTemplateColumns: template,
+        height: rowHeight,
+        minWidth: contentWidth,
+      }}
       role="row"
     >
       {selectable && (
@@ -350,11 +481,18 @@ const VirtualTable = <Row,>({
           />
         </span>
       )}
-      {shown.map((column) => {
+      {shown.map(({ column }) => {
         const sorted = sort !== undefined && column.sortKey === sort.key;
+        const sortable = column.sortKey !== undefined && onSort !== undefined;
         const content = (
           <>
-            <span className="hd-table__label">{column.label}</span>
+            <span
+              className="hd-table__label"
+              data-column={column.key}
+              data-sortable={sortable || undefined}
+            >
+              {column.label}
+            </span>
             {sorted &&
               (sort.direction === "asc" ? (
                 <ArrowUp aria-hidden="true" />
@@ -377,7 +515,7 @@ const VirtualTable = <Row,>({
             }
             className={cellClass(column.align)}
           >
-            {column.sortKey !== undefined && onSort !== undefined ? (
+            {sortable ? (
               <button
                 type="button"
                 className="hd-table__sort"
@@ -454,7 +592,11 @@ const VirtualTable = <Row,>({
     body = (
       <div
         role="rowgroup"
-        style={{ height: rows.length * rowHeight, position: "relative" }}
+        style={{
+          height: rows.length * rowHeight,
+          minWidth: contentWidth,
+          position: "relative",
+        }}
       >
         {rows.slice(start, end).map((row, offset) => {
           const index = start + offset;
@@ -496,13 +638,15 @@ const VirtualTable = <Row,>({
                   />
                 </span>
               )}
-              {shown.map((column) => (
+              {shown.map(({ column }) => (
                 <span
                   key={column.key}
                   role="gridcell"
                   className={cellClass(column.align)}
                 >
-                  {column.render(row)}
+                  <span className="hd-table__content" data-column={column.key}>
+                    {column.render(row)}
+                  </span>
                 </span>
               ))}
             </div>
@@ -516,19 +660,30 @@ const VirtualTable = <Row,>({
   const isOpenEnded = total === undefined && hasMore === true;
   return (
     <div className="hd-table" data-testid={testId}>
+      {/* The frame holds the grid and the two edge shadows that tell columns are scrolled away. */}
       <div
-        ref={scrollRef}
-        className="hd-table__scroll"
-        role="grid"
-        aria-label={label}
-        aria-rowcount={isOpenEnded ? -1 : (total ?? rows.length) + 1}
-        aria-busy={isLoading || undefined}
-        tabIndex={0}
-        onScroll={onScroll}
-        onKeyDown={onKeyDown}
+        className={[
+          "hd-table__frame",
+          edges.start ? "hd-table__frame--start" : "",
+          edges.end ? "hd-table__frame--end" : "",
+        ]
+          .filter((name) => name !== "")
+          .join(" ")}
       >
-        {header}
-        {body}
+        <div
+          ref={scrollRef}
+          className="hd-table__scroll"
+          role="grid"
+          aria-label={label}
+          aria-rowcount={isOpenEnded ? -1 : (total ?? rows.length) + 1}
+          aria-busy={isLoading || undefined}
+          tabIndex={0}
+          onScroll={onScroll}
+          onKeyDown={onKeyDown}
+        >
+          {header}
+          {body}
+        </div>
       </div>
       {(rows.length > 0 || footer !== undefined) && (
         <div className="hd-table__footer">

@@ -101,6 +101,7 @@ const RefControl = ({
   return (
     <Combobox<string>
       {...control}
+      label={props.label}
       options={options}
       value={typeof props.value === "string" ? props.value : null}
       onChange={(next) => props.onChange(next)}

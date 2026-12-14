@@ -122,7 +122,11 @@ export type {
   UnloadAnswer,
 } from "./shared/quit/quit-sequence";
 export { createQuitSequence } from "./shared/quit/quit-sequence";
-export { fitColumns, trackMinWidth } from "./shared/table/fit-columns";
+export {
+  fitColumns,
+  trackMinWidth,
+  widenTrack,
+} from "./shared/table/fit-columns";
 export type { TextOverrides } from "./shared/texts/merge-texts";
 export { fillText, mergeTexts } from "./shared/texts/merge-texts";
 export type { ReadOnlyNotice } from "./types/read-only-notice";

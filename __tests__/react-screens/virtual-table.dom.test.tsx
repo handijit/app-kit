@@ -186,6 +186,167 @@ describe("VirtualTable", () => {
     expect(disconnect).toHaveBeenCalledTimes(1);
   });
 
+  describe("column widths (A03)", () => {
+    /** The natural width of each column's content, and the grid's full width. */
+    const stubContent = (
+      natural: Record<string, number>,
+      gridWidth = 0
+    ): void => {
+      vi.spyOn(Element.prototype, "scrollWidth", "get").mockImplementation(
+        function (this: Element) {
+          if (this.getAttribute("role") === "grid") return gridWidth;
+          const key = (this as HTMLElement).dataset.column;
+          return key === undefined ? 0 : (natural[key] ?? 0);
+        }
+      );
+    };
+    const header = (): HTMLElement =>
+      grid().querySelector(".hd-table__header") as HTMLElement;
+    const frame = (): HTMLElement =>
+      document.querySelector(".hd-table__frame") as HTMLElement;
+
+    test("should widen a column to its header and widest drawn cell, at most 320px", () => {
+      stubLayout({ width: 1000 });
+      stubContent({ name: 249, note: 900 });
+      renderUi(
+        table({
+          sort: { key: "name", direction: "asc" },
+          onSort: () => undefined,
+        })
+      );
+      // 249 + 1 (rounding) + 15 (the sort arrow of a sortable header); the note stops at 320.
+      expect(header().style.gridTemplateColumns).toBe(
+        "minmax(265px, 2fr) 120px minmax(320px, 1fr)"
+      );
+      const body = grid().querySelector('[role="rowgroup"]') as HTMLElement;
+      expect(header().style.minWidth).toBe("705px");
+      expect(body.style.minWidth).toBe("705px");
+      // Every cell's content sits in its own box: the ellipsis and the measure are its.
+      const cell = bodyRows()[0]?.querySelector(
+        '[role="gridcell"]'
+      ) as HTMLElement;
+      expect(cell.firstElementChild?.className).toBe("hd-table__content");
+    });
+
+    test("should count the cell padding, a rem track and an unsortable header", () => {
+      const style = document.createElement("style");
+      style.textContent =
+        "html { font-size: 20px } .hd-table__cell { padding-left: 12px; padding-right: 12px }";
+      document.head.append(style);
+      stubLayout({ width: 1000 });
+      stubContent({ amount: 150 });
+      renderUi(
+        table({
+          columns: [
+            { ...(COLUMNS[0] as Column<Item>), width: "minmax(8rem, 2fr)" },
+            { ...(COLUMNS[1] as Column<Item>), width: "1fr" },
+          ],
+        })
+      );
+      // 8rem at a 20px root is 160px; 150 + 1 + 24 of padding, no arrow without onSort.
+      expect(header().style.gridTemplateColumns).toBe(
+        "minmax(8rem, 2fr) minmax(175px, 1fr)"
+      );
+      expect(header().style.minWidth).toBe("335px");
+      style.remove();
+    });
+
+    test("should take a 16px rem and no padding when the styles say nothing", () => {
+      stubLayout({ width: 1000 });
+      stubContent({ amount: 150 });
+      vi.spyOn(window, "getComputedStyle").mockReturnValue({
+        fontSize: "",
+        paddingLeft: "",
+        paddingRight: "",
+        getPropertyValue: () => "",
+      } as unknown as CSSStyleDeclaration);
+      renderUi(
+        table({
+          columns: [
+            { ...(COLUMNS[0] as Column<Item>), width: "minmax(10rem, 2fr)" },
+            { ...(COLUMNS[1] as Column<Item>), width: "1fr" },
+          ],
+        })
+      );
+      expect(header().style.minWidth).toBe("311px");
+    });
+
+    test("should keep a column's width when its wide rows scroll away", () => {
+      stubLayout({ width: 1000 });
+      stubContent({ name: 299 });
+      renderUi(table());
+      expect(header().style.gridTemplateColumns).toBe(
+        "minmax(300px, 2fr) 120px minmax(200px, 1fr)"
+      );
+      stubContent({ name: 100 });
+      scrollTo(ROW_HEIGHT);
+      expect(header().style.gridTemplateColumns).toBe(
+        "minmax(300px, 2fr) 120px minmax(200px, 1fr)"
+      );
+    });
+
+    test("should measure new rows and new columns afresh", () => {
+      stubLayout({ width: 1000 });
+      // A reference's id first, its name once read: the id's width must not stay.
+      stubContent({ name: 299 });
+      const view = renderUi(table());
+      expect(header().style.gridTemplateColumns).toBe(
+        "minmax(300px, 2fr) 120px minmax(200px, 1fr)"
+      );
+      stubContent({ name: 179 });
+      view.rerender(table({ rows: itemsOf(5) }));
+      expect(header().style.gridTemplateColumns).toBe(
+        "minmax(180px, 2fr) 120px minmax(200px, 1fr)"
+      );
+      stubContent({ name: 99 });
+      view.rerender(table({ columns: [...COLUMNS] }));
+      expect(header().style.gridTemplateColumns).toBe(
+        "minmax(160px, 2fr) 120px minmax(200px, 1fr)"
+      );
+    });
+
+    test("should let a column give way by its content's width", () => {
+      // 160 + 120 + 200 = 480 fit 500; the name's content makes it 301 + 120 + 200.
+      stubLayout({ width: 500 });
+      stubContent({ name: 300 });
+      renderUi(table());
+      expect(
+        within(grid())
+          .getAllByRole("columnheader")
+          .map((cell) => cell.textContent)
+      ).toEqual(["Ad", "Tutar"]);
+    });
+
+    test("should show a shadow on each side that has columns scrolled out of view", () => {
+      stubLayout({ width: 400 });
+      stubContent({}, 600);
+      renderUi(table());
+      expect(frame().className).toBe("hd-table__frame hd-table__frame--end");
+      act(() => {
+        grid().scrollLeft = 100;
+        fireEvent.scroll(grid());
+      });
+      expect(frame().className).toBe(
+        "hd-table__frame hd-table__frame--start hd-table__frame--end"
+      );
+      act(() => {
+        grid().scrollLeft = 200;
+        fireEvent.scroll(grid());
+      });
+      expect(frame().className).toBe("hd-table__frame hd-table__frame--start");
+      scrollTo(ROW_HEIGHT);
+      expect(frame().className).toBe("hd-table__frame hd-table__frame--start");
+    });
+
+    test("should measure nothing without a column", () => {
+      stubLayout();
+      stubContent({}, 0);
+      renderUi(table({ columns: [] }));
+      expect(header().style.gridTemplateColumns).toBe("");
+      expect(frame().className).toBe("hd-table__frame");
+    });
+  });
+
   describe("keyboard", () => {
     test.each([
       ["ArrowDown", 0, "Ürün 2"],

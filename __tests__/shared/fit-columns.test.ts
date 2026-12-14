@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 
 import { fitColumns, trackMinWidth } from "@handijitcom/app-kit";
 
+import { widenTrack } from "../../lib/shared/table/fit-columns";
+
 describe("trackMinWidth", () => {
   test("should read the narrowest width of a track", () => {
     expect(trackMinWidth("120px")).toBe(120);
@@ -12,6 +14,32 @@ describe("trackMinWidth", () => {
     expect(trackMinWidth("auto")).toBe(0);
     expect(trackMinWidth("minmax(10em, 1fr)")).toBe(0);
     expect(trackMinWidth("")).toBe(0);
+  });
+
+  test("should read a rem track at the root font size (A03)", () => {
+    expect(trackMinWidth("minmax(8rem, 1fr)")).toBe(128);
+    expect(trackMinWidth("7.5rem")).toBe(120);
+    expect(trackMinWidth("minmax(8rem, 1fr)", 20)).toBe(160);
+  });
+});
+
+describe("widenTrack", () => {
+  test("should raise a track's minimum to the width its content needs", () => {
+    expect(widenTrack("104px", 140)).toBe("140px");
+    expect(widenTrack("8rem", 140)).toBe("140px");
+    expect(widenTrack("minmax(112px, 1fr)", 140)).toBe("minmax(140px, 1fr)");
+    expect(widenTrack(" minmax( 8rem , 2fr ) ", 140)).toBe(
+      "minmax(140px, 2fr)"
+    );
+    expect(widenTrack("1fr", 140)).toBe("minmax(140px, 1fr)");
+    expect(widenTrack(" auto ", 140)).toBe("minmax(140px, auto)");
+  });
+
+  test("should answer a track already that wide as it is", () => {
+    expect(widenTrack("160px", 140)).toBe("160px");
+    expect(widenTrack("minmax(8rem, 1fr)", 128)).toBe("minmax(8rem, 1fr)");
+    expect(widenTrack("minmax(8rem, 1fr)", 150, 20)).toBe("minmax(8rem, 1fr)");
+    expect(widenTrack("1fr", 0)).toBe("1fr");
   });
 });
 
@@ -50,6 +78,16 @@ describe("fitColumns", () => {
       "code",
       "total",
     ]);
+  });
+
+  test("should count a rem track at the root font size", () => {
+    const rem = [
+      { id: "name", width: "minmax(10rem, 1fr)" },
+      { id: "note", width: "minmax(8rem, 1fr)", drop: 1 },
+    ];
+    expect(ids(fitColumns(rem, 288))).toEqual(["name", "note"]);
+    expect(ids(fitColumns(rem, 287))).toEqual(["name"]);
+    expect(ids(fitColumns(rem, 288, 0, 20))).toEqual(["name"]);
   });
 
   test("should drop nothing before the table is measured", () => {

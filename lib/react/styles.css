@@ -253,6 +253,49 @@ html[data-platform="mac"] .hd-app-shell__brand {
   background: var(--hd-bg-surface);
 }
 
+/*
+ * The frame holds the scrolling grid and two edge shadows that do not scroll. A shadow shows
+ * while columns are scrolled out of view on its side (ui's DataTable draws the same one): the
+ * cue that the table goes on, where an overlay scrollbar shows nothing until it is touched. Drawn
+ * from the scrim, the one token dark in both themes (a shadow colour of its own is refused).
+ */
+.hd-table__frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.hd-table__frame::before,
+.hd-table__frame::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: var(--hd-space-3);
+  content: "";
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.hd-table__frame::before {
+  left: 0;
+  box-shadow: inset 10px 0 8px -8px
+    color-mix(in srgb, var(--hd-scrim) 60%, transparent);
+}
+
+.hd-table__frame::after {
+  right: 0;
+  box-shadow: inset -10px 0 8px -8px
+    color-mix(in srgb, var(--hd-scrim) 60%, transparent);
+}
+
+.hd-table__frame--start::before,
+.hd-table__frame--end::after {
+  visibility: visible;
+}
+
 .hd-table__scroll {
   position: relative;
   flex: 1;
@@ -337,9 +380,16 @@ html[data-platform="mac"] .hd-app-shell__brand {
   justify-content: center;
 }
 
-.hd-table__label {
+.hd-table__label,
+.hd-table__content {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* A cell's content: it ends in an ellipsis when cut, and its scroll width is what it needs. */
+.hd-table__content {
+  display: block;
+  min-width: 0;
 }
 
 .hd-table__sort {

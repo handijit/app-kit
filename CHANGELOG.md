@@ -6,6 +6,32 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-14
+
+### Added
+
+- `widenTrack(track, min, rootFontSize?)`: a grid track at least `min` px wide (a fixed track
+  grows, a `minmax` minimum rises, a flexible track gets it as its minimum). `trackMinWidth` and
+  `fitColumns` read `rem` tracks too (`rootFontSize`, default 16).
+
+### Fixed
+
+- **`VirtualTable` columns follow their content** (audit A03). Each column's minimum rises to what
+  its header and its drawn cells need (a sortable header's arrow and the cell padding included, at
+  most 320px), measured afresh for new rows and columns and kept while rows scroll by; a column
+  gives way by that width. Before, a `rem` track counted as 0px, so no column gave way and the
+  right-hand ones were cut at 1280px, and a fixed track cut its header while room was free.
+- Columns that still do not fit scroll sideways: the header and the rows are as wide as the
+  columns (their lines and the cursor run under every column), and an edge shadow on each side
+  shows while columns are hidden there (`.hd-table__frame--start` / `--end`, ui's `DataTable`
+  shade). Before, the rows stopped at the box and nothing told an overlay scrollbar's user that
+  the table went on.
+- A cut cell ends in an ellipsis: every cell's content sits in `.hd-table__content`.
+- The record screen's and a child list's columns without a width start at `minmax(4rem, 1fr)`
+  (was `8rem`): their content sets the width, so more columns fit.
+- A reference picker (a `ref` or `ref-list` field, a `ref` filter) is named by its field's label
+  (ui 3.23 `Combobox.label`), not by its placeholder ("Seçin"). Needs `@handijitcom/ui` 3.23.
+
 ## [1.3.0] - 2026-12-14
 
 ### Added

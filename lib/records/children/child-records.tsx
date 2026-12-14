@@ -97,7 +97,8 @@ const ChildList = ({
             label: terms.label(field.label),
             width:
               column.width === undefined
-                ? "minmax(8rem, 1fr)"
+                ? // As wide as its header and cells need (the table measures them), sharing the rest.
+                  "minmax(4rem, 1fr)"
                 : `${String(column.width)}px`,
             align:
               column.align ??

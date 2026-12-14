@@ -39,6 +39,11 @@ describe("RecordScreen: the list", () => {
     expect(await cellOf("Ayran")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Ürünler" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /Ürün adı/ })).toBeTruthy();
+    // A column without a width of its own starts narrow: its header and cells set its width.
+    expect(
+      (grid().querySelector(".hd-table__header") as HTMLElement).style
+        .gridTemplateColumns
+    ).toContain("minmax(4rem, 1fr)");
     expect(within(grid()).getByText("125,50")).toBeTruthy();
     expect(within(grid()).getByText("Rize Çay A.Ş.")).toBeTruthy();
     expect(within(grid()).getAllByText("İçecek").length).toBe(2);

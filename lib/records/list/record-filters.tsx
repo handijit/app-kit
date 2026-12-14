@@ -61,6 +61,7 @@ const RefFilter = ({
   return (
     <Combobox<string>
       size="sm"
+      label={label}
       options={found}
       value={value}
       onChange={onChange}

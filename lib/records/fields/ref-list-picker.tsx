@@ -87,6 +87,7 @@ const RefListPicker = ({
       {!isReadOnly && (
         <Combobox<string>
           {...control}
+          label={label}
           size={size}
           options={found.filter((option) => !value.includes(option.value))}
           value={null}
