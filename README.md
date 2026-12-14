@@ -43,7 +43,7 @@ on top.
 - **Turkish formatting and parsing** of the data contract's scaled integers, days and instants.
 - **Four entries and two stylesheets**; no colour, font or palette of its own: every colour,
   space and type size is a `@handijitcom/ui/design` token, checked on every build.
-- **1,249 tests, 100 % coverage** of statements, branches, functions and lines; every component
+- **1,273 tests, 100 % coverage** of statements, branches, functions and lines; every component
   scanned by axe in its states and both themes.
 
 ## Table of contents
@@ -193,8 +193,10 @@ export const Program = ({ notice }: { notice: ReadOnlyNotice | null }) => (
 Every screen of a Han Dijit program is one of these templates, built from `@handijitcom/ui`'s
 parts (the design standard, TASARIM) and drawn as the owner-approved canvas. A program fills them
 with its words and data; it draws no frame, header, tab strip or empty state of its own. Inside
-`AppShell` a page fills the top bar through `ShellBar`: its title or a record's crumb at the start,
-its one primary at the end. Screenshots: `docs/catalogue/` (1280×800,
+`AppShell` a page fills the top bar through `ShellBar`: the page's name is in the bar only where
+the bar has no search (Ayarlar, Raporlar, a wizard); on Bugün and the lists the name is the body's
+`h1` beside the bar's search; a record puts its crumb before the search; the one primary is at the
+bar's end. Screenshots: `docs/catalogue/` (1280×800,
 `data-density="app"`, light; the gallery also checks dark and 1920×1080).
 
 | The job                                                                                        | Template                                                                                        | Screenshot                                     |

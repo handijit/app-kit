@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -11,6 +12,7 @@ import {
   HomePage,
   ListPage,
   NavigationProvider,
+  RecordPage,
   ReportsList,
   SettingsPage,
   ShellBar,
@@ -334,4 +336,155 @@ describe("first-run cards", () => {
     expect(spy).toHaveBeenCalledTimes(2);
     expect(screen.getByText("Destek: 0850")).toBeTruthy();
   });
+});
+
+describe("2.1 findings (W2's reference screens)", () => {
+  const css = readFileSync("lib/react/styles.css", "utf8");
+  const rule = (selector: string): string => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+  };
+
+  test("the wizard's step count takes its step's colour; the strip draws no edge", () => {
+    expect(rule(".hd-wizard__count")).toContain("color: inherit");
+    expect(css).not.toMatch(/\.hd-wizard__steps \{[^}]*border-inline-end/);
+  });
+
+  test("a report's name leads: its sentence is the small size", () => {
+    expect(rule(".hd-reports__name")).toContain("var(--hd-type-title-5-size)");
+    expect(rule(".hd-reports__description")).toContain(
+      "var(--hd-type-small-size)"
+    );
+  });
+
+  test("the first run's skip lines up with the sentence above it", () => {
+    expect(rule(".hd-first-run__skip")).toContain(
+      "margin-inline-start: calc(-1 * var(--hd-space-3))"
+    );
+  });
+
+  test("settings fill the screen; choosing a section scrolls only its pane, never the window", () => {
+    expect(rule(".hd-tpl--settings")).toContain("height: calc(100dvh");
+    const windowScroll = vi
+      .spyOn(window, "scrollTo")
+      .mockImplementation(() => undefined);
+    const scroll = vi.fn();
+    const Page = (): ReactElement => {
+      const [current, setCurrent] = useState<"a" | "b" | "features">("a");
+      return (
+        <div
+          data-testid="pane"
+          style={{ overflowY: "auto" }}
+          ref={(node) => {
+            if (node !== null) node.scrollTo = scroll as never;
+          }}
+        >
+          <SettingsPage<"a" | "b">
+            sections={[
+              { id: "a", label: "Firma", content: <p>a</p> },
+              { id: "b", label: "Yedek", content: <p>b</p> },
+            ]}
+            current={current}
+            onSelect={setCurrent}
+          />
+        </div>
+      );
+    };
+    const { unmount } = renderUi(
+      <AppKitProvider>
+        <Page />
+      </AppKitProvider>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Yedek" }));
+    expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+    expect(windowScroll).not.toHaveBeenCalled();
+    unmount();
+
+    // Without a scrolling pane nothing scrolls at all.
+    renderUi(
+      <AppKitProvider>
+        <SettingsPage<"a" | "b">
+          sections={[
+            { id: "a", label: "Firma", content: <p>a</p> },
+            { id: "b", label: "Yedek", content: <p>b</p> },
+          ]}
+          current="a"
+          onSelect={vi.fn()}
+        />
+      </AppKitProvider>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Yedek" }));
+    expect(windowScroll).not.toHaveBeenCalled();
+    windowScroll.mockRestore();
+  });
+
+  // One rule (the canvas, every artboard): the page's name is in the top bar only where the bar
+  // has no search (Ayarlar, Raporlar, a wizard); where it has the search (Bugün, the lists) the
+  // name is the body's h1, and a record puts its crumb before the search. A page has one h1.
+  test.each([
+    [
+      "HomePage",
+      <HomePage
+        key="h"
+        primaryAction={{ label: "Araç kabul", onClick: vi.fn() }}
+        tiles={[]}
+        nextUp={[]}
+      />,
+      "search",
+    ],
+    [
+      "ListPage",
+      <ListPage
+        key="l"
+        title="İş emirleri"
+        search={{ value: "", onChange: vi.fn(), placeholder: "Bu listede ara" }}
+        empty={{ title: "Yok" }}
+      >
+        <p>tablo</p>
+      </ListPage>,
+      "search",
+    ],
+    [
+      "RecordPage",
+      <RecordPage
+        key="r"
+        title="34 ABC 123"
+        back={{ label: "İş emirleri", onClick: vi.fn() }}
+        tabs={[{ id: "s", label: "Özet", content: <p>özet</p> }]}
+      />,
+      "crumb",
+    ],
+    [
+      "SettingsPage",
+      <SettingsPage<"a">
+        key="s"
+        sections={[{ id: "a", label: "Firma", content: <p>a</p> }]}
+        current="a"
+        onSelect={vi.fn()}
+      />,
+      "title",
+    ],
+    ["ReportsList", <ReportsList key="p" groups={[]} />, "title"],
+    [
+      "Wizard",
+      <Wizard key="w" title="Araç kabul" steps={steps} onFinish={vi.fn()} />,
+      "title",
+    ],
+  ] as const)(
+    "%s: the name in the bar or the body, never both; one h1",
+    (_name, page, mode) => {
+      renderUi(inShell(page));
+
+      expect(bar().getAttribute("data-mode")).toBe(mode);
+      const start = [
+        screen.queryByRole("textbox", { name: "Ara" }) !== null,
+        bar().querySelector(".hd-shell-bar__title") !== null,
+        bar().querySelector(".hd-shell-bar__crumb") !== null,
+      ].filter(Boolean);
+      // A record's crumb leads to its list and the search stays beside it (Kayıt).
+      expect(start).toHaveLength(mode === "crumb" ? 2 : 1);
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    }
+  );
 });

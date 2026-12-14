@@ -6,6 +6,36 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-15
+
+### Added
+
+- `KanbanColumn.emptyText`: what an empty column says in the board's word ("Bu aşamada iş yok").
+- `CalendarBoard`: "Bugün" waits while today's range is on screen and says why ("Bugün
+  gösteriliyor", `calendar.todayShown`); it changed nothing there before.
+
+### Fixed
+
+- **One rule for the page's name** (the canvas, every artboard), now tested on every template: the
+  name is in the top bar only where the bar has no search (`SettingsPage`, `ReportsList`,
+  `Wizard`); where the bar has the program's search (`HomePage`, `ListPage`) the name is the
+  body's `h1` and only the primary goes to the bar; `RecordPage` puts its crumb before the search.
+  A page has one `h1`. (2.0's entry said `HomePage` and `ListPage` give their title to the bar;
+  they never did.)
+- `Wizard`: the step count is in its step's colour (white on the current step's blue; it was the
+  page's grey, unreadable), and the 1.x strip's right edge line is gone.
+- `SettingsPage`: the page fills the screen and choosing a section scrolls only the cards' pane;
+  the window no longer scrolls (the shell's sidebar slid away).
+- `ReportsList`: a report's sentence is the small size under its name (it was larger).
+- `FirstRun`: "Şimdilik geç" lines up with the sentence above it.
+
+### Changed
+
+- No default text uses a banned term (TASARIM §9): the empty column says "Bu aşamada kayıt yok"
+  (was "Kart yok"), the board's keys and instructions say "Kayıt" (were "Kart"). A test runs
+  `@handijitcom/qa`'s `scanText` with `DEFAULT_TERMS` over every default label, the record texts,
+  ui's labels and every keyboard map, so no banned term ships again.
+
 ## [2.0.0] - 2026-12-15
 
 The owner-approved application canvas (Temel, Main, Liste, Kayıt, Diyalog, Sihirbaz, Ayarlar,

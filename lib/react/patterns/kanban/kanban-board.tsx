@@ -22,6 +22,8 @@ type KanbanColumn = {
   title: string;
   /** The most cards it should hold; more turns the header to the warning tone (and says so). */
   limit?: number;
+  /** What an empty column says, in the board's word ("Bu aşamada iş yok"); default `kanban.empty`. */
+  emptyText?: string;
 };
 
 /** A card. Its order within a column is its order in `cards`. */
@@ -66,21 +68,21 @@ const KANBAN_KEYS: readonly KeyBinding[] = [
   {
     id: "kanban.move",
     shortcut: "ArrowRight",
-    label: "Kartlar arasında gezin (oklar)",
+    label: "Kayıtlar arasında gezin (oklar)",
     group: "Pano (kanban)",
     scope: "kanban",
   },
   {
     id: "kanban.open",
     shortcut: "Enter",
-    label: "Kartı aç",
+    label: "Kaydı aç",
     group: "Pano (kanban)",
     scope: "kanban",
   },
   {
     id: "kanban.pick",
     shortcut: " ",
-    label: "Kartı al / bırak",
+    label: "Kaydı al / bırak",
     group: "Pano (kanban)",
     scope: "kanban",
   },
@@ -374,7 +376,9 @@ const KanbanBoard = ({
                     )}
                   </header>
                   {list.length === 0 ? (
-                    <p className="hd-kanban__empty">{words.empty}</p>
+                    <p className="hd-kanban__empty">
+                      {column.emptyText ?? words.empty}
+                    </p>
                   ) : (
                     <ul className="hd-kanban__cards">
                       {list.map((card, index) => (

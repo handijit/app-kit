@@ -189,13 +189,19 @@ describe("CalendarBoard", () => {
 
   test("should change the range and the view with its buttons", () => {
     renderPattern(<Plan />);
+    // Today's range is on screen: "Bugün" waits and says why (qa: no button without effect).
+    const todayButton = screen.getByRole("button", { name: "Bugün" });
+    expect(todayButton.getAttribute("aria-disabled")).toBe("true");
+    expect(todayButton.textContent).toBe("BugünBugün gösteriliyor");
     fireEvent.click(screen.getByRole("button", { name: "Sonraki" }));
     expect(title()).toBe("14–20 Aralık 2026");
     fireEvent.click(screen.getByRole("button", { name: "Önceki" }));
     fireEvent.click(screen.getByRole("button", { name: "Önceki" }));
     expect(title()).toBe("30 Kasım – 6 Aralık 2026");
-    fireEvent.click(screen.getByRole("button", { name: "Bugün" }));
+    expect(todayButton.getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(todayButton);
     expect(title()).toBe("7–13 Aralık 2026");
+    expect(todayButton.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: "Ay" }));
     expect(title()).toBe("Aralık 2026");
   });

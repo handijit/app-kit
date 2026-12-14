@@ -54,6 +54,7 @@ const FirstRun = ({
           <Button
             variant={UIVariant.GHOST}
             size={UISize.SMALL}
+            className="hd-first-run__skip"
             onClick={onSkip}
           >
             {words.skip}

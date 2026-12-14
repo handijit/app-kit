@@ -51,6 +51,19 @@ type SettingsPageProps<Id extends string> = {
   testId?: string;
 };
 
+/** The nearest ancestor that scrolls its content: the shell's content pane, never the window. */
+const scrollingPane = (from: HTMLElement): HTMLElement | null => {
+  for (
+    let node = from.parentElement;
+    node !== null && node !== document.body;
+    node = node.parentElement
+  ) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === "auto" || overflowY === "scroll") return node;
+  }
+  return null;
+};
+
 /**
  * The settings page (TASARIM §3, the approved canvas): the sections' list at the left, every
  * section a card at the right — its name, one sentence, its fields and its own "Kaydet"; choosing
@@ -79,12 +92,21 @@ const SettingsPage = <Id extends string>({
   useUnsavedWork(sections.some((item) => item.isDirty === true));
   const isInShell = useInShell();
   const cardId = (id: string): string => `hd-settings-${id}`;
-  // The list leads to the card: it is marked and brought into view.
+  // The list leads to the card: it is marked and its pane scrolls to it. Only that pane moves
+  // (2.1): `scrollIntoView` also scrolled the window, sliding the shell's sidebar away.
   const select = (id: Id | typeof FEATURES_SECTION): void => {
     onSelect(id);
-    document
-      .getElementById(cardId(id))
-      ?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    // Every section in the list has its card.
+    const card = document.getElementById(cardId(id)) as HTMLElement;
+    const pane = scrollingPane(card);
+    if (pane === null) return;
+    pane.scrollTo({
+      top:
+        pane.scrollTop +
+        card.getBoundingClientRect().top -
+        pane.getBoundingClientRect().top,
+      behavior: "smooth",
+    });
   };
   return (
     <section className="hd-tpl hd-tpl--settings" data-testid={testId}>

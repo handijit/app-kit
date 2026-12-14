@@ -31,7 +31,7 @@ type UndoButtonProps = {
 };
 
 /**
- * "Geri al: Cari kart düzenlendi" in the toolbar (data contract §9.3): the step comes from the
+ * "Geri al: Müşteri düzenlendi" in the toolbar (data contract §9.3): the step comes from the
  * file's undo stack, the shortcut works anywhere but in a text field (which has its own undo)
  * and under a dialog, and the result is a notice — "Geri alındı: …", or why it could not be.
  */

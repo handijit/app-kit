@@ -930,7 +930,6 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-diagnostics__title,
 .hd-help__heading,
 .hd-list-detail__title,
-.hd-wizard__title,
 .hd-return__title,
 .hd-document__title,
 .hd-calendar-board__title {
@@ -1138,6 +1137,11 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-first-run__logo {
   display: inline-flex;
   flex: none;
+}
+
+/* 2.1: the ghost button's text lines up with the sentence above it (its padding hangs out). */
+.hd-first-run__skip {
+  margin-inline-start: calc(-1 * var(--hd-space-3));
 }
 
 .hd-first-run__title {
@@ -1367,21 +1371,9 @@ html[data-platform="mac"] .hd-app-shell__brand {
   cursor: pointer;
 }
 
-/* ---------------------------------------------------------------------- Wizard */
+/* ---------------------------------------------------------------- Return entry */
+/* The wizard's 1.x two-column rules are gone: 2.0 draws it in "Page templates" below. */
 
-.hd-wizard {
-  display: grid;
-  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
-  gap: var(--hd-space-6);
-  min-height: 0;
-}
-
-.hd-wizard__steps {
-  padding-inline-end: var(--hd-space-4);
-  border-inline-end: 1px solid var(--hd-border);
-}
-
-.hd-wizard__body,
 .hd-return__form {
   display: flex;
   flex-direction: column;
@@ -1389,27 +1381,18 @@ html[data-platform="mac"] .hd-app-shell__brand {
   min-width: 0;
 }
 
-.hd-wizard__header,
 .hd-return__header {
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-1);
 }
 
-.hd-wizard__count {
-  margin: 0;
-  color: var(--hd-text-2);
-  font-size: var(--hd-type-caption-size);
-}
-
-.hd-wizard__fields,
 .hd-return__fields {
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-3);
 }
 
-.hd-wizard__footer,
 .hd-return__footer {
   display: flex;
   align-items: center;
@@ -1418,28 +1401,8 @@ html[data-platform="mac"] .hd-app-shell__brand {
   border-top: 1px solid var(--hd-border);
 }
 
-/* 1.8: the wizard's foot stays in view while a long step scrolls (TASARIM §3). */
-.hd-wizard__footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  padding-bottom: var(--hd-space-3);
-  background: var(--hd-bg-page);
-}
-
-.hd-wizard__spacer,
 .hd-return__spacer {
   flex: 1;
-}
-
-@media (max-width: 900px) {
-  .hd-wizard {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .hd-wizard__steps {
-    border-inline-end: 0;
-  }
 }
 
 /* -------------------------------------------------------------------- Calendar */
@@ -2370,7 +2333,25 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 /* Settings: the section list, a card per section with its save, the features. */
 
+/*
+ * 2.1: the page fills the screen under the top bar; the list stays and only the cards' pane
+ * scrolls (the window never does, so the shell's sidebar stays where it is).
+ */
 .hd-tpl--settings {
+  height: calc(100dvh - var(--ui-header-height, 72px) - 2 * var(--hd-space-8));
+  min-height: 0;
+}
+
+.hd-tpl--settings .hd-settings__content {
+  padding-bottom: var(--hd-space-6);
+}
+
+@media (max-width: 1024px) {
+  .hd-tpl--settings {
+    height: calc(
+      100dvh - var(--ui-header-height, 72px) - 2 * var(--hd-space-4)
+    );
+  }
 }
 
 .hd-settings-page__card {
@@ -2516,8 +2497,10 @@ html[data-platform="mac"] .hd-app-shell__brand {
   font-weight: var(--hd-font-weight-semibold);
 }
 
+/* 2.1: the name leads, the sentence under it is smaller (it was the button's larger body). */
 .hd-reports__description {
   color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
 }
 
 .hd-reports__chevron {
@@ -2608,7 +2591,9 @@ button.hd-wizard__step-button {
   min-width: 0;
 }
 
+/* The step's own colour: white on the current step's blue, never the page's grey (contrast). */
 .hd-wizard__count {
+  color: inherit;
   font-size: var(--hd-type-caption-size);
 }
 

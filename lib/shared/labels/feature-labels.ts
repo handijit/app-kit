@@ -120,6 +120,8 @@ type FeatureLabels = {
   dashboard: { label: string; refresh: string };
   calendar: {
     today: string;
+    /** Why "Bugün" waits: today's range is on screen (2.1). */
+    todayShown: string;
     previous: string;
     next: string;
     view: string;
@@ -325,6 +327,7 @@ const DEFAULT_FEATURE_LABELS: FeatureLabels = {
   dashboard: { label: "Pano", refresh: "Yenile" },
   calendar: {
     today: "Bugün",
+    todayShown: "Bugün gösteriliyor",
     previous: "Önceki",
     next: "Sonraki",
     view: "Görünüm",
@@ -337,7 +340,7 @@ const DEFAULT_FEATURE_LABELS: FeatureLabels = {
   },
   kanban: {
     instructions:
-      "Kartı taşımak için Boşluk'a basın, oklarla yerini seçin, yeniden Boşluk'la bırakın; Esc vazgeçer.",
+      "Kaydı taşımak için Boşluk'a basın, oklarla yerini seçin, yeniden Boşluk'la bırakın; Esc vazgeçer.",
     pickedUp: (card, column) => `${card} alındı, ${column} sütununda`,
     moved: (card, column, position) => `${card}: ${column}, ${position}. sıra`,
     dropped: (card, column) => `${card} ${column} sütununa bırakıldı`,
@@ -345,7 +348,7 @@ const DEFAULT_FEATURE_LABELS: FeatureLabels = {
     refused: (card, reason) => `${card} taşınamadı: ${reason}`,
     limit: (count, limit) => `${count} / ${limit}`,
     overLimit: "sınır aşıldı",
-    empty: "Kart yok",
+    empty: "Bu aşamada kayıt yok",
   },
   sales: {
     scan: "Barkod okutun ya da ürün arayın",

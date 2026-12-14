@@ -108,6 +108,22 @@ const transfer = (): DataTransfer => {
 };
 
 describe("KanbanBoard", () => {
+  test("an empty column says so in the board's word, or the kit's default", () => {
+    renderPattern(
+      <Board
+        columns={[
+          { id: "review", title: "Kontrol", emptyText: "Bu aşamada iş yok" },
+          { id: "paused", title: "Beklemede" },
+        ]}
+      />
+    );
+
+    expect(column("Kontrol").textContent).toBe("Kontrol0Bu aşamada iş yok");
+    expect(column("Beklemede").textContent).toBe(
+      "Beklemede0Bu aşamada kayıt yok"
+    );
+  });
+
   test("should draw its columns, counts, limits and cards", async () => {
     renderPattern(<Board testId="board" />);
     const board = screen.getByRole("region", { name: "Atölye panosu" });
@@ -122,7 +138,7 @@ describe("KanbanBoard", () => {
     expect(column("İşlemde").querySelector("header")?.textContent).toBe(
       "İşlemde1 / 1"
     );
-    expect(column("Kontrol").textContent).toBe("Kontrol0Kart yok");
+    expect(column("Kontrol").textContent).toBe("Kontrol0Bu aşamada kayıt yok");
     expect(card("a").textContent).toBe("34 AB 123Fren");
     expect(card("c").textContent).toBe("35 EF 789Bugün 14:00");
     expect(card("b").dataset.tone).toBe("danger");
@@ -133,7 +149,7 @@ describe("KanbanBoard", () => {
       card("a").getAttribute("aria-describedby") as string
     );
     expect(help?.textContent).toBe(
-      "Kartı taşımak için Boşluk'a basın, oklarla yerini seçin, yeniden Boşluk'la bırakın; Esc vazgeçer."
+      "Kaydı taşımak için Boşluk'a basın, oklarla yerini seçin, yeniden Boşluk'la bırakın; Esc vazgeçer."
     );
     expect(await violationsInBothThemes()).toEqual([]);
   });

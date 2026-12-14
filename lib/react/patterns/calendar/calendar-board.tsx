@@ -171,6 +171,9 @@ const CalendarBoard = ({
   // A range has at least one day.
   const first = (days[0] as RangeDay).date;
   const last = (days.at(-1) as RangeDay).date;
+  // "Bugün" changes nothing while today's range is the one shown (qa: no button without effect).
+  const isTodayShown =
+    (calendarDays(view, today, today, isOff)[0] as RangeDay).date === first;
   const inRange = events.some(
     (event) =>
       event.start.slice(0, 10) <= last && event.end.slice(0, 10) >= first
@@ -199,6 +202,8 @@ const CalendarBoard = ({
           variant={UIVariant.SECONDARY}
           size={UISize.SMALL}
           onClick={() => onDateChange(today)}
+          disabled={isTodayShown}
+          disabledReason={words.todayShown}
         >
           {words.today}
         </Button>
