@@ -44,7 +44,7 @@ describe("RecordScreen: the list", () => {
       (grid().querySelector(".hd-table__header") as HTMLElement).style
         .gridTemplateColumns
     ).toContain("minmax(4rem, 1fr)");
-    expect(within(grid()).getByText("125,50")).toBeTruthy();
+    expect(within(grid()).getByText("125,50 TL")).toBeTruthy();
     expect(within(grid()).getByText("Rize Çay A.Ş.")).toBeTruthy();
     expect(within(grid()).getAllByText("İçecek").length).toBe(2);
     expect(screen.getByText("2 / 3 kayıt")).toBeTruthy();
@@ -395,7 +395,7 @@ describe("RecordScreen: write a record", () => {
     await flush();
     expect(screen.getByText(T.form.conflictTitle)).toBeTruthy();
     const table = screen.getByRole("table", { name: T.form.conflictCompare });
-    expect(within(table).getByText("99,00")).toBeTruthy();
+    expect(within(table).getByText("99,00 TL")).toBeTruthy();
     expect(within(table).getByText("Çay 1 kg")).toBeTruthy();
     // My side's reference reads its name from the record as it was opened.
     expect(within(table).getAllByText("Rize Çay A.Ş.").length).toBe(2);

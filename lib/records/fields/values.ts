@@ -1,4 +1,10 @@
-import { formatDateTime, formatDay, formatScaled } from "@handijitcom/app-kit";
+import {
+  formatDateTime,
+  formatDay,
+  formatMoney,
+  formatPrice,
+  formatScaled,
+} from "@handijitcom/app-kit";
 import { isCalendarDate, isInstant } from "@handijitcom/data";
 import {
   instantToZonedTime,
@@ -6,6 +12,7 @@ import {
   zonedTimeToInstant,
 } from "@handijitcom/date";
 import { toNumber } from "@handijitcom/decimal";
+import type { Kurus, Price4 } from "@handijitcom/decimal";
 import {
   formatIban,
   formatPhone,
@@ -87,10 +94,17 @@ const valuesOf = (
   row: Readonly<Record<string, unknown>>
 ): FormValues =>
   Object.fromEntries(
-    Object.entries(definition.fields).map(([key, field]) => [
-      key,
-      row[key] ?? (isListKind(field) ? [] : null),
-    ])
+    Object.entries(definition.fields).map(([key, field]) => {
+      const value = row[key] ?? (isListKind(field) ? [] : null);
+      // A phone is kept in E.164; the form shows it as people write it ("0532 123 45 67"), and
+      // the save writes it back (`valuesToSave`).
+      return [
+        key,
+        field.kind === "phone" && typeof value === "string"
+          ? (formatPhone(value) ?? value)
+          : value,
+      ];
+    })
   );
 
 /** Whether two values are the same: equal, or lists and rows of the same JSON. */
@@ -180,11 +194,20 @@ const rowsText = (
     .join("; ");
 };
 
-/** A number at its scale as a person reads it ("1.234,56", "%12,5"); null for a plain integer. */
+/** Whether the scale is an amount of money in lira (an amount, a unit price): "1.234,56 TL". */
+const isMoney = (scale: NumberScale): boolean =>
+  scale === "kurus" || scale === "price4";
+
+/**
+ * A number at its scale as a person reads it: an amount or a unit price as money ("1.234,56 TL",
+ * "12,3456 TL", the engine's one form), "%12,5", "12,5"; null for a plain integer.
+ */
 const formatNumber = (scale: NumberScale | null, value: number): string => {
   if (scale === null) return formatScaled(value, 0);
+  if (scale === "kurus") return formatMoney(value as Kurus);
+  if (scale === "price4") return formatPrice(value as Price4, "TRY");
   const digits = SCALE_DIGITS[scale];
-  const minDecimals = scale === "kurus" ? 2 : 0;
+  const minDecimals = 0;
   // pct2 2000 → 20 at two digits; ppm 17925 → 1,7925 at four.
   const text = formatScaled(value, digits, { minDecimals });
   return isPercent(scale) ? `%${text}` : text;
@@ -484,6 +507,7 @@ export {
   rowsProblems,
   rowsText,
   sameValues,
+  isMoney,
   SCALE_DIGITS,
   toLocalInput,
   valuesOf,

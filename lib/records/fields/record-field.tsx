@@ -22,6 +22,7 @@ import {
   displayValue,
   fromLocalInput,
   fromWallInput,
+  isMoney,
   isPercent,
   rowsProblems,
   SCALE_DIGITS,
@@ -202,10 +203,11 @@ const controlOf = (
           value={typeof value === "number" ? value : null}
           onChange={(next) => onChange(next)}
           scaleDigits={SCALE_DIGITS[field.scale]}
-          minFractionDigits={field.scale === "kurus" ? 2 : 0}
+          minFractionDigits={isMoney(field.scale) ? 2 : 0}
           min={field.min ?? 0}
           max={field.max}
           prefix={isPercent(field.scale) ? "%" : undefined}
+          suffix={isMoney(field.scale) ? "TL" : undefined}
         />
       );
     case "integer":

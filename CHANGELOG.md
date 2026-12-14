@@ -6,6 +6,19 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-14
+
+### Fixed
+
+- **A phone reads as people write it in the form too** ("0532 900 00 00"): `valuesOf` shows the
+  kept E.164 value in that form and the save writes it back (`valuesToSave`), so a phone field
+  reads the same in the list, the detail, a read-only field and the editable box; the box showed
+  "+905329000000" (audit E23).
+- **Money in one form**: an amount (`kurus`) and a unit price (`price4`) read "1.234,56 TL" in the
+  list, a read-only field, a print and the bounds' sentences (a unit price keeps up to four
+  decimals, "12,3456 TL"), as the engines' screens write money; a unit price read "3.400". Their
+  boxes show at least two decimals and "TL" after the number.
+
 ## [1.7.0] - 2026-12-14
 
 ### Added

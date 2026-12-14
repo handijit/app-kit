@@ -59,7 +59,7 @@ describe("recordTerms", () => {
 
 describe("displayValue", () => {
   test("should write each kind as a person reads it, in Turkish formats", () => {
-    expect(show("price", 12_550)).toBe("125,50");
+    expect(show("price", 12_550)).toBe("125,50 TL");
     expect(show("stock", 125_000)).toBe("12,5");
     expect(show("vat", 2_000)).toBe("%20");
     expect(show("shelf", 1_234)).toBe("1.234");
@@ -99,9 +99,10 @@ describe("displayValue", () => {
 
   test("should write a number at each scale, and a plain integer without one", () => {
     expect(formatNumber("rate6", 1_500_000)).toBe("1,5");
-    expect(formatNumber("price4", 12_345)).toBe("1,2345");
+    expect(formatNumber("price4", 12_345)).toBe("1,2345 TL");
+    expect(formatNumber("price4", 34_000_000)).toBe("3.400,00 TL");
     expect(formatNumber("ppm", 17_925)).toBe("%1,7925");
-    expect(formatNumber("kurus", 100)).toBe("1,00");
+    expect(formatNumber("kurus", 100)).toBe("1,00 TL");
     expect(formatNumber(null, 1_000)).toBe("1.000");
   });
 });
@@ -135,7 +136,7 @@ describe("fieldProblem", () => {
     );
     expect(problem("name", 5)).toBe(V.required("Alan"));
     expect(problem("name", "Çay")).toBeNull();
-    expect(problem("price", -1, "Fiyat")).toBe(V.tooSmall("Fiyat", "0,00"));
+    expect(problem("price", -1, "Fiyat")).toBe(V.tooSmall("Fiyat", "0,00 TL"));
     expect(problem("stock", -10_000, "Stok")).toBe(V.tooSmall("Stok", "0"));
     expect(problem("shelf", 0, "Raf")).toBe(V.tooSmall("Raf", "1"));
     expect(problem("shelf", 100, "Raf")).toBe(V.tooLarge("Raf", "99"));
@@ -180,7 +181,7 @@ describe("fieldProblem", () => {
         1_001,
         V
       )
-    ).toBe(V.tooLarge("Tutar", "10,00"));
+    ).toBe(V.tooLarge("Tutar", "10,00 TL"));
     expect(
       fieldProblem({ kind: "integer", label: "A", min: -5 }, "Adet", -5, V)
     ).toBeNull();
@@ -204,6 +205,11 @@ describe("the form's values", () => {
     const values = valuesOf(PRODUCT, product("p1", { name: "Çay", price: 5 }));
     expect(Object.keys(values).sort()).toEqual(Object.keys(F).sort());
     expect(valuesOf(PRODUCT, {}).name).toBeNull();
+    // A phone kept in E.164 shows as people write it (audit E23); a stray value as it is.
+    expect(
+      valuesOf(PRODUCT, product("p1", { phone: "+905329000000" })).phone
+    ).toBe("0532 900 00 00");
+    expect(valuesOf(PRODUCT, product("p1", { phone: "12" })).phone).toBe("12");
     expect(sameValues(values, { ...values })).toBe(true);
     expect(sameValues(values, { ...values, price: 6 })).toBe(false);
     expect(sameValues({ a: null }, {})).toBe(true);
