@@ -19,6 +19,8 @@ const PAGE = [
   /^react$/,
   /^react\/jsx-runtime$/,
   /^react-bootstrap-icons$/,
+  // ShellBar's portal into the top bar (2.0); ui needs react-dom already.
+  /^react-dom$/,
   /^@handijitcom\/ui$/,
   /^@handijitcom\/ui\/calendar$/,
   /^@handijitcom\/app-kit$/,

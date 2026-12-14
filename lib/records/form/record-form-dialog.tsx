@@ -70,6 +70,8 @@ type RecordFormDialogProps = {
   title: string;
   /** One line under the title (the record it belongs to). */
   description?: ReactNode;
+  /** A line at the footer's start (2.0, the canvas): what the form adds up to. */
+  footerNote?: ReactNode;
   /** The primary button ("Ekle", "Kaydet"). */
   submitLabel: string;
   /** The grid span of some fields, instead of the one their kind takes. */
@@ -107,6 +109,7 @@ const RecordFormDialog = ({
   initial,
   title,
   description,
+  footerNote,
   submitLabel,
   spans = {},
   options,
@@ -239,6 +242,7 @@ const RecordFormDialog = ({
       onClose={close}
       title={title}
       description={description}
+      footerNote={footerNote}
       submitLabel={submitLabel}
       onSubmit={submit}
       isSubmitting={isSaving}

@@ -89,7 +89,7 @@ const RETURN_ENTRY_KEYS: readonly KeyBinding[] = [
 const TONES: Record<ReturnStatus, BadgeTone> = {
   pending: "neutral",
   done: "info",
-  skipped: "ink",
+  skipped: "warning",
   failed: "danger",
 };
 

@@ -4,14 +4,16 @@ import {
   Alert,
   Button,
   ConfirmDialog,
-  Steps,
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import { Check2 } from "react-bootstrap-icons";
+
 import { useShortcuts } from "../../keymap/use-shortcuts";
+import { ShellBar, useInShell } from "../../shell/shell-bar";
 import { useAppKit } from "../../provider/app-kit-provider";
 import { PatternState } from "../pattern-state";
 
@@ -81,7 +83,7 @@ const WIZARD_KEYS: readonly KeyBinding[] = [
 ];
 
 /**
- * The `sihirbaz` pattern: steps in order with ui's `Steps` beside them, one step's fields at a
+ * The `sihirbaz` pattern: the steps as numbered boxes above a card with one step's fields at a
  * time, a check before every next step and the finish. ⌘↵ goes on (or finishes), ⌘⇧↵ goes back,
  * Escape cancels; a failed check or finish says why above the buttons and keeps the step. The
  * first field of a step takes the focus when it opens.
@@ -112,6 +114,8 @@ const Wizard = ({
   const headingId = useId();
   const step = steps[index];
   const isLast = index === steps.length - 1;
+  const nextStep = steps[index + 1];
+  const isInShell = useInShell();
 
   const go = (next: number): void => {
     setProblem(null);
@@ -162,6 +166,17 @@ const Wizard = ({
     else onCancel?.();
   };
 
+  const cancelButton =
+    onCancel === undefined ? undefined : (
+      <Button
+        variant={UIVariant.SECONDARY}
+        size={UISize.MEDIUM}
+        onClick={cancel}
+      >
+        {words.cancel}
+      </Button>
+    );
+
   const onKeyDown = useShortcuts([
     { shortcut: "Mod+Enter", run: forward },
     { shortcut: "Mod+Shift+Enter", run: back, isEnabled: index > 0 && !isBusy },
@@ -179,66 +194,102 @@ const Wizard = ({
       onRetry={onRetry}
       isEmpty={steps.length === 0}
     >
+      {/*
+        2.0 (the approved canvas): the job's name and Vazgeç in the top bar inside `AppShell`.
+        Outside a shell its host names the job (a dialog, the first run) and Vazgeç opens the foot.
+      */}
+      {isInShell && <ShellBar title={title} actions={cancelButton} />}
       <div className="hd-wizard" data-testid={testId} onKeyDown={onKeyDown}>
-        <aside className="hd-wizard__steps">
-          <Steps
-            label={words.steps}
-            orientation="vertical"
-            currentIndex={index}
-            // ui's Steps offers only the steps already done.
-            onStepClick={canJump ? go : undefined}
-            steps={steps.map((item) => ({
-              id: item.id,
-              label:
-                item.isOptional === true
-                  ? `${item.label} (${words.optional})`
-                  : item.label,
-              description: item.description,
-            }))}
-          />
-        </aside>
-        <section className="hd-wizard__body" aria-labelledby={headingId}>
+        <ol className="hd-wizard__steps" aria-label={words.steps}>
+          {steps.map((item, position) => {
+            const state =
+              position < index
+                ? "done"
+                : position === index
+                  ? "current"
+                  : "next";
+            const content = (
+              <>
+                <span className="hd-wizard__mark" aria-hidden="true">
+                  {state === "done" ? <Check2 /> : position + 1}
+                </span>
+                <span className="hd-wizard__step-text">
+                  <span className="hd-wizard__count">
+                    {words.step(
+                      (position + 1).toLocaleString(locale),
+                      steps.length.toLocaleString(locale)
+                    )}
+                  </span>
+                  <span className="hd-wizard__step-name">
+                    {item.isOptional === true
+                      ? `${item.label} (${words.optional})`
+                      : item.label}
+                  </span>
+                </span>
+              </>
+            );
+            return (
+              <li
+                key={item.id}
+                className="hd-wizard__step"
+                data-state={state}
+                aria-current={state === "current" ? "step" : undefined}
+              >
+                {state === "done" && canJump ? (
+                  <button
+                    type="button"
+                    className="hd-wizard__step-button"
+                    onClick={() => go(position)}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <span className="hd-wizard__step-button">{content}</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        <section className="hd-wizard__card" aria-labelledby={headingId}>
           <header className="hd-wizard__header">
-            <p className="hd-wizard__count">
-              {words.step(
-                (index + 1).toLocaleString(locale),
-                steps.length.toLocaleString(locale)
-              )}
-            </p>
             <h2 id={headingId} className="hd-wizard__title">
               {step?.label}
             </h2>
+            {step?.description !== undefined && (
+              <p className="hd-wizard__description">{step.description}</p>
+            )}
           </header>
           <div ref={bodyRef} className="hd-wizard__fields">
             {step?.render()}
           </div>
-          {problem !== null && <Alert tone="danger">{problem}</Alert>}
+          {problem !== null && (
+            <div className="hd-wizard__problem">
+              <Alert tone="danger">{problem}</Alert>
+            </div>
+          )}
           {/*
-            1.8 (TASARIM §3): a sticky foot, Back at the left, Next at the right. Back is not drawn
-            on the first step (a passive button without a reason is a finding); the primary waits
-            while a step is checked.
+            TASARIM §3, the canvas: the card's foot, Geri at the left (not on the first step), the
+            next step's name in the middle, İleri at the right. A click while a step is checked is
+            ignored; the primary shows it waits.
           */}
           <footer className="hd-wizard__footer">
-            {index > 0 && (
-              <Button
-                variant={UIVariant.SECONDARY}
-                size={UISize.MEDIUM}
-                disabled={isBusy}
-                onClick={back}
-              >
-                {words.back}
-              </Button>
-            )}
-            <span className="hd-wizard__spacer" />
-            {onCancel !== undefined && (
-              <Button
-                variant={UIVariant.GHOST}
-                size={UISize.MEDIUM}
-                onClick={cancel}
-              >
-                {words.cancel}
-              </Button>
-            )}
+            <span className="hd-wizard__start">
+              {!isInShell && cancelButton}
+              {index > 0 && (
+                <Button
+                  variant={UIVariant.SECONDARY}
+                  size={UISize.MEDIUM}
+                  onClick={() => {
+                    if (!isBusy) back();
+                  }}
+                >
+                  {words.back}
+                </Button>
+              )}
+            </span>
+            <span className="hd-wizard__next">
+              {nextStep === undefined ? "" : words.nextStep(nextStep.label)}
+            </span>
             <Button
               variant={UIVariant.PRIMARY}
               size={UISize.MEDIUM}

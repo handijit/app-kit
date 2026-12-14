@@ -84,7 +84,7 @@ describe("HomePage", () => {
     renderUi(home(spy));
 
     expect(
-      screen.getByRole("heading", { level: 2, name: "Bugün" })
+      screen.getByRole("heading", { level: 1, name: "Bugün" })
     ).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: "Sırada ne var?" })
@@ -93,7 +93,7 @@ describe("HomePage", () => {
     expect(screen.getByText("ipucu")).toBeTruthy();
     expectNoRawKeys();
     expect(expectNoDeadButtons(document.body, spy)).toBe(
-      1 + 2 + 1 + HOME_LIST_LIMIT
+      1 + 2 + 1 + 2 * HOME_LIST_LIMIT
     );
     expect(await violationsInBothThemes()).toEqual([]);
   });
@@ -107,7 +107,11 @@ describe("HomePage", () => {
         nextUpTitle: "Bekleyenler",
         emptyNextUp: {
           text: "Bugün iş yok.",
-          action: { label: "Araç kabul et", onClick: spy },
+          tip: (
+            <button type="button" onClick={spy}>
+              Araç kabul et
+            </button>
+          ),
         },
       })
     );
@@ -266,7 +270,7 @@ describe("RecordPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        level: 2,
+        level: 1,
         name: "34 ABC 123 · Ahmet Yılmaz",
       })
     ).toBeTruthy();
@@ -358,23 +362,28 @@ const Settings = ({
 };
 
 describe("SettingsPage", () => {
-  test("sections at the left, the fields and a sticky save; Özellikler turns a feature on", async () => {
+  test("sections at the left, each a card with its save; Özellikler turns a feature on", async () => {
     const spy = vi.fn();
     renderUi(<Settings spy={spy} />);
 
     expect(
-      screen.getByRole("heading", { level: 2, name: "Ayarlar" })
+      screen.getByRole("heading", { level: 1, name: "Ayarlar" })
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    // The canvas: every section is a card with its own save; the list scrolls to one.
+    const company = document.getElementById(
+      "hd-settings-company"
+    ) as HTMLElement;
+    const backup = document.getElementById("hd-settings-backup") as HTMLElement;
+    fireEvent.click(within(company).getByRole("button", { name: "Kaydet" }));
     expect(spy).toHaveBeenCalledTimes(1);
     expectNoDeadButtons(document.body, spy);
     fireEvent.click(screen.getByRole("button", { name: "Yedek" }));
     expect(
-      screen
-        .getByRole("button", { name: "Kaydet" })
-        .getAttribute("aria-disabled")
-    ).toBe("true");
-    expect(screen.getByRole("button", { name: "Kaydet" })).toHaveProperty(
+      screen.getByRole("button", { name: "Yedek" }).getAttribute("aria-current")
+    ).toBe("page");
+    const idle = within(backup).getByRole("button", { name: "Kaydet" });
+    expect(idle.getAttribute("aria-disabled")).toBe("true");
+    expect(idle).toHaveProperty(
       "textContent",
       "KaydetKaydedilecek değişiklik yok."
     );

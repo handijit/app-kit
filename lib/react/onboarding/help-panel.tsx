@@ -7,8 +7,8 @@ import {
   UIVariant,
 } from "@handijitcom/ui";
 import { useId, useState } from "react";
-import type { ReactElement } from "react";
-import { ArrowLeft, ChevronRight, Search } from "react-bootstrap-icons";
+import type { ReactElement, ReactNode } from "react";
+import { ArrowLeft, Search } from "react-bootstrap-icons";
 
 import { useAppKit } from "../provider/app-kit-provider";
 import { searchHelp } from "./help-search";
@@ -22,6 +22,8 @@ type HelpPanelProps<Route> = {
   screen?: string;
   /** Opens a topic's screen; without it the article has no button. */
   onNavigate?: (route: Route) => void;
+  /** The box at the panel's foot: how to reach support ("Yanıt bulamadınız mı? …"). */
+  support?: ReactNode;
   testId?: string;
 };
 
@@ -36,6 +38,7 @@ const HelpPanel = <Route,>({
   topics,
   screen,
   onNavigate,
+  support,
   testId,
 }: HelpPanelProps<Route>): ReactElement => {
   const { labels } = useAppKit();
@@ -75,7 +78,6 @@ const HelpPanel = <Route,>({
                     {topic.summary}
                   </span>
                 </span>
-                <ChevronRight aria-hidden="true" />
               </button>
             </li>
           ))}
@@ -89,7 +91,7 @@ const HelpPanel = <Route,>({
       onClose={onClose}
       title={open?.title ?? words.title}
       closeLabel={words.close}
-      size="md"
+      size="sm"
       testId={testId}
     >
       {open === undefined ? (
@@ -109,9 +111,12 @@ const HelpPanel = <Route,>({
             <EmptyState title={words.empty} size="sm" />
           ) : (
             <>
-              {list(words.thisScreen, here)}
+              {list(words.related, here)}
               {list(words.allTopics, rest)}
             </>
+          )}
+          {support !== undefined && (
+            <div className="hd-help-panel__support">{support}</div>
           )}
         </div>
       ) : (

@@ -1,15 +1,15 @@
 import type { ReactElement, ReactNode } from "react";
 
 type TemplateHeaderProps = {
-  /** The page's title (TASARIM §6: 28px, the title-2 role). */
+  /** The page's title (2.0, the approved canvas: Archivo 28/700, the page's `h1`). */
   title: ReactNode;
   /** One line under the title. */
   subtitle?: ReactNode;
-  /** The right end: the page's one primary action, last. */
+  /** The title row's right end: the page's secondary actions ("Excel'e aktar"). */
   actions?: ReactNode;
 };
 
-/** The title row every template starts with. */
+/** The title row of a page. */
 const TemplateHeader = ({
   title,
   subtitle,
@@ -17,7 +17,7 @@ const TemplateHeader = ({
 }: TemplateHeaderProps): ReactElement => (
   <header className="hd-tpl__head">
     <div className="hd-tpl__titles">
-      <h2 className="hd-tpl__title">{title}</h2>
+      <h1 className="hd-tpl__title">{title}</h1>
       {subtitle !== undefined && <p className="hd-tpl__subtitle">{subtitle}</p>}
     </div>
     {actions !== undefined && <div className="hd-tpl__actions">{actions}</div>}

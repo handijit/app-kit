@@ -71,16 +71,16 @@ describe("type surface", () => {
     >();
   });
 
-  test("should colour a card only in ui 3's tones", () => {
+  test("should colour a card in ui 4's status roles", () => {
     expectTypeOf<KanbanCard["tone"]>().toEqualTypeOf<
-      "info" | "ink" | "danger" | undefined
+      "info" | "success" | "warning" | "danger" | undefined
     >();
     const card: KanbanCard = {
       id: "1",
       columnId: "a",
       title: "A",
-      // @ts-expect-error ui 3 has no warning tone
-      tone: "warning",
+      // @ts-expect-error ui 4 has no ink tone (2.0: it is warning)
+      tone: "ink",
     };
     expect(card.id).toBe("1");
   });

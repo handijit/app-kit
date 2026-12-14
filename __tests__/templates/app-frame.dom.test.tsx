@@ -69,9 +69,6 @@ describe("AppShell (1.8): eight work items, Settings and Help at the foot", () =
     expect(screen.getByRole("link", { name: "Bölüm plan" })).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "Ayarlar" }));
     expect(screen.getByTestId("route").textContent).toBe("settings");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Ayarlar"
-    );
     fireEvent.click(screen.getByRole("link", { name: "Yardım" }));
     fireEvent.keyDown(window, { key: "F1" });
     expect(help).toHaveBeenCalledTimes(2);
@@ -100,9 +97,6 @@ describe("AppShell (1.8): eight work items, Settings and Help at the foot", () =
 
     expect(screen.getByRole("link", { name: "Bölüm plan" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Ayarlar" })).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Bölüm today"
-    );
   });
 
   test("a named settings entry without other views is current on its own route only", () => {
@@ -134,17 +128,12 @@ describe("AppShell (1.8): eight work items, Settings and Help at the foot", () =
         .getByRole("link", { name: "Seçenekler" })
         .getAttribute("aria-current")
     ).toBe("page");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Seçenekler"
-    );
   });
 
-  test("an unknown screen falls back to the program's name", () => {
+  test("an unknown screen marks no item", () => {
     renderUi(frame({ initial: { view: "elsewhere" }, withSettings: false }));
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Oto Servis"
-    );
+    expect(document.querySelector('[aria-current="page"]')).toBeNull();
   });
 
   test("the menu type stops at eight items", () => {

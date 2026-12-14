@@ -108,7 +108,7 @@ describe("StartChecklist", () => {
           {
             id: "b",
             label: "Logonuzu ekleyin",
-            hint: "Fişte görünür.",
+            actionLabel: "Ekle",
             isDone: false,
             onSelect: spy,
           },
@@ -118,7 +118,9 @@ describe("StartChecklist", () => {
 
     expect(screen.getByText("1 / 2 tamamlandı")).toBeTruthy();
     expect(screen.getByText("(tamamlandı)")).toBeTruthy();
-    expect(expectNoDeadButtons(document.body, spy)).toBe(3);
+    // The canvas: a job done keeps its mark only; an open one has its button.
+    expect(screen.getByRole("button", { name: "Ekle" })).toBeTruthy();
+    expect(expectNoDeadButtons(document.body, spy)).toBe(2);
     expectNoRawKeys();
     expect(await violationsInBothThemes()).toEqual([]);
   });
@@ -153,7 +155,7 @@ describe("ContextualTip and WhatsNew", () => {
 
     expect(screen.getByRole("dialog", { name: "Yenilikler" })).toBeTruthy();
     expect(screen.getByText("Raporlar gruplandı.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "İpucunu kapat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Anladım" }));
     fireEvent.click(
       screen.getAllByRole("button", { name: "Devam et" })[1] as HTMLElement
     );
@@ -177,13 +179,17 @@ describe("HelpPanel", () => {
       />
     );
 
-    expect(screen.getByRole("heading", { name: "Bu ekran" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Bu ekranla ilgili" })
+    ).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Tüm konular" })).toBeTruthy();
     expect(await violationsInBothThemes()).toEqual([]);
     fireEvent.change(screen.getByRole("searchbox", { name: "Yardımda ara" }), {
       target: { value: "yedek" },
     });
-    expect(screen.queryByRole("heading", { name: "Bu ekran" })).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Bu ekranla ilgili" })
+    ).toBeNull();
     expect(screen.getByRole("button", { name: /Yedek almak/ })).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox"), {
       target: { value: "zzz" },
@@ -210,7 +216,9 @@ describe("HelpPanel", () => {
   test("without a screen every topic is under all topics, and an article has no way to a screen without navigation", () => {
     renderUi(<HelpPanel<Route> isOpen onClose={vi.fn()} topics={TOPICS} />);
 
-    expect(screen.queryByRole("heading", { name: "Bu ekran" })).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Bu ekranla ilgili" })
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Araç kabul etmek/ }));
     expect(screen.queryByRole("button", { name: "Bu ekrana git" })).toBeNull();
   });

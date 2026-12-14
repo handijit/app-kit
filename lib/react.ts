@@ -287,3 +287,7 @@ export {
 } from "./react/frame/program-context";
 export type { Load } from "./react/frame/use-load";
 export { LOAD_FAILED, useLoad } from "./react/frame/use-load";
+export type { ShellBarProps } from "./react/shell/shell-bar";
+export { ShellBar, useInShell } from "./react/shell/shell-bar";
+export type { TrialNoticeProps } from "./react/shell/trial-notice";
+export { TrialNotice } from "./react/shell/trial-notice";

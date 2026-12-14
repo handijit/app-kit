@@ -17,7 +17,7 @@
   flex: 1;
   align-items: center;
   align-self: stretch;
-  gap: var(--hd-space-2);
+  gap: var(--hd-space-3);
   min-width: 0;
   user-select: none;
   -webkit-app-region: drag;
@@ -47,18 +47,31 @@ html[data-platform="mac"] .hd-app-shell__brand {
   line-height: 0;
 }
 
+.hd-app-shell__names {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* 2.0 (canvas): the program's name Archivo 17/700, the company under it. */
 .hd-app-shell__name {
   overflow: hidden;
+  color: var(--hd-text);
+  font-family: var(--hd-font-display);
+  font-size: 17px;
+  font-weight: var(--hd-font-weight-bold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.hd-app-shell__trail-sep {
-  color: var(--hd-text-3);
-}
-
-.hd-app-shell__trail {
-  color: var(--hd-text);
+.hd-app-shell__company {
+  overflow: hidden;
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+  font-weight: var(--hd-font-weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hd-app-shell__foot {
@@ -101,14 +114,14 @@ html[data-platform="mac"] .hd-app-shell__brand {
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-4);
-  height: calc(100dvh - var(--ui-header-height, 52px) - 2 * var(--hd-space-6));
+  height: calc(100dvh - var(--ui-header-height, 72px) - 2 * var(--hd-space-8));
   min-height: 0;
 }
 
 @media (max-width: 1024px) {
   .hd-app-shell__screen {
     height: calc(
-      100dvh - var(--ui-header-height, 52px) - 2 * var(--hd-space-4)
+      100dvh - var(--ui-header-height, 72px) - 2 * var(--hd-space-4)
     );
   }
 }
@@ -671,10 +684,14 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 /* ---------------------------------------------------------------- Settings */
 
+/*
+ * 2.0, the approved canvas ("6 · Ayarlar"): a 240px list of sections at 15px, the chosen one a
+ * raised white row with cobalt text on the page ground; the content takes the rest of the width.
+ */
 .hd-settings {
   display: grid;
   flex: 1;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 240px minmax(0, 1fr);
   gap: var(--hd-space-6);
   min-height: 0;
 }
@@ -698,14 +715,15 @@ html[data-platform="mac"] .hd-app-shell__brand {
   align-items: center;
   gap: var(--hd-space-2);
   width: 100%;
-  min-height: 34px;
-  padding: 0 var(--hd-space-3);
+  min-height: 42px;
+  padding: 0 calc(var(--hd-space-3) + 2px);
   border: 0;
-  border-radius: var(--hd-radius-xs);
+  border-radius: var(--hd-radius-sm);
   background: transparent;
-  color: var(--hd-text-2);
+  color: var(--hd-text);
   font: inherit;
-  font-size: var(--hd-type-small-size);
+  font-size: var(--hd-type-title-5-size);
+  font-weight: var(--hd-font-weight-medium);
   text-align: start;
   cursor: pointer;
 }
@@ -716,8 +734,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 }
 
 .hd-settings__nav-item:hover {
-  background: var(--hd-bg-inset);
-  color: var(--hd-text);
+  background: var(--hd-bg-surface);
 }
 
 .hd-settings__nav-item:focus-visible {
@@ -725,26 +742,12 @@ html[data-platform="mac"] .hd-app-shell__brand {
   outline-offset: 1px;
 }
 
-/*
- * 1.8: the chosen section is marked as the sidebar marks its current item (ui's AppShell): the
- * soft cobalt fill, cobalt text and the 2px bar at the start. The list sits on the page ground,
- * where the lightest cobalt step reads grey, so it takes the next one.
- */
 .hd-settings__nav-item[aria-current="page"],
 .hd-settings__nav-item[aria-current="page"]:hover {
-  position: relative;
-  background: var(--hd-primary-soft-hover);
+  background: var(--hd-bg-surface);
+  box-shadow: var(--hd-shadow-1);
   color: var(--hd-primary-text);
   font-weight: var(--hd-font-weight-semibold);
-}
-
-.hd-settings__nav-item[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  inset-block: var(--hd-space-1);
-  inset-inline-start: 0;
-  width: 2px;
-  background: var(--hd-primary);
 }
 
 .hd-settings__aside {
@@ -767,8 +770,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-settings__inner {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-6);
-  max-width: 860px;
+  gap: var(--hd-space-4);
   padding-right: var(--hd-space-3);
   padding-bottom: var(--hd-space-8);
 }
@@ -1594,6 +1596,15 @@ html[data-platform="mac"] .hd-app-shell__brand {
   border-inline-start-color: var(--hd-danger-line);
 }
 
+/* 2.0: the status roles of ui 4 (TASARIM §7). */
+.hd-kanban__card[data-tone="success"] {
+  border-inline-start-color: var(--hd-success-line);
+}
+
+.hd-kanban__card[data-tone="warning"] {
+  border-inline-start-color: var(--hd-warning-line);
+}
+
 .hd-kanban__card[data-picked] {
   box-shadow: var(--hd-shadow-2);
   outline: 2px dashed var(--hd-primary);
@@ -1933,11 +1944,12 @@ html[data-platform="mac"] .hd-app-shell__brand {
   justify-content: flex-end;
 }
 
-/* ------------------------------------------------------- Page templates (1.8) */
+/* ------------------------------------------------------- Page templates (2.0) */
 /*
- * The design standard's page templates (TASARIM §3, §6): a 24px page edge, 32px between sections,
- * the page title at the title-2 role (28px), sections at title-4 (18px). Layout only: every
- * control and colour comes from @handijitcom/ui and its tokens.
+ * The page templates as the owner-approved canvas draws them (TASARIM; `hdsablon/project`): a
+ * 32px page edge, cards of 14px on the page ground, the page title Archivo 28/700, section
+ * headings 17–18/600, body 14, secondary text the neutral role. Layout only: every control and
+ * colour comes from @handijitcom/ui and its tokens.
  */
 
 .hd-tpl {
@@ -1945,20 +1957,19 @@ html[data-platform="mac"] .hd-app-shell__brand {
   flex-direction: column;
   gap: var(--hd-space-6);
   min-width: 0;
-  padding: var(--hd-space-6);
 }
 
 .hd-tpl__head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--hd-space-4);
+  gap: var(--hd-space-3);
 }
 
 .hd-tpl__titles {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-1);
+  gap: calc(var(--hd-space-1) + 2px);
   min-width: 0;
 }
 
@@ -1968,34 +1979,140 @@ html[data-platform="mac"] .hd-app-shell__brand {
   font-family: var(--hd-font-display);
   font-size: var(--hd-type-title-2-size);
   font-weight: var(--hd-type-title-2-weight);
-  font-stretch: var(--hd-type-title-2-stretch);
   letter-spacing: var(--hd-type-title-2-letter-spacing);
   line-height: var(--hd-type-title-2-line-height);
 }
 
 .hd-tpl__subtitle {
   margin: 0;
-  color: var(--hd-text-2);
-  font-size: var(--hd-type-body-size);
+  color: var(--hd-neutral-fg);
+  font-size: var(--hd-type-title-5-size);
 }
 
 .hd-tpl__actions {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: var(--hd-space-2);
+  gap: var(--hd-space-3);
 }
 
 .hd-tpl__section-title {
   margin: 0;
   color: var(--hd-text);
-  font-family: var(--hd-font-display);
+  font-family: var(--hd-font-body);
   font-size: var(--hd-type-title-4-size);
   font-weight: var(--hd-type-title-4-weight);
   line-height: var(--hd-type-title-4-line-height);
 }
 
-/* Home: counted tiles, the waiting work. */
+/* A card of the canvas: the white surface, a hairline, 14px corners. */
+.hd-home__next,
+.hd-home__aside > *,
+.hd-checklist,
+.hd-settings-page__card,
+.hd-wizard__card {
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-bg-surface);
+}
+
+.hd-tpl button:focus-visible,
+.hd-shell-bar button:focus-visible,
+.hd-trial__subscribe:focus-visible {
+  outline: 2px solid var(--hd-focus);
+  outline-offset: 2px;
+}
+
+/* The shell's top bar as a page fills it (`ShellBar`). */
+
+.hd-shell-bar,
+.hd-shell-bar__start {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+  min-width: 0;
+}
+
+.hd-shell-bar:empty,
+.hd-shell-bar__start:empty,
+.hd-shell-bar__end:empty {
+  display: none;
+}
+
+.hd-shell-bar__end {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+}
+
+.hd-shell-bar__title {
+  margin: 0;
+  color: var(--hd-text);
+  font-family: var(--hd-font-display);
+  font-size: var(--hd-type-title-3-size);
+  font-weight: var(--hd-type-title-3-weight);
+}
+
+.hd-shell-bar__crumb {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+  font-size: var(--hd-type-title-5-size);
+}
+
+.hd-shell-bar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--hd-space-1) + 2px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hd-primary-text);
+  font: inherit;
+  font-weight: var(--hd-font-weight-medium);
+  cursor: pointer;
+}
+
+.hd-shell-bar__sep {
+  color: var(--hd-text-3);
+}
+
+.hd-shell-bar__current {
+  color: var(--hd-neutral-fg);
+}
+
+/* The trial's line at the sidebar's foot. */
+
+.hd-trial {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-1);
+  width: 100%;
+  margin-top: calc(var(--hd-space-2) + 2px);
+  padding: var(--hd-space-3) calc(var(--hd-space-3) + 2px);
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-bg-raised);
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+  line-height: 1.45;
+}
+
+.hd-trial strong {
+  color: var(--hd-text);
+}
+
+.hd-trial__subscribe {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hd-primary-text);
+  font: inherit;
+  font-weight: var(--hd-font-weight-semibold);
+  cursor: pointer;
+}
+
+/* Home: counted tiles, the waiting work, a card beside it. */
 
 .hd-home__tiles {
   display: grid;
@@ -2009,9 +2126,9 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-home__tile {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-2);
+  gap: calc(var(--hd-space-2) + 2px);
   width: 100%;
-  padding: var(--hd-space-4) var(--hd-space-6);
+  padding: var(--hd-space-5);
   border: 1px solid var(--hd-border);
   border-radius: var(--hd-radius-md);
   background: var(--hd-bg-surface);
@@ -2023,28 +2140,35 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 .hd-home__tile:hover {
   border-color: var(--hd-border-strong);
-  background: var(--hd-bg-raised);
 }
 
-.hd-home__tile:focus-visible,
-.hd-home__row:focus-visible,
-.hd-reports__item:focus-visible,
-.hd-checklist__item:focus-visible,
-.hd-help-panel__topic:focus-visible {
-  outline: 2px solid var(--hd-focus);
-  outline-offset: 2px;
+.hd-home__label {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+  color: var(--hd-neutral-fg);
+}
+
+/* The waiting row's state and step at the canvas's measures. */
+.hd-home__badge {
+  justify-content: center;
+  width: 120px;
+  box-sizing: border-box;
+}
+
+.hd-home__action {
+  min-height: 34px;
+  font-size: var(--hd-type-body-size);
 }
 
 /* The tile's role is a dot before its label (TASARIM §7); the label carries the meaning. */
 .hd-home__tile[data-tone] .hd-home__label::before {
   content: "";
-  display: inline-block;
+  flex-shrink: 0;
   width: 8px;
   height: 8px;
-  margin-inline-end: var(--hd-space-2);
   border-radius: 50%;
   background: var(--hd-text-3);
-  vertical-align: 1px;
 }
 
 .hd-home__tile[data-tone="info"] .hd-home__label::before {
@@ -2052,11 +2176,11 @@ html[data-platform="mac"] .hd-app-shell__brand {
 }
 
 .hd-home__tile[data-tone="warning"] .hd-home__label::before {
-  background: var(--hd-warning-solid);
+  background: var(--hd-warning-500);
 }
 
 .hd-home__tile[data-tone="success"] .hd-home__label::before {
-  background: var(--hd-success-solid);
+  background: var(--hd-success-600);
 }
 
 .hd-home__tile[data-tone="danger"] .hd-home__label::before {
@@ -2065,22 +2189,38 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 .hd-home__count {
   font-family: var(--hd-font-display);
-  font-size: var(--hd-type-title-1-size);
+  font-size: calc(var(--hd-type-title-1-size) + 2px);
   font-weight: var(--hd-type-title-1-weight);
-  line-height: var(--hd-type-title-1-line-height);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
-.hd-home__label {
-  color: var(--hd-text-2);
-  font-size: var(--hd-type-body-size);
+.hd-home__hint {
+  color: var(--hd-primary-text);
   font-weight: var(--hd-font-weight-medium);
+}
+
+.hd-home__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hd-space-4);
+  align-items: start;
+}
+
+.hd-home__columns[data-has-aside] {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.hd-home__aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-4);
 }
 
 .hd-home__next {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-3);
+  padding: var(--hd-space-5) var(--hd-space-6);
 }
 
 .hd-home__next-head {
@@ -2088,98 +2228,55 @@ html[data-platform="mac"] .hd-app-shell__brand {
   align-items: center;
   justify-content: space-between;
   gap: var(--hd-space-4);
+  margin-bottom: calc(var(--hd-space-1) + 2px);
 }
 
-.hd-home__list,
-.hd-reports__list,
-.hd-checklist__list,
-.hd-help-panel__list {
+.hd-home__list {
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--hd-border);
-  border-radius: var(--hd-radius-md);
-  background: var(--hd-bg-surface);
-  overflow: hidden;
 }
 
-.hd-home__list > li + li,
-.hd-reports__list > li + li,
-.hd-checklist__list > li + li,
-.hd-help-panel__list > li + li {
+.hd-home__row {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-4);
+  min-height: 56px;
   border-top: 1px solid var(--hd-border);
 }
 
-.hd-home__row,
-.hd-reports__item,
-.hd-checklist__item,
-.hd-help-panel__topic {
-  display: flex;
-  align-items: center;
-  gap: var(--hd-space-3);
-  width: 100%;
-  min-height: 52px;
-  padding: var(--hd-space-3) var(--hd-space-4);
+.hd-home__row-title {
+  flex-shrink: 0;
+  min-width: 104px;
+  padding: 0;
   border: 0;
-  background: transparent;
+  background: none;
   color: var(--hd-text);
   font: inherit;
+  font-size: var(--hd-type-title-5-size);
+  font-weight: var(--hd-font-weight-semibold);
   text-align: start;
   cursor: pointer;
 }
 
-.hd-home__row:hover,
-.hd-reports__item:hover,
-.hd-checklist__item:hover,
-.hd-help-panel__topic:hover {
-  background: var(--hd-bg-raised);
+.hd-home__row-title:hover {
+  color: var(--hd-primary-text);
 }
 
-.hd-home__row-text,
-.hd-reports__text,
-.hd-checklist__text,
-.hd-help-panel__text {
-  display: flex;
+.hd-home__row-meta {
   flex: 1;
-  flex-direction: column;
-  gap: var(--hd-space-1);
   min-width: 0;
-}
-
-.hd-home__row-title,
-.hd-reports__name,
-.hd-checklist__label,
-.hd-help-panel__title {
   overflow: hidden;
-  font-size: var(--hd-type-body-size);
-  font-weight: var(--hd-font-weight-medium);
+  color: var(--hd-neutral-fg);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.hd-home__row-meta,
-.hd-reports__description,
-.hd-checklist__hint,
-.hd-help-panel__summary {
-  color: var(--hd-text-2);
-  font-size: var(--hd-type-small-size);
-}
-
-.hd-home__row-chevron,
-.hd-reports__chevron,
-.hd-checklist__chevron {
-  flex-shrink: 0;
-  color: var(--hd-text-3);
 }
 
 .hd-home__empty {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--hd-space-3);
-  padding: var(--hd-space-6);
-  border: 1px dashed var(--hd-border-strong);
-  border-radius: var(--hd-radius-md);
+  gap: var(--hd-space-2);
   color: var(--hd-text-2);
 }
 
@@ -2187,21 +2284,25 @@ html[data-platform="mac"] .hd-app-shell__brand {
   margin: 0;
 }
 
-/* List: tabs, the search row, the table. */
+/* List: title and its secondary actions, the status strip with the search, the table. */
 
 .hd-tpl--list {
-  gap: var(--hd-space-4);
+  gap: calc(var(--hd-space-4) + 2px);
 }
 
 .hd-list__toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--hd-space-3);
 }
 
+.hd-list__spacer {
+  flex: 1;
+}
+
 .hd-list__search {
-  flex: 0 1 28rem;
+  flex: 0 1 260px;
   min-width: 0;
 }
 
@@ -2215,49 +2316,83 @@ html[data-platform="mac"] .hd-app-shell__brand {
   min-width: 0;
 }
 
-/* Record: header, tabs, side summary. */
+.hd-list__body[data-framed] {
+  overflow: hidden;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-bg-surface);
+}
+
+.hd-list__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hd-space-4);
+  padding: var(--hd-space-3) var(--hd-space-5);
+  border-top: 1px solid var(--hd-border);
+  color: var(--hd-text-2);
+}
+
+/* Record: the head card, the tabs, the content with its side summary. */
 
 .hd-tpl--record {
   gap: var(--hd-space-4);
-  padding-top: 0;
 }
 
 .hd-record__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--hd-space-6);
+  gap: var(--hd-space-4);
   align-items: start;
+  padding-top: var(--hd-space-4);
 }
 
 .hd-record__layout[data-has-side] {
-  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
 
 .hd-record__side {
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-4);
+  padding: var(--hd-space-5);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-bg-surface);
 }
 
 @media (max-width: 1100px) {
-  .hd-record__layout[data-has-side] {
+  .hd-record__layout[data-has-side],
+  .hd-home__columns[data-has-aside] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* Settings: the section's fields and its sticky save; the features. */
+/* Settings: the section list, a card per section with its save, the features. */
 
-.hd-settings-page__section {
+.hd-tpl--settings {
+}
+
+.hd-settings-page__card {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-4);
   min-width: 0;
+}
+
+.hd-settings-page__head {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--hd-space-1) + 2px);
+  padding: calc(var(--hd-space-5) + 2px) var(--hd-space-6) var(--hd-space-1);
 }
 
 .hd-settings-page__lead {
   margin: 0;
   color: var(--hd-text-2);
-  font-size: var(--hd-type-body-size);
+}
+
+.hd-settings-page__fields {
+  padding: var(--hd-space-4) var(--hd-space-6) var(--hd-space-5);
 }
 
 .hd-settings-page__save {
@@ -2265,28 +2400,23 @@ html[data-platform="mac"] .hd-app-shell__brand {
   bottom: 0;
   display: flex;
   justify-content: flex-end;
-  padding-block: var(--hd-space-3);
+  gap: calc(var(--hd-space-2) + 2px);
+  padding: calc(var(--hd-space-3) + 2px) var(--hd-space-6);
   border-top: 1px solid var(--hd-border);
-  background: var(--hd-bg-page);
+  border-radius: 0 0 var(--hd-radius-md) var(--hd-radius-md);
+  background: var(--hd-bg-raised);
 }
 
 .hd-features {
   margin: 0;
-  padding: 0;
+  padding: var(--hd-space-2) var(--hd-space-6) var(--hd-space-4);
   list-style: none;
-  border: 1px solid var(--hd-border);
-  border-radius: var(--hd-radius-md);
-  background: var(--hd-bg-surface);
 }
 
 .hd-features__row {
   display: flex;
   align-items: center;
-  gap: var(--hd-space-4);
-  padding: var(--hd-space-4);
-}
-
-.hd-features__row + .hd-features__row {
+  min-height: 64px;
   border-top: 1px solid var(--hd-border);
 }
 
@@ -2296,83 +2426,346 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 .hd-features__name {
   color: var(--hd-text);
-  font-size: var(--hd-type-body-size);
+  font-size: var(--hd-type-title-5-size);
   font-weight: var(--hd-font-weight-semibold);
 }
 
-/* Reports. */
+/* Reports: groups of cards, three to a row. */
+
+.hd-tpl--reports {
+  gap: calc(var(--hd-space-5) + 2px);
+}
 
 .hd-reports {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-8);
+  gap: calc(var(--hd-space-5) + 2px);
 }
 
 .hd-reports__group {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-3);
+  gap: calc(var(--hd-space-2) + 2px);
 }
 
-/* Start checklist, tip, what's new, help panel. */
+.hd-reports__group-title {
+  margin: 0;
+  color: var(--hd-neutral-fg);
+  font-size: var(--hd-type-title-5-size);
+  font-weight: var(--hd-font-weight-semibold);
+}
+
+.hd-reports__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hd-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 1100px) {
+  .hd-reports__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.hd-reports__item {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--hd-space-3) + 2px);
+  width: 100%;
+  height: 100%;
+  padding: var(--hd-space-4) calc(var(--hd-space-4) + 2px);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-bg-surface);
+  color: var(--hd-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.hd-reports__item:hover {
+  border-color: var(--hd-border-strong);
+}
+
+.hd-reports__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-primary-soft);
+  color: var(--hd-primary);
+  font-size: 20px;
+}
+
+.hd-reports__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hd-reports__name {
+  font-size: var(--hd-type-title-5-size);
+  font-weight: var(--hd-font-weight-semibold);
+}
+
+.hd-reports__description {
+  color: var(--hd-text-2);
+}
+
+.hd-reports__chevron {
+  flex-shrink: 0;
+  color: var(--hd-text-3);
+}
+
+/* Wizard: the steps as boxes, the step's card with its foot. */
+
+.hd-wizard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-5);
+  width: 100%;
+  max-width: 820px;
+  margin-inline: auto;
+}
+
+.hd-wizard__steps {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--hd-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-wizard__step-button {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: calc(var(--hd-space-3) + 2px) var(--hd-space-4);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-bg-surface);
+  color: var(--hd-text-2);
+  font: inherit;
+  text-align: start;
+}
+
+button.hd-wizard__step-button {
+  cursor: pointer;
+}
+
+.hd-wizard__step[data-state="done"] .hd-wizard__step-button {
+  border-color: transparent;
+  background: var(--hd-primary-soft);
+  color: var(--hd-primary-text);
+}
+
+.hd-wizard__step[data-state="current"] .hd-wizard__step-button {
+  border-color: transparent;
+  background: var(--hd-primary);
+  color: var(--hd-on-primary);
+}
+
+.hd-wizard__mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--hd-bg-inset);
+  color: var(--hd-text-2);
+  font-weight: var(--hd-font-weight-semibold);
+}
+
+.hd-wizard__step[data-state="done"] .hd-wizard__mark {
+  background: var(--hd-primary);
+  color: var(--hd-on-primary);
+}
+
+.hd-wizard__step[data-state="current"] .hd-wizard__mark {
+  background: var(--hd-bg-surface);
+  color: var(--hd-primary-text);
+}
+
+.hd-wizard__step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hd-wizard__count {
+  font-size: var(--hd-type-caption-size);
+}
+
+.hd-wizard__step-name {
+  overflow: hidden;
+  font-size: var(--hd-type-title-5-size);
+  font-weight: var(--hd-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-wizard__card {
+  display: flex;
+  flex-direction: column;
+}
+
+.hd-wizard__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-1);
+  padding: var(--hd-space-6) 28px var(--hd-space-2);
+}
+
+.hd-wizard__title {
+  margin: 0;
+  font-size: var(--hd-type-title-4-size);
+  font-weight: var(--hd-type-title-4-weight);
+}
+
+.hd-wizard__description {
+  margin: 0;
+  color: var(--hd-text-2);
+}
+
+.hd-wizard__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+  padding: var(--hd-space-4) 28px var(--hd-space-6);
+}
+
+.hd-wizard__problem {
+  padding: 0 28px var(--hd-space-4);
+}
+
+.hd-wizard__footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--hd-space-2) + 2px);
+  padding: var(--hd-space-4) 28px;
+  border-top: 1px solid var(--hd-border);
+  border-radius: 0 0 var(--hd-radius-md) var(--hd-radius-md);
+  background: var(--hd-bg-raised);
+}
+
+.hd-wizard__start {
+  display: flex;
+  gap: calc(var(--hd-space-2) + 2px);
+}
+
+.hd-wizard__next {
+  flex: 1;
+  color: var(--hd-text-2);
+  text-align: center;
+}
+
+/* Start checklist. */
 
 .hd-checklist {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-3);
-  padding: var(--hd-space-4) var(--hd-space-6);
-  border: 1px solid var(--hd-primary-line);
-  border-radius: var(--hd-radius-md);
-  background: var(--hd-primary-soft);
+  gap: calc(var(--hd-space-3) + 2px);
+  padding: var(--hd-space-6);
+  border-color: var(--hd-primary-line);
 }
 
 .hd-checklist__head {
   display: flex;
   align-items: center;
-  gap: var(--hd-space-3);
+  gap: calc(var(--hd-space-3) + 2px);
+}
+
+.hd-checklist__titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--hd-space-1);
+  min-width: 0;
 }
 
 .hd-checklist__count {
-  flex: 1;
   color: var(--hd-text-2);
-  font-size: var(--hd-type-small-size);
+}
+
+.hd-checklist__progress {
+  width: 160px;
+  flex-shrink: 0;
+}
+
+.hd-checklist__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-checklist__item {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--hd-space-3) + 2px);
+  min-height: 52px;
+  border-top: 1px solid var(--hd-border);
 }
 
 .hd-checklist__mark {
-  flex-shrink: 0;
-  color: var(--hd-text-3);
-  font-size: 18px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border: 2px solid var(--hd-border-strong);
+  border-radius: 50%;
 }
 
 .hd-checklist__item[data-done] .hd-checklist__mark {
-  color: var(--hd-success-solid);
+  border-color: var(--hd-success-solid);
+  background: var(--hd-success-solid);
+  color: var(--hd-success-on-solid);
+}
+
+.hd-checklist__label {
+  flex: 1;
+  font-size: var(--hd-type-title-5-size);
+  font-weight: var(--hd-font-weight-medium);
 }
 
 .hd-checklist__item[data-done] .hd-checklist__label {
-  color: var(--hd-text-2);
+  color: var(--hd-text-3);
+  font-weight: var(--hd-font-weight-regular);
   text-decoration: line-through;
 }
 
+/* The screen's tip: a dark card (the dark theme's island). */
+
 .hd-tip {
   display: flex;
-  align-items: flex-start;
-  gap: var(--hd-space-3);
-  padding: var(--hd-space-3) var(--hd-space-4);
-  border: 1px solid var(--hd-info-line);
-  border-radius: var(--hd-radius-md);
-  background: var(--hd-info-bg);
-  color: var(--hd-info-fg);
-}
-
-.hd-tip__icon {
-  flex-shrink: 0;
-  margin-top: 2px;
-  font-size: 18px;
-}
-
-.hd-tip__text {
-  flex: 1;
-  min-width: 0;
+  flex-direction: column;
+  align-self: flex-start;
+  gap: var(--hd-space-2);
+  max-width: 420px;
+  padding: calc(var(--hd-space-3) + 2px) var(--hd-space-4);
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-bg-surface);
+  color: var(--hd-text);
 }
 
 .hd-tip__title {
@@ -2381,8 +2774,12 @@ html[data-platform="mac"] .hd-app-shell__brand {
 }
 
 .hd-tip__body {
-  color: var(--hd-text);
-  font-size: var(--hd-type-small-size);
+  line-height: 1.5;
+}
+
+.hd-tip__actions {
+  display: flex;
+  gap: calc(var(--hd-space-2) + 2px);
 }
 
 .hd-whats-new {
@@ -2392,6 +2789,8 @@ html[data-platform="mac"] .hd-app-shell__brand {
   margin: 0;
   padding-inline-start: var(--hd-space-6);
 }
+
+/* Help panel. */
 
 .hd-help-panel {
   display: flex;
@@ -2409,7 +2808,57 @@ html[data-platform="mac"] .hd-app-shell__brand {
   margin: 0;
   color: var(--hd-text-2);
   font-size: var(--hd-type-small-size);
+  font-weight: var(--hd-font-weight-regular);
+}
+
+.hd-help-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-help-panel__topic {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--hd-space-3) calc(var(--hd-space-3) + 2px);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-bg-surface);
+  color: var(--hd-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.hd-help-panel__topic:hover {
+  border-color: var(--hd-border-strong);
+}
+
+.hd-help-panel__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hd-help-panel__title {
   font-weight: var(--hd-font-weight-semibold);
+}
+
+.hd-help-panel__summary {
+  color: var(--hd-text-2);
+}
+
+.hd-help-panel__support {
+  padding: calc(var(--hd-space-3) + 2px);
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-bg-raised);
+  color: var(--hd-neutral-fg);
+  line-height: 1.5;
 }
 
 .hd-help-panel__article {
@@ -2423,19 +2872,6 @@ html[data-platform="mac"] .hd-app-shell__brand {
   max-width: 70ch;
   color: var(--hd-text);
   line-height: var(--hd-type-body-line-height);
-}
-
-/* ProgramFrame's Ayarlar > Yedekleme: a column of its parts, the buttons in a row. */
-.hd-app-backup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hd-space-4);
-}
-
-.hd-app-backup__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hd-space-2);
 }
 
 /* Document preview (1.10): the pages on the inset ground, as on a desk. */

@@ -113,6 +113,8 @@ type FeatureLabels = {
     finish: string;
     cancel: string;
     step: (index: string, count: string) => string;
+    /** The wizard's foot: the name of the step after this one (2.0). */
+    nextStep: (name: string) => string;
     optional: string;
   };
   dashboard: { label: string; refresh: string };
@@ -317,6 +319,7 @@ const DEFAULT_FEATURE_LABELS: FeatureLabels = {
     finish: "Bitir",
     cancel: "Vazgeç",
     step: (index, count) => `Adım ${index} / ${count}`,
+    nextStep: (name) => `Sonraki adım: ${name}`,
     optional: "isteğe bağlı",
   },
   dashboard: { label: "Pano", refresh: "Yenile" },

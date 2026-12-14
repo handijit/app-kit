@@ -1,9 +1,10 @@
 import { EmptyState } from "@handijitcom/ui";
 import { useId } from "react";
-import type { ReactElement } from "react";
-import { ChevronRight } from "react-bootstrap-icons";
+import type { ReactElement, ReactNode } from "react";
+import { BarChartLine, ChevronRight } from "react-bootstrap-icons";
 
 import { useAppKit } from "../provider/app-kit-provider";
+import { ShellBar, useInShell } from "../shell/shell-bar";
 import { TemplateHeader } from "./template-header";
 
 /** A report as the list shows it: a name and one sentence, never a code. */
@@ -13,6 +14,8 @@ type ReportEntry = {
   title: string;
   /** What it answers, in one sentence. */
   description: string;
+  /** Its picture on the cobalt tile (a bootstrap icon); default a chart. */
+  icon?: ReactNode;
   /** Opens the report (its filter, table and Yazdır / PDF / Excel). */
   onOpen: () => void;
 };
@@ -40,9 +43,9 @@ const ReportGroupSection = ({
   const headingId = useId();
   return (
     <section className="hd-reports__group" aria-labelledby={headingId}>
-      <h3 id={headingId} className="hd-tpl__section-title">
+      <h2 id={headingId} className="hd-reports__group-title">
         {group.title}
-      </h3>
+      </h2>
       <ul className="hd-reports__list">
         {group.reports.map((report) => (
           <li key={report.id}>
@@ -51,6 +54,9 @@ const ReportGroupSection = ({
               className="hd-reports__item"
               onClick={report.onOpen}
             >
+              <span className="hd-reports__icon" aria-hidden="true">
+                {report.icon ?? <BarChartLine />}
+              </span>
               <span className="hd-reports__text">
                 <span className="hd-reports__name">{report.title}</span>
                 <span className="hd-reports__description">
@@ -81,9 +87,15 @@ const ReportsList = ({
   const { labels } = useAppKit();
   const words = labels.templates.reports;
   const filled = groups.filter((group) => group.reports.length > 0);
+  const isInShell = useInShell();
   return (
     <section className="hd-tpl hd-tpl--reports" data-testid={testId}>
-      <TemplateHeader title={title ?? words.title} />
+      {/* 2.0 (the approved canvas): the page's name is the top bar's title inside `AppShell`. */}
+      {isInShell ? (
+        <ShellBar title={title ?? words.title} />
+      ) : (
+        <TemplateHeader title={title ?? words.title} />
+      )}
       {filled.length === 0 ? (
         <EmptyState title={words.empty} />
       ) : (

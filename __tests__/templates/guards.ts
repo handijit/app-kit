@@ -15,6 +15,8 @@ const expectNoDeadButtons = (root: HTMLElement, handler: Mock): number => {
     // The current section or tab is where the user already is: choosing it again changes nothing.
     (button) =>
       !button.disabled &&
+      // ui's reasoned disabled button says why it waits instead of acting.
+      button.getAttribute("aria-disabled") !== "true" &&
       // A scroll arrow of an overflowing strip is out of the tab order and hidden from readers.
       button.closest('[aria-hidden="true"]') === null &&
       !button.hasAttribute("aria-current") &&

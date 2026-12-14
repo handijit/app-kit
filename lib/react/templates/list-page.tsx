@@ -14,6 +14,7 @@ import type { ReactElement, ReactNode } from "react";
 import { Funnel, Search, ThreeDots } from "react-bootstrap-icons";
 
 import { PatternState } from "../patterns/pattern-state";
+import { ShellBar, useInShell } from "../shell/shell-bar";
 import { useAppKit } from "../provider/app-kit-provider";
 import { TemplateHeader } from "./template-header";
 
@@ -24,15 +25,19 @@ type ListPageProps = {
   /** The record kind in the plural ("İş emirleri"). */
   title: string;
   subtitle?: ReactNode;
-  /** "Yeni …": the page's one primary, at the title's right. */
+  /** "Yeni …": the page's one primary, in the top bar inside `AppShell`. */
   primaryAction?: ListAction;
+  /** Secondary actions at the title's right ("Excel'e aktar"). */
+  actions?: ReactNode;
+  /** The line under the table ("Atölyede 6 iş emri"; "Satıra tıklayınca iş emri açılır"). */
+  footer?: { count: ReactNode; hint?: ReactNode };
   /** 2–6 counted status tabs, the last one "Tümü" (TASARIM §3). */
   tabs?: {
     items: readonly StatusTabItem[];
     activeId: string;
     onChange: (id: string) => void;
   };
-  /** The search box, in the same place on every list: under the tabs, at the left. */
+  /** The search box, in the same place on every list: beside the tabs, at the right. */
   search: {
     value: string;
     onChange: (value: string) => void;
@@ -67,6 +72,8 @@ const ListPage = ({
   title,
   subtitle,
   primaryAction,
+  actions,
+  footer,
   tabs,
   search,
   onOpenFilter,
@@ -84,7 +91,18 @@ const ListPage = ({
   const { labels } = useAppKit();
   const words = labels.templates.list;
   const listId = useId();
+  const isInShell = useInShell();
   const searchId = useId();
+  const primary =
+    primaryAction === undefined ? null : (
+      <Button
+        variant={UIVariant.PRIMARY}
+        size={UISize.MEDIUM}
+        onClick={primaryAction.onClick}
+      >
+        {primaryAction.label}
+      </Button>
+    );
   const emptyContent =
     isFiltered && onClearFilter !== undefined ? (
       <EmptyState
@@ -119,31 +137,31 @@ const ListPage = ({
     );
   return (
     <section className="hd-tpl hd-tpl--list" data-testid={testId}>
+      {isInShell && primary !== null && <ShellBar actions={primary} />}
       <TemplateHeader
         title={title}
         subtitle={subtitle}
         actions={
-          primaryAction === undefined ? undefined : (
-            <Button
-              variant={UIVariant.PRIMARY}
-              size={UISize.MEDIUM}
-              onClick={primaryAction.onClick}
-            >
-              {primaryAction.label}
-            </Button>
+          actions === undefined &&
+          (isInShell || primary === null) ? undefined : (
+            <>
+              {actions}
+              {!isInShell && primary}
+            </>
           )
         }
       />
-      {tabs !== undefined && (
-        <StatusTabs
-          ariaLabel={words.tabs}
-          items={tabs.items}
-          activeId={tabs.activeId}
-          onChange={tabs.onChange}
-          controls={listId}
-        />
-      )}
       <div className="hd-list__toolbar">
+        {tabs !== undefined && (
+          <StatusTabs
+            ariaLabel={words.tabs}
+            items={tabs.items}
+            activeId={tabs.activeId}
+            onChange={tabs.onChange}
+            controls={listId}
+          />
+        )}
+        <span className="hd-list__spacer" />
         <div className="hd-list__search">
           <label htmlFor={searchId} className="hd-visually-hidden">
             {search.placeholder}
@@ -184,10 +202,25 @@ const ListPage = ({
           )}
         </div>
       </div>
-      <div id={listId} className="hd-list__body">
+      {/*
+        2.0 (the canvas): with a footer line, the table and its line are one card; ui's table drops
+        its own frame inside it (`data-ui-flush`).
+      */}
+      <div
+        id={listId}
+        className="hd-list__body"
+        data-framed={footer === undefined || isEmpty ? undefined : ""}
+        data-ui-flush={footer === undefined || isEmpty ? undefined : ""}
+      >
         <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
           {isEmpty ? emptyContent : children}
         </PatternState>
+        {footer !== undefined && !isEmpty && (
+          <div className="hd-list__footer">
+            <span>{footer.count}</span>
+            {footer.hint !== undefined && <span>{footer.hint}</span>}
+          </div>
+        )}
       </div>
     </section>
   );

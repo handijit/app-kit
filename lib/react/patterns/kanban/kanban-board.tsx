@@ -20,7 +20,7 @@ import type { EmptyContent } from "../pattern-state";
 type KanbanColumn = {
   id: string;
   title: string;
-  /** The most cards it should hold; more turns the header to the ink tone (and says so). */
+  /** The most cards it should hold; more turns the header to the warning tone (and says so). */
   limit?: number;
 };
 
@@ -33,7 +33,7 @@ type KanbanCard = {
   /** A line under the title: a plate, a due time, a badge. */
   meta?: ReactNode;
   /** A coloured edge; never the only signal (say why in `subtitle` or `meta`). */
-  tone?: "info" | "ink" | "danger";
+  tone?: "info" | "success" | "warning" | "danger";
   /** Not moved (a closed job). */
   isLocked?: boolean;
 };
@@ -362,7 +362,7 @@ const KanbanBoard = ({
                     <h3 id={headingId} className="hd-kanban__title">
                       {column.title}
                     </h3>
-                    <Badge tone={isOver ? "ink" : "neutral"}>
+                    <Badge tone={isOver ? "warning" : "neutral"}>
                       {column.limit === undefined
                         ? count(list.length)
                         : words.limit(count(list.length), count(column.limit))}

@@ -21,6 +21,10 @@ type TemplateLabels = {
     nextUpEmpty: string;
     /** The accessible name of the counted tiles. */
     tiles: string;
+    /** A tile's way on when it gives none. */
+    open: string;
+    /** A waiting row's button when it has no step of its own. */
+    openRecord: string;
   };
   list: {
     /** The ⋯ button of a list ("Silinenleri göster" lives there). */
@@ -57,6 +61,8 @@ type TemplateLabels = {
   };
   help: {
     title: string;
+    /** The heading over the open screen's topics in the panel (2.0). */
+    related: string;
     close: string;
     search: string;
     searchPlaceholder: string;
@@ -69,14 +75,28 @@ type TemplateLabels = {
     openScreen: string;
   };
   checklist: {
-    title: string;
+    title: (steps: number) => string;
+    /** The progress bar's accessible name. */
+    progressLabel: string;
     progress: (done: number, total: number) => string;
+    /** An open job's button when it gives none. */
+    start: string;
     dismiss: string;
     /** Read after a done item's name. */
     done: string;
   };
   tip: {
+    title: string;
     dismiss: string;
+  };
+  /** The sidebar's trial notice (2.0). */
+  trial: {
+    /** "Deneme sürümü:" before the days. */
+    lead: string;
+    days: (days: number) => string;
+    /** "kaldı" after the days. */
+    left: string;
+    subscribe: string;
   };
   whatsNew: {
     title: string;
@@ -102,6 +122,8 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     showAll: "Tümü",
     nextUpEmpty: "Bekleyen iş yok.",
     tiles: "Bugünün özeti",
+    open: "Listeyi gör",
+    openRecord: "Aç",
   },
   list: {
     more: "Diğer işlemler",
@@ -122,6 +144,7 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
   reports: { title: "Raporlar", empty: "Henüz rapor yok." },
   help: {
     title: "Yardım",
+    related: "Bu ekranla ilgili",
     close: "Yardımı kapat",
     search: "Yardımda ara",
     searchPlaceholder: "Ne yapmak istiyorsunuz?",
@@ -132,12 +155,21 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     openScreen: "Bu ekrana git",
   },
   checklist: {
-    title: "Başlarken",
+    title: (steps) =>
+      `Hoş geldiniz. Programı ${String(steps)} adımda hazırlayın`,
+    progressLabel: "Hazırlık",
+    start: "Başla",
     progress: (done, total) => `${String(done)} / ${String(total)} tamamlandı`,
     dismiss: "Listeyi gizle",
     done: "tamamlandı",
   },
-  tip: { dismiss: "İpucunu kapat" },
+  tip: { title: "İpucu", dismiss: "Anladım" },
+  trial: {
+    lead: "Deneme sürümü:",
+    days: (days) => `${String(days)} gün`,
+    left: "kaldı",
+    subscribe: "Abone ol",
+  },
   whatsNew: { title: "Yenilikler", close: "Devam et" },
   document: {
     print: "Yazdır",

@@ -5,6 +5,7 @@ import { SettingsLayout } from "../settings/settings-layout";
 import type { SettingsSection } from "../settings/settings-layout";
 import { useAppKit } from "../provider/app-kit-provider";
 import { useUnsavedWork } from "../unsaved-work/unsaved-work";
+import { ShellBar, useInShell } from "../shell/shell-bar";
 import { TemplateHeader } from "./template-header";
 
 /** The id of the optional features' section. */
@@ -12,6 +13,8 @@ const FEATURES_SECTION = "features";
 
 /** A section of the settings page with its content and its save. */
 type SettingsPageSection<Id extends string> = SettingsSection<Id> & {
+  /** One sentence under the section's name: where it shows ("Fatura, fiş ve raporların başında görünür."). */
+  description?: string;
   /** The section's fields: a `FormGrid`, label above. */
   content: ReactNode;
   /** Saves the section; given, a sticky "Kaydet" stands at the section's bottom right. */
@@ -49,10 +52,11 @@ type SettingsPageProps<Id extends string> = {
 };
 
 /**
- * The settings page (TASARIM §3): sections at the left, the chosen one at the right with its
- * fields (label above) and a sticky "Kaydet" at its bottom right; leaving with unsaved changes
- * asks first. "Özellikler" lists every optional feature as one row (name, one sentence, a switch);
- * the shell hides a feature's menu items while it is off (`AppShell`'s `enabledFeatures`).
+ * The settings page (TASARIM §3, the approved canvas): the sections' list at the left, every
+ * section a card at the right — its name, one sentence, its fields and its own "Kaydet"; choosing
+ * a section brings its card into view. "Özellikler" comes first: every optional feature as one row
+ * (name, one sentence, a switch); the shell hides a feature's menu items while it is off
+ * (`AppShell`'s `enabledFeatures`). Leaving with unsaved changes asks first.
  */
 const SettingsPage = <Id extends string>({
   title,
@@ -67,27 +71,46 @@ const SettingsPage = <Id extends string>({
   const { labels } = useAppKit();
   const words = labels.templates.settings;
   const all: SettingsSection<Id | typeof FEATURES_SECTION>[] = [
-    ...sections,
     ...(features === undefined
       ? []
       : [{ id: FEATURES_SECTION, label: words.features } as const]),
+    ...sections,
   ];
-  const section = sections.find((item) => item.id === current);
-  useUnsavedWork(section?.isDirty === true);
+  useUnsavedWork(sections.some((item) => item.isDirty === true));
+  const isInShell = useInShell();
+  const cardId = (id: string): string => `hd-settings-${id}`;
+  // The list leads to the card: it is marked and brought into view.
+  const select = (id: Id | typeof FEATURES_SECTION): void => {
+    onSelect(id);
+    document
+      .getElementById(cardId(id))
+      ?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  };
   return (
     <section className="hd-tpl hd-tpl--settings" data-testid={testId}>
-      <TemplateHeader title={title ?? words.title} />
+      {/* 2.0 (the approved canvas): the page's name is the top bar's title inside `AppShell`. */}
+      {isInShell ? (
+        <ShellBar title={title ?? words.title} />
+      ) : (
+        <TemplateHeader title={title ?? words.title} />
+      )}
       <SettingsLayout
         sections={all}
         current={current}
-        onSelect={onSelect}
+        onSelect={select}
         aside={aside}
       >
-        {current === FEATURES_SECTION && features !== undefined ? (
-          <div className="hd-settings-page__section">
-            <p className="hd-settings-page__lead">
-              {words.featuresDescription}
-            </p>
+        {features !== undefined && (
+          <section
+            id={cardId(FEATURES_SECTION)}
+            className="hd-settings-page__card"
+          >
+            <header className="hd-settings-page__head">
+              <h2 className="hd-tpl__section-title">{words.features}</h2>
+              <p className="hd-settings-page__lead">
+                {words.featuresDescription}
+              </p>
+            </header>
             <ul className="hd-features">
               {features.map((feature) => (
                 <li key={feature.id} className="hd-features__row">
@@ -104,11 +127,22 @@ const SettingsPage = <Id extends string>({
                 </li>
               ))}
             </ul>
-          </div>
-        ) : (
-          <div className="hd-settings-page__section">
-            <div className="hd-settings-page__fields">{section?.content}</div>
-            {section?.onSave !== undefined && (
+          </section>
+        )}
+        {sections.map((section) => (
+          <section
+            key={section.id}
+            id={cardId(section.id)}
+            className="hd-settings-page__card"
+          >
+            <header className="hd-settings-page__head">
+              <h2 className="hd-tpl__section-title">{section.label}</h2>
+              {section.description !== undefined && (
+                <p className="hd-settings-page__lead">{section.description}</p>
+              )}
+            </header>
+            <div className="hd-settings-page__fields">{section.content}</div>
+            {section.onSave !== undefined && (
               <footer className="hd-settings-page__save">
                 <Button
                   variant={UIVariant.PRIMARY}
@@ -122,8 +156,8 @@ const SettingsPage = <Id extends string>({
                 </Button>
               </footer>
             )}
-          </div>
-        )}
+          </section>
+        ))}
       </SettingsLayout>
     </section>
   );

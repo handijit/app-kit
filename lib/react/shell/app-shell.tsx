@@ -24,13 +24,14 @@ import type {
   ToastInset,
   ToastPlacement,
 } from "@handijitcom/ui";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { Puzzle, QuestionCircle } from "react-bootstrap-icons";
 
 import { hasOpenDialog } from "../platform/has-open-dialog";
 import { FooterClearanceContext, useFooterRegistry } from "./footer-clearance";
-import { ShellTrailContext, useTrailState } from "./shell-trail";
+import { ShellBarContext } from "./shell-bar";
+import type { BarMode, ShellBarSlots } from "./shell-bar";
 import { useAppKit } from "../provider/app-kit-provider";
 import { useNavigation } from "../navigation/navigation";
 
@@ -89,6 +90,8 @@ type AppShellProps<Route extends RouteLike> = {
   brand: {
     /** The program's name; also the toolbar title when no section is current. */
     name: string;
+    /** The company the program is set up for, under the name (2.0, the canvas): "Usta Oto Servis". */
+    company?: string;
     /**
      * The program's logo before the name, drawn as it is (e.g. program-identity's `ProgramLogo`
      * at 22 px; `aria-hidden`, the name follows). Given, it takes the mark's place.
@@ -312,7 +315,14 @@ const AppShell = <Route extends RouteLike>({
   }, []);
 
   const footers = useFooterRegistry();
-  const [trail, setTrail] = useTrailState();
+  // 2.0: a page fills the top bar through `ShellBar` (portals into these two places).
+  const [barStart, setBarStart] = useState<HTMLElement | null>(null);
+  const [barEnd, setBarEnd] = useState<HTMLElement | null>(null);
+  const [barMode, setBarMode] = useState<BarMode>("search");
+  const bar = useMemo<ShellBarSlots>(
+    () => ({ start: barStart, end: barEnd, setMode: setBarMode }),
+    [barStart, barEnd]
+  );
   const words = labels.templates.frame;
   // No URL: the link names its section and a click moves the program's own stack.
   const link = (
@@ -397,7 +407,12 @@ const AppShell = <Route extends RouteLike>({
                 {brand.logo}
               </span>
             )}
-            <span className="hd-app-shell__name">{brand.name}</span>
+            <span className="hd-app-shell__names">
+              <span className="hd-app-shell__name">{brand.name}</span>
+              {brand.company !== undefined && (
+                <span className="hd-app-shell__company">{brand.company}</span>
+              )}
+            </span>
           </div>
         }
         navigation={
@@ -428,24 +443,16 @@ const AppShell = <Route extends RouteLike>({
           ) : undefined
         }
         title={
-          <h1 className="hd-app-shell__title">
-            {title ?? (
-              <>
-                {current?.label ??
-                  (isSettingsCurrent
-                    ? (settings.label ?? words.settings)
-                    : brand.name)}
-                {trail !== null && (
-                  <>
-                    <span className="hd-app-shell__trail-sep">{" / "}</span>
-                    <span className="hd-app-shell__trail">{trail}</span>
-                  </>
-                )}
-              </>
+          // 2.0 (the approved canvas): the bar's start is the page's (`ShellBar`): its title or the
+          // crumb back to its list; else the program's own title, else only the search.
+          <div className="hd-shell-bar" data-mode={barMode}>
+            {title !== undefined && barMode === "search" && (
+              <h1 className="hd-app-shell__title">{title}</h1>
             )}
-          </h1>
+            <div ref={setBarStart} className="hd-shell-bar__start" />
+          </div>
         }
-        search={search}
+        search={barMode === "title" ? undefined : search}
         actions={
           <div className="hd-app-shell__actions">
             {onOpenCommands !== undefined && (
@@ -467,6 +474,7 @@ const AppShell = <Route extends RouteLike>({
               </Button>
             )}
             {actions}
+            <div ref={setBarEnd} className="hd-shell-bar__end" />
           </div>
         }
         labels={{
@@ -484,9 +492,9 @@ const AppShell = <Route extends RouteLike>({
           {banner}
           <div className="hd-app-shell__content">
             <FooterClearanceContext.Provider value={footers.register}>
-              <ShellTrailContext.Provider value={setTrail}>
+              <ShellBarContext.Provider value={bar}>
                 {children}
-              </ShellTrailContext.Provider>
+              </ShellBarContext.Provider>
             </FooterClearanceContext.Provider>
           </div>
         </div>

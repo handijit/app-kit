@@ -1,12 +1,13 @@
-import { IconButton } from "@handijitcom/ui";
+import { Button, UISize, UIVariant } from "@handijitcom/ui";
 import type { ReactElement, ReactNode } from "react";
-import { Lightbulb, XLg } from "react-bootstrap-icons";
 
 import { useAppKit } from "../provider/app-kit-provider";
 
 type ContextualTipProps = {
-  /** A short title ("Kalemleri sürükleyin"). */
-  title: string;
+  /** A short title; default `templates.tip.title` ("İpucu"). */
+  title?: string;
+  /** A second way on beside "Anladım" ("Kısa tur"). */
+  action?: { label: string; onClick: () => void };
   /** One or two sentences. */
   children: ReactNode;
   /** Closes it for good: the program keeps the tip's id as seen. */
@@ -20,25 +21,36 @@ type ContextualTipProps = {
  */
 const ContextualTip = ({
   title,
+  action,
   children,
   onDismiss,
   testId,
 }: ContextualTipProps): ReactElement => {
   const { labels } = useAppKit();
+  const words = labels.templates.tip;
+  // 2.0, the approved canvas: a dark card (the dark theme's island), "Anladım" and a second way on.
   return (
-    <aside className="hd-tip" data-testid={testId}>
-      <Lightbulb className="hd-tip__icon" aria-hidden="true" />
-      <div className="hd-tip__text">
-        <p className="hd-tip__title">{title}</p>
-        <div className="hd-tip__body">{children}</div>
+    <aside className="hd-tip" data-theme="dark" data-testid={testId}>
+      <p className="hd-tip__title">{title ?? words.title}</p>
+      <div className="hd-tip__body">{children}</div>
+      <div className="hd-tip__actions">
+        <Button
+          variant={UIVariant.SECONDARY}
+          size={UISize.SMALL}
+          onClick={onDismiss}
+        >
+          {words.dismiss}
+        </Button>
+        {action !== undefined && (
+          <Button
+            variant={UIVariant.GHOST}
+            size={UISize.SMALL}
+            onClick={action.onClick}
+          >
+            {action.label}
+          </Button>
+        )}
       </div>
-      <IconButton
-        icon={<XLg aria-hidden="true" />}
-        label={labels.templates.tip.dismiss}
-        variant="ghost"
-        size="sm"
-        onClick={onDismiss}
-      />
     </aside>
   );
 };

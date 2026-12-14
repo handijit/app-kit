@@ -28,7 +28,7 @@ const CARDS: KanbanCard[] = [
     title: "35 EF 789",
     meta: <span>Bugün 14:00</span>,
   },
-  { id: "d", columnId: "doing", title: "16 GH 012", tone: "ink" },
+  { id: "d", columnId: "doing", title: "16 GH 012", tone: "warning" },
   {
     id: "e",
     columnId: "done",

@@ -1,11 +1,4 @@
-import {
-  Button,
-  NextStepBar,
-  RecordHeader,
-  Tabs,
-  UISize,
-  UIVariant,
-} from "@handijitcom/ui";
+import { NextStepBar, RecordHeader, Tabs } from "@handijitcom/ui";
 import type {
   MenuItem,
   NextStep,
@@ -13,13 +6,12 @@ import type {
   StatusTone,
 } from "@handijitcom/ui";
 import type { ReactElement, ReactNode } from "react";
-import { ChevronLeft } from "react-bootstrap-icons";
 
 import { PatternState } from "../patterns/pattern-state";
-import { useShellTrail } from "../shell/shell-trail";
 import { useAppKit } from "../provider/app-kit-provider";
+import { ShellBar } from "../shell/shell-bar";
 
-/** A tab of the record (2–7, the first one "Özet"). */
+/** A tab of the record (2–7). */
 type RecordTab = {
   id: string;
   label: string;
@@ -29,25 +21,29 @@ type RecordTab = {
 };
 
 type RecordPageProps = {
-  /** The record in human words ("34 ABC 123 · Ahmet Yılmaz"), never a database id. */
+  /** The record in human words ("34 ABC 123"), never a database id. */
   title: string;
   status?: { label: string; tone: StatusTone };
-  /** One line of facts. */
+  /** One line of facts ("Renault Clio 2019 · 84.500 km · Ahmet Kara, 0532 412 18 90"). */
   meta?: ReactNode;
   /** The record's stages and the current one (the stage bar). */
   stages?: readonly RecordStage[];
   currentStageId?: string;
-  /** The way back to the list: its name ("İş emirleri"). */
+  /** The way back to the list: its name ("İş emirleri"), in the top bar's crumb. */
   back?: { label: string; onClick: () => void };
+  /** The record's reference after the list's name in the crumb ("IE-1042"); default `title`. */
+  reference?: string;
   /** The one next step, decided by the record's state. */
   nextStep?: NextStep;
-  /** Every other action, in ⋯; delete last (it is drawn red). */
+  /** One sentence under the actions: what the next step does. */
+  nextStepHint?: string;
+  /** Every other action, behind "Diğer işlemler"; delete last (it is drawn red). */
   actions?: readonly MenuItem[];
   tabs: readonly RecordTab[];
   /** The tab shown, when the program keeps it in its route. */
   activeTabId?: string;
   onTabChange?: (id: string) => void;
-  /** The side summary at the right (customer, totals). */
+  /** The side summary at the right (amounts, dates): a third of the width. */
   side?: ReactNode;
   isLoading?: boolean;
   error?: string | null;
@@ -56,9 +52,10 @@ type RecordPageProps = {
 };
 
 /**
- * The record page (TASARIM §3): one page per record. The sticky `RecordHeader` (identity, status,
- * one line, the stage bar) with the `NextStepBar` at its right, the tabs under it and an optional
- * side summary. There is no separate edit page: a section edits in place or opens a `FormDialog`.
+ * The record page (TASARIM §3, the approved canvas): the crumb back to its list in the top bar,
+ * the record's head card (identity, state, facts, the next step with "Diğer işlemler", the stage
+ * bars), the tabs, and the content with a side summary at the right. There is no separate edit
+ * page: a section edits in place or opens a `RecordFormDialog`.
  */
 const RecordPage = ({
   title,
@@ -67,7 +64,9 @@ const RecordPage = ({
   stages,
   currentStageId,
   back,
+  reference,
   nextStep,
+  nextStepHint,
   actions = [],
   tabs,
   activeTabId,
@@ -80,60 +79,50 @@ const RecordPage = ({
 }: RecordPageProps): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.templates.record;
-  // The shell's title reads "<list> / <this record>" (TASARIM §2).
-  useShellTrail(title);
   return (
     <section className="hd-tpl hd-tpl--record" data-testid={testId}>
+      {back !== undefined && (
+        <ShellBar crumb={{ back, current: reference ?? title }} />
+      )}
       <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
         <RecordHeader
-          // The shell's top bar is the page's h1; a template's title is a 2 (TASARIM §2).
-          headingLevel={2}
           title={title}
           status={status}
           meta={meta}
           stages={stages}
           currentStageId={currentStageId}
-          back={
-            back === undefined ? undefined : (
-              <Button
-                variant={UIVariant.GHOST}
-                size={UISize.SMALL}
-                startIcon={<ChevronLeft aria-hidden="true" />}
-                onClick={back.onClick}
-              >
-                {back.label}
-              </Button>
-            )
-          }
+          isSticky={false}
           actions={
             <NextStepBar
               step={nextStep}
               actions={actions}
               moreLabel={words.moreActions}
+              hint={nextStepHint}
             />
           }
         />
-        <div
-          className="hd-record__layout"
-          data-has-side={side === undefined ? undefined : ""}
-        >
-          <div className="hd-record__main">
-            <Tabs
-              ariaLabel={words.tabs}
-              items={tabs.map((tab) => ({
-                id: tab.id,
-                label: tab.label,
-                count: tab.count,
-                content: tab.content,
-              }))}
-              activeId={activeTabId}
-              onChange={onTabChange}
-            />
-          </div>
-          {side !== undefined && (
-            <aside className="hd-record__side">{side}</aside>
-          )}
-        </div>
+        <Tabs
+          ariaLabel={words.tabs}
+          size="lg"
+          items={tabs.map((tab) => ({
+            id: tab.id,
+            label: tab.label,
+            count: tab.count,
+            content: (
+              <div
+                className="hd-record__layout"
+                data-has-side={side === undefined ? undefined : ""}
+              >
+                <div className="hd-record__main">{tab.content}</div>
+                {side !== undefined && (
+                  <aside className="hd-record__side">{side}</aside>
+                )}
+              </div>
+            ),
+          }))}
+          activeId={activeTabId}
+          onChange={onTabChange}
+        />
       </PatternState>
     </section>
   );

@@ -6,6 +6,55 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-15
+
+The owner-approved application canvas (Temel, Main, Liste, Kayıt, Diyalog, Sihirbaz, Ayarlar,
+Raporlar, İlk açılış, Koyu, Sidebar) on `@handijitcom/ui` 4.0. Major: the peer is ui `^4.0.0`, the
+top bar is filled by the page, and the templates' layout and headings change.
+
+### Breaking
+
+- **Peer `@handijitcom/ui` `^4.0.0`** (status roles: `info`, `warning`, `success`, `danger`,
+  `neutral`; see ui's "Migrating to 4.0"). `react-dom` `^19.0.0` is an optional peer (ui needs
+  it already; `ShellBar` portals into the top bar). The peers that accept ui 4:
+  `@handijitcom/electron` `^1.6.2`, `@handijitcom/subscription` `^1.2.1`,
+  `@handijitcom/program-identity` `^2.0.1`.
+- **The page fills the top bar** (`ShellBar`, new): inside `AppShell` a page puts its title
+  (`h1`, Archivo 22/700), or a crumb ("← İş emirleri / IE-1042"), at the bar's start and its
+  primary action at the bar's end. The program's search shows when no page title is there. The
+  trail the shell built from the menu (`shell-trail`) is gone; `AppShell.title` is the fallback
+  only. `useInShell()` tells a page whether it sits in a shell.
+- **Templates**: `HomePage`, `ListPage`, `SettingsPage`, `ReportsList` and `Wizard` give their
+  title and primary to the bar inside a shell (outside one, `HomePage`, `ListPage`,
+  `SettingsPage` and `ReportsList` draw a 28/700 `h1` title row; the page title is `h1`, not
+  `h2`). `RecordPage` puts `back` + `reference` in the crumb, and its head is ui's card
+  `RecordHeader` with "Diğer işlemler" and `nextStepHint`; the tabs are large, and the side is a
+  third of each tab.
+- **SettingsPage**: every section is a card with its description and its own save, Özellikler
+  first; the list at the left scrolls to a section; any dirty section guards leaving.
+- **Wizard**: numbered step boxes above a centred 820px card; the foot holds Geri, "Sonraki adım:
+  …" and İleri/Bitir. In a shell, the job and Vazgeç are in the bar; outside one the host names
+  the job, and Vazgeç opens the foot. ui's `Steps` is no longer used.
+- **Tones**: `KanbanBoard` column tones `"info" | "success" | "warning" | "danger"`
+  (`ink` → `warning`).
+
+### Added
+
+- `ShellBar`, `useInShell`, `TrialNotice` (the sidebar's trial line: "Deneme sürümü: 6 gün
+  kaldı", "Abone ol"); `AppShell.brand.company` (the company under the program's name).
+- `HomePage`: a tile's `hint`, a row's `action` (default "Aç"), `aside`, `emptyNextUp: { text,
+tip? }`. `ListPage`: `actions`, `footer: { count, hint? }` (table and footer in one card).
+  `RecordPage`: `reference`, `nextStepHint`. `ReportEntry.icon`. ``SettingsPage` section `description``.
+- `StartChecklist`: `title`, `note`, an item's `actionLabel`; `ContextualTip`: `title`, `action`
+  (a dark card, "Anladım"); `HelpPanel`: `support`, "Bu ekranla ilgili".
+- `RecordFormDialog.footerNote` (ui `FormDialog.footerNote`).
+
+### Changed
+
+- The canvas measures in `styles.css`: the page edge is ui's 32px content padding, the settings
+  list 240px with the chosen section raised, report cards three to a row with icon tiles, the
+  home rows with a 120px badge column.
+
 ## [1.11.0] - 2026-12-15
 
 A program's own channels, its documents and the program hooks every screen needs (oto-servis

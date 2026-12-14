@@ -6,6 +6,7 @@ import { ChevronRight } from "react-bootstrap-icons";
 
 import { PatternState } from "../patterns/pattern-state";
 import { useAppKit } from "../provider/app-kit-provider";
+import { ShellBar, useInShell } from "../shell/shell-bar";
 import { TemplateHeader } from "./template-header";
 
 /** A counted tile of the home page: it opens its filtered list. */
@@ -14,33 +15,37 @@ type HomeTile = {
   /** What is counted, in the user's words ("Onay bekleyen"). */
   label: string;
   count: number;
-  /** The role of the state it counts (TASARIM §7); drawn as a mark, the label carries the meaning. */
+  /** The role of the state it counts (TASARIM §7): the dot before the label. */
   tone?: StatusTone;
+  /** The way on, under the count ("Müşteriyi ara"); default `templates.home.open`. */
+  hint?: string;
   /** Opens the list filtered to these records. */
   onOpen: () => void;
 };
 
+/** An action of a waiting row ("Ara", "Haber ver"). */
+type HomeAction = { label: string; onClick: () => void; icon?: ReactNode };
+
 /** A row of the waiting work. */
 type HomeListItem = {
   id: string;
-  /** The record in human words ("34 ABC 123 · Ahmet Yılmaz"). */
+  /** The record's identity ("34 ABC 123"). */
   title: string;
-  /** One line of facts ("Kabul 09:30"). */
+  /** What is waiting, in one line ("Müşteri 2 saattir yanıt vermedi"). */
   meta?: string;
   status?: { label: string; tone: StatusTone };
   /** Opens the record. */
   onOpen: () => void;
+  /** The row's own next step; without it the row's end is the way into the record. */
+  action?: HomeAction;
 };
-
-/** The one big action of the day ("Araç kabul"). */
-type HomeAction = { label: string; onClick: () => void; icon?: ReactNode };
 
 type HomePageProps = {
   /** Default `templates.home.title` ("Bugün"). */
   title?: string;
-  /** One line under the title (the date, the company). */
+  /** One line under the title (the day, what is going on). */
   subtitle?: ReactNode;
-  /** The day's main action, the page's one primary (44px in the app density). */
+  /** The day's main action, the page's one primary: in the top bar inside `AppShell`. */
   primaryAction: HomeAction;
   /** 3–4 counted tiles, each opening its filtered list. */
   tiles: readonly HomeTile[];
@@ -50,8 +55,10 @@ type HomePageProps = {
   nextUpTitle?: string;
   /** Opens the whole list ("Tümü"). */
   onShowAll?: () => void;
-  /** An empty list says what to do: its sentence and, optionally, the action. */
-  emptyNextUp?: { text: string; action?: HomeAction };
+  /** An empty list says what to do: its sentence and, optionally, a tip under it. */
+  emptyNextUp?: { text: string; tip?: ReactNode };
+  /** A card at the right of the waiting work (today's appointments): a third of the width. */
+  aside?: ReactNode;
   /** The start checklist (`StartChecklist`) until it is done or hidden. */
   checklist?: ReactNode;
   /** The screen's one contextual tip (`ContextualTip`). */
@@ -66,9 +73,10 @@ type HomePageProps = {
 const HOME_LIST_LIMIT = 10;
 
 /**
- * The home page, "Bugün" (TASARIM §3): it answers "what do I do now?" — the day's one big action,
- * 3–4 counted tiles that open their filtered lists, the waiting work (10 rows and "Tümü"), the
- * start checklist while it lasts. No charts here: they are in Reports.
+ * The home page, "Bugün" (TASARIM §3, the approved canvas): the day's one action in the top bar,
+ * the title and a line about the day, 3–4 counted tiles that open their filtered lists, the
+ * waiting work with each row's own next step, an optional card beside it, the start checklist
+ * while it lasts. No charts here: they are in Reports.
  */
 const HomePage = ({
   title,
@@ -79,6 +87,7 @@ const HomePage = ({
   nextUpTitle,
   onShowAll,
   emptyNextUp,
+  aside,
   checklist,
   tip,
   isLoading = false,
@@ -90,99 +99,120 @@ const HomePage = ({
   const words = labels.templates.home;
   const rows = nextUp.slice(0, HOME_LIST_LIMIT);
   const nextId = useId();
+  const isInShell = useInShell();
+  const primary = (
+    <Button
+      variant={UIVariant.PRIMARY}
+      size={UISize.MEDIUM}
+      startIcon={primaryAction.icon}
+      onClick={primaryAction.onClick}
+    >
+      {primaryAction.label}
+    </Button>
+  );
   return (
     <section className="hd-tpl hd-tpl--home" data-testid={testId}>
+      {isInShell && <ShellBar actions={primary} />}
       <TemplateHeader
         title={title ?? words.title}
         subtitle={subtitle}
-        actions={
-          <Button
-            variant={UIVariant.PRIMARY}
-            size={UISize.MEDIUM}
-            startIcon={primaryAction.icon}
-            onClick={primaryAction.onClick}
-          >
-            {primaryAction.label}
-          </Button>
-        }
+        actions={isInShell ? undefined : primary}
       />
       {tip}
       <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
         {checklist}
-        <ul className="hd-home__tiles" aria-label={words.tiles}>
-          {tiles.map((tile) => (
-            <li key={tile.id}>
-              <button
-                type="button"
-                className="hd-home__tile"
-                data-tone={tile.tone}
-                onClick={tile.onOpen}
-              >
-                <span className="hd-home__count">{tile.count}</span>
-                <span className="hd-home__label">{tile.label}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <section className="hd-home__next" aria-labelledby={nextId}>
-          <header className="hd-home__next-head">
-            <h3 id={nextId} className="hd-tpl__section-title">
-              {nextUpTitle ?? words.nextUp}
-            </h3>
-            {onShowAll !== undefined && rows.length > 0 && (
-              <Button
-                variant={UIVariant.GHOST}
-                size={UISize.SMALL}
-                endIcon={<ChevronRight aria-hidden="true" />}
-                onClick={onShowAll}
-              >
-                {words.showAll}
-              </Button>
-            )}
-          </header>
-          {rows.length === 0 ? (
-            <div className="hd-home__empty">
-              <p>{emptyNextUp?.text ?? words.nextUpEmpty}</p>
-              {emptyNextUp?.action !== undefined && (
-                <Button
-                  variant={UIVariant.SECONDARY}
-                  size={UISize.MEDIUM}
-                  onClick={emptyNextUp.action.onClick}
+        {tiles.length > 0 && (
+          <ul className="hd-home__tiles" aria-label={words.tiles}>
+            {tiles.map((tile) => (
+              <li key={tile.id}>
+                <button
+                  type="button"
+                  className="hd-home__tile"
+                  data-tone={tile.tone}
+                  onClick={tile.onOpen}
                 >
-                  {emptyNextUp.action.label}
+                  <span className="hd-home__label">{tile.label}</span>
+                  <span className="hd-home__count">{tile.count}</span>
+                  <span className="hd-home__hint">
+                    {tile.hint ?? words.open} →
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div
+          className="hd-home__columns"
+          data-has-aside={aside === undefined ? undefined : ""}
+        >
+          <section className="hd-home__next" aria-labelledby={nextId}>
+            <header className="hd-home__next-head">
+              <h2 id={nextId} className="hd-tpl__section-title">
+                {nextUpTitle ?? words.nextUp}
+              </h2>
+              {onShowAll !== undefined && rows.length > 0 && (
+                <Button
+                  variant={UIVariant.GHOST}
+                  size={UISize.SMALL}
+                  endIcon={<ChevronRight aria-hidden="true" />}
+                  onClick={onShowAll}
+                >
+                  {words.showAll}
                 </Button>
               )}
-            </div>
-          ) : (
-            <ul className="hd-home__list">
-              {rows.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className="hd-home__row"
-                    onClick={item.onOpen}
-                  >
-                    <span className="hd-home__row-text">
-                      <span className="hd-home__row-title">{item.title}</span>
-                      {item.meta !== undefined && (
-                        <span className="hd-home__row-meta">{item.meta}</span>
-                      )}
-                    </span>
+            </header>
+            {rows.length === 0 ? (
+              <div className="hd-home__empty">
+                <p>{emptyNextUp?.text ?? words.nextUpEmpty}</p>
+                {emptyNextUp?.tip}
+              </div>
+            ) : (
+              <ul className="hd-home__list">
+                {rows.map((item) => (
+                  <li key={item.id} className="hd-home__row">
+                    <button
+                      type="button"
+                      className="hd-home__row-title"
+                      onClick={item.onOpen}
+                    >
+                      {item.title}
+                    </button>
                     {item.status !== undefined && (
-                      <StatusBadge tone={item.status.tone}>
+                      <StatusBadge
+                        tone={item.status.tone}
+                        className="hd-home__badge"
+                      >
                         {item.status.label}
                       </StatusBadge>
                     )}
-                    <ChevronRight
-                      className="hd-home__row-chevron"
-                      aria-hidden="true"
-                    />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                    <span className="hd-home__row-meta">{item.meta}</span>
+                    {item.action === undefined ? (
+                      <Button
+                        variant={UIVariant.SECONDARY}
+                        size={UISize.SMALL}
+                        className="hd-home__action"
+                        onClick={item.onOpen}
+                      >
+                        {words.openRecord}
+                      </Button>
+                    ) : (
+                      <Button
+                        variant={UIVariant.SECONDARY}
+                        size={UISize.SMALL}
+                        className="hd-home__action"
+                        startIcon={item.action.icon}
+                        onClick={item.action.onClick}
+                      >
+                        {item.action.label}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          {aside !== undefined && <div className="hd-home__aside">{aside}</div>}
+        </div>
       </PatternState>
     </section>
   );

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { FormDialog, UiProvider } from "@handijitcom/ui";
 import { describe, expect, test, vi } from "vitest";
+import type { ReactElement, ReactNode } from "react";
 
 import {
   APP_KIT_UI_LABELS,
@@ -69,9 +70,10 @@ describe("ui's words under AppKitProvider", () => {
   });
 });
 
-describe("the shell's title on a record page", () => {
-  test("reads the list's name and the record's identity, and loses the record on leaving", () => {
-    const { rerender } = render(
+describe("the shell's crumb on a record page", () => {
+  test("reads the list's name and the record's reference, and loses them on leaving", () => {
+    const toList = vi.fn();
+    const shell = (page: ReactNode): ReactElement => (
       <AppKitProvider>
         <NavigationProvider<Route> initial={{ view: "record" }}>
           <AppShell<Route>
@@ -86,73 +88,62 @@ describe("the shell's title on a record page", () => {
             ]}
             toasts={false}
           >
-            <RecordPage
-              title="34 ABC 123 · Ahmet Yılmaz"
-              tabs={[{ id: "s", label: "Özet", content: <p>özet</p> }]}
-            />
+            {page}
           </AppShell>
         </NavigationProvider>
       </AppKitProvider>
+    );
+    const { rerender } = render(
+      shell(
+        <RecordPage
+          title="34 ABC 123 · Ahmet Yılmaz"
+          reference="IE-1042"
+          back={{ label: "İş emirleri", onClick: toList }}
+          tabs={[{ id: "s", label: "Özet", content: <p>özet</p> }]}
+        />
+      )
     );
 
-    expect(document.querySelector(".hd-app-shell__title")?.textContent).toBe(
-      "İş emirleri / 34 ABC 123 · Ahmet Yılmaz"
-    );
-    rerender(
-      <AppKitProvider>
-        <NavigationProvider<Route> initial={{ view: "record" }}>
-          <AppShell<Route>
-            brand={{ name: "Oto Servis" }}
-            items={[
-              {
-                id: "orders",
-                label: "İş emirleri",
-                route: { view: "orders" },
-                matches: ["record"],
-              },
-            ]}
-            toasts={false}
-          >
-            <p>liste</p>
-          </AppShell>
-        </NavigationProvider>
-      </AppKitProvider>
-    );
-    expect(document.querySelector(".hd-app-shell__title")?.textContent).toBe(
-      "İş emirleri"
-    );
-    fireEvent.click(screen.getByRole("link", { name: "İş emirleri" }));
+    const crumb = document.querySelector(".hd-shell-bar__crumb");
+    expect(crumb?.textContent).toContain("İş emirleri");
+    expect(crumb?.textContent).toContain("IE-1042");
+    fireEvent.click(screen.getByRole("button", { name: "İş emirleri" }));
+    expect(toList).toHaveBeenCalledTimes(1);
+    expect(
+      screen
+        .getByRole("link", { name: "İş emirleri" })
+        .getAttribute("aria-current")
+    ).toBe("page");
+
+    rerender(shell(<p>liste</p>));
+    expect(document.querySelector(".hd-shell-bar__crumb")).toBeNull();
   });
 
-  test("a record page outside the shell draws without a trail", () => {
+  test("a record page outside the shell names the record as the page's heading", () => {
     render(
       <RecordPage
         title="Kayıt"
+        back={{ label: "Liste", onClick: () => undefined }}
         tabs={[{ id: "s", label: "Özet", content: <p>özet</p> }]}
       />
     );
 
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Kayıt" })
-    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Kayıt" })).toBeTruthy();
+    expect(document.querySelector(".hd-shell-bar__crumb")).toBeNull();
   });
 });
 
 describe("one selection look", () => {
-  test("the settings list marks its section as the sidebar marks its item", () => {
+  test("the settings list raises its section as the canvas draws it", () => {
     const css = readFileSync("lib/react/styles.css", "utf8");
     const rule =
       /\.hd-settings__nav-item\[aria-current="page"\],[^{]*\{([^}]*)\}/.exec(
         css
       )?.[1] ?? "";
-    const bar =
-      /\.hd-settings__nav-item\[aria-current="page"\]::after\s*\{([^}]*)\}/.exec(
-        css
-      )?.[1] ?? "";
 
-    expect(rule).toContain("var(--hd-primary-soft-hover)");
+    // The canvas: the chosen section is a raised card on the inset list, in the primary's text.
+    expect(rule).toContain("var(--hd-bg-surface)");
+    expect(rule).toContain("var(--hd-shadow-1)");
     expect(rule).toContain("var(--hd-primary-text)");
-    expect(bar).toContain("width: 2px");
-    expect(bar).toContain("var(--hd-primary)");
   });
 });

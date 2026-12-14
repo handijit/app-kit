@@ -121,7 +121,8 @@ describe("AppShell", () => {
     expect(sales.getAttribute("data-tour")).toBe("nav-sales");
     expect(link("Stok").getAttribute("aria-current")).toBeNull();
     expect(link("Stok").getAttribute("data-tour")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Satış");
+    // 2.0 (the approved canvas): the top bar names no section; the page's own title does.
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
 
   test("should draw the logo in the mark's place when the brand has one", () => {
@@ -148,11 +149,8 @@ describe("AppShell", () => {
     expect(document.querySelector(".hd-app-shell__logo")).toBeNull();
   });
 
-  test("should title the screen by the program's name when no section is current", () => {
+  test("should mark no section when none is current", () => {
     renderUi(shell({ initial: { view: "elsewhere" } }));
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Stok Takip"
-    );
     expect(document.querySelector('[aria-current="page"]')).toBeNull();
   });
 
@@ -168,7 +166,6 @@ describe("AppShell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ürüne git" }));
     expect(routeView()).toBe("product");
     expect(link("Stok").getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Stok");
   });
 
   test("should move the program's stack on a section click instead of following the link", () => {
@@ -414,9 +411,10 @@ describe("AppShell", () => {
   test("should draw no command button without a palette", () => {
     renderUi(shell());
     expect(screen.queryByRole("button", { name: "Komutlar" })).toBeNull();
-    expect(
-      document.querySelector(".hd-app-shell__actions")?.childElementCount
-    ).toBe(0);
+    // Only the place a page's `ShellBar` fills (2.0), empty.
+    expect(document.querySelector(".hd-app-shell__actions")?.textContent).toBe(
+      ""
+    );
   });
 
   test("should draw the search, the actions and the banner over the screen", () => {
