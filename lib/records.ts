@@ -37,6 +37,8 @@ export {
 } from "./records/fields/values";
 export type { RecordFormProps, SavedRecord } from "./records/form/record-form";
 export { RecordForm } from "./records/form/record-form";
+export type { RecordFormDialogProps } from "./records/form/record-form-dialog";
+export { RecordFormDialog, spanOf } from "./records/form/record-form-dialog";
 export type { ImportWizardProps } from "./records/import/import-wizard";
 export { ImportWizard } from "./records/import/import-wizard";
 export { RECORD_KEYS } from "./records/keys";

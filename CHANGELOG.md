@@ -6,6 +6,24 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-15
+
+Two patterns every engine needs. Additive.
+
+### Added
+
+- **`RecordFormDialog`** (`/records`): a record's form in ui's `FormDialog`, from its definition —
+  the chosen `fields` in a `FormGrid` with the control and the span each kind takes (`spanOf`,
+  `spans` to override), 480 or 640px by their count, problems under their fields (the checks,
+  the definition's rules, main's refusal mapped back; an issue of a field not shown goes into the
+  dialog's one sentence), `initial` values of a new record, the fields not shown kept on save, the
+  question before typed changes are dropped.
+- **`DocumentPreview`** (`/react`): "Belge önizleme" (TASARIM §3) — a doc-template
+  `PrintableDocument` in a sandboxed frame in the 1040px dialog, with Yazdır, PDF kaydet and Kapat;
+  `onPrint` / `onSavePdf` call main's `document:print` / `document:save-pdf` (the program
+  client's `documents`, or `useDocumentActions()`), main's error sentence is shown as it is.
+  `templates.document` words.
+
 ## [1.9.0] - 2026-12-15
 
 A Han Dijit desktop program's start, bridge and frame, once for every program and engine

@@ -270,3 +270,10 @@ export {
 export type { ProgramFrameProps } from "./react/frame/program-frame";
 export { ProgramFrame } from "./react/frame/program-frame";
 export { BackupSettings } from "./react/frame/backup-settings";
+export type {
+  DocumentPreviewProps,
+  PdfAnswer,
+  PreviewDocument,
+  PrintAnswer,
+} from "./react/templates/document-preview";
+export { DocumentPreview } from "./react/templates/document-preview";

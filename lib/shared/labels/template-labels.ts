@@ -82,6 +82,16 @@ type TemplateLabels = {
     title: string;
     close: string;
   };
+  /** The document preview (1.10, TASARIM §3 "Belge önizleme"). */
+  document: {
+    print: string;
+    savePdf: string;
+    close: string;
+    /** The preview frame's accessible name. */
+    preview: (title: string) => string;
+    printed: string;
+    saved: (fileName: string) => string;
+  };
 };
 
 const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
@@ -129,6 +139,14 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
   },
   tip: { dismiss: "İpucunu kapat" },
   whatsNew: { title: "Yenilikler", close: "Devam et" },
+  document: {
+    print: "Yazdır",
+    savePdf: "PDF kaydet",
+    close: "Kapat",
+    preview: (title) => `${title} önizlemesi`,
+    printed: "Yazıcıya gönderildi.",
+    saved: (fileName) => `PDF kaydedildi: ${fileName}`,
+  },
 };
 
 export type { TemplateLabels };

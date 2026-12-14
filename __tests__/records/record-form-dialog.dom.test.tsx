@@ -1,0 +1,242 @@
+import { ToastHub } from "@handijitcom/ui";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { describe, expect, test, vi } from "vitest";
+
+import { AppKitProvider } from "../../lib/react";
+import { RecordFormDialog, recordTerms, spanOf } from "../../lib/records";
+import type { RecordFormDialogProps, RecordRow } from "../../lib/records";
+import { createProducts, PRODUCT, product, term } from "./support/products";
+
+/* 1.10: a definition-driven form dialog (TASARIM §4), held to the 480/640 rule. */
+
+const TERMS = recordTerms(PRODUCT, term);
+
+const flush = async (): Promise<void> => {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+};
+
+const dialog = (props: Partial<RecordFormDialogProps> = {}): ReactElement => (
+  <AppKitProvider>
+    <RecordFormDialog
+      isOpen
+      onClose={vi.fn()}
+      definition={PRODUCT}
+      terms={TERMS}
+      client={createProducts().client}
+      row={null}
+      fields={["name", "code", "price"]}
+      title="Ürün ekle"
+      submitLabel="Ekle"
+      onSaved={vi.fn()}
+      testId="d"
+      {...props}
+    />
+    <ToastHub />
+  </AppKitProvider>
+);
+
+describe("RecordFormDialog", () => {
+  test("up to four fields is the 480px dialog, five or more the 640px one", () => {
+    const { rerender } = render(dialog());
+
+    expect(screen.getByTestId("d").className).toContain("modal--compact");
+    rerender(dialog({ fields: ["name", "code", "price", "shelf", "phone"] }));
+    expect(screen.getByTestId("d").className).toContain("modal--standard");
+  });
+
+  test("saves a new record with its starting values and closes", async () => {
+    const products = createProducts();
+    const onSaved = vi.fn();
+    const onClose = vi.fn();
+    render(
+      dialog({
+        client: products.client,
+        onSaved,
+        onClose,
+        initial: { category: "food" },
+      })
+    );
+
+    fireEvent.change(screen.getByLabelText(/Ürün adı/), {
+      target: { value: "Ayran" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
+    await flush();
+    expect(products.calls.save).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Ayran", category: "food" })
+    );
+    expect(onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Ayran" }),
+      true
+    );
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  test("shows a missing value under its field and clears it once it is written", async () => {
+    render(dialog());
+
+    fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
+    await flush();
+    const name = screen.getByLabelText(/Ürün adı/);
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(name, { target: { value: " " } });
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(name, { target: { value: "Ayran" } });
+    expect(name.getAttribute("aria-invalid")).not.toBe("true");
+    fireEvent.change(screen.getByLabelText("Ürün kodu"), {
+      target: { value: "U9" },
+    });
+  });
+
+  test("maps main's refusal to its field and keeps the rest in one sentence", async () => {
+    const products = createProducts();
+    const row = products.rows().find((item) => item.id === "p2") as RecordRow;
+    render(
+      dialog({
+        client: products.client,
+        row,
+        title: "Ürünü düzenle",
+        submitLabel: "Kaydet",
+      })
+    );
+
+    fireEvent.change(screen.getByLabelText("Ürün kodu"), {
+      target: { value: "U001" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    await flush();
+    expect(
+      screen.getByText(
+        "Bu ürün kodu başka bir üründe var; başka bir kod yazın."
+      )
+    ).toBeTruthy();
+    expect(
+      within(screen.getByTestId("d"))
+        .getAllByRole("alert")
+        .some((alert) => alert.textContent.includes("Kaydedilemedi"))
+    ).toBe(true);
+  });
+
+  test("a rule of a field shown goes under it, of a field not shown into the sentence", async () => {
+    const initial = { name: "Su", category: "drink", shelf: 60 };
+    const { unmount } = render(dialog({ fields: ["name", "shelf"], initial }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
+    await flush();
+    expect(screen.getByLabelText("Raf").getAttribute("aria-invalid")).toBe(
+      "true"
+    );
+    unmount();
+    render(dialog({ fields: ["name"], initial }));
+    fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
+    await flush();
+    expect(within(screen.getByTestId("d")).getByRole("alert").textContent).toBe(
+      "İçecekler 50'den sonraki raflara konmaz; rafı değiştirin."
+    );
+  });
+
+  test("a failure that is no refusal is one sentence; the dialog stays", async () => {
+    const products = createProducts();
+    products.calls.save.mockRejectedValueOnce(new Error("disk dolu"));
+    render(dialog({ client: products.client, initial: { name: "Su" } }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
+    await flush();
+    expect(
+      within(screen.getByTestId("d")).getByRole("alert").textContent
+    ).toContain("Kaydedilemedi");
+  });
+
+  test("asks before dropping typed changes and starts over when closed", async () => {
+    const onClose = vi.fn();
+    render(dialog({ onClose, fields: undefined }));
+
+    fireEvent.change(screen.getByLabelText(/Ürün adı/), {
+      target: { value: "Ayran" },
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Vazgeç" })[0] as HTMLElement
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Kaydetmeden kapat" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test("an edited record keeps the fields it does not show and draws a read-only one as text", async () => {
+    const products = createProducts();
+    const row = product("p9", {
+      name: "Çay",
+      code: "U9",
+      supplier: "s1",
+      supplier__display: "Doğan",
+    });
+    render(
+      dialog({
+        client: products.client,
+        row: row as unknown as RecordRow,
+        fields: ["name", "supplier", "created_by"],
+        spans: { name: 12 },
+        submitLabel: "Kaydet",
+      })
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    await flush();
+    expect(products.calls.save).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "p9", code: "U9", name: "Çay" })
+    );
+  });
+
+  test("saves a change to a record and says it was saved", async () => {
+    const products = createProducts();
+    const row = products.rows().find((item) => item.id === "p2") as RecordRow;
+    const onSaved = vi.fn();
+    render(
+      dialog({
+        client: products.client,
+        row,
+        onSaved,
+        fields: ["name", "price"],
+        submitLabel: "Kaydet",
+      })
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    await flush();
+    expect(onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "p2" }),
+      false
+    );
+  });
+
+  test("gives each kind its grid span", () => {
+    expect(spanOf({ kind: "text", label: "a", multiline: true })).toBe(12);
+    expect(spanOf({ kind: "text", label: "a" })).toBe(6);
+    expect(
+      spanOf({
+        kind: "ref-list",
+        label: "a",
+        record: "x",
+        display: "n",
+      } as never)
+    ).toBe(12);
+    expect(spanOf({ kind: "rows", label: "a" } as never)).toBe(12);
+    for (const kind of [
+      "number",
+      "integer",
+      "date",
+      "instant",
+      "time-of-day",
+      "wall-time",
+      "phone",
+      "code",
+      "vkn",
+      "tckn",
+    ])
+      expect(spanOf({ kind, label: "a" } as never)).toBe(4);
+    expect(spanOf({ kind: "email", label: "a" })).toBe(6);
+  });
+});

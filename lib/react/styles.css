@@ -2437,3 +2437,18 @@ html[data-platform="mac"] .hd-app-shell__brand {
   flex-wrap: wrap;
   gap: var(--hd-space-2);
 }
+
+/* Document preview (1.10): the pages on the inset ground, as on a desk. */
+.hd-document-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+}
+
+.hd-document-preview__frame {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-bg-inset);
+}

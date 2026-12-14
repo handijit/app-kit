@@ -1,0 +1,276 @@
+import { failureText } from "@handijitcom/app-kit";
+import { FormDialog, FormGrid, FormGridItem, toast } from "@handijitcom/ui";
+import type { FormGridSpan } from "@handijitcom/ui";
+import { useState } from "react";
+import type { ReactElement, ReactNode } from "react";
+
+import { isRefusal, rowOf } from "../client";
+import type { RecordRow, RefOptions } from "../client";
+import type {
+  AnyRecordDefinition,
+  FieldDef,
+  RecordClient,
+  RowOf,
+} from "../definition";
+import { RecordField } from "../fields/record-field";
+import type { FieldRenderer } from "../fields/record-field";
+import {
+  fieldProblem,
+  initialValues,
+  sameValues,
+  valuesOf,
+  valuesToSave,
+} from "../fields/values";
+import type { FormValues } from "../fields/values";
+import type { RefDisplay } from "../list/use-ref-labels";
+import type { RecordTerms } from "../terms";
+import { useRecordTexts } from "../texts";
+import { titleOf } from "../title";
+
+/** The span a field takes in the form grid by its kind (TASARIM §5); a program may override it. */
+const spanOf = (field: FieldDef): FormGridSpan => {
+  switch (field.kind) {
+    case "rows":
+    case "ref-list":
+      return 12;
+    case "text":
+      return field.multiline === true ? 12 : 6;
+    case "number":
+    case "integer":
+    case "date":
+    case "instant":
+    case "time-of-day":
+    case "wall-time":
+    case "phone":
+    case "code":
+    case "vkn":
+    case "tckn":
+      return 4;
+    default:
+      return 6;
+  }
+};
+
+type RecordFormDialogProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  definition: AnyRecordDefinition;
+  terms: RecordTerms;
+  client: Pick<RecordClient, "save">;
+  /** The record to change; null writes a new one. */
+  row: RecordRow | null;
+  /**
+   * The fields the dialog asks, in order (TASARIM §4: up to seven; more is a page or a wizard).
+   * Default: every field the user writes (not `readOnly`, not `rows`).
+   */
+  fields?: readonly string[];
+  /** A new record's starting values (a date of today, the record it belongs to). */
+  initial?: Readonly<Record<string, unknown>>;
+  /** The dialog's title: what it makes or changes ("Parça ya da işçilik ekle"). */
+  title: string;
+  /** One line under the title (the record it belongs to). */
+  description?: ReactNode;
+  /** The primary button ("Ekle", "Kaydet"). */
+  submitLabel: string;
+  /** The grid span of some fields, instead of the one their kind takes. */
+  spans?: Readonly<Record<string, FormGridSpan>>;
+  /** The choices of `ref` fields. */
+  options?: RefOptions;
+  /** The program's own editors of some fields. */
+  renderField?: Readonly<Record<string, FieldRenderer>>;
+  /** A `ref` field's display text in the row; default main's `<field>__display`. */
+  refDisplay?: RefDisplay;
+  /** The row main wrote; the dialog has closed itself. */
+  onSaved: (row: RecordRow, isNew: boolean) => void;
+  testId?: string;
+};
+
+const ownDisplay: RefDisplay = (key, row) => {
+  const given = row[`${key}__display`];
+  return typeof given === "string" ? given : undefined;
+};
+
+/**
+ * A record's form in a dialog, from its definition (1.10, TASARIM §4): the chosen fields in a
+ * `FormGrid` with the control each kind takes, ui's `FormDialog` choosing 480 or 640px from them,
+ * the problems under their fields (checked here, then main's refusal mapped back to its fields),
+ * a question before unsaved changes are dropped. The fields left out keep their values.
+ */
+const RecordFormDialog = ({
+  isOpen,
+  onClose,
+  definition,
+  terms,
+  client,
+  row,
+  fields,
+  initial,
+  title,
+  description,
+  submitLabel,
+  spans = {},
+  options,
+  renderField = {},
+  refDisplay = ownDisplay,
+  onSaved,
+  testId,
+}: RecordFormDialogProps): ReactElement => {
+  const texts = useRecordTexts();
+  const words = texts.form;
+  const keys =
+    fields ??
+    Object.entries(definition.fields)
+      .filter(([, field]) => field.readOnly !== true && field.kind !== "rows")
+      .map(([key]) => key);
+  const opened: FormValues =
+    row === null
+      ? { ...initialValues(definition), ...initial }
+      : valuesOf(definition, row);
+  const [values, setValues] = useState<FormValues>(opened);
+  const [problems, setProblems] = useState<Record<string, string>>({});
+  const [formProblem, setFormProblem] = useState<string | null>(null);
+  const [isSaving, setSaving] = useState(false);
+
+  const fieldOf = (key: string): FieldDef => definition.fields[key] as FieldDef;
+  const labelOf = (key: string): string => terms.label(fieldOf(key).label);
+
+  const close = (): void => {
+    setValues(opened);
+    setProblems({});
+    setFormProblem(null);
+    onClose();
+  };
+
+  const change = (key: string, value: unknown): void => {
+    setValues((before) => ({ ...before, [key]: value }));
+    if (problems[key] === undefined) return;
+    const problem = fieldProblem(
+      fieldOf(key),
+      labelOf(key),
+      value,
+      texts.validation,
+      terms.label
+    );
+    setProblems((before) => {
+      const after = { ...before };
+      if (problem === null) delete after[key];
+      else after[key] = problem;
+      return after;
+    });
+  };
+
+  /** Main's or the rules' issues: a shown field's under it, any other in the form's sentence. */
+  const place = (
+    issues: readonly { field: string; message: string }[]
+  ): { fields: Record<string, string>; rest: string[] } => {
+    const found: Record<string, string> = {};
+    const rest: string[] = [];
+    for (const issue of issues)
+      if (keys.includes(issue.field)) found[issue.field] ??= issue.message;
+      else rest.push(issue.message);
+    return { fields: found, rest };
+  };
+
+  const submit = (): void => {
+    const checked: Record<string, string> = {};
+    for (const key of keys) {
+      const field = fieldOf(key);
+      if (field.readOnly === true) continue;
+      const problem = fieldProblem(
+        field,
+        labelOf(key),
+        values[key],
+        texts.validation,
+        terms.label
+      );
+      if (problem !== null) checked[key] = problem;
+    }
+    let rest: string[] = [];
+    if (Object.keys(checked).length === 0 && definition.rules !== undefined) {
+      const candidate = {
+        id: row?.id ?? "",
+        version: row?.version ?? 0,
+        created_at: row?.created_at ?? "",
+        updated_at: row?.updated_at ?? "",
+        deleted_at: null,
+        ...valuesToSave(definition, values),
+      } as RowOf;
+      const placed = place(
+        definition.rules(candidate, { isNew: row === null, previous: row })
+      );
+      Object.assign(checked, placed.fields);
+      rest = placed.rest;
+    }
+    if (Object.keys(checked).length > 0 || rest.length > 0) {
+      setProblems(checked);
+      setFormProblem(rest.length > 0 ? rest.join(" ") : null);
+      return;
+    }
+    const isNew = row === null;
+    setSaving(true);
+    setProblems({});
+    setFormProblem(null);
+    client
+      .save({
+        ...valuesToSave(definition, values),
+        ...(isNew ? {} : { id: row.id, version: row.version }),
+      })
+      .then(rowOf)
+      .then((saved) => {
+        const name = titleOf(definition, saved);
+        toast.success(isNew ? words.created(name) : words.saved(name));
+        setSaving(false);
+        onSaved(saved, isNew);
+        onClose();
+      })
+      .catch((cause: unknown) => {
+        setSaving(false);
+        const placed = isRefusal(cause)
+          ? place(cause.fields)
+          : { fields: {}, rest: [] };
+        setProblems(placed.fields);
+        setFormProblem(failureText(words.saveFailed, cause));
+      });
+  };
+
+  return (
+    <FormDialog
+      isOpen={isOpen}
+      onClose={close}
+      title={title}
+      description={description}
+      submitLabel={submitLabel}
+      onSubmit={submit}
+      isSubmitting={isSaving}
+      isDirty={!sameValues(values, opened)}
+      error={formProblem ?? undefined}
+      testId={testId}
+    >
+      <FormGrid>
+        {keys.map((key) => {
+          const field = fieldOf(key);
+          return (
+            <FormGridItem key={key} span={spans[key] ?? spanOf(field)}>
+              <RecordField
+                name={key}
+                field={field}
+                label={labelOf(key)}
+                value={values[key]}
+                onChange={(value) => change(key, value)}
+                error={problems[key]}
+                display={row === null ? undefined : refDisplay(key, row)}
+                resolve={terms.label}
+                options={options}
+                isReadOnly={field.readOnly === true}
+                render={renderField[key]}
+              />
+            </FormGridItem>
+          );
+        })}
+      </FormGrid>
+    </FormDialog>
+  );
+};
+
+export type { RecordFormDialogProps };
+export { RecordFormDialog, spanOf };
