@@ -230,6 +230,118 @@ describe("DocumentEditor", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
+  test("should say a final document's own sentence", () => {
+    renderPattern(
+      <Editor isFinal finalNote="Fatura kesildi; iade faturasıyla düzeltin." />
+    );
+    expect(
+      screen.getByText("Fatura kesildi; iade faturasıyla düzeltin.").tagName
+    ).toBe("SPAN");
+    expect(
+      screen.queryByText(
+        "Bu belge kesinleşti; değiştirilemez. Düzeltmek için iptal ya da iade belgesi kesin."
+      )
+    ).toBeNull();
+  });
+
+  test("should lock its lines and leave its flow's actions to themselves", async () => {
+    const save = vi.fn();
+    const onAddLine = vi.fn();
+    const onRemoveLine = vi.fn();
+    renderPattern(
+      <Editor
+        lockedNote="İş emri tamamlandı; kalemleri değiştirmek için yeniden açın."
+        actions={actions(save)}
+        onAddLine={onAddLine}
+        onRemoveLine={onRemoveLine}
+        addForm={<p>Kalem formu</p>}
+      />
+    );
+    expect(
+      screen.getByText(
+        "İş emri tamamlandı; kalemleri değiştirmek için yeniden açın."
+      ).tagName
+    ).toBe("SPAN");
+    expect(
+      screen.queryByText(
+        "Bu belge kesinleşti; değiştirilemez. Düzeltmek için iptal ya da iade belgesi kesin."
+      )
+    ).toBeNull();
+    expect(
+      screen
+        .getByRole("grid", { name: "Satırlar" })
+        .getAttribute("aria-readonly")
+    ).toBe("true");
+    expect(screen.queryByRole("button", { name: "Satır ekle" })).toBeNull();
+    expect(screen.queryByText("Kalem formu")).toBeNull();
+    // The writes of the flow stay open: the lock is the lines'.
+    expect(button("KaydetCtrl+S").disabled).toBe(false);
+    expect(button("İptal et").disabled).toBe(true);
+    press("s", { ctrlKey: true });
+    expect(save).toHaveBeenCalledTimes(1);
+    const first = document.querySelector<HTMLElement>(
+      '[data-cell="0:1"]'
+    ) as HTMLElement;
+    act(() => {
+      first.focus();
+    });
+    fireEvent.keyDown(first, { key: "Backspace", ctrlKey: true });
+    expect(onRemoveLine).not.toHaveBeenCalled();
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("should lay out its head's fields, mute a line and a total, take its own add form", async () => {
+    const onAddLine = vi.fn();
+    renderPattern(
+      <Editor
+        header={undefined}
+        headFields={[
+          { label: "Müşteri", value: "Ayşe Yılmaz" },
+          { label: "Plaka", value: "34 ABC 123" },
+        ]}
+        isLineMuted={(line) => line.id === "l2"}
+        onAddLine={onAddLine}
+        addForm={<p>Kalem formu</p>}
+        totals={[
+          { label: "Ara toplam", value: "100,00" },
+          { label: "Reddedilen", value: "40,00", isMuted: true },
+        ]}
+      />
+    );
+    expect(
+      [...document.querySelectorAll(".hd-document__field")].map(
+        (field) => field.textContent
+      )
+    ).toEqual(["MüşteriAyşe Yılmaz", "Plaka34 ABC 123"]);
+    expect(
+      [
+        ...document.querySelectorAll(".hd-grid__row:not(.hd-grid__row--head)"),
+      ].map((row) => row.getAttribute("data-muted"))
+    ).toEqual([null, "true"]);
+    // One set of tracks for every row: the table's, each row a subgrid of it.
+    expect(
+      screen.getByRole("grid", { name: "Satırlar" }).style.gridTemplateColumns
+    ).not.toBe("");
+    expect(
+      [...document.querySelectorAll<HTMLElement>(".hd-grid__row")].map(
+        (row) => row.style.gridTemplateColumns
+      )
+    ).toEqual(["", "", ""]);
+    expect(
+      [...document.querySelectorAll(".hd-document__total")].map((total) =>
+        total.getAttribute("data-muted")
+      )
+    ).toEqual([null, "true"]);
+    expect(screen.getByText("Kalem formu").textContent).toBe("Kalem formu");
+    expect(screen.queryByRole("button", { name: "Satır ekle" })).toBeNull();
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("should draw no head without its fields or content", () => {
+    renderPattern(<Editor header={undefined} />);
+    expect(document.querySelector(".hd-document__head")).toBeNull();
+  });
+
   test("should offer no first line in an empty final document", () => {
     renderPattern(<Editor lines={[]} isFinal onAddLine={vi.fn()} />);
     expect(screen.queryByRole("button", { name: "Satır ekle" })).toBeNull();

@@ -223,6 +223,11 @@ html[data-platform="mac"] .hd-app-shell__brand {
   flex: none;
 }
 
+/* A scrolling page's sections keep their height: the content scrolls, a panel is never cut. */
+.hd-page--scroll .hd-page__body > * {
+  flex-shrink: 0;
+}
+
 /* The action bar stays at the foot while the body scrolls; the shell keeps notices above it. */
 .hd-page__footer {
   position: sticky;
@@ -1145,6 +1150,9 @@ html[data-platform="mac"] .hd-app-shell__brand {
 }
 
 .hd-grid__table {
+  position: relative;
+  display: grid;
+  align-content: start;
   overflow: auto;
   border: 1px solid var(--hd-border);
   border-radius: var(--hd-radius-sm);
@@ -1153,7 +1161,8 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 .hd-grid__row {
   display: grid;
-  min-width: max-content;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   border-bottom: 1px solid var(--hd-border);
 }
 
@@ -1165,6 +1174,10 @@ html[data-platform="mac"] .hd-app-shell__brand {
   color: var(--hd-text-2);
   font-size: var(--hd-type-small-size);
   font-weight: var(--hd-font-weight-semibold);
+}
+
+.hd-grid__row[data-muted] {
+  color: var(--hd-text-3);
 }
 
 .hd-grid__row--foot {
@@ -1633,6 +1646,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 .hd-sales__totals,
 .hd-document__totals {
+  align-self: start;
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-1);
@@ -1654,6 +1668,11 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-sales__total dd,
 .hd-document__total dd {
   margin: 0;
+}
+
+.hd-document__total[data-muted] {
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
 }
 
 .hd-sales__total[data-grand],
@@ -1690,6 +1709,26 @@ html[data-platform="mac"] .hd-app-shell__brand {
   gap: var(--hd-space-3);
 }
 
+.hd-document__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-1);
+  min-width: 0;
+}
+
+.hd-document__label {
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+}
+
+.hd-document__value {
+  overflow-wrap: anywhere;
+}
+
+.hd-document__add {
+  align-self: stretch;
+}
+
 .hd-document__lines {
   display: flex;
   flex-direction: column;
@@ -1709,6 +1748,9 @@ html[data-platform="mac"] .hd-app-shell__brand {
 }
 
 .hd-document__notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
   min-width: 0;
 }
 

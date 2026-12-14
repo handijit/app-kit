@@ -6,6 +6,29 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-14
+
+### Added
+
+- `DocumentEditor` (audit A02): `lockedNote`, lines locked while the document is not final (a
+  completed work order still delivered or reopened): the lines read only, no line added or
+  removed, the sentence over them, and every action left to its own `isDisabled`; `finalNote`, a
+  final document's sentence in its type's words (default the texts' `document.final`);
+  `headFields`, the head's labelled values laid out as its grid (`DocumentField`);
+  `isLineMuted`, a line out of every total drawn muted; `addForm`, the form that adds a line,
+  under the lines in place of the "Satır ekle" button; `DocumentTotal.isMuted`, a figure beside
+  the total (what waits for approval, what was rejected). `header` is optional.
+- `EditableGrid` `isRowMuted`.
+- `RecordScreen` `canCreate` (default true): false for records the program opens itself (no
+  "Yeni", no ⌘N, the empty list says `list.emptyNone`, a new text).
+
+### Fixed
+
+- `EditableGrid`: every row shares one set of tracks (each row a subgrid of the table), so a
+  long cell widens its column instead of its own row; rows were drawn out of line.
+- The document's notes stand apart (a gap between them) and its totals keep their height.
+- A scrolling `Page`'s sections no longer shrink: a panel's footer was cut off.
+
 ## [1.4.0] - 2026-12-14
 
 ### Added

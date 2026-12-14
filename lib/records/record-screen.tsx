@@ -102,6 +102,11 @@ type RecordScreenProps = {
   can?: (permission: string) => boolean;
   /** The screen's own buttons, before the record ones. */
   actions?: ReactNode;
+  /**
+   * Whether the screen starts a new record ("Yeni", ⌘N). False for a record the program opens
+   * itself (a part's wait, opened by its line): its rows are still edited. Default true.
+   */
+  canCreate?: boolean;
   /** The program's own editors of some fields. */
   renderField?: Readonly<Record<string, FieldRenderer>>;
   /** Rows per page. Default 100. */
@@ -174,6 +179,7 @@ const RecordScreenContent = ({
   onCreateChild,
   can = allowAll,
   actions,
+  canCreate: isCreatable = true,
   renderField,
   pageSize,
   draftStore,
@@ -189,6 +195,7 @@ const RecordScreenContent = ({
   const isReadOnly = useReadOnly() !== null;
   const { permissions } = definition;
   const canWrite = permissions === undefined || can(permissions.write);
+  const canStart = canWrite && isCreatable;
   const canRemove =
     permissions === undefined || can(permissions.remove ?? permissions.write);
   const terms = useMemo(
@@ -448,7 +455,7 @@ const RecordScreenContent = ({
     {
       shortcut: "Mod+N",
       run: startNew,
-      isEnabled: canWrite && !isReadOnly && !isImporting,
+      isEnabled: canStart && !isReadOnly && !isImporting,
     },
     {
       shortcut: "Mod+F",
@@ -533,11 +540,11 @@ const RecordScreenContent = ({
     };
   else
     empty = {
-      title: words.emptyTitle(terms.acc),
-      description: words.emptyDescription(newShortcut),
+      title: isCreatable ? words.emptyTitle(terms.acc) : words.emptyNone,
+      description: canStart ? words.emptyDescription(newShortcut) : undefined,
       action: (
         <span className="hd-record-screen__empty-actions">
-          {canWrite && (
+          {canStart && (
             <WriteButton
               variant={UIVariant.PRIMARY}
               size={UISize.SMALL}
@@ -769,7 +776,7 @@ const RecordScreenContent = ({
                 {texts.importing.action}
               </WriteButton>
             )}
-            {!isTrash && canWrite && (
+            {!isTrash && canStart && (
               <WriteButton
                 variant={UIVariant.PRIMARY}
                 size={UISize.SMALL}

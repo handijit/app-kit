@@ -270,6 +270,28 @@ describe("RecordScreen: write a record", () => {
     expect(field("created_by").value).toBe("Ayşe");
   });
 
+  test("should start no record the program opens itself, and still edit one", async () => {
+    setup({ canCreate: false });
+    await cellOf("Ayran");
+    expect(
+      screen.queryByRole("button", { name: T.list.create("ürün") })
+    ).toBeNull();
+    grid().focus();
+    ctrl("n");
+    expect(
+      screen.queryByRole("heading", {
+        level: 2,
+        name: T.form.newTitle("ürün"),
+      })
+    ).toBeNull();
+  });
+
+  test("should offer no first record in an empty list it cannot start", async () => {
+    setup({ canCreate: false }, []);
+    expect(await screen.findByText(T.list.emptyNone)).toBeTruthy();
+    expect(screen.queryByText(T.list.emptyAction("ürün"))).toBeNull();
+  });
+
   test("should save and open the next new form at once on ⌘⇧S", async () => {
     const { products } = setup();
     await cellOf("Ayran");

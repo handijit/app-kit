@@ -26,17 +26,43 @@ type DocumentAction = {
 };
 
 /** A row of the totals ("Ara toplam", "KDV %20", "Genel toplam"), already written. */
-type DocumentTotal = { label: string; value: ReactNode; isGrand?: boolean };
+type DocumentTotal = {
+  label: string;
+  value: ReactNode;
+  isGrand?: boolean;
+  /** A figure outside the total (the lines waiting for approval, the rejected ones): muted. */
+  isMuted?: boolean;
+};
+
+/** A labelled value of the document's head ("Müşteri", "Plaka", "Kilometre"). */
+type DocumentField = { label: string; value: ReactNode };
 
 type DocumentEditorProps<Line> = {
   /** "Satış faturası SF-2026-0042". */
   title: ReactNode;
   /** The document's state ("Taslak", "Onaylı"). */
   status?: { label: string; tone?: BadgeTone };
-  /** A final document cannot change (data contract §9.1): the lines are read only, with why. */
+  /**
+   * A final document cannot change (data contract §9.1): the lines are read only and every
+   * write action is greyed, with why (`finalNote`). A document that only locks its lines while
+   * its own actions go on (a completed work order still delivered or reopened) is `lockedNote`.
+   */
   isFinal?: boolean;
-  /** The head: the party, the dates, the number, the warehouse. */
-  header: ReactNode;
+  /**
+   * The sentence over a final document's lines, in its type's words ("Fatura kesildi; …").
+   * Default the texts' `document.final`.
+   */
+  finalNote?: ReactNode;
+  /**
+   * The lines are locked but the document is not final: they read only, no line is added or
+   * removed, and this sentence says why over them ("İş emri tamamlandı; …"). Every action stays
+   * as its own `isDisabled` says: the document's flow decides, not the lock.
+   */
+  lockedNote?: ReactNode;
+  /** The head's labelled values, laid out as the head's grid (label over value). */
+  headFields?: readonly DocumentField[];
+  /** More of the head after `headFields`: the party, the dates, the number, the warehouse. */
+  header?: ReactNode;
   /** The lines' columns (`EditableGrid`): product, quantity, price, discount, VAT, total. */
   columns: readonly GridColumn<Line>[];
   lines: readonly Line[];
@@ -48,6 +74,13 @@ type DocumentEditorProps<Line> = {
   onRemoveLine?: (line: Line) => void;
   /** Messages the engine keeps on cells (stock short, a price below cost). */
   lineErrors?: Readonly<Record<string, string>>;
+  /** A line drawn muted: one that counts in no total (a rejected line). */
+  isLineMuted?: (line: Line) => boolean;
+  /**
+   * The form that adds a line, drawn under the lines in place of the "Satır ekle" button; Enter
+   * under the last line still calls `onAddLine` (which takes the focus to the form).
+   */
+  addForm?: ReactNode;
   totals: readonly DocumentTotal[];
   actions: readonly DocumentAction[];
   /** Under the lines: notes, attachments. */
@@ -89,12 +122,16 @@ const DOCUMENT_KEYS: readonly KeyBinding[] = [
  * The `belge-duzenleyici` pattern: the document's head, its lines as a keyboard-filled sheet
  * (`EditableGrid`: Enter goes to the next line and adds one under the last), the totals the
  * engine computes again after every edit, and the bar of actions on their shortcuts (⌘S, ⌘↵ …).
- * A final document shows its lines read only and says why.
+ * A final document shows its lines read only, greys its writes and says why; a document whose
+ * lines are locked while its flow goes on (`lockedNote`) only reads its lines.
  */
 const DocumentEditor = <Line,>({
   title,
   status,
   isFinal = false,
+  finalNote,
+  lockedNote,
+  headFields = [],
   header,
   columns,
   lines,
@@ -103,6 +140,8 @@ const DocumentEditor = <Line,>({
   onAddLine,
   onRemoveLine,
   lineErrors,
+  isLineMuted,
+  addForm,
   totals,
   actions,
   footer,
@@ -116,6 +155,10 @@ const DocumentEditor = <Line,>({
   const words = labels.document;
   const platform = currentPlatform();
   const isReadOnly = useReadOnly() !== null;
+  const isLocked = isFinal || lockedNote !== undefined;
+  // A form of its own adds the lines; else the button (a final or locked document adds none).
+  const addButton =
+    onAddLine !== undefined && !isLocked && addForm === undefined;
   const onKeyDown = useShortcuts(
     actions
       .filter((action) => action.shortcut !== undefined)
@@ -136,11 +179,27 @@ const DocumentEditor = <Line,>({
             <Badge tone={status.tone ?? "neutral"}>{status.label}</Badge>
           )}
         </header>
-        <div className="hd-document__head">{header}</div>
-        {isFinal && (
+        {(headFields.length > 0 || header !== undefined) && (
+          <div className="hd-document__head">
+            {headFields.map((field) => (
+              <div key={field.label} className="hd-document__field">
+                <span className="hd-document__label">{field.label}</span>
+                <span className="hd-document__value">{field.value}</span>
+              </div>
+            ))}
+            {header}
+          </div>
+        )}
+        {isFinal ? (
           <Alert tone="info">
-            <span>{words.final}</span>
+            <span>{finalNote ?? words.final}</span>
           </Alert>
+        ) : (
+          lockedNote !== undefined && (
+            <Alert tone="info">
+              <span>{lockedNote}</span>
+            </Alert>
+          )
         )}
         <section className="hd-document__lines" aria-label={words.lines}>
           <EditableGrid<Line>
@@ -150,24 +209,24 @@ const DocumentEditor = <Line,>({
             rowKey={lineKey}
             onChange={onLinesChange}
             errors={lineErrors}
-            onAddRow={onAddLine}
-            onRemoveRow={onRemoveLine}
-            isReadOnly={isFinal}
+            onAddRow={isLocked ? undefined : onAddLine}
+            onRemoveRow={isLocked ? undefined : onRemoveLine}
+            isRowMuted={isLineMuted}
+            isReadOnly={isLocked}
             empty={{
               title: words.lines,
-              action:
-                onAddLine !== undefined && !isFinal ? (
-                  <Button
-                    variant={UIVariant.PRIMARY}
-                    size={UISize.SMALL}
-                    onClick={onAddLine}
-                  >
-                    {words.addLine}
-                  </Button>
-                ) : undefined,
+              action: addButton ? (
+                <Button
+                  variant={UIVariant.PRIMARY}
+                  size={UISize.SMALL}
+                  onClick={onAddLine}
+                >
+                  {words.addLine}
+                </Button>
+              ) : undefined,
             }}
           />
-          {onAddLine !== undefined && !isFinal && lines.length > 0 && (
+          {addButton && lines.length > 0 && (
             <Button
               variant={UIVariant.GHOST}
               size={UISize.SMALL}
@@ -175,6 +234,9 @@ const DocumentEditor = <Line,>({
             >
               {words.addLine}
             </Button>
+          )}
+          {!isLocked && addForm !== undefined && (
+            <div className="hd-document__add">{addForm}</div>
           )}
         </section>
         <div className="hd-document__foot">
@@ -185,6 +247,7 @@ const DocumentEditor = <Line,>({
                 key={total.label}
                 className="hd-document__total"
                 data-grand={total.isGrand === true || undefined}
+                data-muted={total.isMuted === true || undefined}
               >
                 <dt>{total.label}</dt>
                 <dd>{total.value}</dd>
@@ -244,5 +307,10 @@ const DocumentEditor = <Line,>({
   );
 };
 
-export type { DocumentAction, DocumentEditorProps, DocumentTotal };
+export type {
+  DocumentAction,
+  DocumentEditorProps,
+  DocumentField,
+  DocumentTotal,
+};
 export { DOCUMENT_KEYS, DocumentEditor };

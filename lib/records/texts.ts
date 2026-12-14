@@ -20,6 +20,8 @@ type RecordTexts = {
     emptyTitle: (acc: string) => string;
     emptyDescription: (shortcut: string) => string;
     emptyAction: (one: string) => string;
+    /** An empty list of records the program opens itself (`canCreate` false). */
+    emptyNone: string;
     /** A search or filter that found nothing. */
     noMatch: string;
     noMatchDescription: string;
@@ -202,6 +204,7 @@ const RECORD_TEXTS: RecordTexts = {
     emptyDescription: (shortcut) =>
       `Kayıt eklemek için ${shortcut} tuşuna basın ya da bir dosyadan içe aktarın.`,
     emptyAction: (one) => `Yeni ${one}`,
+    emptyNone: "Henüz kayıt yok",
     noMatch: "Aramaya uyan kayıt yok",
     noMatchDescription: "Başka bir sözcük deneyin ya da süzgeçleri temizleyin.",
     clearFilters: "Süzgeçleri temizle",

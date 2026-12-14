@@ -64,6 +64,8 @@ type EditableGridProps<Row> = {
   onAddRow?: () => void;
   /** Removes the active row on ⌘⌫ / Ctrl+Backspace. */
   onRemoveRow?: (row: Row) => void;
+  /** A row drawn muted (a document's rejected line): still read and moved through. */
+  isRowMuted?: (row: Row) => boolean;
   isReadOnly?: boolean;
   isLoading?: boolean;
   error?: string | null;
@@ -104,6 +106,7 @@ const EditableGrid = <Row,>({
   enterMoves = "down",
   onAddRow,
   onRemoveRow,
+  isRowMuted,
   isReadOnly = false,
   isLoading = false,
   error = null,
@@ -399,6 +402,9 @@ const EditableGrid = <Row,>({
           ref={gridRef}
           className="hd-grid__table"
           role="grid"
+          // One set of tracks for every row (each row a subgrid): a long cell widens its whole
+          // column, never its own row alone.
+          style={{ gridTemplateColumns: template }}
           aria-label={label}
           aria-rowcount={rowCount + (hasTotals ? 2 : 1)}
           aria-colcount={columns.length}
@@ -411,7 +417,6 @@ const EditableGrid = <Row,>({
             className="hd-grid__row hd-grid__row--head"
             role="row"
             aria-rowindex={1}
-            style={{ gridTemplateColumns: template }}
           >
             {columns.map((column) => (
               <span
@@ -430,8 +435,8 @@ const EditableGrid = <Row,>({
                 key={key}
                 className="hd-grid__row"
                 role="row"
+                data-muted={isRowMuted?.(row) === true || undefined}
                 aria-rowindex={rowIndex + 2}
-                style={{ gridTemplateColumns: template }}
               >
                 {columns.map((column, colIndex) => {
                   const id = cellId(key, column.key);
@@ -520,7 +525,6 @@ const EditableGrid = <Row,>({
               className="hd-grid__row hd-grid__row--foot"
               role="row"
               aria-rowindex={rowCount + 2}
-              style={{ gridTemplateColumns: template }}
             >
               {columns.map((column) => (
                 <span

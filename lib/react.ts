@@ -108,6 +108,7 @@ export {
 export type {
   DocumentAction,
   DocumentEditorProps,
+  DocumentField,
   DocumentTotal,
 } from "./react/patterns/document-editor/document-editor";
 export {
