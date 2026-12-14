@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-14
+
+### Added
+
+- `FirstRun` `logo`: the program's logo beside the welcome (its D35 tile), as the shell's sidebar
+  shows it; decorative, the title names the program. A first start showed no logo at all (oto
+  servis audit N33).
+
 ## [1.6.0] - 2026-12-14
 
 ### Added

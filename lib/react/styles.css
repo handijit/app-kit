@@ -1102,6 +1102,17 @@ html[data-platform="mac"] .hd-app-shell__brand {
   gap: var(--hd-space-2);
 }
 
+.hd-first-run__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+}
+
+.hd-first-run__logo {
+  display: inline-flex;
+  flex: none;
+}
+
 .hd-first-run__title {
   margin: 0;
   font-family: var(--hd-font-display);

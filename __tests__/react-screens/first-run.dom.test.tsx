@@ -57,6 +57,22 @@ describe("FirstRun", () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
+  test("should show the program's logo beside the welcome, hidden from the reader", () => {
+    renderUi(
+      <FirstRun
+        programName="Stok Takip"
+        logo={<svg data-testid="logo" />}
+        steps={STEPS}
+        onFinish={() => undefined}
+      />
+    );
+    const logo = screen.getByTestId("logo").parentElement as HTMLElement;
+    expect(logo.className).toBe("hd-first-run__logo");
+    expect(logo.getAttribute("aria-hidden")).toBe("true");
+    expect(logo.nextElementSibling?.textContent).toBe("Stok Takip kurulumu");
+    expect(document.querySelector(".hd-first-run__brand")).not.toBeNull();
+  });
+
   test("should show the step the program keeps and let the user skip", () => {
     const onSkip = vi.fn();
     renderUi(
