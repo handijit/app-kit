@@ -16,9 +16,26 @@ const PROGRAM_BRIDGE_CHANNELS = withSubscriptionChannels(
   })
 );
 
-/** Exposes `window.desktop` with a program's channels (`startProgram`'s main). */
-const exposeProgramBridge = (): void => {
-  exposeBridge(PROGRAM_BRIDGE_CHANNELS);
+/** A program's or an engine's own main-side channels (`startProgram`'s `extension`). */
+type ProgramBridgeExtra = {
+  readonly invoke: Readonly<Record<string, true>>;
+  readonly events?: Readonly<Record<string, true>>;
 };
 
+/**
+ * Exposes `window.desktop` with a program's channels (`startProgram`'s main), and an
+ * extension's channels when given.
+ */
+const exposeProgramBridge = (extra?: ProgramBridgeExtra): void => {
+  exposeBridge(
+    extra === undefined
+      ? PROGRAM_BRIDGE_CHANNELS
+      : {
+          invoke: { ...PROGRAM_BRIDGE_CHANNELS.invoke, ...extra.invoke },
+          events: { ...PROGRAM_BRIDGE_CHANNELS.events, ...extra.events },
+        }
+  );
+};
+
+export type { ProgramBridgeExtra };
 export { exposeProgramBridge, PROGRAM_BRIDGE_CHANNELS };

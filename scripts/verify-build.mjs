@@ -34,7 +34,7 @@ const ALLOWED_IMPORTS = {
   program: [
     /^electron$/,
     /^zod$/,
-    /^node:path$/,
+    /^node:(path|fs\/promises)$/,
     /^@handijitcom\/app-kit\/main$/,
     /^@handijitcom\/data\/(electron|node)$/,
     /^@handijitcom\/electron(\/(auth|main))?$/,

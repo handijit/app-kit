@@ -138,8 +138,14 @@ export type {
   ProgramBackupSettings,
   ProgramBridge,
   ProgramClient,
+  ProgramDocument,
   ProgramInfo,
   ProgramRefusal,
   ProgramTrialLine,
 } from "./shared/program-client";
-export { createProgramClient, isProgramRefusal } from "./shared/program-client";
+export {
+  createProgramClient,
+  fieldError,
+  isProgramRefusal,
+  ProgramRefusalError,
+} from "./shared/program-client";

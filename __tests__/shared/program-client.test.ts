@@ -2,7 +2,9 @@ import { describe, expect, test, vi } from "vitest";
 
 import {
   createProgramClient,
+  fieldError,
   isProgramRefusal,
+  ProgramRefusalError,
   PROGRAM_CHANNELS,
 } from "@handijitcom/app-kit";
 
@@ -59,5 +61,47 @@ describe("createProgramClient.call", () => {
     expect(isProgramRefusal(refusal)).toBe(true);
     expect(await client.call("a")).toBeNull();
     expect(isProgramRefusal(await client.call("a"))).toBe(false);
+  });
+});
+
+describe("createProgramClient.run, features and seen", () => {
+  test("should throw a refusal as a ProgramRefusalError with its fields", async () => {
+    const answers: unknown[] = [
+      { ok: true, row: { id: "r" } },
+      {
+        ok: false,
+        code: "INVALID",
+        message: "Düzeltin.",
+        fields: [{ field: "name", message: "Adı yazın." }],
+      },
+      { ok: false, code: "CONFLICT", message: "Değişmiş." },
+    ];
+    const client = createProgramClient({ invoke: async () => answers.shift() });
+    expect(await client.run("a")).toEqual({ id: "r" });
+    const refused = await client.run("a").catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ProgramRefusalError);
+    expect(refused).toMatchObject({ code: "INVALID", message: "Düzeltin." });
+    expect(fieldError(refused, "name")).toBe("Adı yazın.");
+    expect(fieldError(refused, "phone")).toBeUndefined();
+    expect(fieldError(new Error("x"), "name")).toBeUndefined();
+    const bare = await client.run("a").catch((error: unknown) => error);
+    expect((bare as ProgramRefusalError).fields).toEqual([]);
+  });
+
+  test("should switch features and mark what was seen over main's channels", async () => {
+    const invoke = vi.fn<
+      (channel: string, input?: unknown) => Promise<unknown>
+    >(async () => []);
+    const client = createProgramClient({ invoke });
+    await client.features.list();
+    await client.features.set("payments", true);
+    await client.seen.list();
+    await client.seen.mark("tip");
+    expect(invoke.mock.calls).toEqual([
+      ["program:features"],
+      ["program:set-feature", { id: "payments", isOn: true }],
+      ["program:seen"],
+      ["program:mark-seen", { key: "tip" }],
+    ]);
   });
 });

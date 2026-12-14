@@ -18,6 +18,34 @@ const backupSettingsSchema = z.object({
   extraFolderError: z.string().nullable().default(null),
 });
 
+/** A document's page in millimetres: A4 (210 × 297) unless given (an 80 mm receipt, a label). */
+const pageSize = {
+  widthMm: z.number().positive().max(2000).default(210),
+  heightMm: z.number().positive().max(5000).default(297),
+};
+
+/** A document to print: doc-template's HTML, the job's title, the page. */
+const documentPrintSchema = z.object({
+  html: z.string().min(1).max(5_000_000),
+  title: z.string().min(1).max(200),
+  ...pageSize,
+});
+
+/** A document to save as a PDF: the same and the suggested file name. */
+const documentPdfSchema = documentPrintSchema.extend({
+  /** The window's title while it renders; default the file name. */
+  title: z.string().min(1).max(200).optional(),
+  fileName: z.string().min(1).max(120),
+});
+
+/** The optional features turned on, per company (null: never switched, the defaults hold). */
+const featuresSchema = z.object({
+  features: z.array(z.string()).nullable().default(null),
+});
+
+/** What the user has seen and closed, per installation. */
+const seenSchema = z.object({ seen: z.array(z.string()).default([]) });
+
 /**
  * Main's channels of a program (ELECTRON_APP section 6), beside the session's, the updater's and
  * the subscription's: a page's operation passed on to the data process, the program's
@@ -51,6 +79,16 @@ const PROGRAM_CONTRACT = defineContract({
       ),
     },
     "program:restart": { output: z.boolean() },
+    "program:features": { output: z.array(z.string()).nullable() },
+    "program:set-feature": {
+      input: z.object({ id: z.string().min(1).max(60), isOn: z.boolean() }),
+      output: z.array(z.string()),
+    },
+    "program:seen": { output: z.array(z.string()) },
+    "program:mark-seen": {
+      input: z.object({ key: z.string().min(1).max(120) }),
+      output: z.array(z.string()),
+    },
     "backup:list": { output: z.array(backupEntrySchema) },
     "backup:create": { output: backupEntrySchema },
     "backup:restore": {
@@ -67,8 +105,26 @@ const PROGRAM_CONTRACT = defineContract({
       output: backupSettingsSchema,
     },
     "backup:choose-folder": { output: backupSettingsSchema },
+    "document:print": {
+      input: documentPrintSchema,
+      output: z.object({ printed: z.boolean(), error: z.string().nullable() }),
+    },
+    "document:save-pdf": {
+      input: documentPdfSchema,
+      output: z.object({
+        fileName: z.string().nullable(),
+        error: z.string().nullable(),
+      }),
+    },
   },
   events: {},
 });
 
-export { backupSettingsSchema, PROGRAM_CONTRACT };
+export {
+  backupSettingsSchema,
+  documentPdfSchema,
+  documentPrintSchema,
+  featuresSchema,
+  PROGRAM_CONTRACT,
+  seenSchema,
+};

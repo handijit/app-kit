@@ -52,10 +52,26 @@ const setup = (
   };
   const dialog = { showOpenDialog: vi.fn(async () => chosen) };
   const restart = vi.fn();
+  const featureStore = (() => {
+    let value: { features: string[] | null } = { features: null };
+    return {
+      get: () => value,
+      set: vi.fn(async (patch: { features: string[] }) => void (value = patch)),
+    };
+  })();
+  const seenStore = (() => {
+    let value = { seen: [] as string[] };
+    return {
+      get: () => value,
+      set: vi.fn(async (patch: { seen: string[] }) => void (value = patch)),
+    };
+  })();
   const handlers = createProgramHandlers({
     data: data as never,
     backup: () => backup as never,
     settings: () => settings as never,
+    features: () => featureStore,
+    seen: () => seenStore,
     info: () => ({
       name: "Han Dijit Ornek",
       product: "ornek",
@@ -144,6 +160,49 @@ describe("createProgramHandlers", () => {
     await expect(
       handlers["program:invoke"]({ channel: "records:list", input: {} }, event)
     ).rejects.toBe("text");
+  });
+
+  test("should keep the feature switches and the seen marks", async () => {
+    const { handlers, event } = setup();
+    expect(
+      await handlers["program:features"](undefined as never, event)
+    ).toBeNull();
+    expect(
+      await handlers["program:set-feature"](
+        { id: "payments", isOn: true },
+        event
+      )
+    ).toEqual(["payments"]);
+    expect(
+      await handlers["program:set-feature"](
+        { id: "payments", isOn: true },
+        event
+      )
+    ).toEqual(["payments"]);
+    expect(
+      await handlers["program:set-feature"](
+        { id: "address", isOn: true },
+        event
+      )
+    ).toEqual(["payments", "address"]);
+    expect(
+      await handlers["program:set-feature"](
+        { id: "payments", isOn: false },
+        event
+      )
+    ).toEqual(["address"]);
+    expect(
+      await handlers["program:features"](undefined as never, event)
+    ).toEqual(["address"]);
+    expect(await handlers["program:seen"](undefined as never, event)).toEqual(
+      []
+    );
+    expect(
+      await handlers["program:mark-seen"]({ key: "tip.today" }, event)
+    ).toEqual(["tip.today"]);
+    expect(
+      await handlers["program:mark-seen"]({ key: "tip.today" }, event)
+    ).toEqual(["tip.today"]);
   });
 
   test("should answer the identity, the trial and the restart", async () => {

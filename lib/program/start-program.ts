@@ -17,7 +17,8 @@ import {
   createTray,
   startApp,
 } from "@handijitcom/electron/main";
-import type { AppContext, Logger } from "@handijitcom/electron/main";
+import type { Contract } from "@handijitcom/electron";
+import type { AppContext, Handlers, Logger } from "@handijitcom/electron/main";
 import type { TrialCounters, TrialRule } from "@handijitcom/engine-kit";
 import {
   createAddonPredicate,
@@ -28,12 +29,24 @@ import type {
   Subscription,
   SubscriptionOptions,
 } from "@handijitcom/subscription/main";
-import { app, dialog, utilityProcess } from "electron";
+import { app, BrowserWindow, dialog, utilityProcess } from "electron";
 import { z } from "zod";
 
+import { writeFile } from "node:fs/promises";
+
 import { createProgramBackup } from "./program-backup";
-import { backupSettingsSchema, PROGRAM_CONTRACT } from "./program-contract";
+import {
+  createDocumentHandlers,
+  DOCUMENT_WINDOW_OPTIONS,
+} from "./program-documents";
+import {
+  backupSettingsSchema,
+  featuresSchema,
+  PROGRAM_CONTRACT,
+  seenSchema,
+} from "./program-contract";
 import { countsOf, createProgramGuard } from "./program-guard";
+import type { ProgramGuard } from "./program-guard";
 import { createProgramHandlers } from "./program-handlers";
 
 /** Main's contract of a program: the session's channels and the program's. */
@@ -43,6 +56,37 @@ const PROGRAM_IPC_CONTRACT = {
 };
 
 type ProgramContext = AppContext<typeof PROGRAM_IPC_CONTRACT>;
+
+/** What a program's own main-side channels reach (`ProgramOptions.extension`). */
+type ProgramExtensionContext = {
+  /** The data process's client. */
+  readonly data: DataClient;
+  /** The program's window (shown, created when none is open). */
+  readonly window: () => BrowserWindow;
+  /** Electron's `dialog` (open and save dialogs). */
+  readonly dialog: typeof dialog;
+  /** The company's folders: its file, its attachments, its backups. */
+  readonly folders: {
+    readonly folder: string;
+    readonly attachments: string;
+    readonly backups: string;
+  };
+  /**
+   * The trial's guard: a handler that writes asks `guard.check(channel)` first and answers the
+   * refusal (name the channel in `writeChannels` so the guard counts it as a write).
+   */
+  readonly guard: ProgramGuard;
+};
+
+/**
+ * A program's (or an engine's) own main-side channels beside the program's: printing through a
+ * window, files chosen in dialogs, attachments. Its contract is merged into the app's; its
+ * channels reach the page through `exposeProgramBridge(extra)`.
+ */
+type ProgramExtension<C extends Contract = Contract> = {
+  readonly contract: C;
+  readonly handlers: (context: ProgramExtensionContext) => Handlers<C>;
+};
 
 /** What a program is: its identity, its data process, its licence and its hooks. */
 type ProgramOptions = {
@@ -60,8 +104,13 @@ type ProgramOptions = {
   };
   /** The data process's channels a page may call (`program:invoke`); every other is refused. */
   readonly channels: Iterable<string>;
-  /** Those that write: refused while no licence is in force (ORTAK section 11). */
+  /**
+   * Those that write: refused while no licence is in force (ORTAK section 11). An extension's
+   * channels that write are named here too, so its handlers' `guard.check` treats them as writes.
+   */
   readonly writeChannels: Iterable<string>;
+  /** The program's own main-side channels (an engine's printing, files, attachments). */
+  readonly extension?: ProgramExtension;
   /** The trial: its counters, the rule of each counted channel and the data process's count. */
   readonly trial: {
     readonly counters: TrialCounters;
@@ -178,6 +227,12 @@ const startProgram = async (
         typeof createSettingsStore<z.infer<typeof backupSettingsSchema>>
       >
     >;
+    readonly features: Awaited<
+      ReturnType<typeof createSettingsStore<z.infer<typeof featuresSchema>>>
+    >;
+    readonly seen: Awaited<
+      ReturnType<typeof createSettingsStore<z.infer<typeof seenSchema>>>
+    >;
     readonly backup: ReturnType<typeof createProgramBackup>;
     readonly scheduler: Scheduler;
   };
@@ -213,16 +268,49 @@ const startProgram = async (
     app.quit();
   };
 
+  const extension = options.extension;
+  const contract =
+    extension === undefined
+      ? PROGRAM_IPC_CONTRACT
+      : {
+          invoke: {
+            ...PROGRAM_IPC_CONTRACT.invoke,
+            ...extension.contract.invoke,
+          },
+          events: {
+            ...PROGRAM_IPC_CONTRACT.events,
+            ...extension.contract.events,
+          },
+        };
   const context = await startApp({
-    contract: PROGRAM_IPC_CONTRACT,
+    contract: contract as typeof PROGRAM_IPC_CONTRACT,
     rendererRoot: paths.renderer,
     window: { preload: paths.preload, width: 1280, height: 800, title: name },
     handlers: (started) => ({
+      ...(extension === undefined
+        ? {}
+        : (extension.handlers({
+            data,
+            window: () => started.showWindow(),
+            dialog,
+            folders,
+            guard,
+          }) as object)),
       ...auth.handlers,
+      ...createDocumentHandlers({
+        createWindow: (title) =>
+          new BrowserWindow({ ...DOCUMENT_WINDOW_OPTIONS, title }) as never,
+        dialog,
+        window: () => started.showWindow(),
+        documentsFolder: () => app.getPath("documents"),
+        writeFile: (path, bytes) => writeFile(path, bytes),
+      }),
       ...createProgramHandlers({
         data,
         backup: () => ready().backup.service,
         settings: () => ready().settings,
+        features: () => ready().features as never,
+        seen: () => ready().seen as never,
         info: () => ({ name, product, version: app.getVersion(), addons }),
         channels: new Set(options.channels),
         guard,
@@ -233,7 +321,7 @@ const startProgram = async (
     }),
     beforeWindow: async (started) => {
       logger = started.logger;
-      const [settings, jobs] = await Promise.all([
+      const [settings, jobs, features, seen] = await Promise.all([
         createSettingsStore({
           schema: backupSettingsSchema,
           directory: folders.folder,
@@ -243,6 +331,17 @@ const startProgram = async (
           schema: jobsSchema,
           directory: userData,
           fileName: "jobs.json",
+        }),
+        // The features belong to the company's file; what the user has seen, to this computer.
+        createSettingsStore({
+          schema: featuresSchema,
+          directory: folders.folder,
+          fileName: "features.json",
+        }),
+        createSettingsStore({
+          schema: seenSchema,
+          directory: userData,
+          fileName: "seen.json",
         }),
       ]);
       const attachments = options.backupAttachments?.(folders.attachments);
@@ -269,7 +368,7 @@ const startProgram = async (
       });
       scheduler.register(backup.job);
       for (const job of options.jobs?.(data) ?? []) scheduler.register(job);
-      parts = { settings, backup, scheduler };
+      parts = { settings, features, seen, backup, scheduler };
 
       auth.attach(started);
       registerSubscriptionIpc({ subscription, policy: started.policy });
@@ -323,5 +422,11 @@ const startProgram = async (
   };
 };
 
-export type { Program, ProgramContext, ProgramOptions };
+export type {
+  Program,
+  ProgramContext,
+  ProgramExtension,
+  ProgramExtensionContext,
+  ProgramOptions,
+};
 export { PROGRAM_IPC_CONTRACT, startProgram };

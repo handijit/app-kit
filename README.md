@@ -407,6 +407,16 @@ import "@handijitcom/app-kit/program.css"; // the program's one stylesheet
   ways on, the shell with the D35 logo, the menu (at most eight), the trial's corner ("Abone ol"
   opens `subscribeRoute`), Yardım (F1, `HelpPanel`), the theme followed from main.
 - `BackupSettings`: Ayarlar > Yedekleme, the same in every program.
+- Documents: every program prints and saves doc-template's HTML through `document:print` and
+  `document:save-pdf` (`{ html, title, widthMm?, heightMm?, fileName }`, A4 unless given); a page
+  spreads `useDocumentActions()` into `DocumentPreview` for its Yazdır and PDF kaydet.
+- Program hooks under `ProgramFrame`: `useLoad`, `useFeatures` (Özellikler, kept by main),
+  `useSeen` (what the user closed, kept by main), `useProgramClient`; the client's `run` throws
+  `ProgramRefusalError` and `fieldError(error, field)` reads a field's sentence.
+- An engine's own main-side channels (outputs, attachments, file dialogs): `startProgram({ extension:
+{ contract, handlers: ({ data, window, dialog, folders, guard }) => handlers } })` and
+  `exposeProgramBridge({ invoke: { "outputs:print": true } })`; a writing channel is named in
+  `writeChannels` and its handler answers `guard.check(channel)`'s refusal.
 
 ### The shell of an engine
 

@@ -18,6 +18,8 @@ const INDEX = [
   "createDiagnostics",
   "createFormat",
   "createProgramClient",
+  "fieldError",
+  "ProgramRefusalError",
   "isProgramRefusal",
   "createQuitSequence",
   "createRouteIdentity",
@@ -84,10 +86,18 @@ const MAIN = [
 ] as const;
 
 const REACT = [
+  "LOAD_FAILED",
+  "useFeatures",
+  "useLoad",
+  "useProgramClient",
+  "useSeen",
+  "useDocumentActions",
+  "BackupSettings",
+  "ProgramFrame",
   "APP_KIT_UI_LABELS",
   "AppKitProvider",
   "AppShell",
-  "BackupSettings",
+
   "CALENDAR_KEYS",
   "COMPARISON_KEYS",
   "CalendarBoard",
@@ -118,7 +128,7 @@ const REACT = [
   "NavigationProvider",
   "Page",
   "PatternState",
-  "ProgramFrame",
+
   "RETURN_ENTRY_KEYS",
   "ReadOnlyBanner",
   "ReadOnlyProvider",

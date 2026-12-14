@@ -16,7 +16,6 @@ const preset = library({
     "lib/react.ts",
     "lib/main.ts",
     "lib/program.ts",
-    "lib/preload.ts",
     "lib/records.ts",
     "lib/types/**",
     "lib/records/definition.ts",

@@ -10,6 +10,9 @@ import type {
 } from "./program-contract";
 import type { ProgramGuard } from "./program-guard";
 
+/** The document channels, whose handlers are `createDocumentHandlers`. */
+type DocumentChannel = "document:print" | "document:save-pdf";
+
 type BackupSettingsValue = z.infer<typeof backupSettingsSchema>;
 
 /** The part of Electron's `dialog` the handlers use. */
@@ -40,6 +43,15 @@ type ProgramHandlersOptions<Window> = {
     readonly set: (
       patch: Partial<BackupSettingsValue>
     ) => Promise<BackupSettingsValue>;
+  };
+  /** The company's feature switches and the user's seen marks (settings stores). */
+  readonly features: () => {
+    readonly get: () => { features: string[] | null };
+    readonly set: (patch: { features: string[] }) => Promise<unknown>;
+  };
+  readonly seen: () => {
+    readonly get: () => { seen: string[] };
+    readonly set: (patch: { seen: string[] }) => Promise<unknown>;
   };
   readonly info: () => {
     name: string;
@@ -88,13 +100,18 @@ const createProgramHandlers = <Window>({
   data,
   backup,
   settings,
+  features,
+  seen,
   info,
   channels,
   guard,
   dialog,
   window,
   restart,
-}: ProgramHandlersOptions<Window>): Handlers<typeof PROGRAM_CONTRACT> => ({
+}: ProgramHandlersOptions<Window>): Omit<
+  Handlers<typeof PROGRAM_CONTRACT>,
+  DocumentChannel
+> => ({
   "program:invoke": async ({ channel, input }) => {
     if (!channels.has(channel))
       return {
@@ -122,6 +139,21 @@ const createProgramHandlers = <Window>({
     }
   },
   "program:info": () => info(),
+  "program:features": () => features().get().features,
+  "program:set-feature": async ({ id, isOn }) => {
+    const current = features().get().features ?? [];
+    const next = isOn
+      ? [...new Set([...current, id])]
+      : current.filter((feature) => feature !== id);
+    await features().set({ features: next });
+    return next;
+  },
+  "program:seen": () => seen().get().seen,
+  "program:mark-seen": async ({ key }) => {
+    const next = [...new Set([...seen().get().seen, key])];
+    await seen().set({ seen: next });
+    return next;
+  },
   "program:trial": () => guard.usage(),
   "program:restart": () => {
     restart();

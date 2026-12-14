@@ -6,6 +6,42 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-15
+
+A program's own channels, its documents and the program hooks every screen needs (oto-servis
+pilot). Additive.
+
+### Added
+
+- `startProgram({ extension })`: a program's or an engine's own main-side channels (printing
+  through a window, files in dialogs, attachments, a signature) with their zod contract and
+  handlers, merged into the app's; the handlers reach the data client, the window, `dialog`, the
+  company's folders and the trial's guard (`ProgramExtension`, `ProgramExtensionContext`). Their
+  writing channels go in `writeChannels`. `exposeProgramBridge(extra?)` bridges them
+  (`ProgramBridgeExtra`).
+- **Built-in document channels** in every program, what `DocumentPreview` calls: `document:print`
+  (`{ html, title, widthMm?, heightMm? }` → `{ printed, error }`, the system's print dialog) and
+  `document:save-pdf` (`{ html, fileName, title?, widthMm?, heightMm? }` → `{ fileName, error }`,
+  the save dialog in Documents), at the document's page size in millimetres (A4 unless given: an
+  80 mm receipt, a label), from a hidden, sandboxed, script-free window with its own CSP that
+  cannot navigate; a cancel answers no error; open in read-only mode (ORTAK section 11).
+  `createDocumentHandlers`, `DOCUMENT_WINDOW_OPTIONS`, `DOCUMENT_CSP`, `documentPrintSchema`,
+  `documentPdfSchema`; `createProgramClient(…).documents`, `ProgramDocument`.
+- **Program hooks** (`/react`, under `ProgramFrame`): `useDocumentActions()` → `{ onPrint,
+onSavePdf }` for `DocumentPreview`; `useLoad(load, keys)` → `{ data, error, isLoading, reload }`
+  (a refusal's sentence, never a technical text); `useFeatures()` → `{ enabled, isOn, set,
+isLoading }`, the Özellikler switches kept by main per company (`program:features`,
+  `program:set-feature`; `ProgramFrame.defaultFeatures`, and the menu follows them);
+  `useSeen(key)` → `{ isSeen, markSeen }`, what the user has closed (a checklist, a tip, the
+  news), kept by main (`program:seen`, `program:mark-seen`), not in the page; `useProgramClient()`.
+- Pure: `createProgramClient(…).run` (a refusal thrown as `ProgramRefusalError { code, message,
+fields }`), `fieldError(error, field)` for a form field, `.features`, `.seen`.
+
+### Deprecated
+
+- `ProgramFrame.enabledFeatures`: the switches are main's now (`useFeatures`,
+  `defaultFeatures`); given, it still overrides them.
+
 ## [1.10.0] - 2026-12-15
 
 Two patterns every engine needs. Additive.

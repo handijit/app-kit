@@ -1,3 +1,4 @@
+import { createProgramClient } from "@handijitcom/app-kit";
 import type { ProgramBridge, RouteLike } from "@handijitcom/app-kit";
 import { syncTheme } from "@handijitcom/electron/renderer";
 import { UpdateBanner, UpdateGate } from "@handijitcom/electron/update-ui";
@@ -10,7 +11,7 @@ import {
   TrialStatus,
   useSubscription,
 } from "@handijitcom/subscription/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { HelpPanel } from "../onboarding/help-panel";
@@ -20,6 +21,7 @@ import { AppKitProvider } from "../provider/app-kit-provider";
 import { ReadOnlyBanner } from "../read-only/read-only-banner";
 import { ReadOnlyProvider } from "../read-only/read-only-provider";
 import { AppShell } from "../shell/app-shell";
+import { ProgramStateProvider, useFeatures } from "./program-context";
 import type { AppShellProps } from "../shell/app-shell";
 
 /** What a program shows in its frame: its identity, its menu, its help and its screens. */
@@ -36,7 +38,15 @@ type ProgramFrameProps<Route extends RouteLike> = {
   items: AppShellProps<Route>["items"];
   /** The Ayarlar item. */
   settings?: AppShellProps<Route>["settings"];
-  /** The optional features turned on (Ayarlar > Özellikler): their items show. */
+  /**
+   * The optional features on before any was switched (TASARIM section 1: none by default). The
+   * switches are kept by main (`useFeatures`); the menu shows their items.
+   */
+  defaultFeatures?: readonly string[];
+  /**
+   * The features on, fixed by the program.
+   * @deprecated The switches are main's (`useFeatures`, `defaultFeatures`); given, this wins.
+   */
   enabledFeatures?: readonly string[];
   /** The global search in the top bar. */
   search?: ReactNode;
@@ -52,7 +62,7 @@ type ProgramFrameProps<Route extends RouteLike> = {
 
 type InnerProps<Route extends RouteLike> = Omit<
   ProgramFrameProps<Route>,
-  "initial"
+  "initial" | "defaultFeatures"
 >;
 
 const Inner = <Route extends RouteLike>({
@@ -69,6 +79,7 @@ const Inner = <Route extends RouteLike>({
   children,
 }: InnerProps<Route>): ReactElement => {
   const navigation = useNavigation<Route>();
+  const features = useFeatures();
   const state = useSubscription();
   const [isHelpOpen, setHelpOpen] = useState(false);
   const helpScreen = helpScreenOf?.(navigation.route);
@@ -83,7 +94,7 @@ const Inner = <Route extends RouteLike>({
         }}
         items={items}
         {...(settings === undefined ? {} : { settings })}
-        {...(enabledFeatures === undefined ? {} : { enabledFeatures })}
+        enabledFeatures={enabledFeatures ?? features.enabled}
         {...(help === undefined ? {} : { onOpenHelp: () => setHelpOpen(true) })}
         {...(search === undefined ? {} : { search })}
         banner={
@@ -129,17 +140,27 @@ const Inner = <Route extends RouteLike>({
  */
 const ProgramFrame = <Route extends RouteLike>({
   initial,
+  defaultFeatures = [],
   ...props
 }: ProgramFrameProps<Route>): ReactElement => {
+  const client = useMemo(
+    () => createProgramClient(props.bridge),
+    [props.bridge]
+  );
   // The page follows main's theme (light, dark or the system's), Ayarlar and the OS alike.
   useEffect(() => syncTheme(), []);
   return (
     <AppKitProvider>
       <UpdateGate productName={props.name}>
         <SubscriptionGate>
-          <NavigationProvider<Route> initial={initial}>
-            <Inner<Route> {...props} />
-          </NavigationProvider>
+          <ProgramStateProvider
+            client={client}
+            defaultFeatures={defaultFeatures}
+          >
+            <NavigationProvider<Route> initial={initial}>
+              <Inner<Route> {...props} />
+            </NavigationProvider>
+          </ProgramStateProvider>
         </SubscriptionGate>
       </UpdateGate>
       <UpdateBanner />

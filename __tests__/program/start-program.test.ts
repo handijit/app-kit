@@ -60,7 +60,7 @@ const m = vi.hoisted(() => {
       license: vi.fn((): unknown => ({
         claims: { addons: ["sms", "e-fatura"] },
       })),
-      isEntitled: () => true,
+      isEntitled: (): boolean => true,
       check: () => ({ ok: true }),
       getState: () => ({ limits: { kayit: 5 } }),
     },
@@ -81,6 +81,23 @@ const m = vi.hoisted(() => {
 
 vi.mock("electron", () => ({
   app: m.app,
+  BrowserWindow: class {
+    readonly options: unknown;
+    constructor(options: unknown) {
+      this.options = options;
+    }
+    loadURL = async () => undefined;
+    destroy = () => undefined;
+    webContents = {
+      on: () => undefined,
+      setWindowOpenHandler: () => undefined,
+      print: (
+        _options: unknown,
+        done: (success: boolean, reason: string) => void
+      ) => done(true, ""),
+      printToPDF: async () => new Uint8Array([37]),
+    };
+  },
   dialog: m.dialog,
   utilityProcess: m.utilityProcess,
 }));
@@ -249,6 +266,8 @@ describe("startProgram", () => {
       { key: "kayit", label: "kayıt", used: 1, max: 5 },
     ]);
     expect(await handlers()["backup:list"]?.()).toEqual([]);
+    expect(await handlers()["program:features"]?.()).toBeNull();
+    expect(await handlers()["program:seen"]?.()).toEqual([]);
     expect(await handlers()["backup:settings"]?.()).toMatchObject({
       autoEnabled: true,
     });
@@ -314,6 +333,88 @@ describe("startProgram", () => {
   });
 });
 
+describe("startProgram's extension", () => {
+  test("should merge the extension's contract and handlers, with what they reach", async () => {
+    const { startApp } = await import("@handijitcom/electron/main");
+    const seen: unknown[] = [];
+    await startProgram({
+      ...OPTIONS,
+      writeChannels: ["records:save", "outputs:print"],
+      extension: {
+        contract: {
+          invoke: { "outputs:print": {} },
+          events: { "outputs:done": {} as never },
+        },
+        handlers: (context) => {
+          seen.push(context);
+          return { "outputs:print": () => context.window() } as never;
+        },
+      },
+    });
+    const options = vi.mocked(startApp).mock.lastCall?.[0] as unknown as {
+      contract: {
+        invoke: Record<string, unknown>;
+        events: Record<string, unknown>;
+      };
+    };
+    expect(Object.keys(options.contract.invoke)).toContain("outputs:print");
+    expect(Object.keys(options.contract.invoke)).toContain("program:invoke");
+    expect(Object.keys(options.contract.events)).toContain("outputs:done");
+    expect(seen[0]).toMatchObject({
+      data: m.data,
+      dialog: m.dialog,
+      folders: {
+        folder: "/c1",
+        attachments: "/c1/attachments",
+        backups: "/c1/backups",
+      },
+    });
+    expect(handlers()["outputs:print"]?.()).toBe("window");
+    const { guard } = seen[0] as {
+      guard: { check: (channel: string) => Promise<unknown> };
+    };
+    m.subscription.isEntitled = () => false;
+    expect(await guard.check("outputs:print")).toMatchObject({
+      code: "NOT_ENTITLED",
+    });
+    m.subscription.isEntitled = () => true;
+  });
+});
+
+describe("startProgram's document channels", () => {
+  test("should print and save through a hidden window, into the documents folder", async () => {
+    const { mkdtempSync, readFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    await startProgram(OPTIONS);
+    const document = {
+      html: "<p>Fiş</p>",
+      title: "Fiş",
+      widthMm: 80,
+      heightMm: 100,
+    };
+    expect(await handlers()["document:print"]?.(document)).toEqual({
+      printed: true,
+      error: null,
+    });
+    const target = join(mkdtempSync(join(tmpdir(), "pdf-")), "fis.pdf");
+    (m.dialog as unknown as { showSaveDialog: unknown }).showSaveDialog = vi.fn(
+      async () => ({
+        canceled: false,
+        filePath: target,
+      })
+    );
+    expect(
+      await handlers()["document:save-pdf"]?.({ ...document, fileName: "fis" })
+    ).toEqual({
+      fileName: "fis.pdf",
+      error: null,
+    });
+    expect([...readFileSync(target)]).toEqual([37]);
+    expect(m.app.getPath).toHaveBeenCalledWith("documents");
+  });
+});
+
 describe("@handijitcom/app-kit/program", () => {
   test("should expose exactly the documented surface", async () => {
     const api = await import("@handijitcom/app-kit/program");
@@ -323,6 +424,11 @@ describe("@handijitcom/app-kit/program", () => {
         "PROGRAM_CONTRACT",
         "PROGRAM_IPC_CONTRACT",
         "backupSettingsSchema",
+        "documentPdfSchema",
+        "documentPrintSchema",
+        "DOCUMENT_CSP",
+        "DOCUMENT_WINDOW_OPTIONS",
+        "createDocumentHandlers",
         "createProgramBackup",
         "createProgramGuard",
         "createProgramHandlers",

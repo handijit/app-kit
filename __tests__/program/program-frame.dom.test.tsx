@@ -44,7 +44,15 @@ import { ProgramFrame } from "../../lib/react";
 
 type Route = { view: string };
 
-const bridge = () => ({ invoke: vi.fn(async () => undefined) });
+const bridge = () => ({
+  invoke: vi.fn(async (channel: string) =>
+    channel === "program:features"
+      ? null
+      : channel === "program:seen"
+        ? []
+        : undefined
+  ),
+});
 
 const items = [
   { id: "today", label: "Bugün", route: { view: "today" } },
@@ -62,7 +70,7 @@ describe("ProgramFrame", () => {
         initial={{ view: "today" }}
         items={items}
         settings={{ id: "settings", route: { view: "settings" } }}
-        enabledFeatures={[]}
+        defaultFeatures={["payments"]}
         search={<input aria-label="Ara" />}
         subscribeRoute={{ view: "settings" }}
         help={[

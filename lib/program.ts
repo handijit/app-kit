@@ -7,8 +7,19 @@ export type {
 export { BACKUP_JOB_ID, createProgramBackup } from "./program/program-backup";
 export {
   backupSettingsSchema,
+  documentPdfSchema,
+  documentPrintSchema,
   PROGRAM_CONTRACT,
 } from "./program/program-contract";
+export type {
+  DocumentHandlersOptions,
+  DocumentWindow,
+} from "./program/program-documents";
+export {
+  createDocumentHandlers,
+  DOCUMENT_CSP,
+  DOCUMENT_WINDOW_OPTIONS,
+} from "./program/program-documents";
 export type {
   GuardLicense,
   ProgramGuard,
@@ -24,6 +35,8 @@ export { createProgramHandlers } from "./program/program-handlers";
 export type {
   Program,
   ProgramContext,
+  ProgramExtension,
+  ProgramExtensionContext,
   ProgramOptions,
 } from "./program/start-program";
 export { PROGRAM_IPC_CONTRACT, startProgram } from "./program/start-program";
