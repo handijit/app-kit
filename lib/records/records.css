@@ -84,6 +84,17 @@
   min-width: 0;
 }
 
+.hd-record-form__value {
+  display: block;
+  min-height: 1.5em;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.hd-record-form__note {
+  margin: 0;
+}
+
 .hd-record-form__field--wide {
   grid-column: 1 / -1;
 }

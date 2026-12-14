@@ -5,7 +5,7 @@ import {
   useUnsavedWork,
   WriteButton,
 } from "@handijitcom/app-kit/react";
-import { Alert, Button, toast, UISize, UIVariant } from "@handijitcom/ui";
+import { Alert, Button, Text, toast, UISize, UIVariant } from "@handijitcom/ui";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
@@ -446,6 +446,25 @@ const RecordForm = ({
           <Alert tone="danger">{formProblem}</Alert>
         </div>
       )}
+      {!locked &&
+        Object.entries(definition.fields).some(
+          ([key, field]) =>
+            field.readOnly === true &&
+            field.help === undefined &&
+            renderField[key] === undefined &&
+            field.kind !== "boolean" &&
+            field.kind !== "rows" &&
+            field.kind !== "ref-list"
+        ) && (
+          <Text
+            as="p"
+            variant="small"
+            tone="secondary"
+            className="hd-record-form__note"
+          >
+            {words.readOnly}
+          </Text>
+        )}
       <div className="hd-record-form__fields">
         {Object.entries(definition.fields).map(([key, field]) => (
           <div

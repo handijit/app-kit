@@ -22,6 +22,8 @@ type RecordListOptions = {
   client: Pick<RecordClient, "list">;
   /** Tells the list that rows changed elsewhere (another window, an import); returns the unsubscribe. */
   subscribe?: (listener: () => void) => () => void;
+  /** A new value reads the list again (rows changed by the program's own action). */
+  revision?: number;
   initial: ListQuery;
   /** Rows per page. Default 100. */
   pageSize?: number;
@@ -67,6 +69,7 @@ const toSent = (query: ListQuery, search: string): RecordQuery => ({
 const useRecordList = ({
   client,
   subscribe,
+  revision = 0,
   initial,
   pageSize = 100,
   searchDelayMs = 120,
@@ -105,14 +108,14 @@ const useRecordList = ({
   const sent = toSent(query, search);
   const key = JSON.stringify(sent);
   /** The first page this query, page size and reload ask for: loading until it answers. */
-  const token = `${key}|${String(pageSize)}|${String(generation)}`;
+  const token = `${key}|${String(pageSize)}|${String(generation)}|${String(revision)}`;
   const isLoading = answered !== token || isPaging;
   const error = failure?.token === token ? failure.message : null;
 
   useEffect(() => {
     call.current += 1;
     const mine = call.current;
-    const asked = `${key}|${String(pageSize)}|${String(generation)}`;
+    const asked = `${key}|${String(pageSize)}|${String(generation)}|${String(revision)}`;
     latest.current.client
       .list({
         ...(JSON.parse(key) as RecordQuery),
@@ -139,7 +142,7 @@ const useRecordList = ({
         setPaging(false);
         setAnswered(asked);
       });
-  }, [key, pageSize, generation]);
+  }, [key, pageSize, generation, revision]);
 
   // Rows changed elsewhere (another window, an import): read again.
   useEffect(

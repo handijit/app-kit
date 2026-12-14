@@ -18,6 +18,8 @@ import type { KeyboardEvent, ReactElement, ReactNode, UIEvent } from "react";
 import { ArrowDown, ArrowUp, ExclamationTriangle } from "react-bootstrap-icons";
 
 import { useAppKit } from "../provider/app-kit-provider";
+import { edgesOf, nextEdges, NO_EDGES } from "./scroll-edges";
+import type { Edges } from "./scroll-edges";
 
 /** A column of the table. */
 type Column<Row> = {
@@ -121,19 +123,6 @@ type Measured<Row> = {
 
 const NOTHING_MEASURED: ReadonlyMap<string, number> = new Map();
 
-/** Which sides of the grid hold columns scrolled out of view. */
-type Edges = { start: boolean; end: boolean };
-
-const edgesOf = (element: HTMLElement): Edges => {
-  // `scrollLeft` is negative in a right-to-left grid; the distance is what counts. 1px of slack:
-  // a fractional layout never adds up exactly.
-  const offset = Math.abs(element.scrollLeft);
-  return {
-    start: offset > 1,
-    end: offset + element.clientWidth < element.scrollWidth - 1,
-  };
-};
-
 const pxOf = (value: string): number => {
   const px = Number.parseFloat(value);
   return Number.isFinite(px) ? px : 0;
@@ -223,7 +212,7 @@ const VirtualTable = <Row,>({
     measured.rows === rows && measured.columns === columns
       ? measured.widths
       : NOTHING_MEASURED;
-  const [edges, setEdges] = useState<Edges>({ start: false, end: false });
+  const [edges, setEdges] = useState<Edges>(NO_EDGES);
   const wantedIndex =
     wantedKey === null
       ? -1
@@ -351,18 +340,14 @@ const VirtualTable = <Row,>({
       return grew ? { rows, columns, widths } : previous;
     });
     const now = edgesOf(element);
-    setEdges((previous) =>
-      previous.start === now.start && previous.end === now.end ? previous : now
-    );
+    setEdges((previous) => nextEdges(previous, now));
   }, [rows, columns, start, end, shown, sort, contentWidth, tableWidth]);
 
   const onScroll = (event: UIEvent<HTMLDivElement>): void => {
     const element = event.currentTarget;
     setScrollTop(element.scrollTop);
     const now = edgesOf(element);
-    setEdges((previous) =>
-      previous.start === now.start && previous.end === now.end ? previous : now
-    );
+    setEdges((previous) => nextEdges(previous, now));
     if (
       onEndReached !== undefined &&
       moreExist &&

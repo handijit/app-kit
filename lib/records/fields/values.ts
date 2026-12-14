@@ -191,6 +191,18 @@ const formatNumber = (scale: NumberScale | null, value: number): string => {
 };
 
 /**
+ * A number field's value as it reads: at its scale, an `integer` grouped by three unless its
+ * `grouping` is false (a model year reads "2019").
+ */
+const formatFieldNumber = (
+  field: Extract<FieldDef, { kind: "number" | "integer" }>,
+  value: number
+): string =>
+  field.kind === "integer" && field.grouping === false
+    ? String(value)
+    : formatNumber(field.kind === "number" ? field.scale : null, value);
+
+/**
  * An instant as the value of an `<input type="datetime-local">`: its Istanbul wall clock
  * ("2026-11-14T09:30"); empty for none.
  */
@@ -244,7 +256,7 @@ const displayValue = (
     case "number":
     case "integer":
       return typeof value === "number"
-        ? formatNumber(field.kind === "number" ? field.scale : null, value)
+        ? formatFieldNumber(field, value)
         : String(value);
     case "boolean":
       return value === true ? texts.yes : texts.no;
@@ -359,12 +371,12 @@ function fieldProblem(
     case "integer": {
       if (typeof value !== "number" || !Number.isSafeInteger(value))
         return texts.number(label);
-      const scale = field.kind === "number" ? field.scale : null;
       // A bound left out is the contract's: no negative amount unless the field allows it.
       const min = field.min ?? 0;
-      if (value < min) return texts.tooSmall(label, formatNumber(scale, min));
+      if (value < min)
+        return texts.tooSmall(label, formatFieldNumber(field, min));
       if (field.max !== undefined && value > field.max)
-        return texts.tooLarge(label, formatNumber(scale, field.max));
+        return texts.tooLarge(label, formatFieldNumber(field, field.max));
       return null;
     }
     case "date":

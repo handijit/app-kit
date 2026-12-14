@@ -6,6 +6,34 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
+### Added
+
+- `RecordScreen` `revision`: a new value reads the list and the open record again, keeping the
+  selection and the detail's tab. A program whose own action changed rows (a goods receipt, a
+  payment) passes it instead of remounting the screen with a `key`, which put the detail back on
+  its first tab (audit AK3).
+- The list columns give way by the definition's `priority` (engine-kit 1.8): the highest first, a
+  column without one stays. Without any priority the last column still goes first (audit AK4: a
+  work order's state and total went before its type at 1280px).
+
+### Fixed
+
+- **A read-only field reads as text** under its label (an `<output>` the label names), "–" for
+  none, instead of a box that refuses typing; the dates, numbers, choices and references read as
+  in the list. "Bu alan program tarafından doldurulur." under every such field gave way to one
+  sentence above an editable form's fields (`form.readOnly`, now "Kutu içinde olmayan değerleri
+  program doldurur."). A switch, a `rows` table and a `ref-list` keep their read-only forms
+  (audit AK2).
+- An `integer` field whose `grouping` is false (engine-kit 1.8) is written as it is, in the form,
+  the list, a print and its bounds' sentences: a model year reads "2019", not "2.019" (audit N06).
+- `KanbanBoard`: columns scrolled out of view on a side cast an edge shadow there, as the table
+  does (`.hd-kanban__frame--start` / `--end`); a board wider than the screen gave no sign that it
+  went on (audit E12).
+
+Needs `@handijitcom/ui` 3.24 (`ScaledInput.isGrouped`).
+
 ## [1.5.0] - 2026-12-14
 
 ### Added

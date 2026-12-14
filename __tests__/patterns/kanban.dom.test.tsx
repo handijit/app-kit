@@ -138,6 +138,59 @@ describe("KanbanBoard", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
+  test("should show a shadow on each side that has columns scrolled out of view (audit E12)", () => {
+    const width = vi
+      .spyOn(Element.prototype, "clientWidth", "get")
+      .mockReturnValue(400);
+    const scrollWidth = vi
+      .spyOn(Element.prototype, "scrollWidth", "get")
+      .mockReturnValue(1000);
+    renderPattern(<Board />);
+    const frame = document.querySelector(".hd-kanban__frame") as HTMLElement;
+    const columns = document.querySelector(
+      ".hd-kanban__columns"
+    ) as HTMLElement;
+    expect(frame.className).toBe("hd-kanban__frame hd-kanban__frame--end");
+    act(() => {
+      columns.scrollLeft = 600;
+      fireEvent.scroll(columns);
+    });
+    expect(frame.className).toBe("hd-kanban__frame hd-kanban__frame--start");
+    width.mockRestore();
+    scrollWidth.mockRestore();
+  });
+
+  test("should read its edges again when its box resizes, and stop when it goes", () => {
+    const callbacks: (() => void)[] = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          callbacks.push(callback);
+        }
+        observe(): void {}
+        disconnect(): void {
+          disconnect();
+        }
+      }
+    );
+    const view = renderPattern(<Board />);
+    const frame = document.querySelector(".hd-kanban__frame") as HTMLElement;
+    expect(frame.className).toBe("hd-kanban__frame");
+    const width = vi
+      .spyOn(Element.prototype, "scrollWidth", "get")
+      .mockReturnValue(1000);
+    act(() => {
+      for (const callback of callbacks) callback();
+    });
+    expect(frame.className).toBe("hd-kanban__frame hd-kanban__frame--end");
+    view.unmount();
+    expect(disconnect).toHaveBeenCalled();
+    width.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   test("should document its keys", () => {
     expect(KANBAN_KEYS.map((key) => [key.id, key.shortcut])).toEqual([
       ["kanban.move", "ArrowRight"],

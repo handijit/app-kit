@@ -205,8 +205,11 @@ describe("RecordField", () => {
         isReadOnly
       />
     );
-    expect(screen.getByText(RECORD_TEXTS.form.readOnly)).toBeTruthy();
-    expect(control().readOnly).toBe(true);
+    // A read-only value reads as text under its label, "–" for none, with no help of its own.
+    expect(screen.queryByText(RECORD_TEXTS.form.readOnly)).toBeNull();
+    expect(screen.getByLabelText("Alan").tagName).toBe("OUTPUT");
+    expect(screen.getByLabelText("Alan").textContent).toBe("–");
+    expect(await violationsInBothThemes()).toEqual([]);
     view.unmount();
     view = render(
       <Harness
@@ -219,6 +222,26 @@ describe("RecordField", () => {
     render(<Harness field={{ kind: "boolean", label: "A", help: "Açık" }} />);
     expect(screen.getByText("Açık")).toBeTruthy();
     expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("should write an ungrouped integer as it is and read a locked value as text (audit N06, AK2)", () => {
+    const year: FieldDef = { kind: "integer", label: "Yıl", grouping: false };
+    let view = render(<Harness field={year} initial={2019} />);
+    expect((screen.getByLabelText("Alan") as HTMLInputElement).value).toBe(
+      "2019"
+    );
+    view.unmount();
+    view = render(<Harness field={year} initial={2019} isReadOnly />);
+    expect(screen.getByLabelText("Alan").textContent).toBe("2019");
+    view.unmount();
+    render(
+      <Harness
+        field={{ kind: "date", label: "Vade" }}
+        initial="2026-12-14"
+        isReadOnly
+      />
+    );
+    expect(screen.getByLabelText("Alan").textContent).toBe("14.12.2026");
   });
 
   test("should draw a program's own editor inside the field, with its label and links", () => {

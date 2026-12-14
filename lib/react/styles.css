@@ -273,7 +273,9 @@ html[data-platform="mac"] .hd-app-shell__brand {
 }
 
 .hd-table__frame::before,
-.hd-table__frame::after {
+.hd-table__frame::after,
+.hd-kanban__frame::before,
+.hd-kanban__frame::after {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -284,20 +286,24 @@ html[data-platform="mac"] .hd-app-shell__brand {
   visibility: hidden;
 }
 
-.hd-table__frame::before {
+.hd-table__frame::before,
+.hd-kanban__frame::before {
   left: 0;
   box-shadow: inset 10px 0 8px -8px
     color-mix(in srgb, var(--hd-scrim) 60%, transparent);
 }
 
-.hd-table__frame::after {
+.hd-table__frame::after,
+.hd-kanban__frame::after {
   right: 0;
   box-shadow: inset -10px 0 8px -8px
     color-mix(in srgb, var(--hd-scrim) 60%, transparent);
 }
 
 .hd-table__frame--start::before,
-.hd-table__frame--end::after {
+.hd-table__frame--end::after,
+.hd-kanban__frame--start::before,
+.hd-kanban__frame--end::after {
   visibility: visible;
 }
 
@@ -1472,6 +1478,13 @@ html[data-platform="mac"] .hd-app-shell__brand {
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-2);
+  min-height: 0;
+}
+
+.hd-kanban__frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
 }
 

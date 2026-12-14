@@ -52,6 +52,7 @@ type RecordTexts = {
     /** Above the fields when the save found mistakes: how many and that they are marked. */
     invalid: (count: number) => string;
     required: string;
+    /** Once above an editable form's fields when some of them are the program's (read as text). */
     readOnly: string;
     restore: string;
     deletedNotice: string;
@@ -236,7 +237,7 @@ const RECORD_TEXTS: RecordTexts = {
         ? "Bir alanı düzeltmeniz gerekiyor; alanın altında ne yapılacağı yazıyor."
         : `${String(count)} alanı düzeltmeniz gerekiyor; her alanın altında ne yapılacağı yazıyor.`,
     required: "(zorunlu)",
-    readOnly: "Bu alan program tarafından doldurulur.",
+    readOnly: "Kutu içinde olmayan değerleri program doldurur.",
     restore: "Geri getir",
     deletedNotice:
       "Bu kayıt silindi. Geri getirirseniz kaldığı yerden devam eder.",

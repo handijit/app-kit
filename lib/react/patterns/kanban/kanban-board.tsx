@@ -1,9 +1,18 @@
 import type { KeyBinding } from "@handijitcom/app-kit";
 import { Badge } from "@handijitcom/ui";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { DragEvent, KeyboardEvent, ReactElement, ReactNode } from "react";
 
 import { useAppKit } from "../../provider/app-kit-provider";
+import { edgesOf, nextEdges, NO_EDGES } from "../../table/scroll-edges";
+import type { Edges } from "../../table/scroll-edges";
 import { PatternState } from "../pattern-state";
 import type { EmptyContent } from "../pattern-state";
 
@@ -131,11 +140,31 @@ const KanbanBoard = ({
   const [focusId, setFocusId] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const boardRef = useRef<HTMLDivElement>(null);
+  const columnsRef = useRef<HTMLDivElement>(null);
+  // Columns scrolled out of view on a side cast a shadow there: the cue that the board goes on.
+  const [edges, setEdges] = useState<Edges>(NO_EDGES);
+  const readEdges = (): void => {
+    const element = columnsRef.current;
+    if (element === null) return;
+    const now = edgesOf(element);
+    setEdges((previous) => nextEdges(previous, now));
+  };
   const base = useId();
   const lists = useMemo(
     () => arrange(columns, cards, picked),
     [columns, cards, picked]
   );
+
+  useLayoutEffect(() => {
+    readEdges();
+    const element = columnsRef.current;
+    // Electron has it; a test page without it keeps the first reading.
+    if (element === null || typeof ResizeObserver === "undefined")
+      return undefined;
+    const observer = new ResizeObserver(readEdges);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [columns.length, isLoading, error]);
 
   useEffect(() => {
     if (focusId === null) return;
@@ -295,105 +324,121 @@ const KanbanBoard = ({
             {words.instructions}
           </p>
         )}
-        <div className="hd-kanban__columns">
-          {columns.map((column, columnIndex) => {
-            const list = lists[columnIndex] as KanbanCard[];
-            const isOver =
-              column.limit !== undefined && list.length > column.limit;
-            const headingId = `${base}-${String(columnIndex)}`;
-            return (
-              <section
-                key={column.id}
-                className="hd-kanban__column"
-                aria-labelledby={headingId}
-                data-over-limit={isOver || undefined}
-                onDragOver={
-                  canDrag ? (event) => event.preventDefault() : undefined
-                }
-                onDrop={
-                  canDrag
-                    ? (event) => onDropOn(event, columnIndex, list.length)
-                    : undefined
-                }
-              >
-                <header className="hd-kanban__header">
-                  <h3 id={headingId} className="hd-kanban__title">
-                    {column.title}
-                  </h3>
-                  <Badge tone={isOver ? "ink" : "neutral"}>
-                    {column.limit === undefined
-                      ? count(list.length)
-                      : words.limit(count(list.length), count(column.limit))}
-                  </Badge>
-                  {isOver && (
-                    <span className="hd-visually-hidden">
-                      {words.overLimit}
-                    </span>
-                  )}
-                </header>
-                {list.length === 0 ? (
-                  <p className="hd-kanban__empty">{words.empty}</p>
-                ) : (
-                  <ul className="hd-kanban__cards">
-                    {list.map((card, index) => (
-                      <li
-                        key={card.id}
-                        onDragOver={
-                          canDrag
-                            ? (event) => event.preventDefault()
-                            : undefined
-                        }
-                        onDrop={
-                          canDrag
-                            ? (event) => onDropOn(event, columnIndex, index)
-                            : undefined
-                        }
-                      >
-                        <div
-                          className="hd-kanban__card"
-                          data-card={card.id}
-                          data-tone={card.tone}
-                          data-picked={picked?.cardId === card.id || undefined}
-                          role="button"
-                          tabIndex={0}
-                          aria-describedby={
-                            canDrag ? `${base}-help` : undefined
+        <div
+          className={[
+            "hd-kanban__frame",
+            edges.start ? "hd-kanban__frame--start" : "",
+            edges.end ? "hd-kanban__frame--end" : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          <div
+            ref={columnsRef}
+            className="hd-kanban__columns"
+            onScroll={readEdges}
+          >
+            {columns.map((column, columnIndex) => {
+              const list = lists[columnIndex] as KanbanCard[];
+              const isOver =
+                column.limit !== undefined && list.length > column.limit;
+              const headingId = `${base}-${String(columnIndex)}`;
+              return (
+                <section
+                  key={column.id}
+                  className="hd-kanban__column"
+                  aria-labelledby={headingId}
+                  data-over-limit={isOver || undefined}
+                  onDragOver={
+                    canDrag ? (event) => event.preventDefault() : undefined
+                  }
+                  onDrop={
+                    canDrag
+                      ? (event) => onDropOn(event, columnIndex, list.length)
+                      : undefined
+                  }
+                >
+                  <header className="hd-kanban__header">
+                    <h3 id={headingId} className="hd-kanban__title">
+                      {column.title}
+                    </h3>
+                    <Badge tone={isOver ? "ink" : "neutral"}>
+                      {column.limit === undefined
+                        ? count(list.length)
+                        : words.limit(count(list.length), count(column.limit))}
+                    </Badge>
+                    {isOver && (
+                      <span className="hd-visually-hidden">
+                        {words.overLimit}
+                      </span>
+                    )}
+                  </header>
+                  {list.length === 0 ? (
+                    <p className="hd-kanban__empty">{words.empty}</p>
+                  ) : (
+                    <ul className="hd-kanban__cards">
+                      {list.map((card, index) => (
+                        <li
+                          key={card.id}
+                          onDragOver={
+                            canDrag
+                              ? (event) => event.preventDefault()
+                              : undefined
                           }
-                          aria-pressed={
-                            canDrag ? picked?.cardId === card.id : undefined
+                          onDrop={
+                            canDrag
+                              ? (event) => onDropOn(event, columnIndex, index)
+                              : undefined
                           }
-                          draggable={canDrag && card.isLocked !== true}
-                          onDragStart={(event) => {
-                            event.dataTransfer.setData("text/plain", card.id);
-                            event.dataTransfer.effectAllowed = "move";
-                          }}
-                          onKeyDown={(event) => {
-                            onCardKeyDown(event, card);
-                          }}
-                          onFocus={() => {
-                            setFocusId(card.id);
-                            if (picked !== null && picked.cardId !== card.id)
-                              setPicked(null);
-                          }}
-                          onClick={() => onOpen?.(card.id)}
                         >
-                          {renderCard?.(card) ?? (
-                            <>
-                              <strong>{card.title}</strong>
-                              {card.subtitle !== undefined && (
-                                <span>{card.subtitle}</span>
-                              )}
-                              {card.meta}
-                            </>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            );
-          })}
+                          <div
+                            className="hd-kanban__card"
+                            data-card={card.id}
+                            data-tone={card.tone}
+                            data-picked={
+                              picked?.cardId === card.id || undefined
+                            }
+                            role="button"
+                            tabIndex={0}
+                            aria-describedby={
+                              canDrag ? `${base}-help` : undefined
+                            }
+                            aria-pressed={
+                              canDrag ? picked?.cardId === card.id : undefined
+                            }
+                            draggable={canDrag && card.isLocked !== true}
+                            onDragStart={(event) => {
+                              event.dataTransfer.setData("text/plain", card.id);
+                              event.dataTransfer.effectAllowed = "move";
+                            }}
+                            onKeyDown={(event) => {
+                              onCardKeyDown(event, card);
+                            }}
+                            onFocus={() => {
+                              setFocusId(card.id);
+                              if (picked !== null && picked.cardId !== card.id)
+                                setPicked(null);
+                            }}
+                            onClick={() => onOpen?.(card.id)}
+                          >
+                            {renderCard?.(card) ?? (
+                              <>
+                                <strong>{card.title}</strong>
+                                {card.subtitle !== undefined && (
+                                  <span>{card.subtitle}</span>
+                                )}
+                                {card.meta}
+                              </>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </div>
         </div>
         <p className="hd-visually-hidden" role="status">
           {announcement}

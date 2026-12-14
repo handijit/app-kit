@@ -5,13 +5,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { DEFAULT_LABELS } from "../../lib/index";
 import { ReadOnlyProvider } from "../../lib/react";
 import { RECORD_KEYS, RecordTextsProvider } from "../../lib/records";
 import { violationsInBothThemes } from "../support/dom";
-import { product } from "./support/products";
+import { product, PRODUCT } from "./support/products";
 import {
   cellOf,
   choose,
@@ -537,7 +537,7 @@ describe("RecordScreen: delete and undo", () => {
     ).toBeNull();
     fireEvent.click(await cellOf("Ayran"));
     expect(await screen.findByText(T.form.deletedNotice)).toBeTruthy();
-    expect(field("name").readOnly).toBe(true);
+    expect(field("name").tagName).toBe("OUTPUT");
     expect(
       within(detail()).queryByRole("button", { name: T.form.save })
     ).toBeNull();
@@ -939,7 +939,7 @@ describe("RecordScreen: empty, read-only, accessible", () => {
       screen.queryByRole("heading", { name: T.importing.title("Ürünler") })
     ).toBeNull();
     fireEvent.click(rowNamed("Ayran"));
-    expect(field("name").readOnly).toBe(true);
+    expect(field("name").tagName).toBe("OUTPUT");
     expect(
       within(detail()).queryByRole("button", { name: T.form.save })
     ).toBeNull();
@@ -974,6 +974,70 @@ describe("RecordScreen: empty, read-only, accessible", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Hareketler" }));
     expect(screen.getByText("Ayran hareketleri")).toBeTruthy();
     expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("should read the list again on a new revision and keep the detail's tab (audit AK3)", async () => {
+    const tabs = [
+      {
+        id: "moves",
+        label: "Hareketler",
+        render: (row: Record<string, unknown>) => (
+          <p>{`${String(row.name)} hareketleri`}</p>
+        ),
+      },
+    ];
+    const { products, redraw } = setup({ detailTabs: tabs, revision: 0 });
+    await cellOf("Ayran");
+    fireEvent.click(rowNamed("Ayran"));
+    fireEvent.click(screen.getByRole("tab", { name: "Hareketler" }));
+    const asked = products.calls.list.mock.calls.length;
+    redraw({ detailTabs: tabs, revision: 1 });
+    await flush();
+    expect(products.calls.list.mock.calls.length).toBeGreaterThan(asked);
+    expect(
+      screen
+        .getByRole("tab", { name: "Hareketler" })
+        .getAttribute("aria-selected")
+    ).toBe("true");
+    expect(screen.getByText("Ayran hareketleri")).toBeTruthy();
+  });
+
+  test("should let the columns give way by the definition's priority, the highest first (audit AK4)", async () => {
+    const width = vi
+      .spyOn(Element.prototype, "clientWidth", "get")
+      .mockReturnValue(400);
+    const definition = {
+      ...PRODUCT,
+      list: {
+        ...PRODUCT.list,
+        columns: [
+          { field: "name", width: 220 },
+          { field: "code", priority: 2 },
+          { field: "price", priority: 1 },
+          { field: "category", sortable: false },
+          { field: "supplier", priority: 1 },
+        ],
+      },
+    } as unknown as typeof PRODUCT;
+    setup({ definition });
+    await cellOf("Ayran");
+    // 36 + 220 + 4 × 64 = 512 over 400: the code goes, then a priority-1 column.
+    expect(
+      within(grid())
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent)
+        .filter((text) => text !== "")
+    ).toEqual(["Ürün adı", "Kategori", "Tedarikçi"]);
+    width.mockRestore();
+  });
+
+  test("should say once that the program fills the values drawn as text (audit AK2)", async () => {
+    setup();
+    await cellOf("Ayran");
+    fireEvent.click(rowNamed("Ayran"));
+    expect(screen.getAllByText(T.form.readOnly)).toHaveLength(1);
+    expect(field("created_by").tagName).toBe("OUTPUT");
+    expect(field("name").tagName).toBe("INPUT");
   });
 
   test("should find no axe violation in both themes: the list, a selected row, a form with problems", async () => {

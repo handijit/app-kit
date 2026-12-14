@@ -46,7 +46,7 @@ const setup = (
   const files = createFiles();
   const options = createOptions();
   const store = createDraftStore({ storage: memoryStorage() });
-  const element = (
+  const build = (more: Partial<RecordScreenProps> = {}): ReactElement => (
     <Ui>
       <ToastHub regionLabel="Bildirimler" closeLabel="Kapat" />
       <main>
@@ -60,13 +60,19 @@ const setup = (
             draftStore={store}
             testId="products"
             {...props}
+            {...more}
           />
         )}
       </main>
     </Ui>
   );
+  const element = build();
   const view = render(element);
-  return { products, files, options, store, view, element };
+  /** Draws the same screen again with these props changed (a new `revision`). */
+  const redraw = (more: Partial<RecordScreenProps>): void => {
+    view.rerender(build(more));
+  };
+  return { products, files, options, store, view, element, redraw };
 };
 
 /** Closes every notice a test left. */

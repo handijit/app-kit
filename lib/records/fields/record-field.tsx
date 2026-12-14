@@ -19,6 +19,7 @@ import { RefListPicker } from "./ref-list-picker";
 import { RowsEditor } from "./rows-editor";
 import { useRefSearch } from "./use-ref-search";
 import {
+  displayValue,
   fromLocalInput,
   fromWallInput,
   isPercent,
@@ -214,6 +215,7 @@ const controlOf = (
           value={typeof value === "number" ? value : null}
           onChange={(next) => onChange(next)}
           scaleDigits={0}
+          isGrouped={field.grouping !== false}
           min={field.min ?? 0}
           max={field.max}
         />
@@ -306,7 +308,8 @@ const controlOf = (
 /**
  * One field of a record's form, drawn from its definition with `@handijitcom/ui`: the label (the
  * sector's term), the control its kind takes, "(zorunlu)" for a required field, the help text,
- * and the problem under it in Turkish. A boolean is a switch with its own label.
+ * and the problem under it in Turkish. A boolean is a switch with its own label. A read-only
+ * field (the program's, or a locked form's) reads as its text under its label.
  */
 const RecordField = ({
   render,
@@ -322,12 +325,36 @@ const RecordField = ({
     error !== undefined &&
     rowsProblems(field, props.value, texts.validation, props.resolve).length >
       0;
-  const hint =
-    field.help === undefined
-      ? field.readOnly === true
-        ? words.readOnly
-        : undefined
-      : props.resolve(field.help);
+  const hint = field.help === undefined ? undefined : props.resolve(field.help);
+  // A value nobody types here reads as text, not as a box that refuses typing; "–" for none.
+  // A switch, a `rows` table and a `ref-list`'s names have read-only forms of their own.
+  if (
+    isReadOnly === true &&
+    render === undefined &&
+    field.kind !== "boolean" &&
+    field.kind !== "rows" &&
+    field.kind !== "ref-list"
+  )
+    return (
+      <Field label={label} hint={hint} error={error}>
+        {(control) => (
+          <output
+            id={control.id}
+            aria-describedby={control["aria-describedby"]}
+            className="hd-record-form__value"
+            data-testid={`field-${props.name}`}
+          >
+            {displayValue(
+              field,
+              props.value,
+              texts.values,
+              props.resolve,
+              props.display
+            )}
+          </output>
+        )}
+      </Field>
+    );
   if (field.kind === "boolean" && render === undefined)
     return (
       <Switch

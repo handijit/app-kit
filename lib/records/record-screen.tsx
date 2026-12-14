@@ -34,6 +34,7 @@ import type {
 } from "./client";
 import type {
   FieldDef,
+  ListColumn,
   RecordBulkReport,
   RecordClient,
   AnyRecordDefinition,
@@ -81,6 +82,12 @@ type RecordScreenProps = {
   refLabels?: RefLabels;
   /** Tells the list that rows changed elsewhere (another window, a sync); returns the unsubscribe. */
   subscribe?: (listener: () => void) => () => void;
+  /**
+   * A new value reads the list and the open record again, keeping the selection and the detail's
+   * tab: the program's own action changed rows (a goods receipt, a payment). Never remount the
+   * screen (a `key`) for that: its tab, scroll and selection would start over.
+   */
+  revision?: number;
   /** The sector's terms (`useTerm`); a key without a term is shown as written. */
   term?: TermLookup;
   /** Tabs after the fields and the child records in the detail (a customer's history). */
@@ -135,6 +142,21 @@ const reportOf = (
 };
 
 /**
+ * When a list column gives way to the others (`VirtualTable`'s `drop`, 1 first). With the
+ * definition's `priority` on any column, the highest priority goes first and a column without
+ * one stays; without any, the first column (the record's name) stays and the last goes first.
+ */
+const dropRank = (
+  columns: readonly ListColumn[],
+  index: number
+): number | undefined => {
+  const top = Math.max(0, ...columns.map((column) => column.priority ?? 0));
+  if (top === 0) return index === 0 ? undefined : columns.length - index;
+  const { priority } = columns[index] as ListColumn;
+  return priority === undefined ? undefined : top - priority + 1;
+};
+
+/**
  * A record's whole screen from its definition (the cycle PLAN §8.1 asks of every main record):
  * the list with search, filters, sort and multi-select; the detail and its form; new (⌘N), save
  * (⌘S), save and new (⌘⇧S); delete without a question (Delete) and "Geri al" in its notice; the
@@ -172,6 +194,7 @@ const RecordScreenContent = ({
   options,
   refLabels,
   subscribe,
+  revision,
   term,
   detailTabs = [],
   childRecords = {},
@@ -207,6 +230,7 @@ const RecordScreenContent = ({
   const list = useRecordList({
     client,
     subscribe,
+    revision,
     pageSize: pageSize ?? definition.list.pageSize,
     initial: {
       search: "",
@@ -264,8 +288,7 @@ const RecordScreenContent = ({
             field.kind === "rows"
               ? undefined
               : key,
-          // The first column (the record's name) stays; the last gives way first.
-          drop: index === 0 ? undefined : all.length - index,
+          drop: dropRank(all, index),
           render: (row: RecordRow) =>
             displayValue(
               field,

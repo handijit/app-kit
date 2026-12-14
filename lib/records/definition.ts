@@ -22,6 +22,7 @@ export type {
   FieldMap,
   FilterDef,
   FilterValue,
+  ListColumn,
   NumberScale,
   RecordAnswer,
   RecordBulkReport,
