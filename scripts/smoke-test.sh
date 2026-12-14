@@ -17,15 +17,19 @@ npm install --ignore-scripts --no-audit --no-fund --loglevel=error \
   @handijitcom/decimal@^1.0.0 @handijitcom/engine-kit@^1.0.0 \
   @handijitcom/tr@^1.1.0 @handijitcom/tr-codes@^1.0.0 @handijitcom/ui@^3.27.0 \
   @handijitcom/utils@^1.0.0 react@^19.0.0 react-dom@^19.0.0 \
-  react-bootstrap-icons@^1.11.0
+  react-bootstrap-icons@^1.11.0 @handijitcom/electron@^1.6.1 \
+  @handijitcom/subscription@^1.2.0 @handijitcom/program-identity@^1.3.0 \
+  @handijitcom/api-client@^1.1.0 zod@^4.0.0
 
 test -f node_modules/@handijitcom/app-kit/build/styles.css
 test -f node_modules/@handijitcom/app-kit/build/records.css
+test -f node_modules/@handijitcom/app-kit/build/program.css
+# /program and /preload load only inside Electron; their builds are checked by verify-build.
 
 cat > esm.mjs <<'JS'
 import { createFormat, parseKurus, applyMove } from "@handijitcom/app-kit";
 import { nextOccurrence } from "@handijitcom/app-kit/main";
-import { AppShell, KanbanBoard, useCommandPalette } from "@handijitcom/app-kit/react";
+import { AppShell, KanbanBoard, ProgramFrame, useCommandPalette } from "@handijitcom/app-kit/react";
 import { RECORD_KEYS, RecordScreen } from "@handijitcom/app-kit/records";
 
 if (createFormat().formatMoney(123456) !== "1.234,56 TL") {
@@ -39,7 +43,7 @@ const next = nextOccurrence({ kind: "daily", at: "02:00" }, Date.parse("2026-11-
 if (new Date(next).toISOString() !== "2026-11-12T23:00:00.000Z") {
   throw new Error("ESM: the main entry is broken");
 }
-if ([AppShell, KanbanBoard, useCommandPalette, RecordScreen].some((f) => typeof f !== "function")) {
+if ([AppShell, KanbanBoard, ProgramFrame, useCommandPalette, RecordScreen].some((f) => typeof f !== "function")) {
   throw new Error("ESM: the react or records entry is broken");
 }
 if (!RECORD_KEYS.some((key) => key.shortcut === "Mod+F")) {

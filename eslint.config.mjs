@@ -7,7 +7,7 @@ import { library } from "@handijitcom/config/eslint";
 // each (one labels object, one navigation context).
 const otherEntries = (own) => ({
   group: [
-    ...["shared", "react", "main", "records", "types"]
+    ...["shared", "react", "main", "program", "preload", "records", "types"]
       .filter((entry) => entry !== own)
       .flatMap((entry) => [`../${entry}/*`, `../../${entry}/*`]),
     "../index",
@@ -70,6 +70,23 @@ export default [
         ],
       },
       records: { environment: "renderer", restrict: [otherEntries("records")] },
+      // A program's sandboxed preload: the bridge's channel map only.
+      preload: {
+        environment: "preload",
+        files: ["lib/preload.ts"],
+        restrict: [otherEntries("preload")],
+      },
+      // Electron's main process: a program's start over the house packages.
+      program: {
+        environment: "main",
+        restrict: [
+          otherEntries("program"),
+          {
+            regex: "^react(-dom)?(/.*)?$",
+            message: "The program entry carries no React.",
+          },
+        ],
+      },
     },
   }),
   {

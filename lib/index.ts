@@ -131,3 +131,15 @@ export {
 export type { TextOverrides } from "./shared/texts/merge-texts";
 export { fillText, mergeTexts } from "./shared/texts/merge-texts";
 export type { ReadOnlyNotice } from "./types/read-only-notice";
+export { PROGRAM_CHANNELS } from "./shared/program-channels";
+export type {
+  ProgramAnswer,
+  ProgramBackupEntry,
+  ProgramBackupSettings,
+  ProgramBridge,
+  ProgramClient,
+  ProgramInfo,
+  ProgramRefusal,
+  ProgramTrialLine,
+} from "./shared/program-client";
+export { createProgramClient, isProgramRefusal } from "./shared/program-client";

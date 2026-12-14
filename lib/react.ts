@@ -267,3 +267,6 @@ export {
   FEATURES_SECTION,
   SettingsPage,
 } from "./react/templates/settings-page";
+export type { ProgramFrameProps } from "./react/frame/program-frame";
+export { ProgramFrame } from "./react/frame/program-frame";
+export { BackupSettings } from "./react/frame/backup-settings";

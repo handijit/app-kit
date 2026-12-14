@@ -1,0 +1,14 @@
+/*
+ * @handijitcom/app-kit/program.css: the one stylesheet of a Han Dijit desktop program built on
+ * app-kit's templates and `ProgramFrame` (ELECTRON_APP section 10): ui's tokens, fonts, page
+ * baseline and components, then app-kit's, the subscription's and the updater's, in cascade
+ * order. A program imports this file and no other stylesheet.
+ */
+@import "@handijitcom/ui/tokens.css";
+@import "@handijitcom/ui/fonts.css";
+@import "@handijitcom/ui/document.css";
+@import "@handijitcom/ui/styles.css";
+@import "@handijitcom/app-kit/styles.css";
+@import "@handijitcom/app-kit/records.css";
+@import "@handijitcom/subscription/styles.css";
+@import "@handijitcom/electron/styles.css";

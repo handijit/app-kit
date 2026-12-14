@@ -1,0 +1,121 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { describe, expect, test, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  syncTheme: vi.fn(() => () => undefined),
+  state: { value: { status: "expired" } as unknown },
+}));
+vi.mock("@handijitcom/electron/renderer", () => ({
+  syncTheme: mocks.syncTheme,
+}));
+vi.mock("@handijitcom/electron/update-ui", () => ({
+  UpdateGate: ({ children }: { children: ReactNode }) => <>{children}</>,
+  UpdateBanner: () => <p>update banner</p>,
+}));
+vi.mock("@handijitcom/subscription", () => ({
+  readOnlyNoticeOf: (state: { status?: string } | null) =>
+    state?.status === "expired"
+      ? { message: "Deneme bitti.", tooltip: "Abone olun." }
+      : null,
+}));
+vi.mock("@handijitcom/program-identity/react", () => ({
+  ProgramLogo: ({ label }: { label: string }) => <span>{label}</span>,
+}));
+vi.mock("@handijitcom/subscription/react", () => ({
+  SubscriptionGate: ({ children }: { children: ReactNode }) => <>{children}</>,
+  SubscriptionActions: ({ onSignIn }: { onSignIn: () => void }) => (
+    <button type="button" onClick={onSignIn}>
+      Giriş yap
+    </button>
+  ),
+  TrialStatus: ({ onSubscribe }: { onSubscribe?: () => void }) =>
+    onSubscribe === undefined ? (
+      <p>plans</p>
+    ) : (
+      <button type="button" onClick={onSubscribe}>
+        Abone ol
+      </button>
+    ),
+  useSubscription: () => mocks.state.value,
+}));
+
+import { ProgramFrame } from "../../lib/react";
+
+type Route = { view: string };
+
+const bridge = () => ({ invoke: vi.fn(async () => undefined) });
+
+const items = [
+  { id: "today", label: "Bugün", route: { view: "today" } },
+  { id: "orders", label: "Siparişler", route: { view: "orders" } },
+] as const;
+
+describe("ProgramFrame", () => {
+  test("should draw the program's frame and the current screen, and follow the theme", async () => {
+    const desktop = bridge();
+    render(
+      <ProgramFrame<Route>
+        name="Han Dijit Referans"
+        glyph="bookmarked-page"
+        bridge={desktop}
+        initial={{ view: "today" }}
+        items={items}
+        settings={{ id: "settings", route: { view: "settings" } }}
+        enabledFeatures={[]}
+        search={<input aria-label="Ara" />}
+        subscribeRoute={{ view: "settings" }}
+        help={[
+          {
+            id: "a",
+            title: "Sipariş açmak",
+            summary: "Dört adım.",
+            body: <p>Gövde</p>,
+            screens: ["orders"],
+            route: { view: "orders" },
+          },
+        ]}
+        helpScreenOf={(route) =>
+          route.view === "today" ? undefined : route.view
+        }
+      >
+        {(route) => <p data-testid="screen">{route.view}</p>}
+      </ProgramFrame>
+    );
+    expect(screen.getByTestId("screen").textContent).toBe("today");
+    expect(screen.getByText("Han Dijit Referans logosu")).toBeTruthy();
+    expect(screen.getByText("update banner")).toBeTruthy();
+    expect(mocks.syncTheme).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Abone ol" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("screen").textContent).toBe("settings")
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Giriş yap" }));
+    expect(desktop.invoke).toHaveBeenCalledWith("auth:sign-in");
+    fireEvent.click(screen.getAllByText("Yardım")[0] as HTMLElement);
+    fireEvent.click(await screen.findByText("Sipariş açmak"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Bu ekrana git" })
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("screen").textContent).toBe("orders")
+    );
+  });
+
+  test("should do without settings, features, search, help or a subscribe screen", () => {
+    mocks.state.value = { status: "trial" };
+    render(
+      <ProgramFrame<Route>
+        name="Han Dijit Sablon"
+        glyph="program-frame"
+        bridge={bridge()}
+        initial={{ view: "today" }}
+        items={items}
+      >
+        {(route) => <p data-testid="screen">{route.view}</p>}
+      </ProgramFrame>
+    );
+    expect(screen.getByText("plans")).toBeTruthy();
+    expect(screen.queryByText("Yardım")).toBeNull();
+  });
+});

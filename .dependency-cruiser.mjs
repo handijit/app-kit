@@ -8,9 +8,11 @@ export default library({
   layers: {
     index: { path: "^lib/(index\\.ts$|shared/|types/)", environment: "shared" },
     main: { environment: "main" },
+    program: { environment: "main" },
+    preload: { path: "^lib/preload\\.ts$", environment: "preload" },
     react: { environment: "renderer" },
     records: { environment: "renderer" },
   },
   // The entry barrels are what consumers import; nothing in lib/ imports them by path.
-  entries: ["^lib/(index|react|main|records)\\.ts$"],
+  entries: ["^lib/(index|react|main|program|preload|records)\\.ts$"],
 });

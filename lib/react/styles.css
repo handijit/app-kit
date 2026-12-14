@@ -2424,3 +2424,16 @@ html[data-platform="mac"] .hd-app-shell__brand {
   color: var(--hd-text);
   line-height: var(--hd-type-body-line-height);
 }
+
+/* ProgramFrame's Ayarlar > Yedekleme: a column of its parts, the buttons in a row. */
+.hd-app-backup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-4);
+}
+
+.hd-app-backup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hd-space-2);
+}

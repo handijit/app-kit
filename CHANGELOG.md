@@ -6,6 +6,25 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-15
+
+A Han Dijit desktop program's start, bridge and frame, once for every program and engine
+(STANDART_PLANI S4); `desktop-app-template` only calls them.
+
+### Added
+
+- **`/program` entry** (Electron's main process): `startProgram` (test data switch, development
+  data folder, company registry, data process, session and subscription, trial guard in front of
+  every page call with data refusals answered, backup with its automatic job, the program's jobs,
+  backup at close, tray, updater, quit order), `createProgramBackup`, `createProgramGuard`,
+  `createProgramHandlers`, `PROGRAM_CONTRACT`, `PROGRAM_IPC_CONTRACT`.
+- **`/preload` entry**: `exposeProgramBridge`, `PROGRAM_BRIDGE_CHANNELS`.
+- **`program.css`**: a program's one stylesheet (ui, app-kit, subscription, updater).
+- React: **`ProgramFrame`** (update gate and banner, subscription gate, read-only strip, shell with
+  the D35 logo, trial corner opening the subscribe screen, Yardım panel, theme from main) and
+  **`BackupSettings`** (Ayarlar > Yedekleme).
+- Pure: `PROGRAM_CHANNELS`, `createProgramClient`, `isProgramRefusal` and their types.
+
 ## [1.8.0] - 2026-12-15
 
 The page templates of the Han Dijit design standard (TASARIM §2–§4, §11; STANDART_PLANI S2).

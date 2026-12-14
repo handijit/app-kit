@@ -26,7 +26,29 @@ const PAGE = [
 const ALLOWED_IMPORTS = {
   index: DATA_CONTRACT,
   main: [/^@handijitcom\/date$/, /^@handijitcom\/app-kit$/],
-  react: [...PAGE, ...DATA_CONTRACT],
+  preload: [
+    /^@handijitcom\/app-kit$/,
+    /^@handijitcom\/electron\/preload$/,
+    /^@handijitcom\/subscription$/,
+  ],
+  program: [
+    /^electron$/,
+    /^zod$/,
+    /^node:path$/,
+    /^@handijitcom\/app-kit\/main$/,
+    /^@handijitcom\/data\/(electron|node)$/,
+    /^@handijitcom\/electron(\/(auth|main))?$/,
+    /^@handijitcom\/engine-kit$/,
+    /^@handijitcom\/subscription\/main$/,
+  ],
+  react: [
+    ...PAGE,
+    ...DATA_CONTRACT,
+    // ProgramFrame: the updater's gate, the subscription's gate and corner, the program's logo.
+    /^@handijitcom\/electron\/(renderer|update-ui)$/,
+    /^@handijitcom\/program-identity(\/react)?$/,
+    /^@handijitcom\/subscription(\/react)?$/,
+  ],
   records: [
     ...PAGE,
     ...DATA_CONTRACT,
@@ -59,8 +81,45 @@ for (const [entry, allowed] of Object.entries(ALLOWED_IMPORTS)) {
 
 // Same names from both formats. The entries import each other by the package's own name, which
 // resolves to this package's build (self-reference through "exports").
+// The program and preload entries load only inside Electron (they import `electron`); their names
+// are compared from the build's export statements instead of a Node import.
+const ELECTRON_ONLY = new Set(["program", "preload"]);
+const exportedNames = (text, pattern) =>
+  [...text.matchAll(pattern)]
+    .flatMap((match) => match[1].split(","))
+    .map((name) =>
+      name
+        .trim()
+        .split(/\s+as\s+/)
+        .at(-1)
+    )
+    .filter(Boolean)
+    .sort();
+for (const entry of ELECTRON_ONLY) {
+  const esmNames = exportedNames(
+    readFileSync(`build/${entry}.mjs`, "utf8"),
+    /^export \{([^}]*)\};?$/gm
+  );
+  const cjsNames = [
+    ...readFileSync(`build/${entry}.cjs`, "utf8").matchAll(
+      /^exports\.(\w+) =/gm
+    ),
+  ]
+    .map((match) => match[1])
+    .sort();
+  if (
+    esmNames.length === 0 ||
+    JSON.stringify(esmNames) !== JSON.stringify(cjsNames)
+  ) {
+    fail(
+      `build/${entry}: ES module exports [${esmNames}] but CommonJS exports [${cjsNames}]`
+    );
+  }
+}
 const require = createRequire(import.meta.url);
-for (const entry of Object.keys(ALLOWED_IMPORTS)) {
+for (const entry of Object.keys(ALLOWED_IMPORTS).filter(
+  (name) => !ELECTRON_ONLY.has(name)
+)) {
   const esmNames = Object.keys(
     await import(pathToFileURL(`build/${entry}.mjs`).href)
   ).sort();

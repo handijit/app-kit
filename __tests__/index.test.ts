@@ -6,6 +6,7 @@ import * as react from "../lib/react";
 import * as records from "../lib/records";
 
 const INDEX = [
+  "PROGRAM_CHANNELS",
   "DEFAULT_LABELS",
   "DEFAULT_TIME_ZONE",
   "RESERVED_SHORTCUTS",
@@ -16,6 +17,8 @@ const INDEX = [
   "createDataBus",
   "createDiagnostics",
   "createFormat",
+  "createProgramClient",
+  "isProgramRefusal",
   "createQuitSequence",
   "createRouteIdentity",
   "currentNavItem",
@@ -81,6 +84,8 @@ const MAIN = [
 ] as const;
 
 const REACT = [
+  "BackupSettings",
+  "ProgramFrame",
   "APP_KIT_UI_LABELS",
   "AppKitProvider",
   "AppShell",

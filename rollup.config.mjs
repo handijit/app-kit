@@ -10,6 +10,10 @@ import { dts } from "rollup-plugin-dts";
 const ENTRIES = [
   { name: "index", input: "./lib/index.ts", isClient: false },
   { name: "main", input: "./lib/main.ts", isClient: false },
+  // Electron's main process: a program's start.
+  { name: "program", input: "./lib/program.ts", isClient: false },
+  // A program's sandboxed preload (bundled by the program into its one CommonJS file).
+  { name: "preload", input: "./lib/preload.ts", isClient: false },
   // Components and hooks: client modules for React Server Components bundlers.
   { name: "react", input: "./lib/react.ts", isClient: true },
   { name: "records", input: "./lib/records.ts", isClient: true },
@@ -19,6 +23,8 @@ const ENTRIES = [
 const STYLESHEETS = [
   ["./lib/react/styles.css", "./build/styles.css"],
   ["./lib/records/records.css", "./build/records.css"],
+  // A program's one stylesheet: @imports of every package's, resolved by the program's bundler.
+  ["./lib/program.css", "./build/program.css"],
 ];
 
 // The peers and the package's own entry names are never bundled.
@@ -27,6 +33,9 @@ const external = [
   /^react-dom($|\/)/,
   /^react-bootstrap-icons($|\/)/,
   /^@handijitcom\//,
+  /^electron$/,
+  /^zod($|\/)/,
+  /^node:/,
 ];
 
 // TypeScript alone downlevels to the tsconfig target; no Babel anywhere.

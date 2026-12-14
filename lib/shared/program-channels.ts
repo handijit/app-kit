@@ -1,0 +1,22 @@
+/**
+ * Main's own channels of a program started by `@handijitcom/app-kit/program`'s `startProgram`,
+ * without their schemas: what a program's preload exposes beside the session's, the updater's and
+ * the subscription's channels, and what `createProgramClient` calls.
+ */
+const PROGRAM_CHANNELS = Object.freeze({
+  invoke: Object.freeze({
+    "program:invoke": true,
+    "program:info": true,
+    "program:trial": true,
+    "program:restart": true,
+    "backup:list": true,
+    "backup:create": true,
+    "backup:restore": true,
+    "backup:settings": true,
+    "backup:save-settings": true,
+    "backup:choose-folder": true,
+  } as const),
+  events: Object.freeze({}),
+});
+
+export { PROGRAM_CHANNELS };

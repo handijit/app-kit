@@ -361,6 +361,53 @@ the document packages' (`doc-template`, `print`), not this one's.
 
 ## Guides
 
+### A program's start, bridge and frame (`/program`, `/preload`, `ProgramFrame`)
+
+Every Han Dijit desktop program starts, bridges and frames itself the same way; the code lives here
+once (STANDART_PLANI S4) and `desktop-app-template` only calls it.
+
+```ts
+// main
+import { startProgram } from "@handijitcom/app-kit/program";
+
+startProgram({
+  product: "oto-servis",
+  name: "Han Dijit Oto Servis",
+  paths: { renderer, preload, dataProcess },
+  channels, // the data process's channels a page may call
+  writeChannels, // refused while no licence is in force
+  trial: { counters, rules, usageChannel: "program.trial.usage" },
+  auth, // handijitAuth of @handijitcom/subscription/main
+  subscription, // { apiBaseUrl } or createLocalTrialLicense(...).subscription
+  testHooks: target.testHooks,
+  updater: (context) => startProgramUpdater({ slug, apiBaseUrl, engine, context }),
+});
+
+// preload
+import { exposeProgramBridge } from "@handijitcom/app-kit/preload";
+exposeProgramBridge();
+
+// page
+import "@handijitcom/app-kit/program.css"; // the program's one stylesheet
+<ProgramFrame name glyph bridge initial={{ view: "today" }} items={menu} settings help>
+  {(route) => screenOf(route)}
+</ProgramFrame>;
+```
+
+- `startProgram`: the test data switch of a local build, the development data folder, the company
+  registry, the data process in Electron's utility process, the session and the subscription, the
+  trial's guard in front of every page call (`program:invoke`; a data refusal comes back as an
+  answer), the backup with its automatic job and the program's jobs on the scheduler, the backup at
+  close, the tray, the updater, then the window; the quit waits for the scheduler, the backup and the
+  data process. Channels: `program:invoke`, `program:info`, `program:trial`, `program:restart`,
+  `backup:*` (`PROGRAM_CHANNELS`).
+- `createProgramClient(bridge)` (pure entry): the page's calls; `call` answers a value or a refusal
+  (`isProgramRefusal`).
+- `ProgramFrame`: the update gate and banner, the subscription's gate, the read-only strip with the
+  ways on, the shell with the D35 logo, the menu (at most eight), the trial's corner ("Abone ol"
+  opens `subscribeRoute`), Yardım (F1, `HelpPanel`), the theme followed from main.
+- `BackupSettings`: Ayarlar > Yedekleme, the same in every program.
+
 ### The shell of an engine
 
 engine-kit composes the sidebar (`composeSector`: the engine's groups, the sector's group, the

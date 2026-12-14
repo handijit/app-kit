@@ -15,6 +15,8 @@ const preset = library({
     "lib/index.ts",
     "lib/react.ts",
     "lib/main.ts",
+    "lib/program.ts",
+    "lib/preload.ts",
     "lib/records.ts",
     "lib/types/**",
     "lib/records/definition.ts",
@@ -39,7 +41,7 @@ export default mergeConfig(
       alias: [
         { find: /^@handijitcom\/app-kit$/, replacement: `${lib}index.ts` },
         {
-          find: /^@handijitcom\/app-kit\/(react|main|records)$/,
+          find: /^@handijitcom\/app-kit\/(react|main|program|preload|records)$/,
           replacement: `${lib}$1.ts`,
         },
       ],
