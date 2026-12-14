@@ -29,14 +29,7 @@ vi.mock("@handijitcom/subscription/react", () => ({
       Giriş yap
     </button>
   ),
-  TrialStatus: ({ onSubscribe }: { onSubscribe?: () => void }) =>
-    onSubscribe === undefined ? (
-      <p>plans</p>
-    ) : (
-      <button type="button" onClick={onSubscribe}>
-        Abone ol
-      </button>
-    ),
+  TrialStatus: () => <p>plans</p>,
   useSubscription: () => mocks.state.value,
 }));
 
@@ -94,10 +87,6 @@ describe("ProgramFrame", () => {
     expect(screen.getByText("Han Dijit Referans logosu")).toBeTruthy();
     expect(screen.getByText("update banner")).toBeTruthy();
     expect(mocks.syncTheme).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Abone ol" }));
-    await waitFor(() =>
-      expect(screen.getByTestId("screen").textContent).toBe("settings")
-    );
     fireEvent.click(screen.getByRole("button", { name: "Giriş yap" }));
     expect(desktop.invoke).toHaveBeenCalledWith("auth:sign-in");
     fireEvent.click(screen.getAllByText("Yardım")[0] as HTMLElement);
@@ -125,5 +114,51 @@ describe("ProgramFrame", () => {
     );
     expect(screen.getByText("plans")).toBeTruthy();
     expect(screen.queryByText("Yardım")).toBeNull();
+  });
+
+  test("should show the canvas's trial box that opens the subscribe screen", async () => {
+    mocks.state.value = {
+      status: "trial",
+      purchase: null,
+      trialEndsAt: Date.now() + 6.5 * 86_400_000,
+    };
+    render(
+      <ProgramFrame<Route>
+        name="Han Dijit Sablon"
+        glyph="program-frame"
+        bridge={bridge()}
+        initial={{ view: "today" }}
+        items={items}
+        subscribeRoute={{ view: "settings" }}
+      >
+        {(route) => <p data-testid="screen">{route.view}</p>}
+      </ProgramFrame>
+    );
+    expect(screen.getByText("6 gün")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Abone ol" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("screen").textContent).toBe("settings")
+    );
+  });
+
+  test("should keep the subscription's corner while a purchase waits", () => {
+    mocks.state.value = {
+      status: "trial",
+      purchase: { plan: "monthly" },
+      trialEndsAt: Date.now() - 86_400_000,
+    };
+    render(
+      <ProgramFrame<Route>
+        name="Han Dijit Sablon"
+        glyph="program-frame"
+        bridge={bridge()}
+        initial={{ view: "today" }}
+        items={items}
+        subscribeRoute={{ view: "settings" }}
+      >
+        {(route) => <p data-testid="screen">{route.view}</p>}
+      </ProgramFrame>
+    );
+    expect(screen.getByText("plans")).toBeTruthy();
   });
 });

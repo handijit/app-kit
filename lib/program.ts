@@ -32,6 +32,11 @@ export type {
   ProgramHandlersOptions,
 } from "./program/program-handlers";
 export { createProgramHandlers } from "./program/program-handlers";
+export type { TestFaults } from "./program/program-test-faults";
+export {
+  createTestFaults,
+  installTestFaults,
+} from "./program/program-test-faults";
 export type {
   Program,
   ProgramContext,

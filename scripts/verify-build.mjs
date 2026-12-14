@@ -37,6 +37,8 @@ const ALLOWED_IMPORTS = {
     /^electron$/,
     /^zod$/,
     /^node:(path|fs\/promises)$/,
+    // The test faults' key, shared with the test side's `setProgramTestFault` (2.2).
+    /^@handijitcom\/app-kit$/,
     /^@handijitcom\/app-kit\/main$/,
     /^@handijitcom\/data\/(electron|node)$/,
     /^@handijitcom\/electron(\/(auth|main))?$/,

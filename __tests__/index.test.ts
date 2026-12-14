@@ -7,6 +7,8 @@ import * as records from "../lib/records";
 
 const INDEX = [
   "PROGRAM_CHANNELS",
+  "TEST_FAULTS_KEY",
+  "setProgramTestFault",
   "DEFAULT_LABELS",
   "DEFAULT_TIME_ZONE",
   "RESERVED_SHORTCUTS",

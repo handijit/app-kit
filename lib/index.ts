@@ -132,6 +132,11 @@ export type { TextOverrides } from "./shared/texts/merge-texts";
 export { fillText, mergeTexts } from "./shared/texts/merge-texts";
 export type { ReadOnlyNotice } from "./types/read-only-notice";
 export { PROGRAM_CHANNELS } from "./shared/program-channels";
+export type { MainEvaluator, TestFault } from "./shared/program-test-faults";
+export {
+  setProgramTestFault,
+  TEST_FAULTS_KEY,
+} from "./shared/program-test-faults";
 export type {
   ProgramAnswer,
   ProgramBackupEntry,

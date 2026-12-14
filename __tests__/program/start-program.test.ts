@@ -183,6 +183,7 @@ import { defineTrialCounters } from "@handijitcom/engine-kit";
 import { createTray, applyTestDataSwitch } from "@handijitcom/electron/main";
 import { bindSchedulerTray } from "@handijitcom/app-kit/main";
 import { startProgram } from "@handijitcom/app-kit/program";
+import { TEST_FAULTS_KEY } from "../../lib/shared/program-test-faults";
 import { createProgramBackup } from "../../lib/program/program-backup";
 
 const OPTIONS = {
@@ -327,6 +328,20 @@ describe("startProgram", () => {
     ]);
   });
 
+  test("should put the test faults in front of the data channels when a test moved the data", async () => {
+    vi.mocked(applyTestDataSwitch).mockReturnValueOnce(true);
+    await startProgram({ ...OPTIONS, testHooks: true });
+    const board = (globalThis as Record<string, unknown>)[TEST_FAULTS_KEY] as {
+      set: (channel: string, fault: string | null) => void;
+    };
+    board.set("records:list", "fail");
+    await expect(
+      handlers()["program:invoke"]?.({ channel: "records:list", input: {} })
+    ).rejects.toThrow("Test arızası: records:list");
+    board.set("records:list", null);
+    delete (globalThis as Record<string, unknown>)[TEST_FAULTS_KEY];
+  });
+
   test("should answer null when another instance runs", async () => {
     m.startResult.value = null;
     expect(await startProgram(OPTIONS)).toBeNull();
@@ -432,6 +447,8 @@ describe("@handijitcom/app-kit/program", () => {
         "createProgramBackup",
         "createProgramGuard",
         "createProgramHandlers",
+        "createTestFaults",
+        "installTestFaults",
         "startProgram",
       ].sort()
     );

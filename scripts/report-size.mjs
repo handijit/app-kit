@@ -6,7 +6,8 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 // bundler minifies, and tree-shakes the react entry down to what a program draws), so the budgets
 // catch an accidentally bundled peer or a copy of another entry. The stylesheets ship as written.
 const BUDGETS = {
-  "build/index.mjs": 22_500,
+  // 2.2: the test faults' helper (tree-shaken out of a page that does not import it).
+  "build/index.mjs": 23_000,
   "build/main.mjs": 5_000,
   // 1.8: the page templates, first run and help (52.75 kB measured; was 47 kB).
   // 2.0: ShellBar, the canvas templates (58.56 kB measured).

@@ -35,6 +35,7 @@ import { z } from "zod";
 import { writeFile } from "node:fs/promises";
 
 import { createProgramBackup } from "./program-backup";
+import { createTestFaults, installTestFaults } from "./program-test-faults";
 import {
   createDocumentHandlers,
   DOCUMENT_WINDOW_OPTIONS,
@@ -122,7 +123,10 @@ type ProgramOptions = {
   readonly auth: AuthOptions;
   /** The subscription's settings beside the product and the session. */
   readonly subscription?: Omit<SubscriptionOptions, "product" | "auth">;
-  /** The build target's test hooks: honours `--handijit-app-data` (`applyTestDataSwitch`). */
+  /**
+   * The build target's test hooks: honours `--handijit-app-data` (`applyTestDataSwitch`) and,
+   * with it, the test faults of the error and loading states (`setProgramTestFault`).
+   */
   readonly testHooks?: boolean;
   /** Wires the updater (`startProgramUpdater`) once the window's security is up. */
   readonly updater?: (context: ProgramContext) => void;
@@ -183,7 +187,11 @@ const startProgram = async (
 ): Promise<Program | null> => {
   const { name, product, paths } = options;
   const timeZone = options.timeZone ?? "Europe/Istanbul";
-  applyTestDataSwitch(options.testHooks === true);
+  // A test's data folder also brings the fault switch board for its error and loading states.
+  const faults = applyTestDataSwitch(options.testHooks === true)
+    ? createTestFaults()
+    : null;
+  if (faults !== null) installTestFaults(faults);
   if (!app.isPackaged)
     app.setPath(
       "userData",
@@ -306,7 +314,7 @@ const startProgram = async (
         writeFile: (path, bytes) => writeFile(path, bytes),
       }),
       ...createProgramHandlers({
-        data,
+        data: faults === null ? data : faults.wrap(data),
         backup: () => ready().backup.service,
         settings: () => ready().settings,
         features: () => ready().features as never,

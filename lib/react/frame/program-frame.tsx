@@ -21,6 +21,7 @@ import { AppKitProvider } from "../provider/app-kit-provider";
 import { ReadOnlyBanner } from "../read-only/read-only-banner";
 import { ReadOnlyProvider } from "../read-only/read-only-provider";
 import { AppShell } from "../shell/app-shell";
+import { TrialNotice } from "../shell/trial-notice";
 import { ProgramStateProvider, useFeatures } from "./program-context";
 import type { AppShellProps } from "../shell/app-shell";
 
@@ -60,6 +61,8 @@ type ProgramFrameProps<Route extends RouteLike> = {
   children: (route: Route) => ReactNode;
 };
 
+const DAY_MS = 86_400_000;
+
 type InnerProps<Route extends RouteLike> = Omit<
   ProgramFrameProps<Route>,
   "initial" | "defaultFeatures"
@@ -82,6 +85,7 @@ const Inner = <Route extends RouteLike>({
   const features = useFeatures();
   const state = useSubscription();
   const [isHelpOpen, setHelpOpen] = useState(false);
+  const [now] = useState(Date.now);
   const helpScreen = helpScreenOf?.(navigation.route);
   return (
     <ReadOnlyProvider notice={readOnlyNoticeOf(state)}>
@@ -107,11 +111,21 @@ const Inner = <Route extends RouteLike>({
           />
         }
         footer={
-          <TrialStatus
-            {...(subscribeRoute === undefined
-              ? {}
-              : { onSubscribe: () => navigation.navigate(subscribeRoute) })}
-          />
+          // The canvas's trial box with its subscribe screen; a purchase waiting, or no subscribe
+          // screen to open, keeps the subscription's own corner (its note and "Vazgeç", its plans).
+          state?.status === "trial" &&
+          state.purchase === null &&
+          subscribeRoute !== undefined ? (
+            <TrialNotice
+              daysLeft={Math.max(
+                0,
+                Math.floor((state.trialEndsAt - now) / DAY_MS)
+              )}
+              onSubscribe={() => navigation.navigate(subscribeRoute)}
+            />
+          ) : (
+            <TrialStatus />
+          )
         }
       >
         {children(navigation.route)}

@@ -2873,3 +2873,17 @@ button.hd-wizard__step-button {
   border-radius: var(--hd-radius-sm);
   background: var(--hd-bg-inset);
 }
+
+/* BackupSettings (ProgramFrame's Yedekleme): the switch, the second folder, the actions and the
+   list, one under another with a field's distance; the actions side by side. */
+.hd-app-backup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-5);
+}
+
+.hd-app-backup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hd-space-3);
+}

@@ -6,6 +6,32 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-15
+
+The error and loading states on demand for the design standard's check, and the canvas's trial
+box in every program (template pilot). Additive.
+
+### Added
+
+- **Test faults** (TASARIM section 12: every state is photographed and checked): with the build
+  target's test hooks and a test's data folder (`--handijit-app-data`), `startProgram` puts a
+  fault board in front of the data channels. A test sets a channel to fail (the screen's error
+  state) or hang (its loading state) with `setProgramTestFault(app, channel, "fail" | "hang" |
+null)` through Playwright's main-process `evaluate`; nothing of it is reachable from a page and
+  a production build never creates it. `createTestFaults`, `installTestFaults`, `TestFaults`
+  (`/program`); `setProgramTestFault`, `TEST_FAULTS_KEY`, `TestFault`, `MainEvaluator` (pure).
+
+### Changed
+
+- `ProgramFrame`'s sidebar foot is the canvas's `TrialNotice` ("Deneme sürümü: 6 gün kaldı",
+  "Abone ol" to `subscribeRoute`) during a trial; a purchase awaited, or no subscribe screen,
+  keeps the subscription's own corner.
+
+### Fixed
+
+- `BackupSettings`: the switch, the second folder, the actions and the list have their distance,
+  and the two buttons no longer touch.
+
 ## [2.1.0] - 2026-12-15
 
 ### Added

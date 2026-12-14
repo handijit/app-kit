@@ -409,8 +409,8 @@ import "@handijitcom/app-kit/program.css"; // the program's one stylesheet
 - `createProgramClient(bridge)` (pure entry): the page's calls; `call` answers a value or a refusal
   (`isProgramRefusal`).
 - `ProgramFrame`: the update gate and banner, the subscription's gate, the read-only strip with the
-  ways on, the shell with the D35 logo, the menu (at most eight), the trial's corner ("Abone ol"
-  opens `subscribeRoute`), Yardım (F1, `HelpPanel`), the theme followed from main.
+  ways on, the shell with the D35 logo, the menu (at most eight), the trial's box (`TrialNotice`;
+  "Abone ol" opens `subscribeRoute`), Yardım (F1, `HelpPanel`), the theme followed from main.
 - `BackupSettings`: Ayarlar > Yedekleme, the same in every program.
 - Documents: every program prints and saves doc-template's HTML through `document:print` and
   `document:save-pdf` (`{ html, title, widthMm?, heightMm?, fileName }`, A4 unless given); a page
@@ -422,6 +422,10 @@ import "@handijitcom/app-kit/program.css"; // the program's one stylesheet
 { contract, handlers: ({ data, window, dialog, folders, guard }) => handlers } })` and
   `exposeProgramBridge({ invoke: { "outputs:print": true } })`; a writing channel is named in
   `writeChannels` and its handler answers `guard.check(channel)`'s refusal.
+- Error and loading states in a test (2.2): a local build started with `--handijit-app-data` has a
+  fault board in front of its data channels. The e2e sets one with `await setProgramTestFault(app,
+"order:list", "fail")` (the screen's error state) or `"hang"` (its loading state), photographs
+  it, then clears it with `null`. A production build never creates the board.
 
 ### The shell of an engine
 
