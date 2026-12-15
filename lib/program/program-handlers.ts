@@ -45,16 +45,7 @@ type ProgramHandlersOptions<Window> = {
       patch: Partial<BackupSettingsValue>
     ) => Promise<BackupSettingsValue>;
   };
-  /** The company's feature switches and the user's seen marks (settings stores). */
-  readonly features: () => {
-    readonly get: () => { features: string[] | null };
-    readonly set: (patch: { features: string[] }) => Promise<unknown>;
-  };
-  /**
-   * The features on before any was switched (2.4.3): the one source of the defaults, so a switch
-   * on a fresh install builds on them instead of on nothing. Default none.
-   */
-  readonly defaultFeatures?: readonly string[];
+  /** The user's seen marks (a settings store). */
   readonly seen: () => {
     readonly get: () => { seen: string[] };
     readonly set: (patch: { seen: string[] }) => Promise<unknown>;
@@ -106,8 +97,6 @@ const createProgramHandlers = <Window>({
   data,
   backup,
   settings,
-  features,
-  defaultFeatures = [],
   seen,
   info,
   channels,
@@ -146,16 +135,6 @@ const createProgramHandlers = <Window>({
     }
   },
   "program:info": () => info(),
-  // The features in force: the stored switches, or the defaults until one was switched.
-  "program:features": () => features().get().features ?? [...defaultFeatures],
-  "program:set-feature": async ({ id, isOn }) => {
-    const current = features().get().features ?? [...defaultFeatures];
-    const next = isOn
-      ? [...new Set([...current, id])]
-      : current.filter((feature) => feature !== id);
-    await features().set({ features: next });
-    return next;
-  },
   "program:seen": () => seen().get().seen,
   "program:mark-seen": async ({ key }) => {
     const next = [...new Set([...seen().get().seen, key])];

@@ -19,9 +19,7 @@ describe("useDocumentActions", () => {
     );
     const client = createProgramClient({ invoke });
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <ProgramStateProvider client={client} defaultFeatures={[]}>
-        {children}
-      </ProgramStateProvider>
+      <ProgramStateProvider client={client}>{children}</ProgramStateProvider>
     );
     const { result, rerender } = renderHook(() => useDocumentActions(), {
       wrapper,

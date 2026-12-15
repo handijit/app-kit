@@ -2334,7 +2334,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
   }
 }
 
-/* Settings: the section list, a card per section with its save, the features. */
+/* Settings: the section list, a card per section with its save. */
 
 /*
  * 2.1: the page fills the screen under the top bar; the list stays and only the cards' pane
@@ -2381,29 +2381,6 @@ html[data-platform="mac"] .hd-app-shell__brand {
   border-top: 1px solid var(--hd-border);
   border-radius: 0 0 var(--hd-radius-md) var(--hd-radius-md);
   background: var(--hd-bg-raised);
-}
-
-.hd-features {
-  margin: 0;
-  padding: var(--hd-space-2) var(--hd-space-6) var(--hd-space-4);
-  list-style: none;
-}
-
-.hd-features__row {
-  display: flex;
-  align-items: center;
-  min-height: 64px;
-  border-top: 1px solid var(--hd-border);
-}
-
-.hd-features__switch {
-  flex: 1;
-}
-
-.hd-features__name {
-  color: var(--hd-text);
-  font-size: var(--hd-type-title-5-size);
-  font-weight: var(--hd-font-weight-semibold);
 }
 
 /* Reports: groups of cards, three to a row. */

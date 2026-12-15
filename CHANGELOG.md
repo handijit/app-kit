@@ -6,6 +6,29 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-15
+
+Owner's decision (15 Dec 2026): no feature switches and no menu limit. See "Migrating to 4.0"
+in the README.
+
+### Removed
+
+- The feature switches: `SettingsPage`'s `features` prop and its "Özellikler" card,
+  `FEATURES_SECTION`, `FeatureToggle`; `startProgram`'s `defaultFeatures`, main's
+  `program:features` / `program:set-feature` channels and their store, `featuresSchema`,
+  `ProgramClient.features`; `useFeatures`; `ProgramFrame`'s `defaultFeatures` and
+  `enabledFeatures`; `AppShell`'s `enabledFeatures` and the items' `feature`. A program has a
+  module (it is in its items and screens) or it does not; that is decided at build time.
+- The menu limit: `ShellMenu` and `SHELL_MENU_LIMIT`. `AppShell`'s `items` takes any number of
+  items; when they do not fit, the list scrolls inside the sidebar while Ayarlar, Yardım and the
+  trial box stay pinned, and the window never scrolls.
+
+### Added
+
+- Guard tests: no feature channel in main or the client, no Özellikler or switch in
+  `SettingsPage`, no `feature` on a menu item, a 20-item menu drawn whole with Ayarlar and Yardım
+  apart in the sidebar's foot.
+
 ## [3.1.4] - 2026-12-15
 
 ### Fixed

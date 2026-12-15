@@ -3,7 +3,6 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
-import type { FEATURES_SECTION } from "../../lib/react";
 import {
   HOME_LIST_LIMIT,
   HomePage,
@@ -343,17 +342,8 @@ describe("RecordPage", () => {
 
 type Id = "company" | "backup";
 
-const Settings = ({
-  spy,
-  withFeatures = true,
-}: {
-  spy: () => void;
-  withFeatures?: boolean;
-}): ReactElement => {
-  const [current, setCurrent] = useState<Id | typeof FEATURES_SECTION>(
-    "company"
-  );
-  const [isOn, setOn] = useState(false);
+const Settings = ({ spy }: { spy: () => void }): ReactElement => {
+  const [current, setCurrent] = useState<Id>("company");
   return (
     <SettingsPage<Id>
       sections={[
@@ -375,28 +365,12 @@ const Settings = ({
       current={current}
       onSelect={setCurrent}
       nothingToSave="Kaydedilecek değişiklik yok."
-      features={
-        withFeatures
-          ? [
-              {
-                id: "appointments",
-                label: "Randevular",
-                description: "Saatli randevu verin.",
-                isOn,
-                onChange: (next) => {
-                  spy();
-                  setOn(next);
-                },
-              },
-            ]
-          : undefined
-      }
     />
   );
 };
 
 describe("SettingsPage", () => {
-  test("sections at the left, each a card with its save; Özellikler turns a feature on", async () => {
+  test("sections at the left, each a card with its save; no Özellikler (4.0)", async () => {
     const spy = vi.fn();
     renderUi(<Settings spy={spy} />);
 
@@ -421,15 +395,14 @@ describe("SettingsPage", () => {
       "textContent",
       "KaydetKaydedilecek değişiklik yok."
     );
-    fireEvent.click(screen.getByRole("button", { name: "Özellikler" }));
-    const toggle = screen.getByRole("switch", { name: "Randevular" });
-    fireEvent.click(toggle);
-    expect((toggle as HTMLInputElement).checked).toBe(true);
+    // 4.0 (owner, 15 Dec 2026): no feature switches, so no Özellikler and no switch rows.
+    expect(screen.queryByRole("button", { name: "Özellikler" })).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
     expectNoRawKeys();
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
-  test("without features there is no Özellikler; a section without save draws none", () => {
+  test("a section without save draws none", () => {
     renderUi(
       <SettingsPage<Id>
         title="Seçenekler"
@@ -439,7 +412,6 @@ describe("SettingsPage", () => {
       />
     );
 
-    expect(screen.queryByRole("button", { name: "Özellikler" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Kaydet" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Seçenekler" })).toBeTruthy();
   });
@@ -638,5 +610,18 @@ describe("ReportsList", () => {
 
     expect(screen.getByText("Henüz rapor yok.")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Dökümler" })).toBeTruthy();
+  });
+});
+
+describe("SettingsPage (4.0): no feature switches", () => {
+  test("takes no features prop", () => {
+    const props: Parameters<typeof SettingsPage<Id>>[0] = {
+      sections: [],
+      current: "company",
+      onSelect: vi.fn(),
+      // @ts-expect-error 4.0: the Özellikler section is gone
+      features: [],
+    };
+    expect(props.sections).toEqual([]);
   });
 });

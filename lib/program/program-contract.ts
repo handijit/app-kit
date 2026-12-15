@@ -38,11 +38,6 @@ const documentPdfSchema = documentPrintSchema.extend({
   fileName: z.string().min(1).max(120),
 });
 
-/** The optional features turned on, per company (null: never switched, the defaults hold). */
-const featuresSchema = z.object({
-  features: z.array(z.string()).nullable().default(null),
-});
-
 /** What the user has seen and closed, per installation. */
 const seenSchema = z.object({ seen: z.array(z.string()).default([]) });
 
@@ -79,11 +74,6 @@ const PROGRAM_CONTRACT = defineContract({
       ),
     },
     "program:restart": { output: z.boolean() },
-    "program:features": { output: z.array(z.string()).nullable() },
-    "program:set-feature": {
-      input: z.object({ id: z.string().min(1).max(60), isOn: z.boolean() }),
-      output: z.array(z.string()),
-    },
     "program:seen": { output: z.array(z.string()) },
     "program:mark-seen": {
       input: z.object({ key: z.string().min(1).max(120) }),
@@ -129,7 +119,6 @@ export {
   backupSettingsSchema,
   documentPdfSchema,
   documentPrintSchema,
-  featuresSchema,
   PROGRAM_CONTRACT,
   seenSchema,
 };

@@ -64,7 +64,7 @@ describe("createProgramClient.call", () => {
   });
 });
 
-describe("createProgramClient.run, features and seen", () => {
+describe("createProgramClient.run and seen", () => {
   test("should throw a refusal as a ProgramRefusalError with its fields", async () => {
     const answers: unknown[] = [
       { ok: true, row: { id: "r" } },
@@ -88,20 +88,31 @@ describe("createProgramClient.run, features and seen", () => {
     expect((bare as ProgramRefusalError).fields).toEqual([]);
   });
 
-  test("should switch features and mark what was seen over main's channels", async () => {
+  test("should mark what was seen over main's channels", async () => {
     const invoke = vi.fn<
       (channel: string, input?: unknown) => Promise<unknown>
     >(async () => []);
     const client = createProgramClient({ invoke });
-    await client.features.list();
-    await client.features.set("payments", true);
     await client.seen.list();
     await client.seen.mark("tip");
     expect(invoke.mock.calls).toEqual([
-      ["program:features"],
-      ["program:set-feature", { id: "payments", isOn: true }],
       ["program:seen"],
       ["program:mark-seen", { key: "tip" }],
     ]);
+  });
+});
+
+// 4.0 (owner, 15 Dec 2026): no feature switches. A program has a module or it does not; the
+// user never turns one on or off, so neither the client nor main's channel list knows them.
+describe("no feature switches (4.0)", () => {
+  test("the client has no features and main exposes no feature channel", () => {
+    const client = createProgramClient({ invoke: async () => undefined });
+    expect("features" in client).toBe(false);
+    expect(Object.keys(PROGRAM_CHANNELS.invoke)).not.toContain(
+      "program:features"
+    );
+    expect(Object.keys(PROGRAM_CHANNELS.invoke)).not.toContain(
+      "program:set-feature"
+    );
   });
 });

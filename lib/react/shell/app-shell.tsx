@@ -43,30 +43,7 @@ type ShellNavItem<Route extends RouteLike> = NavItemBase<Route> & {
   tourId?: string;
   /** A count at the row's end (the waiting approvals); ui's `AppShellNav` draws it. */
   badge?: number;
-  /**
-   * The optional feature this item belongs to (1.8): hidden while the feature is off in
-   * Settings › Özellikler (`AppShell`'s `enabledFeatures`).
-   */
-  feature?: string;
 };
-
-/**
- * The work items of the sidebar (1.8, TASARIM §2): at most eight, one level, the first "Bugün",
- * Settings and Help apart at the foot. A ninth item is a type error.
- */
-type ShellMenu<Item> =
-  | readonly []
-  | readonly [Item]
-  | readonly [Item, Item]
-  | readonly [Item, Item, Item]
-  | readonly [Item, Item, Item, Item]
-  | readonly [Item, Item, Item, Item, Item]
-  | readonly [Item, Item, Item, Item, Item, Item]
-  | readonly [Item, Item, Item, Item, Item, Item, Item]
-  | readonly [Item, Item, Item, Item, Item, Item, Item, Item];
-
-/** The most work items the sidebar takes (Settings and Help are not counted). */
-const SHELL_MENU_LIMIT = 8;
 
 /** A group of sidebar sections. */
 type ShellNavGroup<Route extends RouteLike> = NavGroupBase<ShellNavItem<Route>>;
@@ -101,21 +78,20 @@ type AppShellProps<Route extends RouteLike> = {
     mark?: ReactNode;
   };
   /**
-   * The sidebar's work items (1.8): at most eight (`ShellMenu`), one level, no group headings.
+   * The sidebar's work items: one level, no group headings, no limit (4.0): when they do not
+   * fit, the list scrolls inside the sidebar while Ayarlar, Yardım and the footer stay pinned.
    * Given, `groups` is not read.
    */
-  items?: ShellMenu<ShellNavItem<Route>>;
+  items?: readonly ShellNavItem<Route>[];
   /**
    * The sidebar's sections, group by group.
-   * @deprecated Use `items` (at most eight, TASARIM §2); 2.0 removes the groups.
+   * @deprecated Use `items` (TASARIM §2); 2.0 removes the groups.
    */
   groups?: readonly ShellNavGroup<Route>[];
   /** The Settings entry at the sidebar's foot (1.8); its label is `templates.frame.settings`. */
   settings?: Omit<ShellNavItem<Route>, "label"> & { label?: string };
   /** Opens the help panel (`HelpPanel`): "Yardım" at the sidebar's foot and F1 (1.8). */
   onOpenHelp?: () => void;
-  /** The optional features turned on (1.8): an item whose `feature` is not here is hidden. */
-  enabledFeatures?: readonly string[];
   /** The toolbar title (default: the current section's label, else the program's name). */
   title?: ReactNode;
   /** The search box of the toolbar (`GlobalSearch`). */
@@ -181,22 +157,6 @@ const matches = (event: KeyboardEvent, shortcut: ShellShortcut): boolean =>
 
 const DIGIT = /^[1-9]$/;
 
-/** The groups with the items of features that are off hidden (1.8). */
-const withFeatures = <Route extends RouteLike>(
-  groups: readonly ShellNavGroup<Route>[],
-  enabled: readonly string[] | undefined
-): ShellNavGroup<Route>[] =>
-  groups.map((group) => ({
-    ...group,
-    items: group.items.map((item) =>
-      item.feature === undefined ||
-      enabled === undefined ||
-      enabled.includes(item.feature)
-        ? item
-        : { ...item, isHidden: true }
-    ),
-  }));
-
 /** ui's `AppShell` writes the sidebar's current width here (0 below the tablet width). */
 const SIDEBAR_WIDTH = "var(--app-sidebar-width, 0px)";
 
@@ -233,7 +193,6 @@ const AppShell = <Route extends RouteLike>({
   groups: legacyGroups = [],
   settings,
   onOpenHelp,
-  enabledFeatures,
   title,
   search,
   onOpenCommands,
@@ -250,10 +209,8 @@ const AppShell = <Route extends RouteLike>({
 }: AppShellProps<Route>): ReactElement => {
   const { route, navigate, back } = useNavigation<Route>();
   const { labels } = useAppKit();
-  const groups = withFeatures(
-    menu === undefined ? legacyGroups : [{ id: "work", items: menu }],
-    enabledFeatures
-  );
+  const groups: readonly ShellNavGroup<Route>[] =
+    menu === undefined ? legacyGroups : [{ id: "work", items: menu }];
   const visible = visibleNavGroups<Route, ShellNavItem<Route>>(groups);
   const items = navItemsOf<Route, ShellNavItem<Route>>(groups);
   const current = currentNavItem<Route, ShellNavItem<Route>>(groups, route);
@@ -507,11 +464,5 @@ const AppShell = <Route extends RouteLike>({
   );
 };
 
-export type {
-  AppShellProps,
-  ShellMenu,
-  ShellNavGroup,
-  ShellNavItem,
-  ShellShortcut,
-};
-export { AppShell, SHELL_MENU_LIMIT };
+export type { AppShellProps, ShellNavGroup, ShellNavItem, ShellShortcut };
+export { AppShell };

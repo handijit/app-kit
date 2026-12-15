@@ -30,7 +30,6 @@ import {
 import type { AppShellProps, HelpArticle } from "@handijitcom/app-kit/react";
 import {
   ProgramStateProvider,
-  useFeatures,
   useProgramClient,
   useSeen,
 } from "./program-context";
@@ -46,22 +45,10 @@ type ProgramFrameProps<Route extends RouteLike> = {
   bridge: ProgramBridge;
   /** The first screen (Bugün). */
   initial: Route;
-  /** The sidebar's work items, at most eight (TASARIM section 2). */
+  /** The sidebar's work items; many scroll inside the sidebar (TASARIM section 2). */
   items: AppShellProps<Route>["items"];
   /** The Ayarlar item. */
   settings?: AppShellProps<Route>["settings"];
-  /**
-   * The optional features on before any was switched: only while main answers none (a program
-   * on app-kit before 2.4.3).
-   * @deprecated Give them to `startProgram({ defaultFeatures })`: main keeps the one list, so a
-   * switch on a fresh install keeps the others on. Main's answer wins over this.
-   */
-  defaultFeatures?: readonly string[];
-  /**
-   * The features on, fixed by the program.
-   * @deprecated The switches are main's (`useFeatures`, `defaultFeatures`); given, this wins.
-   */
-  enabledFeatures?: readonly string[];
   /** The global search in the top bar. */
   search?: ReactNode;
   /** The help panel's articles (TASARIM section 11); none: no Yardım. */
@@ -87,7 +74,7 @@ const DAY_MS = 86_400_000;
 
 type InnerProps<Route extends RouteLike> = Omit<
   ProgramFrameProps<Route>,
-  "initial" | "defaultFeatures" | "firstRun"
+  "initial" | "firstRun"
 >;
 
 /** The first start's mark (3.1.1): set when it is done or skipped, so it shows once. */
@@ -129,7 +116,6 @@ const Inner = <Route extends RouteLike>({
   bridge,
   items,
   settings,
-  enabledFeatures,
   search,
   help,
   helpScreenOf,
@@ -137,7 +123,6 @@ const Inner = <Route extends RouteLike>({
   children,
 }: InnerProps<Route>): ReactElement => {
   const navigation = useNavigation<Route>();
-  const features = useFeatures();
   const state = useSubscription();
   const [isHelpOpen, setHelpOpen] = useState(false);
   const [now] = useState(Date.now);
@@ -164,7 +149,6 @@ const Inner = <Route extends RouteLike>({
         }}
         items={items}
         {...(settings === undefined ? {} : { settings })}
-        enabledFeatures={enabledFeatures ?? features.enabled}
         {...(help === undefined ? {} : { onOpenHelp: () => setHelpOpen(true) })}
         {...(search === undefined ? {} : { search })}
         banner={
@@ -229,7 +213,6 @@ const Inner = <Route extends RouteLike>({
  */
 const ProgramFrame = <Route extends RouteLike>({
   initial,
-  defaultFeatures = [],
   ...props
 }: ProgramFrameProps<Route>): ReactElement => {
   const client = useMemo(
@@ -242,10 +225,7 @@ const ProgramFrame = <Route extends RouteLike>({
     <AppKitProvider>
       <UpdateGate productName={props.name}>
         <SubscriptionGate>
-          <ProgramStateProvider
-            client={client}
-            defaultFeatures={defaultFeatures}
-          >
+          <ProgramStateProvider client={client}>
             <FirstRunGate firstRun={props.firstRun}>
               <NavigationProvider<Route> initial={initial}>
                 <SettingsTargetProvider>

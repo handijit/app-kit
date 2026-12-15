@@ -94,11 +94,6 @@ type ProgramClient = {
   ) => Promise<ProgramAnswer<T>>;
   /** `call`, its refusal thrown as a `ProgramRefusalError`. */
   readonly run: <T>(channel: string, input?: unknown) => Promise<T>;
-  /** The optional features turned on (Ayarlar > Özellikler); null until any was switched. */
-  readonly features: {
-    readonly list: () => Promise<readonly string[] | null>;
-    readonly set: (id: string, isOn: boolean) => Promise<readonly string[]>;
-  };
   /** What this user has seen and closed (a start checklist, a tip, the news of a version). */
   readonly seen: {
     readonly list: () => Promise<readonly string[]>;
@@ -176,10 +171,6 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
       const answer = await call<T>(channel, input);
       if (isRefusal(answer)) throw new ProgramRefusalError(answer);
       return answer;
-    },
-    features: {
-      list: () => invoke("program:features"),
-      set: (id, isOn) => invoke("program:set-feature", { id, isOn }),
     },
     seen: {
       list: () => invoke("program:seen"),

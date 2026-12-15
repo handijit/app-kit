@@ -95,9 +95,9 @@ if ([BackupSettings, ProgramFrame, useLoad].some((f) => typeof f !== "function")
 console.log("@handijitcom/app-kit/program-react: ESM OK");
 JS
 cat > program-react.cjs <<'JS'
-const { ProgramFrame, useFeatures } = require("@handijitcom/app-kit/program-react");
+const { ProgramFrame, useSeen } = require("@handijitcom/app-kit/program-react");
 
-if (typeof ProgramFrame !== "function" || typeof useFeatures !== "function") {
+if (typeof ProgramFrame !== "function" || typeof useSeen !== "function") {
   throw new Error("CJS: the program-react entry is broken");
 }
 console.log("@handijitcom/app-kit/program-react: CJS OK");

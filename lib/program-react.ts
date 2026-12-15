@@ -11,10 +11,6 @@ export {
 export type { DocumentActions } from "./program-react/use-document-actions";
 export { useDocumentActions } from "./program-react/use-document-actions";
 export type { ProgramState } from "./program-react/program-context";
-export {
-  useFeatures,
-  useProgramClient,
-  useSeen,
-} from "./program-react/program-context";
+export { useProgramClient, useSeen } from "./program-react/program-context";
 export type { Load } from "./program-react/use-load";
 export { LOAD_FAILED, useLoad } from "./program-react/use-load";

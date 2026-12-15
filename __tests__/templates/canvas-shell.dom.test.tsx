@@ -376,7 +376,7 @@ describe("2.1 findings (W2's reference screens)", () => {
       .mockImplementation(() => undefined);
     const scroll = vi.fn();
     const Page = (): ReactElement => {
-      const [current, setCurrent] = useState<"a" | "b" | "features">("a");
+      const [current, setCurrent] = useState<"a" | "b">("a");
       return (
         <div
           data-testid="pane"

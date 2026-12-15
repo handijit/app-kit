@@ -49,10 +49,6 @@ type TemplateLabels = {
     save: string;
     /** The notice after a save. */
     saved: string;
-    /** The optional features' section. */
-    features: string;
-    /** Its one sentence. */
-    featuresDescription: string;
   };
   reports: {
     title: string;
@@ -143,9 +139,6 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     title: "Ayarlar",
     save: "Kaydet",
     saved: "Kaydedildi.",
-    features: "Özellikler",
-    featuresDescription:
-      "İsteğe bağlı özellikler. Açtığınız özellik menüde ve ilgili ekranlarda görünür.",
   },
   reports: { title: "Raporlar", empty: "Henüz rapor yok." },
   help: {

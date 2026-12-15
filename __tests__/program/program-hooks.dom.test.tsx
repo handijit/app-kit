@@ -11,7 +11,6 @@ import { describe, expect, test, vi } from "vitest";
 import { createProgramClient, ProgramRefusalError } from "../../lib/index";
 import {
   LOAD_FAILED,
-  useFeatures,
   useLoad,
   useProgramClient,
   useSeen,
@@ -33,55 +32,22 @@ const clientWith = (
   });
 
 const wrapper =
-  (
-    client: ReturnType<typeof createProgramClient>,
-    defaults: readonly string[] = []
-  ) =>
+  (client: ReturnType<typeof createProgramClient>) =>
   ({ children }: { children: ReactNode }) => (
-    <ProgramStateProvider client={client} defaultFeatures={defaults}>
-      {children}
-    </ProgramStateProvider>
+    <ProgramStateProvider client={client}>{children}</ProgramStateProvider>
   );
 
 describe("the program hooks", () => {
-  test("useFeatures should start from the defaults, then follow the switches", async () => {
-    let stored: string[] | null = null;
-    const client = clientWith({
-      "program:features": () => stored,
-      "program:set-feature": ({ id, isOn }: { id: string; isOn: boolean }) =>
-        (stored = isOn
-          ? [...(stored ?? []), id]
-          : (stored ?? []).filter((x) => x !== id)),
-      "program:seen": [],
-    });
-    const { result } = renderHook(() => useFeatures(), {
-      wrapper: wrapper(client, ["payments"]),
-    });
-    expect(result.current.isLoading).toBe(true);
-    await waitFor(() => expect(result.current.enabled).toEqual(["payments"]));
-    expect(result.current.isOn("payments")).toBe(true);
-    await act(() => result.current.set("address", true));
-    expect(result.current.enabled).toEqual(["address"]);
-  });
-
-  test("useFeatures should fall back to the defaults when main cannot answer", async () => {
-    const client = clientWith(
-      {},
-      new Set(["program:features", "program:seen"])
-    );
+  test("useSeen should count nothing seen when main cannot answer", async () => {
+    const client = clientWith({}, new Set(["program:seen"]));
     const { result } = renderHook(() => useSeen("tip"), {
-      wrapper: wrapper(client, ["x"]),
+      wrapper: wrapper(client),
     });
     await waitFor(() => expect(result.current.isSeen).toBe(false));
-    const features = renderHook(() => useFeatures(), {
-      wrapper: wrapper(client, ["x"]),
-    });
-    await waitFor(() => expect(features.result.current.enabled).toEqual(["x"]));
   });
 
   test("useSeen should say nothing while loading, then mark", async () => {
     const client = clientWith({
-      "program:features": null,
       "program:seen": [],
       "program:mark-seen": ({ key }: { key: string }) => [key],
     });

@@ -192,12 +192,11 @@ export type { SettingsRowProps } from "./react/settings/settings-row";
 export { SettingsRow } from "./react/settings/settings-row";
 export type {
   AppShellProps,
-  ShellMenu,
   ShellNavGroup,
   ShellNavItem,
   ShellShortcut,
 } from "./react/shell/app-shell";
-export { AppShell, SHELL_MENU_LIMIT } from "./react/shell/app-shell";
+export { AppShell } from "./react/shell/app-shell";
 export { SHELL_KEYS } from "./react/shell/shell-keys";
 export { useFooterClearance } from "./react/shell/footer-clearance";
 export type {
@@ -259,14 +258,10 @@ export type {
 } from "./react/templates/reports-list";
 export { ReportsList } from "./react/templates/reports-list";
 export type {
-  FeatureToggle,
   SettingsPageProps,
   SettingsPageSection,
 } from "./react/templates/settings-page";
-export {
-  FEATURES_SECTION,
-  SettingsPage,
-} from "./react/templates/settings-page";
+export { SettingsPage } from "./react/templates/settings-page";
 export type {
   DocumentPreviewProps,
   PdfAnswer,

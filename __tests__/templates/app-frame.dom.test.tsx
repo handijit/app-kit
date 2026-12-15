@@ -2,31 +2,21 @@ import { fireEvent, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
-import {
-  AppShell,
-  NavigationProvider,
-  SHELL_MENU_LIMIT,
-  useNavigation,
-} from "../../lib/react";
-import type { ShellMenu, ShellNavItem } from "../../lib/react";
+import { AppShell, NavigationProvider, useNavigation } from "../../lib/react";
+import type { ShellNavItem } from "../../lib/react";
 import { violationsInBothThemes } from "../support/dom";
 import { renderUi } from "../react-screens/ui";
 import { expectNoDeadButtons, expectNoRawKeys } from "./guards";
 
 type Route = { view: string };
 
-const item = (id: string, feature?: string): ShellNavItem<Route> => ({
+const item = (id: string): ShellNavItem<Route> => ({
   id,
   label: `Bölüm ${id}`,
   route: { view: id },
-  feature,
 });
 
-const MENU = [
-  item("today"),
-  item("orders"),
-  item("plan", "appointments"),
-] as const;
+const MENU = [item("today"), item("orders"), item("plan")] as const;
 
 const Probe = (): ReactElement => {
   const { route } = useNavigation<Route>();
@@ -36,24 +26,23 @@ const Probe = (): ReactElement => {
 const frame = (props: {
   initial?: Route;
   onOpenHelp?: () => void;
-  enabledFeatures?: readonly string[];
+  menu?: readonly ShellNavItem<Route>[];
   withSettings?: boolean;
 }): ReactElement => (
   <NavigationProvider<Route> initial={props.initial ?? { view: "today" }}>
     <AppShell<Route>
       brand={{ name: "Oto Servis", logo: <span>logo</span> }}
-      items={MENU}
+      items={props.menu ?? MENU}
       settings={
         props.withSettings === false
           ? undefined
           : {
               id: "settings",
               route: { view: "settings" },
-              matches: ["features"],
+              matches: ["company"],
             }
       }
       onOpenHelp={props.onOpenHelp}
-      enabledFeatures={props.enabledFeatures}
       toasts={false}
     >
       <Probe />
@@ -61,10 +50,10 @@ const frame = (props: {
   </NavigationProvider>
 );
 
-describe("AppShell (1.8): eight work items, Settings and Help at the foot", () => {
+describe("AppShell: the work items, Settings and Help at the foot", () => {
   test("draws the work items, Settings and Help; Help and F1 open the help panel", async () => {
     const help = vi.fn();
-    renderUi(frame({ onOpenHelp: help, enabledFeatures: ["appointments"] }));
+    renderUi(frame({ onOpenHelp: help }));
 
     expect(screen.getByRole("link", { name: "Bölüm plan" })).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "Ayarlar" }));
@@ -81,10 +70,9 @@ describe("AppShell (1.8): eight work items, Settings and Help at the foot", () =
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
-  test("hides a feature's items while it is off, and a settings route matched by another view", () => {
-    renderUi(frame({ initial: { view: "features" }, enabledFeatures: [] }));
+  test("marks Ayarlar on a settings route matched by another view", () => {
+    renderUi(frame({ initial: { view: "company" } }));
 
-    expect(screen.queryByRole("link", { name: "Bölüm plan" })).toBeNull();
     expect(
       screen.getByRole("link", { name: "Ayarlar" }).getAttribute("aria-current")
     ).toBe("page");
@@ -92,7 +80,7 @@ describe("AppShell (1.8): eight work items, Settings and Help at the foot", () =
     expect(screen.queryByRole("link", { name: "Yardım" })).toBeNull();
   });
 
-  test("shows every item when no feature list is given and draws no foot without Settings or Help", () => {
+  test("shows every item and draws no foot without Settings or Help", () => {
     renderUi(frame({ withSettings: false }));
 
     expect(screen.getByRole("link", { name: "Bölüm plan" })).toBeTruthy();
@@ -136,21 +124,34 @@ describe("AppShell (1.8): eight work items, Settings and Help at the foot", () =
     expect(document.querySelector('[aria-current="page"]')).toBeNull();
   });
 
-  test("the menu type stops at eight items", () => {
-    const eight: ShellMenu<ShellNavItem<Route>> = [
-      item("1"),
-      item("2"),
-      item("3"),
-      item("4"),
-      item("5"),
-      item("6"),
-      item("7"),
-      item("8"),
-    ];
-    // @ts-expect-error a ninth work item is a type error (TASARIM §2)
-    const nine: ShellMenu<ShellNavItem<Route>> = [...eight, item("9")];
+  // 4.0 (owner, 15 Dec 2026): no menu limit and no feature switches. Every item a program gives
+  // is drawn; when they do not fit, ui's navigation scrolls inside the sidebar while Ayarlar,
+  // Yardım and the trial box stay pinned in the sidebar's foot.
+  test("draws every item of a long menu, with Ayarlar and Yardım apart in the foot", () => {
+    const menu = Array.from({ length: 20 }, (_, index) =>
+      item(String(index + 1))
+    );
+    renderUi(frame({ menu, onOpenHelp: vi.fn() }));
 
-    expect(eight).toHaveLength(SHELL_MENU_LIMIT);
-    expect(nine).toHaveLength(9);
+    const work = screen.getByRole("link", { name: "Bölüm 20" });
+    const settings = screen.getByRole("link", { name: "Ayarlar" });
+    const help = screen.getByRole("link", { name: "Yardım" });
+    expect(
+      screen
+        .getAllByRole("link")
+        .filter((link) => link.textContent?.startsWith("Bölüm"))
+    ).toHaveLength(20);
+    const foot = document.querySelector(".hd-app-shell__foot");
+    expect(foot?.contains(settings)).toBe(true);
+    expect(foot?.contains(help)).toBe(true);
+    expect(foot?.contains(work)).toBe(false);
+  });
+
+  test("takes no feature list: an item has no feature to hide it", () => {
+    const keys: (keyof ShellNavItem<Route>)[] = ["id", "label", "route"];
+    // @ts-expect-error 4.0: items have no `feature`
+    const withFeature: ShellNavItem<Route> = { ...item("x"), feature: "y" };
+    expect(keys).not.toContain("feature");
+    expect(withFeature.id).toBe("x");
   });
 });

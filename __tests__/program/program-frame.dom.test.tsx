@@ -62,11 +62,7 @@ type Route = { view: string };
 
 const bridge = () => ({
   invoke: vi.fn(async (channel: string) =>
-    channel === "program:features"
-      ? null
-      : channel === "program:seen"
-        ? []
-        : undefined
+    channel === "program:seen" ? [] : undefined
   ),
 });
 
@@ -86,7 +82,6 @@ describe("ProgramFrame", () => {
         initial={{ view: "today" }}
         items={items}
         settings={{ id: "settings", route: { view: "settings" } }}
-        defaultFeatures={["payments"]}
         search={<input aria-label="Ara" />}
         subscribeRoute={{ view: "settings" }}
         help={[
@@ -122,7 +117,7 @@ describe("ProgramFrame", () => {
     );
   });
 
-  test("should do without settings, features, search, help or a subscribe screen", () => {
+  test("should do without settings, search, help or a subscribe screen", () => {
     mocks.state.value = { status: "trial" };
     render(
       <ProgramFrame<Route>
@@ -204,11 +199,9 @@ describe("ProgramFrame", () => {
       invoke: vi.fn(async (channel: string) =>
         channel === "program:trial"
           ? [{ key: "siparis", label: "sipariş", used: 2, max: 30 }]
-          : channel === "program:features"
+          : channel === "program:seen"
             ? []
-            : channel === "program:seen"
-              ? []
-              : undefined
+            : undefined
       ),
     };
     render(
@@ -252,9 +245,7 @@ describe("ProgramFrame", () => {
     const desktop = {
       invoke: vi.fn(async (channel: string) => {
         if (channel === "program:trial") throw new Error("refused");
-        return channel === "program:features" || channel === "program:seen"
-          ? []
-          : undefined;
+        return channel === "program:seen" ? [] : undefined;
       }),
     };
     const view = render(
@@ -281,11 +272,7 @@ describe("ProgramFrame", () => {
           ? new Promise((resolve) => {
               answer = resolve;
             })
-          : Promise.resolve(
-              channel === "program:features" || channel === "program:seen"
-                ? []
-                : undefined
-            )
+          : Promise.resolve(channel === "program:seen" ? [] : undefined)
       ),
     };
     const view = render(
@@ -335,7 +322,7 @@ describe("ProgramFrame", () => {
         }
         if (channel === "program:info")
           return { name: "n", product: "p", version: "1.2.0", addons: [] };
-        return channel === "program:features" ? [] : undefined;
+        return undefined;
       }),
     };
     const frame = (
@@ -380,9 +367,7 @@ describe("ProgramFrame", () => {
           marked.push((input as { key: string }).key);
           return marked;
         }
-        return channel === "program:features" || channel === "program:seen"
-          ? []
-          : undefined;
+        return channel === "program:seen" ? [] : undefined;
       }),
     };
     render(
