@@ -6,6 +6,21 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-15
+
+The approved canvas wins (owner, 15 December), on `@handijitcom/ui` 4.1.
+
+### Changed
+
+- Peer `@handijitcom/ui` `^4.2.0`: the dark cobalt `#4d7dff` with dark text on it, the 44px record
+  tabs, the 12px `--hd-radius-box`, a status tab's unknown count.
+- `ListPage`: while the list loads or has failed its status tabs draw no count (never a false
+  "0"); a tab's `count` may be `null` (not known yet).
+- `AppShell`: the sidebar is always full, without its collapse toggle or its 64px icon rail (the
+  canvas; a 1280px window fits it; the rail's foot overflowed). `isSidebarCollapsed` and `onSidebarCollapsedChange` are deprecated and ignored.
+- The canvas's 12px inner boxes take `--hd-radius-box`: the trial box, the tip card, the wizard's
+  step boxes, report cards, help topics and the help panel's support box (they were 10px).
+
 ## [2.2.0] - 2026-12-15
 
 The error and loading states on demand for the design standard's check, and the canvas's trial

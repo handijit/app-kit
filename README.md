@@ -43,7 +43,7 @@ on top.
 - **Turkish formatting and parsing** of the data contract's scaled integers, days and instants.
 - **Four entries and two stylesheets**; no colour, font or palette of its own: every colour,
   space and type size is a `@handijitcom/ui/design` token, checked on every build.
-- **1,273 tests, 100 % coverage** of statements, branches, functions and lines; every component
+- **1,282 tests, 100 % coverage** of statements, branches, functions and lines; every component
   scanned by axe in its states and both themes.
 
 ## Table of contents

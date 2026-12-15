@@ -31,7 +31,10 @@ type ListPageProps = {
   actions?: ReactNode;
   /** The line under the table ("Atölyede 6 iş emri"; "Satıra tıklayınca iş emri açılır"). */
   footer?: { count: ReactNode; hint?: ReactNode };
-  /** 2–6 counted status tabs, the last one "Tümü" (TASARIM §3). */
+  /**
+   * 2–6 counted status tabs, the last one "Tümü" (TASARIM §3). A count not known yet is `null`;
+   * while the list loads or has failed no count is drawn.
+   */
   tabs?: {
     items: readonly StatusTabItem[];
     activeId: string;
@@ -155,7 +158,12 @@ const ListPage = ({
         {tabs !== undefined && (
           <StatusTabs
             ariaLabel={words.tabs}
-            items={tabs.items}
+            items={
+              // 2.3: while the list loads or failed its counts are not known: no false "0".
+              isLoading || error !== null
+                ? tabs.items.map((item) => ({ ...item, count: null }))
+                : tabs.items
+            }
             activeId={tabs.activeId}
             onChange={tabs.onChange}
             controls={listId}

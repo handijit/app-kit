@@ -461,43 +461,17 @@ describe("AppShell", () => {
     expect(screen.queryByRole("button", { name: "Eklentiler" })).toBeNull();
   });
 
-  test("should collapse the sidebar and tell the program", () => {
-    const onSidebarCollapsedChange = vi.fn();
-    renderUi(shell({ onSidebarCollapsedChange }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Kenar çubuğunu daralt" })
-    );
-    expect(onSidebarCollapsedChange).toHaveBeenCalledWith(true);
-    expect(
-      screen.getByRole("button", { name: "Kenar çubuğunu genişlet" }).tagName
-    ).toBe("BUTTON");
-  });
-
-  test("should start collapsed when the program kept it so", () => {
+  test("should draw the full sidebar without a collapse toggle (2.3, the canvas)", () => {
     const onSidebarCollapsedChange = vi.fn();
     renderUi(shell({ isSidebarCollapsed: true, onSidebarCollapsedChange }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Kenar çubuğunu genişlet" })
-    );
-    expect(onSidebarCollapsedChange).toHaveBeenCalledWith(false);
-  });
 
-  test("should keep a controlled sidebar as the program says", () => {
-    const onSidebarCollapsedChange = vi.fn();
-    const { rerender } = renderUi(
-      shell({ isSidebarCollapsed: true, onSidebarCollapsedChange })
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Kenar çubuğunu genişlet" })
-    );
-    // The program has not answered yet: still collapsed.
     expect(
-      screen.getByRole("button", { name: "Kenar çubuğunu genişlet" }).tagName
-    ).toBe("BUTTON");
-    rerender(shell({ isSidebarCollapsed: false, onSidebarCollapsedChange }));
+      screen.queryByRole("button", { name: "Kenar çubuğunu daralt" })
+    ).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Kenar çubuğunu daralt" }).tagName
-    ).toBe("BUTTON");
+      screen.queryByRole("button", { name: "Kenar çubuğunu genişlet" })
+    ).toBeNull();
+    expect(onSidebarCollapsedChange).not.toHaveBeenCalled();
   });
 
   test("should keep a middle click on a section in the window", () => {

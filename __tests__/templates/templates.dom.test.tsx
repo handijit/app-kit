@@ -189,6 +189,40 @@ const List = ({
 };
 
 describe("ListPage", () => {
+  test.each([
+    ["loading", { isLoading: true }],
+    ["failed", { error: "İş emirleri yüklenemedi." }],
+  ] as const)(
+    "while the list is %s its tabs draw no count, never a false 0",
+    (_state, extra) => {
+      renderUi(
+        <ListPage
+          title="İş emirleri"
+          tabs={{
+            items: [
+              { id: "open", label: "Açık", count: 0 },
+              { id: "all", label: "Tümü", count: null },
+            ],
+            activeId: "open",
+            onChange: vi.fn(),
+          }}
+          search={{ value: "", onChange: vi.fn(), placeholder: "Ara" }}
+          empty={{ title: "Yok" }}
+          {...extra}
+        >
+          <p>tablo</p>
+        </ListPage>
+      );
+
+      expect(screen.getByRole("tab", { name: "Açık" }).textContent).toBe(
+        "Açık"
+      );
+      expect(screen.getByRole("tab", { name: "Tümü" }).textContent).toBe(
+        "Tümü"
+      );
+    }
+  );
+
   test("title, counted tabs, the search in its place, the table; every button works", async () => {
     const spy = vi.fn();
     renderUi(<List spy={spy} />);

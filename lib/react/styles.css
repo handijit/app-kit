@@ -2050,10 +2050,12 @@ html[data-platform="mac"] .hd-app-shell__brand {
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-1);
+  /* 2.3: the whole foot's width now that the collapse toggle is gone, padding inside it. */
+  box-sizing: border-box;
   width: 100%;
   margin-top: calc(var(--hd-space-2) + 2px);
   padding: var(--hd-space-3) calc(var(--hd-space-3) + 2px);
-  border-radius: var(--hd-radius-sm);
+  border-radius: var(--hd-radius-box);
   background: var(--hd-bg-raised);
   color: var(--hd-text-2);
   font-size: var(--hd-type-small-size);
@@ -2459,7 +2461,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
   height: 100%;
   padding: var(--hd-space-4) calc(var(--hd-space-4) + 2px);
   border: 1px solid var(--hd-border);
-  border-radius: var(--hd-radius-sm);
+  border-radius: var(--hd-radius-box);
   background: var(--hd-bg-surface);
   color: var(--hd-text);
   font: inherit;
@@ -2538,7 +2540,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
   box-sizing: border-box;
   padding: calc(var(--hd-space-3) + 2px) var(--hd-space-4);
   border: 1px solid var(--hd-border);
-  border-radius: var(--hd-radius-sm);
+  border-radius: var(--hd-radius-box);
   background: var(--hd-bg-surface);
   color: var(--hd-text-2);
   font: inherit;
@@ -2748,7 +2750,7 @@ button.hd-wizard__step-button {
   gap: var(--hd-space-2);
   max-width: 420px;
   padding: calc(var(--hd-space-3) + 2px) var(--hd-space-4);
-  border-radius: var(--hd-radius-sm);
+  border-radius: var(--hd-radius-box);
   background: var(--hd-bg-surface);
   color: var(--hd-text);
 }
@@ -2812,7 +2814,7 @@ button.hd-wizard__step-button {
   width: 100%;
   padding: var(--hd-space-3) calc(var(--hd-space-3) + 2px);
   border: 1px solid var(--hd-border);
-  border-radius: var(--hd-radius-sm);
+  border-radius: var(--hd-radius-box);
   background: var(--hd-bg-surface);
   color: var(--hd-text);
   font: inherit;
@@ -2840,7 +2842,7 @@ button.hd-wizard__step-button {
 
 .hd-help-panel__support {
   padding: calc(var(--hd-space-3) + 2px);
-  border-radius: var(--hd-radius-sm);
+  border-radius: var(--hd-radius-box);
   background: var(--hd-bg-raised);
   color: var(--hd-neutral-fg);
   line-height: 1.5;

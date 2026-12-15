@@ -148,11 +148,11 @@ type AppShellProps<Route extends RouteLike> = {
    */
   toasts?: false | { placement?: ToastPlacement; inset?: ToastInset };
   /**
-   * The sidebar shows icons only. Given, it is controlled (the program keeps the choice and
-   * answers `onSidebarCollapsedChange`); left out, the toggle keeps its own state.
+   * @deprecated 2.3: the sidebar is always full, as the approved canvas draws it (a 1280px window
+   * fits it); there is no collapse toggle. Ignored.
    */
   isSidebarCollapsed?: boolean;
-  /** The sidebar was collapsed or expanded: the program keeps the choice for the next start. */
+  /** @deprecated 2.3: never called; the sidebar does not collapse. */
   onSidebarCollapsedChange?: (isCollapsed: boolean) => void;
   /** The screen. */
   children: ReactNode;
@@ -246,8 +246,6 @@ const AppShell = <Route extends RouteLike>({
   user,
   shortcuts = [],
   toasts = {},
-  isSidebarCollapsed,
-  onSidebarCollapsedChange,
   children,
 }: AppShellProps<Route>): ReactElement => {
   const { route, navigate, back } = useNavigation<Route>();
@@ -485,8 +483,7 @@ const AppShell = <Route extends RouteLike>({
           expand: labels.shell.expand,
           badge: labels.shell.badge,
         }}
-        isCollapsed={isSidebarCollapsed}
-        onCollapsedChange={onSidebarCollapsedChange}
+        isCollapsible={false}
       >
         <div className="hd-app-shell__screen">
           {banner}
