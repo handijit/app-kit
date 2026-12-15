@@ -22,7 +22,8 @@ const setup = (
   chosen: { canceled: boolean; filePaths: string[] } = {
     canceled: false,
     filePaths: ["/x/y.zip"],
-  }
+  },
+  defaultFeatures?: readonly string[]
 ) => {
   const data = { request: vi.fn(async () => ({ ok: true, value: [] })) };
   const backup = {
@@ -71,6 +72,7 @@ const setup = (
     backup: () => backup as never,
     settings: () => settings as never,
     features: () => featureStore,
+    ...(defaultFeatures === undefined ? {} : { defaultFeatures }),
     seen: () => seenStore,
     info: () => ({
       name: "Han Dijit Ornek",
@@ -85,7 +87,17 @@ const setup = (
     restart,
   });
   const event = {} as never;
-  return { handlers, data, backup, settings, guard, dialog, restart, event };
+  return {
+    handlers,
+    data,
+    backup,
+    settings,
+    guard,
+    dialog,
+    restart,
+    event,
+    featureStore,
+  };
 };
 
 describe("createProgramHandlers", () => {
@@ -162,11 +174,61 @@ describe("createProgramHandlers", () => {
     ).rejects.toBe("text");
   });
 
-  test("should keep the feature switches and the seen marks", async () => {
-    const { handlers, event } = setup();
+  test("should build a switch on the defaults on a fresh install (2.4.3)", async () => {
+    const { handlers, event, featureStore } = setup(undefined, [
+      "tyre-hotel",
+      "appointments",
+    ]);
+    // Nothing stored yet: the defaults are the features in force.
     expect(
       await handlers["program:features"](undefined as never, event)
-    ).toBeNull();
+    ).toEqual(["tyre-hotel", "appointments"]);
+    // Turning an optional one on keeps the defaults on, and stores the whole list.
+    expect(
+      await handlers["program:set-feature"](
+        { id: "commission", isOn: true },
+        event
+      )
+    ).toEqual(["tyre-hotel", "appointments", "commission"]);
+    expect(featureStore.get().features).toEqual([
+      "tyre-hotel",
+      "appointments",
+      "commission",
+    ]);
+    // Turning a default off is kept: the stored list wins from now on.
+    expect(
+      await handlers["program:set-feature"](
+        { id: "tyre-hotel", isOn: false },
+        event
+      )
+    ).toEqual(["appointments", "commission"]);
+    expect(
+      await handlers["program:features"](undefined as never, event)
+    ).toEqual(["appointments", "commission"]);
+  });
+
+  test("should turn a default off on a fresh install and keep it off", async () => {
+    const { handlers, event } = setup(undefined, [
+      "tyre-hotel",
+      "appointments",
+    ]);
+    expect(
+      await handlers["program:set-feature"](
+        { id: "appointments", isOn: false },
+        event
+      )
+    ).toEqual(["tyre-hotel"]);
+    expect(
+      await handlers["program:features"](undefined as never, event)
+    ).toEqual(["tyre-hotel"]);
+  });
+
+  test("should keep the feature switches and the seen marks", async () => {
+    const { handlers, event } = setup();
+    // No defaults and nothing switched: none on.
+    expect(
+      await handlers["program:features"](undefined as never, event)
+    ).toEqual([]);
     expect(
       await handlers["program:set-feature"](
         { id: "payments", isOn: true },

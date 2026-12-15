@@ -268,7 +268,7 @@ describe("startProgram", () => {
       { key: "kayit", label: "kayıt", used: 1, max: 5 },
     ]);
     expect(await handlers()["backup:list"]?.()).toEqual([]);
-    expect(await handlers()["program:features"]?.()).toBeNull();
+    expect(await handlers()["program:features"]?.()).toEqual([]);
     // The printout's preview: main's one-time address, framed under the document's policy.
     expect(await handlers()["document:preview"]?.({ html: "x" })).toEqual({
       url: "hd-doc://preview/x",
@@ -345,6 +345,11 @@ describe("startProgram", () => {
     ).rejects.toThrow("Test arızası: records:list");
     board.set("records:list", null);
     delete (globalThis as Record<string, unknown>)[TEST_FAULTS_KEY];
+  });
+
+  test("should keep the program's default features in main (2.4.3)", async () => {
+    await startProgram({ ...OPTIONS, defaultFeatures: ["tyre-hotel"] });
+    expect(await handlers()["program:features"]?.()).toEqual(["tyre-hotel"]);
   });
 
   test("should answer null when another instance runs", async () => {

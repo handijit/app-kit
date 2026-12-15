@@ -421,7 +421,8 @@ import "@handijitcom/app-kit/program.css"; // the program's one stylesheet
   spreads `useDocumentActions()` into `DocumentPreview` for its Yazdır and PDF kaydet, and its
   preview (2.4: `document:preview`, main's one-time `hd-doc://` address under the document's own
   policy, so its inline styles apply and no script of it runs).
-- Program hooks under `ProgramFrame`: `useLoad`, `useFeatures` (Özellikler, kept by main),
+- Program hooks under `ProgramFrame`: `useLoad`, `useFeatures` (Özellikler, kept by main; the
+  defaults are `startProgram({ defaultFeatures })`'s, 2.4.3),
   `useSeen` (what the user closed, kept by main), `useProgramClient`; the client's `run` throws
   `ProgramRefusalError` and `fieldError(error, field)` reads a field's sentence.
 - An engine's own main-side channels (outputs, attachments, file dialogs): `startProgram({ extension:

@@ -40,8 +40,10 @@ type ProgramFrameProps<Route extends RouteLike> = {
   /** The Ayarlar item. */
   settings?: AppShellProps<Route>["settings"];
   /**
-   * The optional features on before any was switched (TASARIM section 1: none by default). The
-   * switches are kept by main (`useFeatures`); the menu shows their items.
+   * The optional features on before any was switched: only while main answers none (a program
+   * on app-kit before 2.4.3).
+   * @deprecated Give them to `startProgram({ defaultFeatures })`: main keeps the one list, so a
+   * switch on a fresh install keeps the others on. Main's answer wins over this.
    */
   defaultFeatures?: readonly string[];
   /**

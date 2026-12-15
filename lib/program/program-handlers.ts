@@ -50,6 +50,11 @@ type ProgramHandlersOptions<Window> = {
     readonly get: () => { features: string[] | null };
     readonly set: (patch: { features: string[] }) => Promise<unknown>;
   };
+  /**
+   * The features on before any was switched (2.4.3): the one source of the defaults, so a switch
+   * on a fresh install builds on them instead of on nothing. Default none.
+   */
+  readonly defaultFeatures?: readonly string[];
   readonly seen: () => {
     readonly get: () => { seen: string[] };
     readonly set: (patch: { seen: string[] }) => Promise<unknown>;
@@ -102,6 +107,7 @@ const createProgramHandlers = <Window>({
   backup,
   settings,
   features,
+  defaultFeatures = [],
   seen,
   info,
   channels,
@@ -140,9 +146,10 @@ const createProgramHandlers = <Window>({
     }
   },
   "program:info": () => info(),
-  "program:features": () => features().get().features,
+  // The features in force: the stored switches, or the defaults until one was switched.
+  "program:features": () => features().get().features ?? [...defaultFeatures],
   "program:set-feature": async ({ id, isOn }) => {
-    const current = features().get().features ?? [];
+    const current = features().get().features ?? [...defaultFeatures];
     const next = isOn
       ? [...new Set([...current, id])]
       : current.filter((feature) => feature !== id);

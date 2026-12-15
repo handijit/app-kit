@@ -6,6 +6,24 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.4.3] - 2026-12-15
+
+A real user's bug from the oto-servis pilot.
+
+### Fixed
+
+- **Turning on one optional feature on a fresh install switched the default ones off** (and kept
+  them off): main built the switch on a stored list that was still empty while the page showed
+  `ProgramFrame.defaultFeatures`. Main now holds the one list of defaults,
+  `startProgram({ defaultFeatures })`: `program:features` answers the features in force (the
+  stored switches, else the defaults) and a switch builds on them; turning a default off is
+  kept.
+
+### Deprecated
+
+- `ProgramFrame.defaultFeatures`: give the defaults to `startProgram`. The prop only stands in
+  while main answers none (a program's main on an older app-kit).
+
 ## [2.4.2] - 2026-12-15
 
 From the oto-servis pilot's screenshots.

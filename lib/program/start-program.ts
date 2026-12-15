@@ -141,6 +141,12 @@ type ProgramOptions = {
    * open and before the first window; it runs at every start, so it keeps its own mark.
    */
   readonly setup?: (data: DataClient) => Promise<void>;
+  /**
+   * The optional features on until the user switches one (TASARIM section 1; 2.4.3): main keeps
+   * them, so `program:features` answers the features in force and a switch builds on them.
+   * Default none.
+   */
+  readonly defaultFeatures?: readonly string[];
   /** The first company's name, when the installation has none. Default "Firmam". */
   readonly firstCompanyName?: string;
   /** The company's time zone, for the scheduler. Default `Europe/Istanbul`. */
@@ -321,6 +327,9 @@ const startProgram = async (
         backup: () => ready().backup.service,
         settings: () => ready().settings,
         features: () => ready().features as never,
+        ...(options.defaultFeatures === undefined
+          ? {}
+          : { defaultFeatures: options.defaultFeatures }),
         seen: () => ready().seen as never,
         info: () => ({ name, product, version: app.getVersion(), addons }),
         channels: new Set(options.channels),
