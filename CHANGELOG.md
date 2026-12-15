@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.1.4] - 2026-12-15
+
+### Fixed
+
+- A settings card chosen before the cards above it had loaded (Özellikler, Firma filled in
+  after the scroll) was pushed down the pane, half off screen. The chosen card stays pinned in
+  view while the cards grow, until the user scrolls, types or clicks in the pane, or 1.5 s pass.
+
 ## [3.1.3] - 2026-12-15
 
 ### Fixed

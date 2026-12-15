@@ -1,5 +1,5 @@
 import { Button, Switch, UISize, UIVariant } from "@handijitcom/ui";
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { SettingsLayout } from "../settings/settings-layout";
@@ -10,6 +10,9 @@ import { ShellBar, useInShell } from "../shell/shell-bar";
 import { SettingsSectionContext } from "./settings-section-context";
 import { useSettingsTarget } from "./settings-target";
 import { TemplateHeader } from "./template-header";
+
+/** How long a chosen card stays pinned in view while the cards above it load (3.1.4). */
+const PIN_MS = 1500;
 
 /** The id of the optional features' section. */
 const FEATURES_SECTION = "features";
@@ -95,8 +98,12 @@ const SettingsPage = <Id extends string>({
   useUnsavedWork(sections.some((item) => item.isDirty === true));
   const isInShell = useInShell();
   const cardId = (id: string): string => `hd-settings-${id}`;
+  // The card the pane keeps in view while the cards above it still grow (their data loads after
+  // the scroll, 3.1.4); the user's own scroll, or a quiet second, lets it go.
+  const pinned = useRef<Id | typeof FEATURES_SECTION | null>(null);
+  const release = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** Scrolls only the cards' pane to a card (2.1): `scrollIntoView` also scrolled the window. */
-  const bringIntoView = (
+  const scrollToCard = (
     id: Id | typeof FEATURES_SECTION,
     behavior: ScrollBehavior
   ): void => {
@@ -112,6 +119,17 @@ const SettingsPage = <Id extends string>({
       behavior,
     });
   };
+  const bringIntoView = (
+    id: Id | typeof FEATURES_SECTION,
+    behavior: ScrollBehavior
+  ): void => {
+    pinned.current = id;
+    clearTimeout(release.current);
+    release.current = setTimeout(() => {
+      pinned.current = null;
+    }, PIN_MS);
+    scrollToCard(id, behavior);
+  };
   // The list leads to the card: it is marked and its pane scrolls to it.
   const select = (id: Id | typeof FEATURES_SECTION): void => {
     onSelect(id);
@@ -124,6 +142,31 @@ const SettingsPage = <Id extends string>({
     // Only on opening; later choices scroll in `select`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // 3.1.4: a card above the chosen one that grows (Özellikler, Firma filled in after loading)
+  // pushed the chosen card down the pane; while it is pinned, the pane follows it.
+  const cardIds = all.map((item) => item.id).join(" ");
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const cards = all
+      .map((item) => document.getElementById(cardId(item.id)))
+      .filter((card): card is HTMLElement => card !== null);
+    const pane = cards[0] === undefined ? null : scrollingPane(cards[0]);
+    const observer = new ResizeObserver(() => {
+      if (pinned.current !== null) scrollToCard(pinned.current, "instant");
+    });
+    for (const card of cards) observer.observe(card);
+    const letGo = (): void => {
+      pinned.current = null;
+    };
+    const events = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+    for (const name of events) pane?.addEventListener(name, letGo);
+    return () => {
+      observer.disconnect();
+      for (const name of events) pane?.removeEventListener(name, letGo);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardIds]);
+  useEffect(() => () => clearTimeout(release.current), []);
   // A section asked for from elsewhere (the trial's "Abone ol" → Abonelik, 3.1) opens once.
   const target = useSettingsTarget();
   const asked = target?.section ?? null;

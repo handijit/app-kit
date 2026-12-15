@@ -475,6 +475,113 @@ describe("SettingsPage", () => {
     }
   });
 
+  test("the chosen card stays in view while the cards above it grow, until the user scrolls (3.1.4)", () => {
+    vi.useFakeTimers();
+    const scrollTo = vi.fn();
+    const original = HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = scrollTo as never;
+    let grew: () => void = () => undefined;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          grew = callback;
+        }
+        observe = observe;
+        disconnect = disconnect;
+      }
+    );
+    try {
+      const { unmount } = renderUi(
+        <div style={{ overflowY: "auto" }}>
+          <SettingsPage<Id>
+            sections={[
+              { id: "company", label: "Firma", content: <p>Firma</p> },
+              { id: "backup", label: "Yedek", content: <p>Yedek</p> },
+            ]}
+            current="backup"
+            onSelect={vi.fn()}
+          />
+        </div>
+      );
+      expect(observe).toHaveBeenCalledTimes(2);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      // Firma's fields arrive: the pane follows Yedek.
+      grew();
+      expect(scrollTo).toHaveBeenCalledTimes(2);
+      expect(scrollTo).toHaveBeenLastCalledWith({
+        top: 0,
+        behavior: "instant",
+      });
+      // The user scrolls: the pane is theirs (the wheel bubbles to the scrolling wrapper).
+      fireEvent.wheel(
+        document.querySelector(".hd-settings__content") as HTMLElement
+      );
+      grew();
+      expect(scrollTo).toHaveBeenCalledTimes(2);
+      // A choice pins again; a quiet while lets it go.
+      fireEvent.click(screen.getByRole("button", { name: "Firma" }));
+      grew();
+      expect(scrollTo).toHaveBeenCalledTimes(4);
+      vi.advanceTimersByTime(1500);
+      grew();
+      expect(scrollTo).toHaveBeenCalledTimes(4);
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      HTMLElement.prototype.scrollTo = original;
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  test("a page without cards watches nothing and has no pane to free", () => {
+    const observe = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = observe;
+        disconnect = vi.fn();
+      }
+    );
+    try {
+      const { unmount } = renderUi(
+        <SettingsPage<Id> sections={[]} current="company" onSelect={vi.fn()} />
+      );
+      expect(observe).not.toHaveBeenCalled();
+      unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test("without ResizeObserver the page still opens on its card", () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    const scrollTo = vi.fn();
+    const original = HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = scrollTo as never;
+    try {
+      renderUi(
+        <div style={{ overflowY: "auto" }}>
+          <SettingsPage<Id>
+            sections={[
+              { id: "company", label: "Firma", content: <p>Firma</p> },
+              { id: "backup", label: "Yedek", content: <p>Yedek</p> },
+            ]}
+            current="backup"
+            onSelect={vi.fn()}
+          />
+        </div>
+      );
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    } finally {
+      HTMLElement.prototype.scrollTo = original;
+      vi.unstubAllGlobals();
+    }
+  });
+
   test("an unknown section shows nothing to save", () => {
     renderUi(
       <SettingsPage<Id> sections={[]} current="company" onSelect={vi.fn()} />
