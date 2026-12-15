@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.4.2] - 2026-12-15
+
+From the oto-servis pilot's screenshots.
+
+### Fixed
+
+- **`Wizard`'s step names were cut short** at 1280px ("Şikâyet ve kabul…"): a long name now
+  wraps onto a second line; every word of every step stays on screen. (Measured at 1280 × 800
+  with four long names.)
+- The sidebar's selected item turning grey under the pointer is ui's (`AppShell`), fixed in
+  `@handijitcom/ui` 4.3.1: take it with this release.
+
 ## [2.4.1] - 2026-12-15
 
 From the oto-servis pilot's QA.

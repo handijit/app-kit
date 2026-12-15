@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -269,5 +271,39 @@ describe("Wizard", () => {
       screen.getByRole("button", { name: "Kaydetmeden devam et" })
     );
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("long step names (2.4.2)", () => {
+  test("wrap instead of being cut short, every word on screen", () => {
+    const css = readFileSync("lib/react/styles.css", "utf8");
+    const rule = /\.hd-wizard__step-name \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).not.toMatch(/nowrap|ellipsis|overflow:\s*hidden|line-clamp/u);
+    expect(rule).toContain("overflow-wrap: anywhere");
+    const names = [
+      "Araç",
+      "Şikâyet ve kabul formu",
+      "Fotoğraf ve imza",
+      "Özet ve iş emrinin açılması",
+    ];
+    renderPattern(
+      <Wizard
+        title="Araç kabul"
+        steps={names.map((label, index) => ({
+          id: String(index),
+          label,
+          render: () => <p>{label}</p>,
+        }))}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+    // The whole name is the text, not a shortened one with a tooltip.
+    for (const name of names)
+      expect(
+        [...document.querySelectorAll(".hd-wizard__step-name")].some(
+          (element) => element.textContent === name
+        )
+      ).toBe(true);
   });
 });

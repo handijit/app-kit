@@ -2599,12 +2599,13 @@ button.hd-wizard__step-button {
   font-size: var(--hd-type-caption-size);
 }
 
+/* 2.4.2: a long name wraps (two lines at 1280px), never cut short: no step loses its words. */
 .hd-wizard__step-name {
-  overflow: hidden;
   font-size: var(--hd-type-title-5-size);
   font-weight: var(--hd-font-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .hd-wizard__card {
