@@ -2066,6 +2066,14 @@ html[data-platform="mac"] .hd-app-shell__brand {
   color: var(--hd-text);
 }
 
+/* 3.0: a purchase awaited, its line and "Vazgeç" side by side. */
+.hd-trial__pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--hd-space-2);
+}
+
 .hd-trial__subscribe {
   align-self: flex-start;
   padding: 0;

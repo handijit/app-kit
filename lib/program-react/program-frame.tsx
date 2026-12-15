@@ -8,6 +8,7 @@ import { readOnlyNoticeOf } from "@handijitcom/subscription";
 import {
   SubscriptionActions,
   SubscriptionGate,
+  subscriptionClient,
   TrialStatus,
   useSubscription,
 } from "@handijitcom/subscription/react";
@@ -115,17 +116,26 @@ const Inner = <Route extends RouteLike>({
           />
         }
         footer={
-          // The canvas's trial box with its subscribe screen; a purchase waiting, or no subscribe
-          // screen to open, keeps the subscription's own corner (its note and "Vazgeç", its plans).
-          state?.status === "trial" &&
-          state.purchase === null &&
-          subscribeRoute !== undefined ? (
+          // The canvas's trial box with its subscribe screen, also while a purchase is awaited
+          // ("Ödeme bekleniyor.", "Vazgeç"); no subscribe screen to open keeps the
+          // subscription's own corner (its plans).
+          state?.status === "trial" && subscribeRoute !== undefined ? (
             <TrialNotice
               daysLeft={Math.max(
                 0,
                 Math.floor((state.trialEndsAt - now) / DAY_MS)
               )}
               onSubscribe={() => navigation.navigate(subscribeRoute)}
+              {...(state.purchase === null
+                ? {}
+                : {
+                    pending: {
+                      onCancel: () =>
+                        void subscriptionClient
+                          .cancelPurchase()
+                          .catch(() => undefined),
+                    },
+                  })}
             />
           ) : (
             <TrialStatus />

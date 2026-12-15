@@ -25,6 +25,10 @@ below moved; nothing else changed.
 - **The company in every program**: `startProgram` sets a new data file up as the registry's
   company (`core.company.ensure({ id, name })`, engine-kit 1.9) before the program's `setup` and
   the first window; the peer `@handijitcom/engine-kit` is `^1.9.0`.
+- **`TrialNotice.pending`** (`{ onCancel }`): while a purchase is awaited the canvas box shows
+  "Ödeme bekleniyor." (the full sentence as its tooltip) and "Vazgeç"; `ProgramFrame` uses it, so
+  the sidebar keeps one look in every trial state (labels `templates.trial.pending`,
+  `pendingHint`, `cancel`).
 - **`trial.rules` may be a function of the data client** (`(data) => rules`): a rule that reads
   the file no longer needs a binding through `setup`.
 - The smoke test installs the peers at the lockfile's exact versions (`@handijitcom/config`'s

@@ -5,6 +5,7 @@ import { describe, expect, test, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   syncTheme: vi.fn(() => () => undefined),
   state: { value: { status: "expired" } as unknown },
+  cancelPurchase: vi.fn(async (): Promise<unknown> => undefined),
 }));
 vi.mock("@handijitcom/electron/renderer", () => ({
   syncTheme: mocks.syncTheme,
@@ -30,6 +31,7 @@ vi.mock("@handijitcom/subscription/react", () => ({
     </button>
   ),
   TrialStatus: () => <p>plans</p>,
+  subscriptionClient: { cancelPurchase: mocks.cancelPurchase },
   useSubscription: () => mocks.state.value,
 }));
 
@@ -141,7 +143,7 @@ describe("ProgramFrame", () => {
     );
   });
 
-  test("should keep the subscription's corner while a purchase waits", () => {
+  test("should show a purchase awaited in the canvas box, with Vazgeç", async () => {
     mocks.state.value = {
       status: "trial",
       purchase: { plan: "monthly" },
@@ -159,6 +161,15 @@ describe("ProgramFrame", () => {
         {(route) => <p data-testid="screen">{route.view}</p>}
       </ProgramFrame>
     );
-    expect(screen.getByText("plans")).toBeTruthy();
+    const line = screen.getByText("Ödeme bekleniyor.");
+    expect(line.getAttribute("title")).toMatch(/tarayıcınızda açıldı/);
+    expect(screen.getByText("0 gün")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Abone ol" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    expect(mocks.cancelPurchase).toHaveBeenCalledTimes(1);
+    // A refused cancel (no bridge) stays quiet: the state main publishes says what happened.
+    mocks.cancelPurchase.mockRejectedValueOnce(new Error("refused"));
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    await waitFor(() => expect(mocks.cancelPurchase).toHaveBeenCalledTimes(2));
   });
 });
