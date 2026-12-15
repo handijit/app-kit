@@ -324,7 +324,7 @@ describe("ProgramFrame", () => {
     let seen: string[] = [];
     let answer: (value: string[]) => void = () => undefined;
     const desktop = {
-      invoke: vi.fn(async (channel: string, input?: { key: string }) => {
+      invoke: vi.fn(async (channel: string, input?: unknown) => {
         if (channel === "program:seen")
           return new Promise((resolve) => {
             answer = resolve;
@@ -377,7 +377,7 @@ describe("ProgramFrame", () => {
   test("should keep the first start's mark even when the version cannot be read", async () => {
     const marked: string[] = [];
     const desktop = {
-      invoke: vi.fn(async (channel: string, input?: { key: string }) => {
+      invoke: vi.fn(async (channel: string, input?: unknown) => {
         if (channel === "program:info") throw new Error("refused");
         if (channel === "program:mark-seen") {
           marked.push((input as { key: string }).key);
