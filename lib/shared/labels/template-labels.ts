@@ -116,10 +116,12 @@ type TemplateLabels = {
   };
   /** A customer's account, the cari kart (4.2, UX.md item 8). */
   account: {
-    /** "Borcu: 1.200,00 TL". */
+    /** "1.200,00 TL borçlu" (the owner, 15 Dec 2026: never a signed balance). */
     owes: (amount: string) => string;
-    /** "Alacaklı: 50,00 TL". */
+    /** "50,00 TL alacaklı". */
     inCredit: (amount: string) => string;
+    /** A closed account's balance in a cell or value: "—". */
+    settled: string;
     closed: string;
     /** "vadesi 10.12.2026" (overdue or not, the colour tells). */
     due: (date: string) => string;
@@ -218,8 +220,9 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
       "Önizleme açılamadı. Pencereyi kapatıp yeniden deneyin; yazdırma ve PDF kaydetme yine çalışır.",
   },
   account: {
-    owes: (amount) => `Borcu: ${amount}`,
-    inCredit: (amount) => `Alacaklı: ${amount}`,
+    owes: (amount) => `${amount} borçlu`,
+    inCredit: (amount) => `${amount} alacaklı`,
+    settled: "—",
     closed: "Hesabı kapalı",
     due: (date) => `vadesi ${date}`,
     currentDebt: "Güncel borç",
@@ -232,7 +235,7 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     document: "Belge",
     debit: "Borç",
     credit: "Ödenen",
-    balance: "Bakiye",
+    balance: "Kalan borç",
     statementEmpty: "Bu tarih aralığında hareket yok.",
     collect: "Tahsil et",
     amount: "Tutar",

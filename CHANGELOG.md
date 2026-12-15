@@ -6,6 +6,23 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-15
+
+The owner's rule (15 Dec 2026, "is bakiye debt?"): a balance is never a bare signed number.
+
+### Added
+
+- `formatBalance(kurus)`: "1.200,00 TL borçlu", "50,00 TL alacaklı" or "—".
+
+### Changed
+
+- The account state reads "1.200,00 TL borçlu" / "50,00 TL alacaklı" (was "Borcu: …" /
+  "Alacaklı: …"); a closed account stays "Hesabı kapalı".
+- `StatementTable`'s running column is "Kalan borç" (was "Bakiye") and reads borçlu / alacaklı /
+  —; `CustomerSideCard`'s "Güncel borç" too (it showed 0,00 TL for a customer in credit).
+- `templates.account`: `owes` and `inCredit` give the new wording, `settled` ("—") is new,
+  `balance` is "Kalan borç".
+
 ## [4.2.0] - 2026-12-15
 
 The cari kart (the owner's cari decision, 15 Dec 2026; UX.md item 8, ux/oto-servis.md §1.2), by

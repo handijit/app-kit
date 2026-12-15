@@ -144,6 +144,7 @@ const REACT = [
   "SettingsBlock",
   "SettingsGroup",
   "StatementTable",
+  "formatBalance",
   "TableCard",
   "useAccountStatus",
   "useInCard",

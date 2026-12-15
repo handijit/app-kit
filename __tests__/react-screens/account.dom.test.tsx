@@ -12,6 +12,7 @@ import { describe, expect, test, vi } from "vitest";
 import {
   AccountState,
   CollectDialog,
+  formatBalance,
   CustomerSideCard,
   RecordPage,
   StatementTable,
@@ -34,16 +35,16 @@ describe("the account's state", () => {
   test.each([
     [
       { balance: 120000, dueDate: "2026-12-10" },
-      "Borcu: 1.200,00 TL",
+      "1.200,00 TL borçlu",
       "danger",
     ],
     [
       { balance: 120000, dueDate: "2026-12-20" },
-      "Borcu: 1.200,00 TL",
+      "1.200,00 TL borçlu",
       "warning",
     ],
-    [{ balance: 120000, dueDate: null }, "Borcu: 1.200,00 TL", "warning"],
-    [{ balance: -5000 }, "Alacaklı: 50,00 TL", "info"],
+    [{ balance: 120000, dueDate: null }, "1.200,00 TL borçlu", "warning"],
+    [{ balance: -5000 }, "50,00 TL alacaklı", "info"],
     [{ balance: 0 }, "Hesabı kapalı", "success"],
   ] as const)("%o reads %s in %s", (input, label, tone) => {
     renderUi(<Status balance={{ today: TODAY, ...input }} />);
@@ -66,7 +67,7 @@ describe("the account's state", () => {
       />
     );
     expect(screen.getByTestId("state").textContent).toBe(
-      "Borcu: 1.200,00 TLvadesi 10.12.2026Atölyede devam eden işler: 200,00 TLTeslim edilmiş: 1.000,00 TL"
+      "1.200,00 TL borçluvadesi 10.12.2026Atölyede devam eden işler: 200,00 TLTeslim edilmiş: 1.000,00 TL"
     );
     expect(
       screen.getByText("vadesi 10.12.2026").getAttribute("data-tone")
@@ -129,6 +130,14 @@ const Statement = ({
   );
 };
 
+describe("formatBalance (the owner, 15 Dec 2026: is bakiye debt?)", () => {
+  test("says borçlu, alacaklı or —, never a signed amount", () => {
+    expect(formatBalance(120000)).toBe("1.200,00 TL borçlu");
+    expect(formatBalance(-5000)).toBe("50,00 TL alacaklı");
+    expect(formatBalance(0)).toBe("—");
+  });
+});
+
 describe("StatementTable", () => {
   test("one card: the range, a visible Yazdır and Excel, rows whose documents are links (R2, R4, R5)", () => {
     const open = vi.fn();
@@ -161,14 +170,16 @@ describe("StatementTable", () => {
     });
 
     const rows = screen.getAllByRole("row");
-    expect(rows[1]?.textContent).toBe("01.11.2026Devir500,00 TL500,00 TL");
+    expect(rows[1]?.textContent).toBe(
+      "01.11.2026Devir500,00 TL500,00 TL borçlu"
+    );
     expect(within(rows[1] as HTMLElement).queryByRole("button")).toBeNull();
     fireEvent.click(
       within(rows[2] as HTMLElement).getByRole("button", { name: "IE000038" })
     );
     expect(open).toHaveBeenCalledTimes(1);
     expect(rows[3]?.textContent).toBe(
-      "05.12.2026Tahsilat T-12194,00 TL1.200,00 TL"
+      "05.12.2026Tahsilat T-12194,00 TL1.200,00 TL borçlu"
     );
   });
 
@@ -363,6 +374,6 @@ describe("CustomerSideCard", () => {
     expect(
       screen.getByTestId("customer").querySelector(".hd-account__debt")
         ?.textContent
-    ).toBe("0,00 TL");
+    ).toBe("50,00 TL alacaklı");
   });
 });

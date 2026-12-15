@@ -1,4 +1,4 @@
-import { failureText } from "@handijitcom/app-kit";
+import { DEFAULT_LABELS, failureText } from "@handijitcom/app-kit";
 import {
   Button,
   DataTable,
@@ -50,6 +50,20 @@ type AccountWords = ReturnType<
   typeof useAppKit
 >["labels"]["templates"]["account"];
 
+/**
+ * A balance in words (the owner, 15 Dec 2026, "is bakiye debt?"): "1.200,00 TL borçlu",
+ * "50,00 TL alacaklı" or "—"; never a signed amount.
+ */
+const formatBalance = (
+  kurus: number,
+  words: Pick<AccountWords, "owes" | "inCredit" | "settled"> = DEFAULT_LABELS
+    .templates.account
+): string => {
+  if (kurus > 0) return words.owes(formatMoney(kurus));
+  if (kurus < 0) return words.inCredit(formatMoney(-kurus));
+  return words.settled;
+};
+
 const statusOf = (
   { balance, dueDate, today }: AccountBalance,
   words: AccountWords
@@ -58,14 +72,14 @@ const statusOf = (
     const isOverdue =
       dueDate !== undefined && dueDate !== null && dueDate < today;
     return {
-      label: words.owes(formatMoney(balance)),
+      label: formatBalance(balance, words),
       tone: isOverdue ? "danger" : "warning",
       isOverdue,
     };
   }
   if (balance < 0) {
     return {
-      label: words.inCredit(formatMoney(-balance)),
+      label: formatBalance(balance, words),
       tone: "info",
       isOverdue: false,
     };
@@ -203,9 +217,10 @@ const StatementTable = ({
     {
       key: "balance",
       label: words.balance,
-      isMoney: true,
+      // Words, not a bare amount ("1.200,00 TL borçlu"): numeric for its place, not money.
+      isNumeric: true,
       isAlwaysVisible: true,
-      render: (row) => formatMoney(row.balance),
+      render: (row) => formatBalance(row.balance, words),
     },
   ];
   return (
@@ -409,7 +424,7 @@ const CustomerSideCard = ({
         label={words.currentDebt}
         value={
           <span className="hd-account__debt" data-tone={status.tone}>
-            <MoneyText kurus={Math.max(balance.balance, 0)} />
+            {formatBalance(balance.balance, words)}
           </span>
         }
       />
@@ -454,6 +469,7 @@ export type {
 };
 export {
   AccountState,
+  formatBalance,
   CollectDialog,
   CustomerSideCard,
   StatementTable,

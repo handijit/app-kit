@@ -98,6 +98,7 @@ export type {
 } from "./react/account/account";
 export {
   AccountState,
+  formatBalance,
   CollectDialog,
   CustomerSideCard,
   StatementTable,
