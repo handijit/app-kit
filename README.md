@@ -59,6 +59,7 @@ on top.
 - [Bundle size](#bundle-size)
 - [TypeScript](#typescript)
 - [FAQ and troubleshooting](#faq-and-troubleshooting)
+- [Migrating to 3.0](#migrating-to-30)
 - [Migrating from @handijit/app-kit 0.5](#migrating-from-handijitapp-kit-05)
 - [Contributing](#contributing)
 - [Releasing](#releasing)
@@ -346,6 +347,18 @@ the document packages' (`doc-template`, `print`), not this one's.
 | `WIZARD_KEYS`, `DASHBOARD_KEYS`, `CALENDAR_KEYS`, `KANBAN_KEYS`, `SALES_KEYS`, `DOCUMENT_KEYS`, `RETURN_ENTRY_KEYS`, `COMPARISON_KEYS`, `useShortcuts`, `currentPlatform`                                                                          | Each pattern's keyboard map; a screen's shortcuts as one `onKeyDown`.                                                                                                                                                                                                                                                                                                                                                                             |
 | `CompanyPicker`, `CompaniesSettings`, `TrashScreen`, `UndoButton`, `KeyboardMap`, `DiagnosticsPanel`, `HelpScreen`, `FirstRun`                                                                                                                     | The ready screens. Help's tour button calls the program's `onStartTour` (ui's `Tour`).                                                                                                                                                                                                                                                                                                                                                            |
 
+### Program React (`@handijitcom/app-kit/program-react`, 3.0)
+
+A desktop program's frame and the hooks its screens use under it; the only React that needs
+`@handijitcom/electron`, `@handijitcom/subscription` and `@handijitcom/program-identity`, so
+`/react` and `/records` install without them (a domain's screens, a web panel).
+
+| Name                                                                                         | What it does                                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ProgramFrame`                                                                               | The update gate and banner, the subscription's gate, the read-only strip, the shell with the D35 logo, the menu, the trial's box (`TrialNotice`), Yardım, the theme followed from main. |
+| `BackupSettings`                                                                             | Ayarlar > Yedekleme, the same in every program.                                                                                                                                         |
+| `useLoad`, `LOAD_FAILED`, `useFeatures`, `useSeen`, `useProgramClient`, `useDocumentActions` | The program hooks under `ProgramFrame`.                                                                                                                                                 |
+
 ### Main (`@handijitcom/app-kit/main`)
 
 | Name                                                                                                    | What it does                                                                                                                                                                                                                                                       |
@@ -398,6 +411,7 @@ exposeProgramBridge();
 
 // page
 import "@handijitcom/app-kit/program.css"; // the program's one stylesheet
+import { ProgramFrame } from "@handijitcom/app-kit/program-react";
 <ProgramFrame name glyph bridge initial={{ view: "today" }} items={menu} settings help>
   {(route) => screenOf(route)}
 </ProgramFrame>;
@@ -690,6 +704,21 @@ hook. The record screen takes engine-kit 1.0's `RecordDefinition` of any fields
   own handler took the key.
 - **The screen scrolls the whole window.** Put screens in `Page` (`layout="fill"` lets a table
   scroll inside); the shell's screen box is the window's height under ui's top bar.
+
+## Migrating to 3.0
+
+A program's React left `/react` for `/program-react`; nothing else changed. Replace the import
+of `ProgramFrame`, `BackupSettings`, `useLoad`, `LOAD_FAILED`, `useFeatures`, `useSeen`,
+`useProgramClient`, `useDocumentActions` (and the types `ProgramFrameProps`, `ProgramState`,
+`Load`, `DocumentActions`):
+
+```ts
+import {
+  BackupSettings,
+  ProgramFrame,
+  useLoad,
+} from "@handijitcom/app-kit/program-react";
+```
 
 ## Migrating from @handijit/app-kit 0.5
 

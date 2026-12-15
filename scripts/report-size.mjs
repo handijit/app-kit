@@ -13,6 +13,8 @@ const BUDGETS = {
   // 2.0: ShellBar, the canvas templates (58.56 kB measured).
   "build/react.mjs": 64_000,
   "build/records.mjs": 33_500,
+  // 3.0: a program's frame and hooks, out of /react.
+  "build/program-react.mjs": 6_000,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   "build/styles.css": 9_900,
@@ -24,10 +26,12 @@ const OUTPUTS = [
   "build/main.cjs",
   "build/react.cjs",
   "build/records.cjs",
+  "build/program-react.cjs",
   "build/index.d.ts",
   "build/main.d.ts",
   "build/react.d.ts",
   "build/records.d.ts",
+  "build/program-react.d.ts",
 ];
 
 const missing = OUTPUTS.filter((file) => !existsSync(file));

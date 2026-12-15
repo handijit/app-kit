@@ -6,6 +6,27 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-15
+
+A program's React gets its own entry, so `/react` draws without a program. Major: the names
+below moved; nothing else changed.
+
+### Breaking
+
+- **`@handijitcom/app-kit/program-react`** (new) holds `ProgramFrame`, `BackupSettings`,
+  `useLoad`, `LOAD_FAILED`, `useFeatures`, `useSeen`, `useProgramClient`, `useDocumentActions`
+  and the types `ProgramFrameProps`, `ProgramState`, `Load`, `DocumentActions`; `/react` no
+  longer exports them. `/react` and `/records` import neither `@handijitcom/electron`, nor
+  `@handijitcom/subscription`, nor `@handijitcom/program-identity`: a domain's screens or a web
+  panel install app-kit without them. Migration: one import line ("Migrating to 3.0").
+
+### Added
+
+- Guards: eslint and dependency-cruiser (`react-no-program-peers`) refuse those packages and
+  `/program-react` in `lib/react` and `lib/records`; verify-build checks each entry's imports; the
+  smoke test loads `/react` and `/records` from a tarball installed without them, then
+  `/program-react` with them.
+
 ## [2.4.3] - 2026-12-15
 
 A real user's bug from the oto-servis pilot.

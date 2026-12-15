@@ -33,7 +33,7 @@ vi.mock("@handijitcom/subscription/react", () => ({
   useSubscription: () => mocks.state.value,
 }));
 
-import { ProgramFrame } from "../../lib/react";
+import { ProgramFrame } from "../../lib/program-react";
 
 type Route = { view: string };
 

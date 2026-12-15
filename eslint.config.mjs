@@ -7,7 +7,16 @@ import { library } from "@handijitcom/config/eslint";
 // each (one labels object, one navigation context).
 const otherEntries = (own) => ({
   group: [
-    ...["shared", "react", "main", "program", "preload", "records", "types"]
+    ...[
+      "shared",
+      "react",
+      "main",
+      "program",
+      "preload",
+      "records",
+      "types",
+      "program-react",
+    ]
       .filter((entry) => entry !== own)
       .flatMap((entry) => [`../${entry}/*`, `../../${entry}/*`]),
     "../index",
@@ -21,7 +30,11 @@ const otherEntries = (own) => ({
 export default [
   ...library({
     rootDir: import.meta.dirname,
-    react: ["lib/react/**/*.{ts,tsx}", "lib/records/**/*.{ts,tsx}"],
+    react: [
+      "lib/react/**/*.{ts,tsx}",
+      "lib/records/**/*.{ts,tsx}",
+      "lib/program-react/**/*.{ts,tsx}",
+    ],
     layers: {
       index: {
         environment: "shared",
@@ -67,7 +80,26 @@ export default [
             group: ["@handijitcom/app-kit/records"],
             message: "The react entry does not depend on the records entry.",
           },
+          {
+            group: [
+              "@handijitcom/electron",
+              "@handijitcom/electron/*",
+              "@handijitcom/subscription",
+              "@handijitcom/subscription/*",
+              "@handijitcom/program-identity",
+              "@handijitcom/program-identity/*",
+              "@handijitcom/app-kit/program-react",
+            ],
+            message:
+              "The react entry draws without a program (a domain's screens, a web panel): a program's frame and hooks live in @handijitcom/app-kit/program-react.",
+          },
         ],
+      },
+      // A program's frame and hooks (3.0): the only React over Electron, the subscription and
+      // the program logo.
+      "program-react": {
+        environment: "renderer",
+        restrict: [otherEntries("program-react")],
       },
       records: { environment: "renderer", restrict: [otherEntries("records")] },
       // A program's sandboxed preload: the bridge's channel map only.

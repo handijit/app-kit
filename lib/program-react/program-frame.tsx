@@ -14,16 +14,18 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
-import { HelpPanel } from "../onboarding/help-panel";
-import type { HelpArticle } from "../onboarding/help-search";
-import { NavigationProvider, useNavigation } from "../navigation/navigation";
-import { AppKitProvider } from "../provider/app-kit-provider";
-import { ReadOnlyBanner } from "../read-only/read-only-banner";
-import { ReadOnlyProvider } from "../read-only/read-only-provider";
-import { AppShell } from "../shell/app-shell";
-import { TrialNotice } from "../shell/trial-notice";
+import {
+  AppKitProvider,
+  AppShell,
+  HelpPanel,
+  NavigationProvider,
+  ReadOnlyBanner,
+  ReadOnlyProvider,
+  TrialNotice,
+  useNavigation,
+} from "@handijitcom/app-kit/react";
+import type { AppShellProps, HelpArticle } from "@handijitcom/app-kit/react";
 import { ProgramStateProvider, useFeatures } from "./program-context";
-import type { AppShellProps } from "../shell/app-shell";
 
 /** What a program shows in its frame: its identity, its menu, its help and its screens. */
 type ProgramFrameProps<Route extends RouteLike> = {

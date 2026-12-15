@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import { createProgramClient } from "../../lib/index";
-import { useDocumentActions } from "../../lib/react";
-import { ProgramStateProvider } from "../../lib/react/frame/program-context";
+import { useDocumentActions } from "../../lib/program-react";
+import { ProgramStateProvider } from "../../lib/program-react/program-context";
 
 describe("useDocumentActions", () => {
   test("should print and save the document over the built-in channels", async () => {

@@ -15,8 +15,8 @@ import {
   useLoad,
   useProgramClient,
   useSeen,
-} from "../../lib/react";
-import { ProgramStateProvider } from "../../lib/react/frame/program-context";
+} from "../../lib/program-react";
+import { ProgramStateProvider } from "../../lib/program-react/program-context";
 
 const clientWith = (
   answers: Record<string, unknown>,

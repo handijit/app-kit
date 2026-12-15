@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import * as index from "../lib/index";
 import * as main from "../lib/main";
+import * as programReact from "../lib/program-react";
 import * as react from "../lib/react";
 import * as records from "../lib/records";
 
@@ -88,14 +89,6 @@ const MAIN = [
 ] as const;
 
 const REACT = [
-  "LOAD_FAILED",
-  "useFeatures",
-  "useLoad",
-  "useProgramClient",
-  "useSeen",
-  "useDocumentActions",
-  "BackupSettings",
-  "ProgramFrame",
   "APP_KIT_UI_LABELS",
   "AppKitProvider",
   "AppShell",
@@ -198,6 +191,17 @@ const REACT = [
   "useUnsavedWork",
 ] as const;
 
+const PROGRAM_REACT = [
+  "BackupSettings",
+  "LOAD_FAILED",
+  "ProgramFrame",
+  "useDocumentActions",
+  "useFeatures",
+  "useLoad",
+  "useProgramClient",
+  "useSeen",
+] as const;
+
 const RECORDS = [
   "BulkBar",
   "DraftNotice",
@@ -234,6 +238,7 @@ describe("public entry points", () => {
     ["@handijitcom/app-kit", index, INDEX],
     ["@handijitcom/app-kit/main", main, MAIN],
     ["@handijitcom/app-kit/react", react, REACT],
+    ["@handijitcom/app-kit/program-react", programReact, PROGRAM_REACT],
     ["@handijitcom/app-kit/records", records, RECORDS],
   ] as const)(
     "%s should expose exactly the documented surface",
@@ -241,6 +246,11 @@ describe("public entry points", () => {
       expect(Object.keys(api).sort()).toEqual([...expected].sort());
     }
   );
+
+  test("should keep the program's React out of /react (3.0)", () => {
+    for (const name of PROGRAM_REACT)
+      expect(Object.hasOwn(react, name)).toBe(false);
+  });
 
   test("should keep the names 1.0 took out of every entry", () => {
     const removed = [

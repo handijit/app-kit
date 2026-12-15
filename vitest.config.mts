@@ -40,7 +40,7 @@ export default mergeConfig(
       alias: [
         { find: /^@handijitcom\/app-kit$/, replacement: `${lib}index.ts` },
         {
-          find: /^@handijitcom\/app-kit\/(react|main|program|preload|records)$/,
+          find: /^@handijitcom\/app-kit\/(react|main|program|preload|records|program-react)$/,
           replacement: `${lib}$1.ts`,
         },
       ],

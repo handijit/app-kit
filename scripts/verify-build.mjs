@@ -1,7 +1,7 @@
 // Checks the built entries against section 21: each imports only what its consumers provide (the
 // pure entry the data contract's packages, main the pure entry by its published name, the react
 // entry React, ui, the icons and the pure entry, records the react entry and engine-kit's pure
-// entry too), ES modules and CommonJS export the same names, the stylesheets use only
+// entry too, program-react the react entry and the program's packages), ES modules and CommonJS export the same names, the stylesheets use only
 // @handijitcom/ui's design tokens and no colour of their own, and every path package.json promises
 // exists.
 import { existsSync, readFileSync } from "node:fs";
@@ -45,10 +45,12 @@ const ALLOWED_IMPORTS = {
     /^@handijitcom\/engine-kit$/,
     /^@handijitcom\/subscription\/main$/,
   ],
-  react: [
+  // 3.0: no Electron, subscription or program logo (a domain's screens, a web panel).
+  react: [...PAGE, ...DATA_CONTRACT],
+  // ProgramFrame: the updater's gate, the subscription's gate and corner, the program's logo.
+  "program-react": [
     ...PAGE,
-    ...DATA_CONTRACT,
-    // ProgramFrame: the updater's gate, the subscription's gate and corner, the program's logo.
+    /^@handijitcom\/app-kit\/react$/,
     /^@handijitcom\/electron\/(renderer|update-ui)$/,
     /^@handijitcom\/program-identity(\/react)?$/,
     /^@handijitcom\/subscription(\/react)?$/,

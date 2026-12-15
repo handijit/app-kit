@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
-import { BackupSettings } from "../../lib/react";
+import { BackupSettings } from "../../lib/program-react";
 
 const SETTINGS = {
   autoEnabled: true,

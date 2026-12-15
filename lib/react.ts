@@ -267,9 +267,6 @@ export {
   FEATURES_SECTION,
   SettingsPage,
 } from "./react/templates/settings-page";
-export type { ProgramFrameProps } from "./react/frame/program-frame";
-export { ProgramFrame } from "./react/frame/program-frame";
-export { BackupSettings } from "./react/frame/backup-settings";
 export type {
   DocumentPreviewProps,
   PdfAnswer,
@@ -277,16 +274,6 @@ export type {
   PrintAnswer,
 } from "./react/templates/document-preview";
 export { DocumentPreview } from "./react/templates/document-preview";
-export type { DocumentActions } from "./react/frame/use-document-actions";
-export { useDocumentActions } from "./react/frame/use-document-actions";
-export type { ProgramState } from "./react/frame/program-context";
-export {
-  useFeatures,
-  useProgramClient,
-  useSeen,
-} from "./react/frame/program-context";
-export type { Load } from "./react/frame/use-load";
-export { LOAD_FAILED, useLoad } from "./react/frame/use-load";
 export type { ShellBarProps } from "./react/shell/shell-bar";
 export { ShellBar, useInShell } from "./react/shell/shell-bar";
 export type { TrialNoticeProps } from "./react/shell/trial-notice";
