@@ -6,6 +6,16 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-15
+
+### Fixed
+
+- **The first start showed no more** in a program that decided it by "no company yet": since
+  3.0 `startProgram` sets the company up before the first window. `ProgramFrame({ firstRun })`
+  now holds the one decision: the first start is drawn instead of the program until it is done
+  or skipped, once per installation (the mark `FIRST_RUN_SEEN`, kept by main); `done` also marks
+  this version's news as read. Nothing is drawn while the marks load.
+
 ## [3.1.0] - 2026-12-15
 
 From the oto-servis pilot (the owner's report).

@@ -431,6 +431,9 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
 - `ProgramFrame`: the update gate and banner, the subscription's gate, the read-only strip with the
   ways on, the shell with the D35 logo, the menu (at most eight), the trial's box (`TrialNotice`;
   "Abone ol" opens `subscribeRoute`), Yardım (F1, `HelpPanel`), the theme followed from main.
+- `ProgramFrame`'s `firstRun` (3.1.1): `(done) => <FirstRun … onFinish={… done} onSkip={done} />`,
+  drawn once per installation (`FIRST_RUN_SEEN`); never decide it by the company, which
+  `startProgram` sets up before the first window.
 - `BackupSettings`: Ayarlar > Yedekleme, the same in every program.
 - `SubscriptionSettings` (3.1): Ayarlar > Abonelik, the same in every program, as the section
   `SUBSCRIPTION_SECTION` of `SettingsPage`; the trial's "Abone ol" opens it (`ProgramFrame`'s

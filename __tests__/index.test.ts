@@ -195,6 +195,7 @@ const REACT = [
 
 const PROGRAM_REACT = [
   "BackupSettings",
+  "FIRST_RUN_SEEN",
   "SUBSCRIPTION_SECTION",
   "SubscriptionSettings",
   "LOAD_FAILED",

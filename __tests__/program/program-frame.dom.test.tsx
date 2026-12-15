@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -312,5 +318,93 @@ describe("ProgramFrame", () => {
       </SettingsTargetProvider>
     );
     await waitFor(() => expect(choose).not.toHaveBeenCalled());
+  });
+
+  test("should show the first start once, then the program (3.1.1)", async () => {
+    let seen: string[] = [];
+    let answer: (value: string[]) => void = () => undefined;
+    const desktop = {
+      invoke: vi.fn(async (channel: string, input?: { key: string }) => {
+        if (channel === "program:seen")
+          return new Promise((resolve) => {
+            answer = resolve;
+          });
+        if (channel === "program:mark-seen") {
+          seen = [...seen, (input as { key: string }).key];
+          return seen;
+        }
+        if (channel === "program:info")
+          return { name: "n", product: "p", version: "1.2.0", addons: [] };
+        return channel === "program:features" ? [] : undefined;
+      }),
+    };
+    const frame = (
+      <ProgramFrame<Route>
+        name="Han Dijit Sablon"
+        glyph="program-frame"
+        bridge={desktop}
+        initial={{ view: "today" }}
+        items={items}
+        firstRun={(done) => (
+          <button type="button" onClick={done}>
+            Kurulumu bitir
+          </button>
+        )}
+      >
+        {(route) => <p data-testid="screen">{route.view}</p>}
+      </ProgramFrame>
+    );
+    const view = render(frame);
+    // While the marks load: neither the first start nor the program.
+    expect(screen.queryByText("Kurulumu bitir")).toBeNull();
+    expect(screen.queryByTestId("screen")).toBeNull();
+    await act(async () => answer([]));
+    fireEvent.click(await screen.findByText("Kurulumu bitir"));
+    expect(await screen.findByTestId("screen")).toBeTruthy();
+    await waitFor(() =>
+      expect(seen).toEqual(
+        expect.arrayContaining(["first-run", "whats-new.1.2.0"])
+      )
+    );
+    view.unmount();
+    // The next start: the mark is there, the program opens at once.
+    render(frame);
+    await act(async () => answer(seen));
+    expect(await screen.findByTestId("screen")).toBeTruthy();
+    expect(screen.queryByText("Kurulumu bitir")).toBeNull();
+  });
+
+  test("should keep the first start's mark even when the version cannot be read", async () => {
+    const marked: string[] = [];
+    const desktop = {
+      invoke: vi.fn(async (channel: string, input?: { key: string }) => {
+        if (channel === "program:info") throw new Error("refused");
+        if (channel === "program:mark-seen") {
+          marked.push((input as { key: string }).key);
+          return marked;
+        }
+        return channel === "program:features" || channel === "program:seen"
+          ? []
+          : undefined;
+      }),
+    };
+    render(
+      <ProgramFrame<Route>
+        name="Han Dijit Sablon"
+        glyph="program-frame"
+        bridge={desktop}
+        initial={{ view: "today" }}
+        items={items}
+        firstRun={(done) => (
+          <button type="button" onClick={done}>
+            Şimdilik geç
+          </button>
+        )}
+      >
+        {(route) => <p data-testid="screen">{route.view}</p>}
+      </ProgramFrame>
+    );
+    fireEvent.click(await screen.findByText("Şimdilik geç"));
+    await waitFor(() => expect(marked).toEqual(["first-run"]));
   });
 });

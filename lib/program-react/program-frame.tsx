@@ -28,7 +28,12 @@ import {
   useNavigation,
 } from "@handijitcom/app-kit/react";
 import type { AppShellProps, HelpArticle } from "@handijitcom/app-kit/react";
-import { ProgramStateProvider, useFeatures } from "./program-context";
+import {
+  ProgramStateProvider,
+  useFeatures,
+  useProgramClient,
+  useSeen,
+} from "./program-context";
 import { SUBSCRIPTION_SECTION } from "./subscription-settings";
 
 /** What a program shows in its frame: its identity, its menu, its help and its screens. */
@@ -68,6 +73,12 @@ type ProgramFrameProps<Route extends RouteLike> = {
    * its "Abonelik" section (`SUBSCRIPTION_SECTION`, `SubscriptionSettings`).
    */
   subscribeRoute?: Route;
+  /**
+   * The first start (3.1.1): drawn instead of the program until it is done or skipped, once per
+   * installation (the mark `FIRST_RUN_SEEN`, kept by main). `done` marks it, and the news of this
+   * version as read (a new installation has nothing new to tell).
+   */
+  firstRun?: (done: () => void) => ReactNode;
   /** Draws the current screen. */
   children: (route: Route) => ReactNode;
 };
@@ -76,8 +87,39 @@ const DAY_MS = 86_400_000;
 
 type InnerProps<Route extends RouteLike> = Omit<
   ProgramFrameProps<Route>,
-  "initial" | "defaultFeatures"
+  "initial" | "defaultFeatures" | "firstRun"
 >;
+
+/** The first start's mark (3.1.1): set when it is done or skipped, so it shows once. */
+const FIRST_RUN_SEEN = "first-run";
+
+/**
+ * The first start until its mark is set, then the program. Nothing while the marks load: the
+ * program never flashes before its first start.
+ */
+const FirstRunGate = ({
+  firstRun,
+  children,
+}: {
+  firstRun: ((done: () => void) => ReactNode) | undefined;
+  children: ReactNode;
+}): ReactElement | null => {
+  const { isSeen, markSeen } = useSeen(FIRST_RUN_SEEN);
+  const client = useProgramClient();
+  if (firstRun === undefined || isSeen === true) return <>{children}</>;
+  if (isSeen === null) return null;
+  return (
+    <>
+      {firstRun(() => {
+        void client
+          .info()
+          .then((info) => client.seen.mark(`whats-new.${info.version}`))
+          .catch(() => undefined);
+        void markSeen();
+      })}
+    </>
+  );
+};
 
 const Inner = <Route extends RouteLike>({
   name,
@@ -202,11 +244,13 @@ const ProgramFrame = <Route extends RouteLike>({
             client={client}
             defaultFeatures={defaultFeatures}
           >
-            <NavigationProvider<Route> initial={initial}>
-              <SettingsTargetProvider>
-                <Inner<Route> {...props} />
-              </SettingsTargetProvider>
-            </NavigationProvider>
+            <FirstRunGate firstRun={props.firstRun}>
+              <NavigationProvider<Route> initial={initial}>
+                <SettingsTargetProvider>
+                  <Inner<Route> {...props} />
+                </SettingsTargetProvider>
+              </NavigationProvider>
+            </FirstRunGate>
           </ProgramStateProvider>
         </SubscriptionGate>
       </UpdateGate>
@@ -216,4 +260,4 @@ const ProgramFrame = <Route extends RouteLike>({
 };
 
 export type { ProgramFrameProps };
-export { ProgramFrame };
+export { FIRST_RUN_SEEN, ProgramFrame };
