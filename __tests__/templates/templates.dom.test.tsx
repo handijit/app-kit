@@ -444,6 +444,37 @@ describe("SettingsPage", () => {
     expect(screen.getByRole("heading", { name: "Seçenekler" })).toBeTruthy();
   });
 
+  test("opened on a section, its pane shows that card at once; on the first, it stays (3.1.3)", () => {
+    // jsdom draws no styles: the pane is a scrolling wrapper here, as the shell's content is.
+    const scrollTo = vi.fn();
+    const original = HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = scrollTo as never;
+    try {
+      const page = (current: Id): ReactElement => (
+        <div style={{ overflowY: "auto" }}>
+          <SettingsPage<Id>
+            sections={[
+              { id: "company", label: "Firma", content: <p>Firma</p> },
+              { id: "backup", label: "Yedek", content: <p>Yedek</p> },
+            ]}
+            current={current}
+            onSelect={vi.fn()}
+          />
+        </div>
+      );
+      const first = renderUi(page("company"));
+      expect(scrollTo).not.toHaveBeenCalled();
+      first.unmount();
+      renderUi(page("backup"));
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+      fireEvent.click(screen.getByRole("button", { name: "Firma" }));
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: "smooth" });
+    } finally {
+      HTMLElement.prototype.scrollTo = original;
+    }
+  });
+
   test("an unknown section shows nothing to save", () => {
     renderUi(
       <SettingsPage<Id> sections={[]} current="company" onSelect={vi.fn()} />

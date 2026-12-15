@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.1.3] - 2026-12-15
+
+### Fixed
+
+- `SettingsPage` opened on a section other than the first (a route, "Abone ol" → Abonelik, a
+  program that draws the page anew per section) only marked it in the list; the cards' pane
+  still showed the first card. The page now brings the chosen card into view when it opens.
+
 ## [3.1.2] - 2026-12-15
 
 ### Fixed

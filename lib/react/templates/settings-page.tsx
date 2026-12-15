@@ -1,5 +1,5 @@
 import { Button, Switch, UISize, UIVariant } from "@handijitcom/ui";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { SettingsLayout } from "../settings/settings-layout";
@@ -95,12 +95,13 @@ const SettingsPage = <Id extends string>({
   useUnsavedWork(sections.some((item) => item.isDirty === true));
   const isInShell = useInShell();
   const cardId = (id: string): string => `hd-settings-${id}`;
-  // The list leads to the card: it is marked and its pane scrolls to it. Only that pane moves
-  // (2.1): `scrollIntoView` also scrolled the window, sliding the shell's sidebar away.
-  const select = (id: Id | typeof FEATURES_SECTION): void => {
-    onSelect(id);
-    // Every section in the list has its card.
-    const card = document.getElementById(cardId(id)) as HTMLElement;
+  /** Scrolls only the cards' pane to a card (2.1): `scrollIntoView` also scrolled the window. */
+  const bringIntoView = (
+    id: Id | typeof FEATURES_SECTION,
+    behavior: ScrollBehavior
+  ): void => {
+    const card = document.getElementById(cardId(id));
+    if (card === null) return;
     const pane = scrollingPane(card);
     if (pane === null) return;
     pane.scrollTo({
@@ -108,9 +109,21 @@ const SettingsPage = <Id extends string>({
         pane.scrollTop +
         card.getBoundingClientRect().top -
         pane.getBoundingClientRect().top,
-      behavior: "smooth",
+      behavior,
     });
   };
+  // The list leads to the card: it is marked and its pane scrolls to it.
+  const select = (id: Id | typeof FEATURES_SECTION): void => {
+    onSelect(id);
+    bringIntoView(id, "smooth");
+  };
+  // 3.1.3: opened on a section (a route, a program that draws the page anew per section), the
+  // page shows that card, not the first one with the chosen one only marked.
+  useLayoutEffect(() => {
+    if (current !== all[0]?.id) bringIntoView(current, "instant");
+    // Only on opening; later choices scroll in `select`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // A section asked for from elsewhere (the trial's "Abone ol" → Abonelik, 3.1) opens once.
   const target = useSettingsTarget();
   const asked = target?.section ?? null;
