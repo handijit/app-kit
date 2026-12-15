@@ -6,6 +6,32 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-15
+
+From the oto-servis pilot (the owner's report).
+
+### Added
+
+- **Ayarlar > Abonelik in every program**: `SubscriptionSettings` (`/program-react`, as
+  `BackupSettings`): the licence's state, the plans with their prices and their purchase, the
+  renewal (`@handijitcom/subscription`'s status embedded in the section's card, peer `^1.4.0`),
+  and during a trial each counter's use. Give it as the section `SUBSCRIPTION_SECTION`
+  (`"subscription"`) of `SettingsPage`.
+- `SettingsTargetProvider`, `useSettingsTarget` (`/react`): a settings section asked for from
+  elsewhere; `SettingsPage` opens it once.
+
+### Changed
+
+- **The trial's "Abone ol" opens Ayarlar at Abonelik** by default (`ProgramFrame`'s `settings`
+  item, then `SUBSCRIPTION_SECTION`); `subscribeRoute` still overrides it. It went to whatever
+  screen a program had named, which had no subscription on it.
+
+### Fixed
+
+- The screen and the settings page fill ui's content pane (`height: 100%`) instead of the
+  window's height minus the top bar, which left out the bar's border: with ui 4.3.2 (the shell
+  is the window, only its pane scrolls) no program scrolls as a whole any more.
+
 ## [3.0.0] - 2026-12-15
 
 A program's React gets its own entry, so `/react` draws without a program. Major: the names

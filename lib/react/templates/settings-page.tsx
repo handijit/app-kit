@@ -1,4 +1,5 @@
 import { Button, Switch, UISize, UIVariant } from "@handijitcom/ui";
+import { useEffect } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { SettingsLayout } from "../settings/settings-layout";
@@ -7,6 +8,7 @@ import { useAppKit } from "../provider/app-kit-provider";
 import { useUnsavedWork } from "../unsaved-work/unsaved-work";
 import { ShellBar, useInShell } from "../shell/shell-bar";
 import { SettingsSectionContext } from "./settings-section-context";
+import { useSettingsTarget } from "./settings-target";
 import { TemplateHeader } from "./template-header";
 
 /** The id of the optional features' section. */
@@ -109,6 +111,15 @@ const SettingsPage = <Id extends string>({
       behavior: "smooth",
     });
   };
+  // A section asked for from elsewhere (the trial's "Abone ol" → Abonelik, 3.1) opens once.
+  const target = useSettingsTarget();
+  const asked = target?.section ?? null;
+  useEffect(() => {
+    if (target === null || asked === null) return;
+    if (all.some((item) => item.id === asked))
+      select(asked as Id | typeof FEATURES_SECTION);
+    target.consume();
+  });
   return (
     <section className="hd-tpl hd-tpl--settings" data-testid={testId}>
       {/* 2.0 (the approved canvas): the page's name is the top bar's title inside `AppShell`. */}

@@ -4,6 +4,10 @@
 export type { ProgramFrameProps } from "./program-react/program-frame";
 export { ProgramFrame } from "./program-react/program-frame";
 export { BackupSettings } from "./program-react/backup-settings";
+export {
+  SUBSCRIPTION_SECTION,
+  SubscriptionSettings,
+} from "./program-react/subscription-settings";
 export type { DocumentActions } from "./program-react/use-document-actions";
 export { useDocumentActions } from "./program-react/use-document-actions";
 export type { ProgramState } from "./program-react/program-context";

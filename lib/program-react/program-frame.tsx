@@ -22,11 +22,14 @@ import {
   NavigationProvider,
   ReadOnlyBanner,
   ReadOnlyProvider,
+  SettingsTargetProvider,
   TrialNotice,
+  useSettingsTarget,
   useNavigation,
 } from "@handijitcom/app-kit/react";
 import type { AppShellProps, HelpArticle } from "@handijitcom/app-kit/react";
 import { ProgramStateProvider, useFeatures } from "./program-context";
+import { SUBSCRIPTION_SECTION } from "./subscription-settings";
 
 /** What a program shows in its frame: its identity, its menu, its help and its screens. */
 type ProgramFrameProps<Route extends RouteLike> = {
@@ -60,7 +63,10 @@ type ProgramFrameProps<Route extends RouteLike> = {
   help?: readonly HelpArticle<Route>[];
   /** The help topic of a screen: the open screen's articles come first. */
   helpScreenOf?: (route: Route) => string | undefined;
-  /** The subscribe screen (Ayarlar > Abonelik): the trial corner's "Abone ol" opens it. */
+  /**
+   * Where the trial's "Abone ol" goes. Default (3.1): the settings screen (`settings`), opened at
+   * its "Abonelik" section (`SUBSCRIPTION_SECTION`, `SubscriptionSettings`).
+   */
   subscribeRoute?: Route;
   /** Draws the current screen. */
   children: (route: Route) => ReactNode;
@@ -91,6 +97,17 @@ const Inner = <Route extends RouteLike>({
   const state = useSubscription();
   const [isHelpOpen, setHelpOpen] = useState(false);
   const [now] = useState(Date.now);
+  // "Abone ol": the program's own screen, else Ayarlar opened at Abonelik (3.1).
+  const target = useSettingsTarget();
+  const subscribe =
+    subscribeRoute !== undefined
+      ? (): void => navigation.navigate(subscribeRoute)
+      : settings !== undefined
+        ? (): void => {
+            target?.request(SUBSCRIPTION_SECTION);
+            navigation.navigate(settings.route);
+          }
+        : null;
   const helpScreen = helpScreenOf?.(navigation.route);
   return (
     <ReadOnlyProvider notice={readOnlyNoticeOf(state)}>
@@ -119,13 +136,13 @@ const Inner = <Route extends RouteLike>({
           // The canvas's trial box with its subscribe screen, also while a purchase is awaited
           // ("Ödeme bekleniyor.", "Vazgeç"); no subscribe screen to open keeps the
           // subscription's own corner (its plans).
-          state?.status === "trial" && subscribeRoute !== undefined ? (
+          state?.status === "trial" && subscribe !== null ? (
             <TrialNotice
               daysLeft={Math.max(
                 0,
                 Math.floor((state.trialEndsAt - now) / DAY_MS)
               )}
-              onSubscribe={() => navigation.navigate(subscribeRoute)}
+              onSubscribe={subscribe}
               {...(state.purchase === null
                 ? {}
                 : {
@@ -186,7 +203,9 @@ const ProgramFrame = <Route extends RouteLike>({
             defaultFeatures={defaultFeatures}
           >
             <NavigationProvider<Route> initial={initial}>
-              <Inner<Route> {...props} />
+              <SettingsTargetProvider>
+                <Inner<Route> {...props} />
+              </SettingsTargetProvider>
             </NavigationProvider>
           </ProgramStateProvider>
         </SubscriptionGate>

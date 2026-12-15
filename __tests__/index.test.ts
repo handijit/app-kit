@@ -89,6 +89,8 @@ const MAIN = [
 ] as const;
 
 const REACT = [
+  "SettingsTargetProvider",
+  "useSettingsTarget",
   "APP_KIT_UI_LABELS",
   "AppKitProvider",
   "AppShell",
@@ -193,6 +195,8 @@ const REACT = [
 
 const PROGRAM_REACT = [
   "BackupSettings",
+  "SUBSCRIPTION_SECTION",
+  "SubscriptionSettings",
   "LOAD_FAILED",
   "ProgramFrame",
   "useDocumentActions",

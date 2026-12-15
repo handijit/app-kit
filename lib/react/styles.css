@@ -107,23 +107,16 @@ html[data-platform="mac"] .hd-app-shell__brand {
 }
 
 /*
- * The screen fills the window under ui's top bar: a list scrolls inside it, the page never does.
- * ui pads the content by space-6 (space-4 at the tablet width and below).
+ * The screen fills ui's content pane (3.1, ui 4.3.2: the shell is the window and only the pane
+ * scrolls): a list scrolls inside it, the window never does. The window's height minus the top
+ * bar left out the bar's border, one pixel too tall.
  */
 .hd-app-shell__screen {
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-4);
-  height: calc(100dvh - var(--ui-header-height, 72px) - 2 * var(--hd-space-8));
+  height: 100%;
   min-height: 0;
-}
-
-@media (max-width: 1024px) {
-  .hd-app-shell__screen {
-    height: calc(
-      100dvh - var(--ui-header-height, 72px) - 2 * var(--hd-space-4)
-    );
-  }
 }
 
 .hd-app-shell__content {
@@ -2348,20 +2341,12 @@ html[data-platform="mac"] .hd-app-shell__brand {
  * scrolls (the window never does, so the shell's sidebar stays where it is).
  */
 .hd-tpl--settings {
-  height: calc(100dvh - var(--ui-header-height, 72px) - 2 * var(--hd-space-8));
+  height: 100%;
   min-height: 0;
 }
 
 .hd-tpl--settings .hd-settings__content {
   padding-bottom: var(--hd-space-6);
-}
-
-@media (max-width: 1024px) {
-  .hd-tpl--settings {
-    height: calc(
-      100dvh - var(--ui-header-height, 72px) - 2 * var(--hd-space-4)
-    );
-  }
 }
 
 .hd-settings-page__card {

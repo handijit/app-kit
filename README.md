@@ -432,6 +432,9 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
   ways on, the shell with the D35 logo, the menu (at most eight), the trial's box (`TrialNotice`;
   "Abone ol" opens `subscribeRoute`), Yardım (F1, `HelpPanel`), the theme followed from main.
 - `BackupSettings`: Ayarlar > Yedekleme, the same in every program.
+- `SubscriptionSettings` (3.1): Ayarlar > Abonelik, the same in every program, as the section
+  `SUBSCRIPTION_SECTION` of `SettingsPage`; the trial's "Abone ol" opens it (`ProgramFrame`'s
+  `settings` item, unless `subscribeRoute` names another screen).
 - Documents: every program prints and saves doc-template's HTML through `document:print` and
   `document:save-pdf` (`{ html, title, widthMm?, heightMm?, fileName }`, A4 unless given); a page
   spreads `useDocumentActions()` into `DocumentPreview` for its Yazdır and PDF kaydet, and its

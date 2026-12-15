@@ -276,5 +276,10 @@ export type {
 export { DocumentPreview } from "./react/templates/document-preview";
 export type { ShellBarProps } from "./react/shell/shell-bar";
 export { ShellBar, useInShell } from "./react/shell/shell-bar";
+export type { SettingsTarget } from "./react/templates/settings-target";
+export {
+  SettingsTargetProvider,
+  useSettingsTarget,
+} from "./react/templates/settings-target";
 export type { TrialNoticeProps } from "./react/shell/trial-notice";
 export { TrialNotice } from "./react/shell/trial-notice";

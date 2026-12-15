@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -31,11 +32,25 @@ vi.mock("@handijitcom/subscription/react", () => ({
     </button>
   ),
   TrialStatus: () => <p>plans</p>,
+  SubscriptionStatus: ({ isEmbedded }: { isEmbedded?: boolean }) => (
+    <p>status {String(isEmbedded)}</p>
+  ),
   subscriptionClient: { cancelPurchase: mocks.cancelPurchase },
   useSubscription: () => mocks.state.value,
 }));
 
-import { ProgramFrame } from "../../lib/program-react";
+import {
+  ProgramFrame,
+  SUBSCRIPTION_SECTION,
+  SubscriptionSettings,
+} from "../../lib/program-react";
+import {
+  SettingsPage,
+  SettingsTargetProvider,
+  useSettingsTarget,
+} from "../../lib/react";
+
+const opened = vi.fn();
 
 type Route = { view: string };
 
@@ -171,5 +186,131 @@ describe("ProgramFrame", () => {
     mocks.cancelPurchase.mockRejectedValueOnce(new Error("refused"));
     fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
     await waitFor(() => expect(mocks.cancelPurchase).toHaveBeenCalledTimes(2));
+  });
+
+  test("should open Ayarlar at Abonelik from Abone ol by default (3.1)", async () => {
+    mocks.state.value = {
+      status: "trial",
+      purchase: null,
+      trialEndsAt: Date.now() + 3 * 86_400_000,
+    };
+    const desktop = {
+      invoke: vi.fn(async (channel: string) =>
+        channel === "program:trial"
+          ? [{ key: "siparis", label: "sipariş", used: 2, max: 30 }]
+          : channel === "program:features"
+            ? []
+            : channel === "program:seen"
+              ? []
+              : undefined
+      ),
+    };
+    render(
+      <ProgramFrame<Route>
+        name="Han Dijit Sablon"
+        glyph="program-frame"
+        bridge={desktop}
+        initial={{ view: "today" }}
+        items={items}
+        settings={{ id: "settings", route: { view: "settings" } }}
+      >
+        {(route) =>
+          route.view === "settings" ? (
+            <SettingsPage
+              sections={[
+                { id: "company", label: "Firma", content: <p>Firma</p> },
+                {
+                  id: SUBSCRIPTION_SECTION,
+                  label: "Abonelik",
+                  content: <SubscriptionSettings />,
+                },
+              ]}
+              current="company"
+              onSelect={opened}
+            />
+          ) : (
+            <p data-testid="screen">{route.view}</p>
+          )
+        }
+      </ProgramFrame>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Abone ol" }));
+    await waitFor(() => expect(opened).toHaveBeenCalledWith("subscription"));
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("status true")).toBeTruthy();
+    expect(await screen.findByText("2 / 30")).toBeTruthy();
+    expect(screen.getByText("Denemede sipariş")).toBeTruthy();
+  });
+
+  test("should show the subscription without counters when main answers none", async () => {
+    const desktop = {
+      invoke: vi.fn(async (channel: string) => {
+        if (channel === "program:trial") throw new Error("refused");
+        return channel === "program:features" || channel === "program:seen"
+          ? []
+          : undefined;
+      }),
+    };
+    const view = render(
+      <ProgramFrame<Route>
+        name="Han Dijit Sablon"
+        glyph="program-frame"
+        bridge={desktop}
+        initial={{ view: "today" }}
+        items={items}
+      >
+        {() => <SubscriptionSettings />}
+      </ProgramFrame>
+    );
+    expect(await screen.findByText("status true")).toBeTruthy();
+    view.unmount();
+    expect(screen.queryByText(/Denemede/)).toBeNull();
+  });
+
+  test("should drop counters that came after the section closed, and ignore an unknown section", async () => {
+    let answer: (lines: unknown) => void = () => undefined;
+    const desktop = {
+      invoke: vi.fn((channel: string) =>
+        channel === "program:trial"
+          ? new Promise((resolve) => {
+              answer = resolve;
+            })
+          : Promise.resolve(
+              channel === "program:features" || channel === "program:seen"
+                ? []
+                : undefined
+            )
+      ),
+    };
+    const view = render(
+      <ProgramFrame<Route>
+        name="Han Dijit Sablon"
+        glyph="program-frame"
+        bridge={desktop}
+        initial={{ view: "today" }}
+        items={items}
+      >
+        {() => <SubscriptionSettings />}
+      </ProgramFrame>
+    );
+    view.unmount();
+    answer([{ key: "a", label: "a", used: 1, max: 2 }]);
+    const choose = vi.fn();
+    const Asker = (): null => {
+      const target = useSettingsTarget();
+      useEffect(() => target?.request("nope"), []);
+      return null;
+    };
+    render(
+      <SettingsTargetProvider>
+        <Asker />
+        <SettingsPage
+          sections={[{ id: "company", label: "Firma", content: <p>Firma</p> }]}
+          current="company"
+          onSelect={choose}
+        />
+      </SettingsTargetProvider>
+    );
+    await waitFor(() => expect(choose).not.toHaveBeenCalled());
   });
 });

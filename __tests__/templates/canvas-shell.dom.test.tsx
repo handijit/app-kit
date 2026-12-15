@@ -364,7 +364,13 @@ describe("2.1 findings (W2's reference screens)", () => {
   });
 
   test("settings fill the screen; choosing a section scrolls only its pane, never the window", () => {
-    expect(rule(".hd-tpl--settings")).toContain("height: calc(100dvh");
+    // 3.1: the pane's height (ui 4.3.2's shell is the window); no viewport arithmetic, which
+    // left out the top bar's border and made the window scroll by a pixel.
+    expect(rule(".hd-tpl--settings")).toContain("height: 100%");
+    expect(rule(".hd-app-shell__screen")).toContain("height: 100%");
+    expect(readFileSync("lib/react/styles.css", "utf8")).not.toMatch(
+      /100dvh|100vh/u
+    );
     const windowScroll = vi
       .spyOn(window, "scrollTo")
       .mockImplementation(() => undefined);
