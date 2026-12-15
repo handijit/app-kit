@@ -19,6 +19,7 @@ import {
 } from "@handijitcom/electron/main";
 import type { Contract } from "@handijitcom/electron";
 import type { AppContext, Handlers, Logger } from "@handijitcom/electron/main";
+import { COMPANY_CHANNELS } from "@handijitcom/engine-kit";
 import type { TrialCounters, TrialRule } from "@handijitcom/engine-kit";
 import {
   createAddonPredicate,
@@ -115,7 +116,13 @@ type ProgramOptions = {
   /** The trial: its counters, the rule of each counted channel and the data process's count. */
   readonly trial: {
     readonly counters: TrialCounters;
-    readonly rules?: Readonly<Record<string, TrialRule>>;
+    /**
+     * The rule of each counted channel; a function gets the data client (3.0), for a rule that
+     * reads the file (a vehicle counts as a vehicle).
+     */
+    readonly rules?:
+      | Readonly<Record<string, TrialRule>>
+      | ((data: DataClient) => Readonly<Record<string, TrialRule>>);
     /** The data process's channel that answers every counter's value. */
     readonly usageChannel: string;
   };
@@ -265,7 +272,12 @@ const startProgram = async (
     writes: options.writeChannels,
     ...(options.trial.rules === undefined
       ? {}
-      : { rules: options.trial.rules }),
+      : {
+          rules:
+            typeof options.trial.rules === "function"
+              ? options.trial.rules(data)
+              : options.trial.rules,
+        }),
     usage: async () => {
       const answer = await data.request<unknown>({
         type: "op",
@@ -398,6 +410,14 @@ const startProgram = async (
         isAddonEnabled
       );
       await data.whenReady();
+      // Every program's file is its company (ORTAK section 1): a new file is set up as the
+      // registry's company before the program's own setup and the first window.
+      await data.request({
+        type: "op",
+        channel: COMPANY_CHANNELS.ensure,
+        input: { id: company.id, name: company.name },
+        actorId: null,
+      });
       await options.setup?.(data);
       if (options.trayIcon !== undefined)
         bindSchedulerTray({

@@ -315,7 +315,10 @@ describe("startProgram", () => {
     m.registry.list.mockReturnValue([{ id: "c0", name: "Eski" }]);
     m.registry.create.mockClear();
     m.subscription.license.mockReturnValueOnce(null).mockReturnValueOnce(null);
-    m.data.request.mockResolvedValueOnce({ ok: false });
+    // The company's ensure first, then the trial's count.
+    m.data.request
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ ok: false });
     vi.mocked(createTray).mockClear();
     await startProgram({
       ...OPTIONS,
@@ -325,12 +328,27 @@ describe("startProgram", () => {
     });
     expect(m.app.setPath).not.toHaveBeenCalled();
     expect(m.registry.create).not.toHaveBeenCalled();
+    expect(m.data.request).toHaveBeenCalledWith({
+      type: "op",
+      channel: "core.company.ensure",
+      input: { id: "c0", name: "Eski" },
+      actorId: null,
+    });
     expect(createTray).not.toHaveBeenCalled();
     expect(applyTestDataSwitch).toHaveBeenLastCalledWith(false);
     expect(await handlers()["program:info"]?.()).toMatchObject({ addons: [] });
     expect(await handlers()["program:trial"]?.()).toEqual([
       { key: "kayit", label: "kayıt", used: 0, max: 5 },
     ]);
+  });
+
+  test("should hand the data client to trial rules that read the file", async () => {
+    const rules = vi.fn(() => ({}));
+    await startProgram({ ...OPTIONS, trial: { ...OPTIONS.trial, rules } });
+    expect(rules).toHaveBeenCalledTimes(1);
+    expect(rules).toHaveBeenCalledWith(
+      expect.objectContaining({ request: expect.any(Function) })
+    );
   });
 
   test("should put the test faults in front of the data channels when a test moved the data", async () => {

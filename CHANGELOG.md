@@ -22,6 +22,13 @@ below moved; nothing else changed.
 
 ### Added
 
+- **The company in every program**: `startProgram` sets a new data file up as the registry's
+  company (`core.company.ensure({ id, name })`, engine-kit 1.9) before the program's `setup` and
+  the first window; the peer `@handijitcom/engine-kit` is `^1.9.0`.
+- **`trial.rules` may be a function of the data client** (`(data) => rules`): a rule that reads
+  the file no longer needs a binding through `setup`.
+- The smoke test installs the peers at the lockfile's exact versions (`@handijitcom/config`'s
+  `handijit-smoke-install`).
 - Guards: eslint and dependency-cruiser (`react-no-program-peers`) refuse those packages and
   `/program-react` in `lib/react` and `lib/records`; verify-build checks each entry's imports; the
   smoke test loads `/react` and `/records` from a tarball installed without them, then

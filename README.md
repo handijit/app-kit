@@ -398,7 +398,7 @@ startProgram({
   paths: { renderer, preload, dataProcess },
   channels, // the data process's channels a page may call
   writeChannels, // refused while no licence is in force
-  trial: { counters, rules, usageChannel: "program.trial.usage" },
+  trial: { counters, rules, usageChannel: "program.trial.usage" }, // rules: a record, or (data) => record
   auth, // handijitAuth of @handijitcom/subscription/main
   subscription, // { apiBaseUrl } or createLocalTrialLicense(...).subscription
   testHooks: target.testHooks,
@@ -418,7 +418,9 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
 ```
 
 - `startProgram`: the test data switch of a local build, the development data folder, the company
-  registry, the data process in Electron's utility process, the session and the subscription, the
+  registry (3.0: a new data file set up as the registry's company, `core.company.ensure` of
+  engine-kit 1.9, before `setup` and the first window), the data process in Electron's utility
+  process, the session and the subscription, the
   trial's guard in front of every page call (`program:invoke`; a data refusal comes back as an
   answer), the backup with its automatic job and the program's jobs on the scheduler, the backup at
   close, the tray, the updater, then the window; the quit waits for the scheduler, the backup and the

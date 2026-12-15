@@ -14,12 +14,11 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"; rm -f "$TARBALL"' EXIT
 cd "$WORK"
 npm init -y >/dev/null
-npm install --ignore-scripts --no-audit --no-fund --loglevel=error \
-  "$TARBALL" @handijitcom/data@^2.0.0 @handijitcom/date@^1.0.0 \
-  @handijitcom/decimal@^1.0.0 @handijitcom/engine-kit@^1.0.0 \
-  @handijitcom/tr@^1.1.0 @handijitcom/tr-codes@^1.0.0 @handijitcom/ui@^4.2.0 \
-  @handijitcom/utils@^1.0.0 react@^19.0.0 react-dom@^19.0.0 \
-  react-bootstrap-icons@^1.11.0 zod@^4.0.0
+# The peers at the versions the lockfile holds (NPM_PACKAGE.md; config's handijit-smoke-install).
+SMOKE_INSTALL="$ROOT/node_modules/.bin/handijit-smoke-install"
+"$SMOKE_INSTALL" "$ROOT" --tarball "$TARBALL" @handijitcom/data @handijitcom/date \
+  @handijitcom/decimal @handijitcom/engine-kit @handijitcom/tr @handijitcom/tr-codes \
+  @handijitcom/ui @handijitcom/utils react react-dom react-bootstrap-icons zod
 test ! -d node_modules/@handijitcom/electron
 test ! -d node_modules/@handijitcom/subscription
 test ! -d node_modules/@handijitcom/program-identity
@@ -85,9 +84,8 @@ node esm.mjs
 node cjs.cjs
 
 # A program's React, with its packages.
-npm install --ignore-scripts --no-audit --no-fund --loglevel=error \
-  @handijitcom/electron@^1.6.2 @handijitcom/subscription@^1.2.1 \
-  @handijitcom/program-identity@^2.0.1 @handijitcom/api-client@^1.1.0
+"$SMOKE_INSTALL" "$ROOT" @handijitcom/electron @handijitcom/subscription \
+  @handijitcom/program-identity @handijitcom/api-client
 cat > program-react.mjs <<'JS'
 import { BackupSettings, ProgramFrame, useLoad } from "@handijitcom/app-kit/program-react";
 
