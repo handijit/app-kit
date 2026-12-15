@@ -6,6 +6,7 @@ import {
   CalendarBoard,
   CardScope,
   ContentCard,
+  HomePage,
   ListPage,
   RecordPage,
   ReportsList,
@@ -304,6 +305,39 @@ describe("ListPage (R2, R4)", () => {
 
     expect(screen.getByRole("button", { name: "Yazdır" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Diğer işlemler" })).toBeNull();
+  });
+});
+
+describe("HomePage rows name other records as links (R5, 4.3.1)", () => {
+  test("the customer and the vehicle open their pages; the title opens the row's record", () => {
+    const customer = vi.fn();
+    const own = vi.fn();
+    renderUi(
+      <HomePage
+        primaryAction={{ label: "Araç kabul", onClick: vi.fn() }}
+        tiles={[]}
+        nextUp={[
+          {
+            id: "1",
+            title: "IE000038",
+            meta: "2 saattir onay bekliyor",
+            references: [
+              { label: "Ahmet Kara", onOpen: customer },
+              { label: "34 ABC 123", onOpen: customer },
+            ],
+            onOpen: own,
+          },
+        ]}
+      />
+    );
+    const row = screen.getByRole("button", { name: "IE000038" }).closest("li");
+    expect(row?.querySelector(".hd-home__row-meta")?.textContent).toBe(
+      "Ahmet Kara34 ABC 1232 saattir onay bekliyor"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ahmet Kara" }));
+    fireEvent.click(screen.getByRole("button", { name: "34 ABC 123" }));
+    expect(customer).toHaveBeenCalledTimes(2);
+    expect(own).not.toHaveBeenCalled();
   });
 });
 

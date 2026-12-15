@@ -1,4 +1,10 @@
-import { Button, StatusBadge, UISize, UIVariant } from "@handijitcom/ui";
+import {
+  Button,
+  RecordLink,
+  StatusBadge,
+  UISize,
+  UIVariant,
+} from "@handijitcom/ui";
 import type { StatusTone } from "@handijitcom/ui";
 import { useId } from "react";
 import type { ReactElement, ReactNode } from "react";
@@ -33,6 +39,11 @@ type HomeListItem = {
   title: string;
   /** What is waiting, in one line ("Müşteri 2 saattir yanıt vermedi"). */
   meta?: string;
+  /**
+   * 4.3.1 (R5): the other records the row names (the customer, the vehicle), each a link to its
+   * page, before `meta` on the row's line. The title opens the row's own record.
+   */
+  references?: readonly { label: string; onOpen: () => void }[];
   status?: { label: string; tone: StatusTone };
   /** Opens the record. */
   onOpen: () => void;
@@ -185,7 +196,19 @@ const HomePage = ({
                         {item.status.label}
                       </StatusBadge>
                     )}
-                    <span className="hd-home__row-meta">{item.meta}</span>
+                    <span className="hd-home__row-meta">
+                      {(item.references ?? []).map((reference) => (
+                        <span
+                          key={reference.label}
+                          className="hd-home__row-ref"
+                        >
+                          <RecordLink onOpen={reference.onOpen}>
+                            {reference.label}
+                          </RecordLink>
+                        </span>
+                      ))}
+                      {item.meta}
+                    </span>
                     {item.action === undefined ? (
                       <Button
                         variant={UIVariant.SECONDARY}

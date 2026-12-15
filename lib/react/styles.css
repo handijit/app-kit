@@ -2233,6 +2233,12 @@ html[data-platform="mac"] .hd-app-shell__brand {
   color: var(--hd-primary-text);
 }
 
+/* 4.3.1 (R5): the row's references, then its line: "Ahmet Kara · 34 ABC 123 · 2 saattir bekliyor". */
+.hd-home__row-ref::after {
+  content: " · ";
+  color: var(--hd-neutral-fg);
+}
+
 .hd-home__row-meta {
   flex: 1;
   min-width: 0;

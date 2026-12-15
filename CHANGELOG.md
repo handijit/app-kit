@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.3.1] - 2026-12-15
+
+### Fixed
+
+- **A job walked across the plan was booked to every usta it passed.** `CalendarBoard` shows a
+  move at once and hands it on once it rests (800 ms), the last place of each event only; a board
+  that goes away hands its moves on first. (A drop into the wrong column of a wide week is ui
+  4.5.2's fix.)
+- **Bugün's rows could not link their customer and vehicle (R5).** A `HomePage` row takes
+  `references` (`{ label, onOpen }`), drawn as links before its line; the title still opens the
+  row's own record.
+
 ## [4.3.0] - 2026-12-15
 
 The owner's rule (15 Dec 2026, "is bakiye debt?"): a balance is never a bare signed number.

@@ -25,7 +25,7 @@ import type {
   CalendarResource,
   CalendarSlot,
 } from "@handijitcom/ui/calendar";
-import { useId, useMemo } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "react-bootstrap-icons";
 
@@ -128,6 +128,9 @@ const CALENDAR_KEYS: readonly KeyBinding[] = [
  * waiting for a slot and the events that overlap marked. The days come from `@handijitcom/tr` in
  * the company's calendar; nothing here converts a time zone. Import `@handijitcom/ui/calendar.css`.
  */
+/** How long a moved event rests on the board before its move is handed on (ms). */
+const COMMIT_MS = 800;
+
 const CalendarBoard = ({
   label,
   view,
@@ -162,13 +165,58 @@ const CalendarBoard = ({
     () => calendarDays(view, date, today, isOff),
     [view, date, today, isOff]
   );
+  // 4.3.1: a move stands on the board at once and is handed on once it rests (COMMIT_MS), the
+  // last place of each event only: a job walked across with Ctrl+→ is not booked to every usta
+  // it passes. A board that goes away hands its moves on first.
+  const [held, setHeld] = useState<
+    Readonly<Record<string, CalendarEventChange>>
+  >({});
+  const heldRef = useRef(held);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const handedRef = useRef(false);
+  const latestChange = useRef(onEventChange);
+  useEffect(() => {
+    latestChange.current = onEventChange;
+  });
+  const handOn = (): void => {
+    clearTimeout(timer.current);
+    const moves = Object.values(heldRef.current);
+    if (moves.length === 0) return;
+    handedRef.current = true;
+    for (const move of moves) latestChange.current?.(move);
+  };
+  const hold = (change: CalendarEventChange): void => {
+    handedRef.current = false;
+    heldRef.current = { ...heldRef.current, [change.id]: change };
+    setHeld(heldRef.current);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(handOn, COMMIT_MS);
+  };
+  // The program's answer (its new events) replaces what the board held.
+  useEffect(() => {
+    if (!handedRef.current) return;
+    handedRef.current = false;
+    heldRef.current = {};
+    setHeld({});
+  }, [events]);
+  // Hands on what is held when the board goes away.
+  useEffect(() => () => handOn(), []);
+  const placed = useMemo(
+    () =>
+      events.map((event) => {
+        const move = held[event.id];
+        // A move carries the event's new start, end and resource (none in a plan without them).
+        return move === undefined ? event : { ...event, ...move };
+      }),
+    [events, held]
+  );
   const shown = useMemo(() => {
-    if (!showConflicts) return events;
-    const clashing = overlappingEvents(events);
-    return events.map((event) =>
+    if (!showConflicts) return placed;
+    const clashing = overlappingEvents(placed);
+    return placed.map((event) =>
       clashing.has(event.id) ? { ...event, tone: "danger" as const } : event
     );
-  }, [events, showConflicts]);
+  }, [placed, showConflicts]);
   // A range has at least one day.
   const first = (days[0] as RangeDay).date;
   const last = (days.at(-1) as RangeDay).date;
@@ -257,7 +305,7 @@ const CalendarBoard = ({
               slotMinutes={slotMinutes}
               weekdays={SHORT_DAY_NAMES}
               selectedDate={view === "month" ? date : undefined}
-              onEventChange={onEventChange}
+              {...(onEventChange === undefined ? {} : { onEventChange: hold })}
               onEventOpen={onEventOpen}
               onSlotSelect={onSlotSelect}
               onDaySelect={(day) => {

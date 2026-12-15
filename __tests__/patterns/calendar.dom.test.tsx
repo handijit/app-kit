@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { CalendarRangeView } from "@handijitcom/app-kit";
 import type { CalendarEvent } from "@handijitcom/ui/calendar";
 import { useState } from "react";
@@ -249,6 +249,55 @@ describe("CalendarBoard", () => {
         resourceId: "lift2",
       })
     );
+  });
+
+  // 4.3.1, from the engine's G9: each Ctrl+→ step was handed on, booking the job to every usta
+  // it passed. The board shows a move at once and hands on the last place once it rests.
+  test("should hand a walked move on once, at its last place, after it rests", () => {
+    vi.useFakeTimers();
+    try {
+      const onEventChange = vi.fn();
+      const { unmount, rerender } = renderPattern(
+        <Plan view="day" onEventChange={onEventChange} isOff={() => false} />
+      );
+      const job = () => eventButton(/Fren bakımı/);
+      const inLift = (name: RegExp) =>
+        within(screen.getByRole("group", { name }))
+          .queryAllByRole("button")
+          .some((button) => /Fren bakımı/.test(button.textContent));
+      fireEvent.keyDown(job(), { key: "ArrowRight", ctrlKey: true });
+      expect(inLift(/Lift 2$/)).toBe(true);
+      fireEvent.keyDown(job(), { key: "ArrowLeft", ctrlKey: true });
+      fireEvent.keyDown(job(), { key: "ArrowRight", ctrlKey: true });
+      expect(onEventChange).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(800);
+      });
+      expect(onEventChange).toHaveBeenCalledTimes(1);
+      expect(onEventChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: "e1", resourceId: "lift2" })
+      );
+      // The program's answer replaces what the board held.
+      rerender(
+        <Plan
+          view="day"
+          onEventChange={onEventChange}
+          isOff={() => false}
+          events={EVENTS.map((event) =>
+            event.id === "e1" ? { ...event, resourceId: "lift2" } : event
+          )}
+        />
+      );
+      expect(inLift(/Lift 2$/)).toBe(true);
+      fireEvent.keyDown(job(), { key: "ArrowLeft", ctrlKey: true });
+      unmount();
+      expect(onEventChange).toHaveBeenCalledTimes(2);
+      expect(onEventChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: "e1", resourceId: "lift1" })
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("should place a job of the pool by dragging it onto the calendar", async () => {
