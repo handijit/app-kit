@@ -361,11 +361,8 @@ describe("ProgramFrame", () => {
     await act(async () => answer([]));
     fireEvent.click(await screen.findByText("Kurulumu bitir"));
     expect(await screen.findByTestId("screen")).toBeTruthy();
-    await waitFor(() =>
-      expect(seen).toEqual(
-        expect.arrayContaining(["first-run", "whats-new.1.2.0"])
-      )
-    );
+    // The news first, then the first start: when the program opens, both are kept (3.1.2).
+    expect(seen).toEqual(["whats-new.1.2.0", "first-run"]);
     view.unmount();
     // The next start: the mark is there, the program opens at once.
     render(frame);

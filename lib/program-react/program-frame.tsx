@@ -111,11 +111,13 @@ const FirstRunGate = ({
   return (
     <>
       {firstRun(() => {
+        // The news of this version first, then the first start's own mark: the program opens on
+        // the second, when both are kept, so a new installation never shows "Yenilikler".
         void client
           .info()
           .then((info) => client.seen.mark(`whats-new.${info.version}`))
-          .catch(() => undefined);
-        void markSeen();
+          .catch(() => undefined)
+          .then(() => markSeen());
       })}
     </>
   );

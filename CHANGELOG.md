@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.1.2] - 2026-12-15
+
+### Fixed
+
+- A new installation showed "Yenilikler" right after its first start: the first start's mark
+  opened the program before this version's news was marked read. `ProgramFrame`'s first-run
+  gate now marks the news first and opens the program on its own mark, when both are kept.
+
 ## [3.1.1] - 2026-12-15
 
 ### Fixed
