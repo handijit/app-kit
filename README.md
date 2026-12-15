@@ -225,6 +225,10 @@ button that does nothing or on a raw value on screen):
 - Counted status tabs, the search in the same place, an empty state that offers the next step.
 - A passive button says why (`disabledReason`); a status is a `StatusBadge` of one of five roles.
 - Money, dates, phones and plates through ui's formatters.
+- A settings section never holds a wizard (2.4.1): every section is a card on one page with its
+  own save, so a wizard there is a second primary. A long flow (an import, a migration) gets its
+  own page; the section holds one button that starts it. A development build warns when a
+  `Wizard` (or records' `ImportWizard`) is drawn inside a `SettingsPage` section.
 
 ```tsx
 <AppShell<Route>

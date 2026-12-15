@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-15
+
+From the oto-servis pilot's QA.
+
+### Fixed
+
+- Records' `ImportWizard`: "Dosya seç" opens the operating system's file dialog, so it carries
+  `data-qa-native` as ui's `FileUpload` does; `@handijitcom/qa` no longer reports it as a button
+  without effect.
+- A settings section never holds a wizard (every section is a card with its own save, so a wizard
+  adds a second primary): a development build warns when a `Wizard`, or `ImportWizard`, is drawn
+  inside a `SettingsPage` section; the README's rules say so. A long flow gets its own page with
+  one start button.
+
 ## [2.4.0] - 2026-12-15
 
 A printout's preview with its own styles (oto-servis pilot). Additive; the peer

@@ -6,6 +6,7 @@ import type { SettingsSection } from "../settings/settings-layout";
 import { useAppKit } from "../provider/app-kit-provider";
 import { useUnsavedWork } from "../unsaved-work/unsaved-work";
 import { ShellBar, useInShell } from "../shell/shell-bar";
+import { SettingsSectionContext } from "./settings-section-context";
 import { TemplateHeader } from "./template-header";
 
 /** The id of the optional features' section. */
@@ -163,7 +164,11 @@ const SettingsPage = <Id extends string>({
                 <p className="hd-settings-page__lead">{section.description}</p>
               )}
             </header>
-            <div className="hd-settings-page__fields">{section.content}</div>
+            <div className="hd-settings-page__fields">
+              <SettingsSectionContext.Provider value={section.id}>
+                {section.content}
+              </SettingsSectionContext.Provider>
+            </div>
             {section.onSave !== undefined && (
               <footer className="hd-settings-page__save">
                 <Button

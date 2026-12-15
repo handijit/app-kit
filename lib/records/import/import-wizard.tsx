@@ -149,11 +149,14 @@ const ImportWizard = ({
       render: () => (
         <div className="hd-record-import">
           <p className="hd-record-import__text">{words.fileDescription}</p>
+          {/* The operating system's file dialog answers the click (ui's FileUpload marks its
+              picker the same): @handijitcom/qa's "button without effect" rule skips it. */}
           <Button
             type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
             onClick={pick}
+            data-qa-native=""
           >
             {words.pick}
           </Button>

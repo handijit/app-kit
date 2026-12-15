@@ -15,6 +15,10 @@ import { Check2 } from "react-bootstrap-icons";
 import { useShortcuts } from "../../keymap/use-shortcuts";
 import { ShellBar, useInShell } from "../../shell/shell-bar";
 import { useAppKit } from "../../provider/app-kit-provider";
+import {
+  isDevelopment,
+  useSettingsSection,
+} from "../../templates/settings-section-context";
 import { PatternState } from "../pattern-state";
 
 /** A step of a wizard. */
@@ -116,6 +120,16 @@ const Wizard = ({
   const isLast = index === steps.length - 1;
   const nextStep = steps[index + 1];
   const isInShell = useInShell();
+  // Every settings section is a card on one page, each with its own save: a wizard there adds a
+  // second primary. A long flow gets its own page with one start button (TASARIM section 5).
+  const settingsSection = useSettingsSection();
+  useEffect(() => {
+    if (settingsSection !== null && isDevelopment())
+      // eslint-disable-next-line no-console -- a development build's warning to the program's author
+      console.warn(
+        `@handijitcom/app-kit: a Wizard is drawn inside the settings section "${settingsSection}". A settings section never holds a wizard: give the flow its own page and put one button that starts it in the section.`
+      );
+  }, [settingsSection]);
 
   const go = (next: number): void => {
     setProblem(null);

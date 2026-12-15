@@ -241,6 +241,12 @@ describe("ImportWizard", () => {
       screen.getByRole("heading", { name: T.importing.title("Ürünler") })
     ).toBeTruthy();
     expect(await violationsInBothThemes()).toEqual([]);
+    // The operating system's dialog answers it: marked for qa like ui's FileUpload.
+    expect(
+      screen
+        .getByRole("button", { name: T.importing.pick })
+        .hasAttribute("data-qa-native")
+    ).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: T.importing.pick }));
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "İleri" }));
