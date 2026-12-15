@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.3.2] - 2026-12-15
+
+### Fixed
+
+- **A Bugün row's cut line had no tooltip, and its references ran into the line.** The line
+  (references and `meta`) carries its whole text as `title`, and " · " stands between them as
+  text ("Volkswagen Passat · Osman Kurt"), not a drawn mark the cut text and the tooltip lose.
+
 ## [4.3.1] - 2026-12-15
 
 ### Fixed

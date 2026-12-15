@@ -331,13 +331,47 @@ describe("HomePage rows name other records as links (R5, 4.3.1)", () => {
       />
     );
     const row = screen.getByRole("button", { name: "IE000038" }).closest("li");
-    expect(row?.querySelector(".hd-home__row-meta")?.textContent).toBe(
-      "Ahmet Kara34 ABC 1232 saattir onay bekliyor"
+    const line = row?.querySelector(".hd-home__row-meta");
+    // 4.3.2: " · " is text between them, and the whole line is the cut line's tooltip.
+    expect(line?.textContent).toBe(
+      "Ahmet Kara · 34 ABC 123 · 2 saattir onay bekliyor"
+    );
+    expect(line?.getAttribute("title")).toBe(
+      "Ahmet Kara · 34 ABC 123 · 2 saattir onay bekliyor"
     );
     fireEvent.click(screen.getByRole("button", { name: "Ahmet Kara" }));
     fireEvent.click(screen.getByRole("button", { name: "34 ABC 123" }));
     expect(customer).toHaveBeenCalledTimes(2);
     expect(own).not.toHaveBeenCalled();
+  });
+
+  test("references alone end without a separator; a line alone keeps its tooltip", () => {
+    renderUi(
+      <HomePage
+        primaryAction={{ label: "Araç kabul", onClick: vi.fn() }}
+        tiles={[]}
+        nextUp={[
+          {
+            id: "1",
+            title: "IE000038",
+            references: [{ label: "Ahmet Kara", onOpen: vi.fn() }],
+            onOpen: vi.fn(),
+          },
+          {
+            id: "2",
+            title: "IE000039",
+            meta: "Parça bekliyor",
+            onOpen: vi.fn(),
+          },
+        ]}
+      />
+    );
+    const lines = document.querySelectorAll(".hd-home__row-meta");
+    expect([...lines].map((line) => line.textContent)).toEqual([
+      "Ahmet Kara",
+      "Parça bekliyor",
+    ]);
+    expect(lines[1]?.getAttribute("title")).toBe("Parça bekliyor");
   });
 });
 

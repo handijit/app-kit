@@ -196,15 +196,25 @@ const HomePage = ({
                         {item.status.label}
                       </StatusBadge>
                     )}
-                    <span className="hd-home__row-meta">
-                      {(item.references ?? []).map((reference) => (
-                        <span
-                          key={reference.label}
-                          className="hd-home__row-ref"
-                        >
+                    {/*
+                      4.3.2: the references and the line, " · " between them as text; the whole
+                      line is the cut line's tooltip.
+                    */}
+                    <span
+                      className="hd-home__row-meta"
+                      title={[
+                        ...(item.references ?? []).map(({ label }) => label),
+                        ...(item.meta === undefined ? [] : [item.meta]),
+                      ].join(" · ")}
+                    >
+                      {(item.references ?? []).map((reference, index, all) => (
+                        <span key={reference.label}>
                           <RecordLink onOpen={reference.onOpen}>
                             {reference.label}
                           </RecordLink>
+                          {index < all.length - 1 || item.meta !== undefined
+                            ? " · "
+                            : ""}
                         </span>
                       ))}
                       {item.meta}
