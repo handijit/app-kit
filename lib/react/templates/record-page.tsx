@@ -35,7 +35,11 @@ type RecordPageProps = {
   /** The record's stages and the current one (the stage bar). */
   stages?: readonly RecordStage[];
   currentStageId?: string;
-  /** The way back to the list: its name ("İş emirleri"), in the top bar's crumb. */
+  /**
+   * The way to the list: its name ("İş emirleri"), in the top bar's crumb. It opens that list,
+   * not the screen before: with every reference a link (R5) a record is reached from anywhere,
+   * and "Müşteriler" that goes back to an order says one thing and does another (4.2).
+   */
   back?: { label: string; onClick: () => void };
   /** The record's reference after the list's name in the crumb ("IE-1042"); default `title`. */
   reference?: string;

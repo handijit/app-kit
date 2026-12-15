@@ -1,0 +1,368 @@
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { useState } from "react";
+import type { ReactElement } from "react";
+import { describe, expect, test, vi } from "vitest";
+
+import {
+  AccountState,
+  CollectDialog,
+  CustomerSideCard,
+  RecordPage,
+  StatementTable,
+  useAccountStatus,
+} from "../../lib/react";
+import type { AccountBalance, StatementRange } from "../../lib/react";
+import { renderUi } from "./ui";
+
+// The cari kart (4.2, UX.md item 8): the account's state, its statement, the collection and the
+// customer beside a record, each by the order rules (R2 card, R4 print in sight, R5 links).
+
+const TODAY = "2026-12-15";
+
+const Status = ({ balance }: { balance: AccountBalance }): ReactElement => {
+  const status = useAccountStatus(balance);
+  return <p data-tone={status.tone}>{status.label}</p>;
+};
+
+describe("the account's state", () => {
+  test.each([
+    [
+      { balance: 120000, dueDate: "2026-12-10" },
+      "Borcu: 1.200,00 TL",
+      "danger",
+    ],
+    [
+      { balance: 120000, dueDate: "2026-12-20" },
+      "Borcu: 1.200,00 TL",
+      "warning",
+    ],
+    [{ balance: 120000, dueDate: null }, "Borcu: 1.200,00 TL", "warning"],
+    [{ balance: -5000 }, "Alacaklı: 50,00 TL", "info"],
+    [{ balance: 0 }, "Hesabı kapalı", "success"],
+  ] as const)("%o reads %s in %s", (input, label, tone) => {
+    renderUi(<Status balance={{ today: TODAY, ...input }} />);
+    expect(screen.getByText(label).getAttribute("data-tone")).toBe(tone);
+  });
+
+  test("the state line shows the due date in its colour and the debt's split", () => {
+    const { rerender } = renderUi(
+      <AccountState
+        testId="state"
+        balance={{
+          balance: 120000,
+          dueDate: "2026-12-10",
+          today: TODAY,
+          parts: [
+            { label: "Atölyede devam eden işler", amount: 20000 },
+            { label: "Teslim edilmiş", amount: 100000 },
+          ],
+        }}
+      />
+    );
+    expect(screen.getByTestId("state").textContent).toBe(
+      "Borcu: 1.200,00 TLvadesi 10.12.2026Atölyede devam eden işler: 200,00 TLTeslim edilmiş: 1.000,00 TL"
+    );
+    expect(
+      screen.getByText("vadesi 10.12.2026").getAttribute("data-tone")
+    ).toBe("danger");
+    rerender(
+      <AccountState testId="state" balance={{ balance: 0, today: TODAY }} />
+    );
+    expect(screen.getByTestId("state").textContent).toBe("Hesabı kapalı");
+  });
+});
+
+const ROWS = (open: () => void) => [
+  {
+    id: "1",
+    date: "2026-11-01",
+    document: { label: "Devir" },
+    debit: 50000,
+    credit: 0,
+    balance: 50000,
+  },
+  {
+    id: "2",
+    date: "2026-12-01",
+    document: { label: "IE000038", onOpen: open },
+    debit: 89400,
+    credit: 0,
+    balance: 139400,
+  },
+  {
+    id: "3",
+    date: "2026-12-05",
+    document: { label: "Tahsilat T-12", onOpen: open },
+    debit: 0,
+    credit: 19400,
+    balance: 120000,
+  },
+];
+
+const Statement = ({
+  open,
+  print,
+  exportTo,
+}: {
+  open: () => void;
+  print: (range: StatementRange) => void;
+  exportTo?: (range: StatementRange) => void;
+}): ReactElement => {
+  const [range, setRange] = useState({ from: "2026-11-01", to: "2026-12-15" });
+  return (
+    <main>
+      <StatementTable
+        rows={ROWS(open)}
+        range={range}
+        onRangeChange={setRange}
+        onPrint={print}
+        {...(exportTo === undefined ? {} : { onExport: exportTo })}
+        testId="statement"
+      />
+    </main>
+  );
+};
+
+describe("StatementTable", () => {
+  test("one card: the range, a visible Yazdır and Excel, rows whose documents are links (R2, R4, R5)", () => {
+    const open = vi.fn();
+    const print = vi.fn();
+    const exportTo = vi.fn();
+    renderUi(<Statement open={open} print={print} exportTo={exportTo} />);
+
+    const card = screen.getByTestId("statement");
+    expect(card.className).toBe("hd-card hd-card--table");
+    expect(
+      within(card).getByRole("heading", { name: "Hesap dökümü" })
+    ).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Başlangıç"), {
+      target: { value: "2026-12-01" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Hesap dökümünü yazdır" })
+    );
+    expect(print).toHaveBeenCalledWith({
+      from: "2026-12-01",
+      to: "2026-12-15",
+    });
+    fireEvent.change(screen.getByLabelText("Bitiş"), {
+      target: { value: "2026-12-10" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Excel'e aktar" }));
+    expect(exportTo).toHaveBeenCalledWith({
+      from: "2026-12-01",
+      to: "2026-12-10",
+    });
+
+    const rows = screen.getAllByRole("row");
+    expect(rows[1]?.textContent).toBe("01.11.2026Devir500,00 TL500,00 TL");
+    expect(within(rows[1] as HTMLElement).queryByRole("button")).toBeNull();
+    fireEvent.click(
+      within(rows[2] as HTMLElement).getByRole("button", { name: "IE000038" })
+    );
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(rows[3]?.textContent).toBe(
+      "05.12.2026Tahsilat T-12194,00 TL1.200,00 TL"
+    );
+  });
+
+  test("without Excel only Yazdır; loading, failure and an empty range say so", () => {
+    const retry = vi.fn();
+    const { rerender } = renderUi(
+      <StatementTable
+        rows={[]}
+        range={{ from: "2026-12-01", to: "2026-12-15" }}
+        onRangeChange={vi.fn()}
+        onPrint={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole("button", { name: "Excel'e aktar" })).toBeNull();
+    expect(screen.getByText("Bu tarih aralığında hareket yok.")).toBeTruthy();
+    rerender(
+      <StatementTable
+        rows={[]}
+        range={{ from: "2026-12-01", to: "2026-12-15" }}
+        onRangeChange={vi.fn()}
+        onPrint={vi.fn()}
+        title="Cari hesap"
+        error="Döküm yüklenemedi."
+        onRetry={retry}
+        emptyText="Hareket yok."
+      />
+    );
+    expect(screen.getByRole("heading", { name: "Cari hesap" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  test("a row opens its document from the keyboard too, and a row without one does nothing", () => {
+    const open = vi.fn();
+    renderUi(<Statement open={open} print={vi.fn()} />);
+    const rows = screen.getAllByRole("row");
+    fireEvent.click(rows[1] as HTMLElement);
+    fireEvent.click(rows[3] as HTMLElement);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CollectDialog", () => {
+  test("offers the debt, takes a part and a way to pay, and closes nothing itself", async () => {
+    const collect = vi.fn();
+    renderUi(
+      <CollectDialog
+        isOpen
+        onClose={vi.fn()}
+        suggested={120000}
+        onCollect={collect}
+        title="Tahsil et · Ahmet Kara"
+      />
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Tahsil et · Ahmet Kara",
+    });
+    const amount = within(dialog).getByRole("textbox", { name: /Tutar/ });
+    // Focused on open, the amount reads plain ("1200,00"), grouped once left.
+    expect((amount as HTMLInputElement).value).toBe("1200,00");
+    fireEvent.change(amount, { target: { value: "500" } });
+    fireEvent.blur(amount);
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Havale" }));
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Tahsil et" })
+      );
+    });
+    expect(collect).toHaveBeenCalledWith({ amount: 50000, method: "transfer" });
+  });
+
+  test("asks for the amount when there is none, and shows a failure in the dialog", async () => {
+    const collect = vi.fn().mockRejectedValue(new Error("Kasa kapalı."));
+    renderUi(
+      <CollectDialog
+        isOpen
+        onClose={vi.fn()}
+        suggested={0}
+        methods={["cash", "card"]}
+        onCollect={collect}
+      />
+    );
+    const dialog = screen.getByRole("dialog", { name: "Tahsil et" });
+    expect(within(dialog).queryByRole("radio", { name: "Havale" })).toBeNull();
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Tahsil et" })
+      );
+    });
+    expect(
+      within(dialog).getByText("Tahsil edilecek tutarı yazın.")
+    ).toBeTruthy();
+    expect(collect).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /Tutar/ }), {
+      target: { value: "100" },
+    });
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Tahsil et" })
+      );
+    });
+    await waitFor(() =>
+      expect(within(dialog).getByText(/Tahsilat kaydedilemedi/)).toBeTruthy()
+    );
+    expect(collect).toHaveBeenCalledWith({ amount: 10000, method: "cash" });
+  });
+});
+
+describe("CustomerSideCard", () => {
+  test("in a record's side: the name and the plate are links, the debt in its colour, Müşteriye git and Tahsil et secondary (R5)", () => {
+    const open = vi.fn();
+    const vehicle = vi.fn();
+    const collect = vi.fn();
+    renderUi(
+      <main>
+        <RecordPage
+          title="IE000038 · 34 ABC 123"
+          nextStep={{ label: "Tamamla", onClick: vi.fn() }}
+          tabs={[
+            { id: "a", label: "Özet", content: <p>Özet</p> },
+            { id: "b", label: "Kalemler", content: <p>Kalemler</p> },
+          ]}
+          side={
+            <CustomerSideCard
+              testId="customer"
+              name="Ahmet Kara"
+              onOpen={open}
+              phone="05324121890"
+              balance={{ balance: 120000, dueDate: "2026-12-10", today: TODAY }}
+              references={[
+                { label: "Araç", value: "34 ABC 123", onOpen: vehicle },
+              ]}
+              onCollect={collect}
+            />
+          }
+        />
+      </main>
+    );
+    const card = screen.getByTestId("customer");
+    expect(card.className).toBe("hd-card hd-card--flat");
+    expect(within(card).getByText("0532 412 18 90")).toBeTruthy();
+    expect(
+      card.querySelector(".hd-account__debt")?.getAttribute("data-tone")
+    ).toBe("danger");
+    fireEvent.click(within(card).getByRole("button", { name: "Ahmet Kara" }));
+    fireEvent.click(
+      within(card).getByRole("button", { name: "Müşteriye git" })
+    );
+    fireEvent.click(within(card).getByRole("button", { name: "34 ABC 123" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Tahsil et" }));
+    expect([
+      open.mock.calls.length,
+      vehicle.mock.calls.length,
+      collect.mock.calls.length,
+    ]).toEqual([2, 1, 1]);
+    expect(card.querySelectorAll('[class*="ui-button--primary"]')).toHaveLength(
+      0
+    );
+  });
+
+  test("a closed account offers no collection; no phone, an unknown one reads –", () => {
+    const { rerender } = renderUi(
+      <CustomerSideCard
+        testId="customer"
+        name="Ayşe"
+        onOpen={vi.fn()}
+        balance={{ balance: 0, today: TODAY }}
+        onCollect={vi.fn()}
+      />
+    );
+    const card = screen.getByTestId("customer");
+    expect(card.className).toBe("hd-card");
+    expect(
+      within(card).queryByRole("button", { name: "Tahsil et" })
+    ).toBeNull();
+    expect(within(card).queryByText("Telefon")).toBeNull();
+    rerender(
+      <CustomerSideCard
+        testId="customer"
+        name="Ayşe"
+        onOpen={vi.fn()}
+        phone={null}
+        title="Cari"
+        balance={{ balance: -5000, today: TODAY }}
+      />
+    );
+    expect(
+      within(screen.getByTestId("customer")).getByText("Telefon").nextSibling
+        ?.textContent
+    ).toBe("–");
+    expect(screen.getByRole("heading", { name: "Cari" })).toBeTruthy();
+    expect(
+      screen.getByTestId("customer").querySelector(".hd-account__debt")
+        ?.textContent
+    ).toBe("0,00 TL");
+  });
+});

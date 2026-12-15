@@ -7,7 +7,8 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 // catch an accidentally bundled peer or a copy of another entry. The stylesheets ship as written.
 const BUDGETS = {
   // 2.2: the test faults' helper (tree-shaken out of a page that does not import it).
-  "build/index.mjs": 23_000,
+  // 4.2: the cari kart's labels (23.10 kB measured).
+  "build/index.mjs": 23_500,
   "build/main.mjs": 5_000,
   // 1.8: the page templates, first run and help (52.75 kB measured; was 47 kB).
   // 2.0: ShellBar, the canvas templates (58.56 kB measured).

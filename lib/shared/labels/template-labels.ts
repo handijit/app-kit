@@ -114,6 +114,39 @@ type TemplateLabels = {
     /** The preview could not be opened (2.4). */
     previewFailed: string;
   };
+  /** A customer's account, the cari kart (4.2, UX.md item 8). */
+  account: {
+    /** "Borcu: 1.200,00 TL". */
+    owes: (amount: string) => string;
+    /** "Alacaklı: 50,00 TL". */
+    inCredit: (amount: string) => string;
+    closed: string;
+    /** "vadesi 10.12.2026" (overdue or not, the colour tells). */
+    due: (date: string) => string;
+    currentDebt: string;
+    statement: string;
+    from: string;
+    to: string;
+    print: string;
+    export: string;
+    date: string;
+    document: string;
+    debit: string;
+    credit: string;
+    balance: string;
+    statementEmpty: string;
+    collect: string;
+    amount: string;
+    method: string;
+    cash: string;
+    card: string;
+    transfer: string;
+    amountRequired: string;
+    collectFailed: string;
+    customer: string;
+    phone: string;
+    goToCustomer: string;
+  };
 };
 
 const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
@@ -183,6 +216,35 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     saved: (fileName) => `PDF kaydedildi: ${fileName}`,
     previewFailed:
       "Önizleme açılamadı. Pencereyi kapatıp yeniden deneyin; yazdırma ve PDF kaydetme yine çalışır.",
+  },
+  account: {
+    owes: (amount) => `Borcu: ${amount}`,
+    inCredit: (amount) => `Alacaklı: ${amount}`,
+    closed: "Hesabı kapalı",
+    due: (date) => `vadesi ${date}`,
+    currentDebt: "Güncel borç",
+    statement: "Hesap dökümü",
+    from: "Başlangıç",
+    to: "Bitiş",
+    print: "Hesap dökümünü yazdır",
+    export: "Excel'e aktar",
+    date: "Tarih",
+    document: "Belge",
+    debit: "Borç",
+    credit: "Ödenen",
+    balance: "Bakiye",
+    statementEmpty: "Bu tarih aralığında hareket yok.",
+    collect: "Tahsil et",
+    amount: "Tutar",
+    method: "Ödeme şekli",
+    cash: "Nakit",
+    card: "Kart",
+    transfer: "Havale",
+    amountRequired: "Tahsil edilecek tutarı yazın.",
+    collectFailed: "Tahsilat kaydedilemedi",
+    customer: "Müşteri",
+    phone: "Telefon",
+    goToCustomer: "Müşteriye git",
   },
 };
 

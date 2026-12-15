@@ -1,0 +1,461 @@
+import { failureText } from "@handijitcom/app-kit";
+import {
+  Button,
+  DataTable,
+  DateField,
+  Field,
+  formatDate,
+  formatMoney,
+  FormDialog,
+  MoneyInput,
+  MoneyText,
+  ReadOnlyValue,
+  RecordLink,
+  SegmentedControl,
+  StatusBadge,
+  UISize,
+  UIVariant,
+  formatPhone,
+} from "@handijitcom/ui";
+import type { DataTableColumn, StatusTone } from "@handijitcom/ui";
+import { useState } from "react";
+import type { ReactElement } from "react";
+
+import { ContentCard, TableCard } from "../layout/content-card";
+import { PatternState } from "../patterns/pattern-state";
+import { useAppKit } from "../provider/app-kit-provider";
+
+/**
+ * A customer's account, the cari kart (4.2, UX.md item 8, ux/oto-servis.md §1.2): its state, its
+ * statement, the collection and the side card of a record that belongs to the customer. Amounts
+ * are kuruş integers, dates ISO days; the program computes them (the domain packages own the
+ * ledger), these parts only show them by the order rules R1–R5.
+ */
+
+/** Where a customer's account stands. */
+type AccountBalance = {
+  /** Kuruş: above 0 the customer owes, below 0 the business owes the customer, 0 closed. */
+  balance: number;
+  /** The oldest open debt's due date (ISO day): past it, the debt is overdue (red). */
+  dueDate?: string | null;
+  /** Today (ISO day), to judge a due date. */
+  today: string;
+  /** The debt's split ("Atölyede devam eden işler", "Teslim edilmiş"). */
+  parts?: readonly { label: string; amount: number }[];
+};
+
+type AccountStatus = { label: string; tone: StatusTone; isOverdue: boolean };
+
+type AccountWords = ReturnType<
+  typeof useAppKit
+>["labels"]["templates"]["account"];
+
+const statusOf = (
+  { balance, dueDate, today }: AccountBalance,
+  words: AccountWords
+): AccountStatus => {
+  if (balance > 0) {
+    const isOverdue =
+      dueDate !== undefined && dueDate !== null && dueDate < today;
+    return {
+      label: words.owes(formatMoney(balance)),
+      tone: isOverdue ? "danger" : "warning",
+      isOverdue,
+    };
+  }
+  if (balance < 0) {
+    return {
+      label: words.inCredit(formatMoney(-balance)),
+      tone: "info",
+      isOverdue: false,
+    };
+  }
+  return { label: words.closed, tone: "success", isOverdue: false };
+};
+
+/**
+ * The account's state for a `RecordPage` `status`: "Borcu: X TL" red when overdue, amber when due
+ * later; "Alacaklı: X TL"; "Hesabı kapalı" green.
+ */
+const useAccountStatus = (
+  balance: AccountBalance
+): { label: string; tone: StatusTone } => {
+  const { label, tone } = statusOf(
+    balance,
+    useAppKit().labels.templates.account
+  );
+  return { label, tone };
+};
+
+/** The state line (its badge, the due date) and the debt's split: for a record's `meta` or a card. */
+const AccountState = ({
+  balance,
+  testId,
+}: {
+  balance: AccountBalance;
+  testId?: string;
+}): ReactElement => {
+  const words = useAppKit().labels.templates.account;
+  const status = statusOf(balance, words);
+  return (
+    <span className="hd-account" data-testid={testId}>
+      <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+      {balance.balance > 0 &&
+        balance.dueDate !== undefined &&
+        balance.dueDate !== null && (
+          <span className="hd-account__due" data-tone={status.tone}>
+            {words.due(formatDate(balance.dueDate))}
+          </span>
+        )}
+      {(balance.parts ?? []).map((part) => (
+        <span key={part.label} className="hd-account__part">
+          {part.label}: <MoneyText kurus={part.amount} />
+        </span>
+      ))}
+    </span>
+  );
+};
+
+/** One movement of the statement. */
+type StatementRow = {
+  id: string;
+  /** ISO day. */
+  date: string;
+  /** The movement's document (work order, invoice, collection, "Devir"); it opens that record. */
+  document: { label: string; onOpen?: () => void };
+  /** Kuruş added to the debt. */
+  debit: number;
+  /** Kuruş paid. */
+  credit: number;
+  /** Kuruş the customer owes after this movement. */
+  balance: number;
+};
+
+type StatementRange = { from: string; to: string };
+
+type StatementTableProps = {
+  rows: readonly StatementRow[];
+  range: StatementRange;
+  onRangeChange: (range: StatementRange) => void;
+  /** "Hesap dökümünü yazdır": always visible (R4), for the chosen range. */
+  onPrint: (range: StatementRange) => void;
+  /** "Excel'e aktar", for the chosen range. */
+  onExport?: (range: StatementRange) => void;
+  title?: string;
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  emptyText?: string;
+  testId?: string;
+};
+
+/**
+ * The account statement (UX.md item 8, "Hesap" tab): one row per movement (date, document, debit,
+ * paid, balance), each row opening its document (R5); the range and a visible Yazdır and Excel
+ * above it (R4), all one card (R2). In a record's tab give the tab `frame: "cards"`.
+ */
+const StatementTable = ({
+  rows,
+  range,
+  onRangeChange,
+  onPrint,
+  onExport,
+  title,
+  isLoading = false,
+  error = null,
+  onRetry,
+  emptyText,
+  testId,
+}: StatementTableProps): ReactElement => {
+  const words = useAppKit().labels.templates.account;
+  const columns: DataTableColumn<StatementRow>[] = [
+    {
+      key: "date",
+      label: words.date,
+      isAlwaysVisible: true,
+      render: (row) => formatDate(row.date),
+    },
+    {
+      key: "document",
+      label: words.document,
+      isAlwaysVisible: true,
+      render: (row) =>
+        row.document.onOpen === undefined ? (
+          row.document.label
+        ) : (
+          <RecordLink onOpen={row.document.onOpen}>
+            {row.document.label}
+          </RecordLink>
+        ),
+    },
+    {
+      key: "debit",
+      label: words.debit,
+      isMoney: true,
+      render: (row) => (row.debit === 0 ? "" : formatMoney(row.debit)),
+    },
+    {
+      key: "credit",
+      label: words.credit,
+      isMoney: true,
+      render: (row) => (row.credit === 0 ? "" : formatMoney(row.credit)),
+    },
+    {
+      key: "balance",
+      label: words.balance,
+      isMoney: true,
+      isAlwaysVisible: true,
+      render: (row) => formatMoney(row.balance),
+    },
+  ];
+  return (
+    <TableCard
+      title={title ?? words.statement}
+      testId={testId}
+      toolbar={
+        <>
+          <span className="hd-statement__range">
+            <DateField
+              className="hd-statement__date"
+              aria-label={words.from}
+              size="sm"
+              value={range.from}
+              max={range.to}
+              onChange={(event) =>
+                onRangeChange({ ...range, from: event.target.value })
+              }
+            />
+            <span aria-hidden="true">–</span>
+            <DateField
+              className="hd-statement__date"
+              aria-label={words.to}
+              size="sm"
+              value={range.to}
+              min={range.from}
+              onChange={(event) =>
+                onRangeChange({ ...range, to: event.target.value })
+              }
+            />
+          </span>
+          <Button
+            variant={UIVariant.SECONDARY}
+            size={UISize.MEDIUM}
+            onClick={() => onPrint(range)}
+          >
+            {words.print}
+          </Button>
+          {onExport !== undefined && (
+            <Button
+              variant={UIVariant.SECONDARY}
+              size={UISize.MEDIUM}
+              onClick={() => onExport(range)}
+            >
+              {words.export}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
+        <DataTable<StatementRow>
+          label={title ?? words.statement}
+          columns={columns}
+          rows={rows}
+          getRowKey={(row) => row.id}
+          onRowActivate={(row) => row.document.onOpen?.()}
+          emptyMessage={emptyText ?? words.statementEmpty}
+        />
+      </PatternState>
+    </TableCard>
+  );
+};
+
+type PaymentMethod = "cash" | "card" | "transfer";
+
+type CollectDialogProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  /** The amount offered (kuruş): the current debt. */
+  suggested: number;
+  /** The ways to pay offered; default Nakit, Kart, Havale. */
+  methods?: readonly PaymentMethod[];
+  /** Records the collection; a thrown error is shown in the dialog, which stays open. */
+  onCollect: (payment: {
+    amount: number;
+    method: PaymentMethod;
+  }) => void | Promise<void>;
+  /** "Tahsil et · Ahmet Kara". */
+  title?: string;
+  testId?: string;
+};
+
+/**
+ * "Tahsil et" (UX.md item 8): one 480 dialog, the amount (the debt offered; a part may be paid)
+ * and the way to pay. Opened from the customer, the work record and the invoice alike.
+ */
+const CollectDialog = ({
+  isOpen,
+  onClose,
+  suggested,
+  methods = ["cash", "card", "transfer"],
+  onCollect,
+  title,
+  testId,
+}: CollectDialogProps): ReactElement => {
+  const words = useAppKit().labels.templates.account;
+  const [amount, setAmount] = useState<number | null>(
+    suggested > 0 ? suggested : null
+  );
+  const [method, setMethod] = useState<PaymentMethod>(
+    methods[0] as PaymentMethod
+  );
+  const [isSaving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [isTouched, setTouched] = useState(false);
+  const isMissing = amount === null || amount <= 0;
+  const submit = async (): Promise<void> => {
+    setTouched(true);
+    if (isMissing) return;
+    setSaving(true);
+    setProblem(null);
+    try {
+      await onCollect({ amount, method });
+    } catch (error) {
+      setProblem(failureText(words.collectFailed, error));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <FormDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title={title ?? words.collect}
+      submitLabel={words.collect}
+      onSubmit={submit}
+      isSubmitting={isSaving}
+      isDirty={amount !== (suggested > 0 ? suggested : null)}
+      error={problem ?? undefined}
+      size="compact"
+      testId={testId}
+    >
+      <Field
+        label={words.amount}
+        isRequired
+        error={isTouched && isMissing ? words.amountRequired : undefined}
+      >
+        {(props) => (
+          <MoneyInput
+            {...props}
+            minorDigits={2}
+            currency="TL"
+            value={amount}
+            onChange={setAmount}
+          />
+        )}
+      </Field>
+      <SegmentedControl<PaymentMethod>
+        label={words.method}
+        value={method}
+        onChange={setMethod}
+        options={methods.map((value) => ({ value, label: words[value] }))}
+      />
+    </FormDialog>
+  );
+};
+
+type CustomerSideCardProps = {
+  name: string;
+  /** Opens the customer's page (the name and "Müşteriye git"). */
+  onOpen: () => void;
+  phone?: string | null;
+  balance: AccountBalance;
+  /** Other records of this one that belong to the customer ("Araç": the plate), each a link. */
+  references?: readonly { label: string; value: string; onOpen: () => void }[];
+  /** A secondary "Tahsil et" (the page keeps its one primary). */
+  onCollect?: () => void;
+  /** A heading over the card; none by default (the first line already says "Müşteri"). */
+  title?: string;
+  testId?: string;
+};
+
+/**
+ * The customer beside a record of theirs (a work order, an invoice; UX.md item 8): the name as a
+ * link, the phone, the current debt in its state's colour, the record's other references, and
+ * "Müşteriye git". Put it in `RecordPage`'s `side`.
+ */
+const CustomerSideCard = ({
+  name,
+  onOpen,
+  phone,
+  balance,
+  references = [],
+  onCollect,
+  title,
+  testId,
+}: CustomerSideCardProps): ReactElement => {
+  const words = useAppKit().labels.templates.account;
+  const status = statusOf(balance, words);
+  return (
+    <ContentCard {...(title === undefined ? {} : { title })} testId={testId}>
+      <ReadOnlyValue label={words.customer} value={name} onOpen={onOpen} />
+      {phone !== undefined && (
+        <ReadOnlyValue
+          label={words.phone}
+          value={phone === null ? null : formatPhone(phone)}
+        />
+      )}
+      <ReadOnlyValue
+        label={words.currentDebt}
+        value={
+          <span className="hd-account__debt" data-tone={status.tone}>
+            <MoneyText kurus={Math.max(balance.balance, 0)} />
+          </span>
+        }
+      />
+      {references.map((reference) => (
+        <ReadOnlyValue
+          key={reference.label}
+          label={reference.label}
+          value={reference.value}
+          onOpen={reference.onOpen}
+        />
+      ))}
+      <span className="hd-account__actions">
+        <Button
+          variant={UIVariant.SECONDARY}
+          size={UISize.MEDIUM}
+          onClick={onOpen}
+        >
+          {words.goToCustomer}
+        </Button>
+        {onCollect !== undefined && balance.balance > 0 && (
+          <Button
+            variant={UIVariant.SECONDARY}
+            size={UISize.MEDIUM}
+            onClick={onCollect}
+          >
+            {words.collect}
+          </Button>
+        )}
+      </span>
+    </ContentCard>
+  );
+};
+
+export type {
+  AccountBalance,
+  CollectDialogProps,
+  CustomerSideCardProps,
+  PaymentMethod,
+  StatementRange,
+  StatementRow,
+  StatementTableProps,
+};
+export {
+  AccountState,
+  CollectDialog,
+  CustomerSideCard,
+  StatementTable,
+  useAccountStatus,
+};

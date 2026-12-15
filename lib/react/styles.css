@@ -2961,3 +2961,53 @@ button.hd-wizard__step-button {
 .hd-reports__group-title {
   margin: 0;
 }
+
+/* ------------------------------------------------ Account, the cari kart (4.2) */
+
+.hd-account {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2) var(--hd-space-3);
+}
+
+.hd-account__part {
+  color: var(--hd-text-2);
+}
+
+.hd-account__due[data-tone="danger"],
+.hd-account__debt[data-tone="danger"] {
+  color: var(--hd-danger-fg);
+}
+
+.hd-account__due[data-tone="warning"],
+.hd-account__debt[data-tone="warning"] {
+  color: var(--hd-warning-fg);
+}
+
+.hd-account__debt[data-tone="success"] {
+  color: var(--hd-success-fg);
+}
+
+.hd-account__debt[data-tone="info"] {
+  color: var(--hd-info-fg);
+}
+
+.hd-account__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+/* The range on one line: from – to. */
+.hd-statement__range {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+  color: var(--hd-text-2);
+}
+
+.hd-statement__date {
+  width: 10.5rem;
+}

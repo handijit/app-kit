@@ -6,6 +6,33 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-15
+
+The cari kart (the owner's cari decision, 15 Dec 2026; UX.md item 8, ux/oto-servis.md §1.2), by
+the order rules R1–R5. Amounts are kuruş integers, dates ISO days; the program computes them.
+
+### Added
+
+- `useAccountStatus(balance)` for a `RecordPage` `status` and `AccountState` (the state line, its
+  due date, the debt's split): "Borcu: X TL" red when overdue and amber when due later,
+  "Alacaklı: X TL", or green "Hesabı kapalı".
+- `StatementTable`: the account statement as one card (R2): the date range, a visible "Hesap
+  dökümünü yazdır" (R4) and "Excel'e aktar" above; Tarih, Belge (a link, R5), Borç, Ödenen,
+  Bakiye; a row opens its document.
+- `CollectDialog`: "Tahsil et" in one 480 dialog: the amount (the debt offered, a part may be
+  paid) and Nakit / Kart / Havale; a failure stays in the dialog.
+- `CustomerSideCard`: the customer beside a record of theirs: the name a link, the phone, the
+  current debt in the state's colour, the record's other references as links, "Müşteriye git"
+  and a secondary "Tahsil et".
+- `templates.account` labels.
+- Requires `@handijitcom/ui` ^4.5.1 (`RecordLink`).
+
+### Changed
+
+- `RecordPage`'s `back` is documented as the way to the named list: with every reference a link
+  (R5) a record opens from anywhere, so the crumb "Müşteriler" opens the customers, not the screen
+  before (the reference's customer page went back to an order).
+
 ## [4.1.2] - 2026-12-15
 
 ### Fixed
