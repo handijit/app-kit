@@ -61,6 +61,15 @@ describe("one rhythm between blocks (4.1)", () => {
     expect(ruleOf(".hd-list__search")).toMatch(/min-width:\s*260px/u);
   });
 
+  test("a board in the list's card keeps the card padding (4.1.2)", () => {
+    for (const selector of [
+      ".hd-list__body > .hd-calendar-board",
+      ".hd-list__body > .hd-kanban",
+      ".hd-list__body > .hd-card--flat",
+    ])
+      expect(ruleOf(selector)).toMatch(/padding:\s*var\(--app-card-padding\)/u);
+  });
+
   test("a tab's content starts one rhythm under the tabs", () => {
     expect(ruleOf(".hd-record__layout")).toMatch(
       /padding-top:\s*var\(--app-rhythm\)/u

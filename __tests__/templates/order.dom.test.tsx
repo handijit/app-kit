@@ -262,6 +262,34 @@ describe("ListPage (R2, R4)", () => {
     ).toEqual(["Listeyi yenile"]);
   });
 
+  test("what is put in the list's card draws flat: a calendar is no card in a card (4.1.2)", () => {
+    renderUi(
+      <ListPage
+        title="Atölye"
+        search={{ value: "", onChange: vi.fn(), placeholder: "İş emri no" }}
+        empty={{ title: "Yok" }}
+      >
+        <CalendarBoard
+          label="Atölye planı"
+          today="2026-12-09"
+          date="2026-12-09"
+          view="day"
+          onDateChange={vi.fn()}
+          onViewChange={vi.fn()}
+          events={[]}
+          resources={[{ id: "u1", label: "Ahmet Usta" }]}
+          startTime="08:00"
+          endTime="18:00"
+          testId="plan"
+        />
+      </ListPage>
+    );
+    expect(screen.getByTestId("plan").className).toBe("hd-calendar-board");
+    expect(screen.getByTestId("plan").parentElement?.className).toBe(
+      "hd-list__body"
+    );
+  });
+
   test("with print alone there is no ⋯ menu", () => {
     renderUi(
       <ListPage

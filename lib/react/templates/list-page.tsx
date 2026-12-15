@@ -14,6 +14,7 @@ import { useId } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { Funnel, Search, ThreeDots } from "react-bootstrap-icons";
 
+import { CardScope } from "../layout/content-card";
 import { PatternState } from "../patterns/pattern-state";
 import { ShellBar, useInShell } from "../shell/shell-bar";
 import { useAppKit } from "../provider/app-kit-provider";
@@ -233,7 +234,8 @@ const ListPage = ({
       */}
       <div id={listId} className="hd-list__body" data-ui-flush="">
         <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
-          {isEmpty ? emptyContent : children}
+          {/* 4.1.2: the body is the list's card; what is put in it draws flat (no card in a card). */}
+          <CardScope>{isEmpty ? emptyContent : children}</CardScope>
         </PatternState>
         {footer !== undefined && !isEmpty && (
           <div className="hd-list__footer">

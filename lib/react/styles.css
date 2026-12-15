@@ -2947,6 +2947,16 @@ button.hd-wizard__step-button {
   border-top: 1px solid var(--hd-border);
 }
 
+/*
+ * 4.1.2: a board in the list's card (a calendar, a kanban, a flat card) keeps the card padding;
+ * only a table runs edge to edge.
+ */
+.hd-list__body > .hd-calendar-board,
+.hd-list__body > .hd-kanban,
+.hd-list__body > .hd-card--flat {
+  padding: var(--app-card-padding);
+}
+
 /* Reports: a group is a card, its name inside. */
 .hd-reports__group-title {
   margin: 0;

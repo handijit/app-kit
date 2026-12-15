@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.1.2] - 2026-12-15
+
+### Fixed
+
+- **No card in a card in a list (R2, from the engine's move to 4.1).** `ListPage`'s body is the
+  list's card but did not tell what it holds: a `CalendarBoard` there drew a second card. The body
+  now marks its content as in a card (`CardScope`), and a board in it (a calendar, a kanban, a
+  flat card) keeps the card padding instead of touching the edge; a table still runs edge to edge.
+
 ## [4.1.1] - 2026-12-15
 
 ### Fixed
