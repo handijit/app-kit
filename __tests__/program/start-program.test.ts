@@ -142,6 +142,7 @@ vi.mock("@handijitcom/electron/main", () => ({
         logger: { warn: vi.fn(), error: vi.fn() },
         policy: {},
         showWindow: vi.fn(() => "window"),
+        previewDocument: vi.fn((html: string) => `hd-doc://preview/${html}`),
       };
       (m as { handlers?: unknown }).handlers = options.handlers(context);
       (m as { context?: unknown }).context = context;
@@ -268,6 +269,10 @@ describe("startProgram", () => {
     ]);
     expect(await handlers()["backup:list"]?.()).toEqual([]);
     expect(await handlers()["program:features"]?.()).toBeNull();
+    // The printout's preview: main's one-time address, framed under the document's policy.
+    expect(await handlers()["document:preview"]?.({ html: "x" })).toEqual({
+      url: "hd-doc://preview/x",
+    });
     expect(await handlers()["program:seen"]?.()).toEqual([]);
     expect(await handlers()["backup:settings"]?.()).toMatchObject({
       autoEnabled: true,
@@ -371,7 +376,9 @@ describe("startProgram's extension", () => {
         invoke: Record<string, unknown>;
         events: Record<string, unknown>;
       };
+      documentPreviews: boolean;
     };
+    expect(options.documentPreviews).toBe(true);
     expect(Object.keys(options.contract.invoke)).toContain("outputs:print");
     expect(Object.keys(options.contract.invoke)).toContain("program:invoke");
     expect(Object.keys(options.contract.events)).toContain("outputs:done");

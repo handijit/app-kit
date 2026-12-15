@@ -137,6 +137,11 @@ type ProgramClient = {
       readonly fileName: string | null;
       readonly error: string | null;
     }>;
+    /**
+     * The preview's one-time address (2.4, `hd-doc://preview/<token>`): main serves the document
+     * with its own policy, so its inline styles apply and no script of it runs.
+     */
+    readonly preview: (html: string) => Promise<string>;
   };
 };
 
@@ -195,6 +200,8 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
     documents: {
       print: (document) => invoke("document:print", document),
       savePdf: (document) => invoke("document:save-pdf", document),
+      preview: async (html) =>
+        (await invoke<{ url: string }>("document:preview", { html })).url,
     },
   };
 };

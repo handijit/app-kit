@@ -294,6 +294,8 @@ const startProgram = async (
     contract: contract as typeof PROGRAM_IPC_CONTRACT,
     rendererRoot: paths.renderer,
     window: { preload: paths.preload, width: 1280, height: 800, title: name },
+    // A printout's preview frames hd-doc:// with the document's own policy (electron 1.7).
+    documentPreviews: true,
     handlers: (started) => ({
       ...(extension === undefined
         ? {}
@@ -312,6 +314,7 @@ const startProgram = async (
         window: () => started.showWindow(),
         documentsFolder: () => app.getPath("documents"),
         writeFile: (path, bytes) => writeFile(path, bytes),
+        previewDocument: (html) => started.previewDocument(html),
       }),
       ...createProgramHandlers({
         data: faults === null ? data : faults.wrap(data),

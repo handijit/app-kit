@@ -6,6 +6,28 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-15
+
+A printout's preview with its own styles (oto-servis pilot). Additive; the peer
+`@handijitcom/electron` is `^1.7.0`.
+
+### Fixed
+
+- **`DocumentPreview` showed a printout without its styles** and logged "Applying inline style
+  violates … style-src 'self'": a `srcdoc` frame inherits the program window's policy. In a
+  program the preview now frames main's one-time address (`hd-doc://preview/<token>`, electron
+  1.7), served with the document's own policy (its inline styles, `data:` images and fonts, no
+  script); the frame stays sandboxed without `allow-scripts`.
+
+### Added
+
+- Built-in channel `document:preview` (`{ html }` → `{ url }`), `client.documents.preview(html)`,
+  `useDocumentActions().loadPreview` (the actions are now stable across renders),
+  `DocumentPreview.loadPreview`, label `templates.document.previewFailed`. `startProgram` turns
+  the window's previews on (`documentPreviews`).
+- Without `loadPreview` (a web page) the document is written into the frame without its scripts
+  and event attributes, its own policy first in it.
+
 ## [2.3.0] - 2026-12-15
 
 The approved canvas wins (owner, 15 December), on `@handijitcom/ui` 4.1.

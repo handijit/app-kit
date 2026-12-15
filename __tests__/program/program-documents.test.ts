@@ -80,6 +80,8 @@ const setup = (
     window: () => "main",
     documentsFolder: () => "/Users/a/Documents",
     writeFile,
+    previewDocument: (html: string) =>
+      `hd-doc://preview/${String(html.length)}`,
   });
   return { ...fake, handlers, dialog, writeFile };
 };
@@ -229,6 +231,7 @@ describe("the document channels", () => {
       window: () => "main",
       documentsFolder: () => "/d",
       writeFile: async () => undefined,
+      previewDocument: () => "hd-doc://preview/x",
     });
     void handlers;
     await named["document:save-pdf"](
@@ -256,5 +259,12 @@ describe("the document channels", () => {
     ).toMatchObject({
       fileName: null,
     });
+  });
+
+  test("should answer the preview's one-time address from main (2.4)", async () => {
+    const { handlers } = setup();
+    expect(
+      await handlers["document:preview"]({ html: "<p>Fiş</p>" }, {} as never)
+    ).toEqual({ url: "hd-doc://preview/10" });
   });
 });

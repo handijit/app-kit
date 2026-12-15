@@ -13,7 +13,9 @@ describe("useDocumentActions", () => {
         ? { printed: true, error: null }
         : channel === "document:save-pdf"
           ? { fileName: "a.pdf", error: null }
-          : null
+          : channel === "document:preview"
+            ? { url: "hd-doc://preview/t" }
+            : null
     );
     const client = createProgramClient({ invoke });
     const wrapper = ({ children }: { children: ReactNode }) => (
@@ -21,7 +23,19 @@ describe("useDocumentActions", () => {
         {children}
       </ProgramStateProvider>
     );
-    const { result } = renderHook(() => useDocumentActions(), { wrapper });
+    const { result, rerender } = renderHook(() => useDocumentActions(), {
+      wrapper,
+    });
+    const first = result.current;
+    rerender();
+    // Stable: a preview asks main for an address only when its document changes.
+    expect(result.current).toBe(first);
+    expect(await result.current.loadPreview("<p>Fiş</p>")).toBe(
+      "hd-doc://preview/t"
+    );
+    expect(invoke).toHaveBeenCalledWith("document:preview", {
+      html: "<p>Fiş</p>",
+    });
     const print = {
       html: "<p>Fiş</p>",
       title: "Fiş",

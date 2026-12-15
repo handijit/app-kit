@@ -57,6 +57,8 @@ type DocumentHandlersOptions<Window> = {
   /** The user's Documents folder, where the save dialog opens. */
   readonly documentsFolder: () => string;
   readonly writeFile: (path: string, bytes: Uint8Array) => Promise<void>;
+  /** The preview's one-time address (`startApp`'s `previewDocument`, electron 1.7). */
+  readonly previewDocument: (html: string) => string;
 };
 
 /** The hidden window's options: no Node, sandboxed, isolated, no script. */
@@ -131,10 +133,12 @@ const createDocumentHandlers = <Window>({
   window,
   documentsFolder,
   writeFile,
+  previewDocument,
 }: DocumentHandlersOptions<Window>): Pick<
   Handlers<typeof PROGRAM_CONTRACT>,
-  "document:print" | "document:save-pdf"
+  "document:print" | "document:save-pdf" | "document:preview"
 > => ({
+  "document:preview": ({ html }) => ({ url: previewDocument(html) }),
   "document:print": async ({
     html,
     title,

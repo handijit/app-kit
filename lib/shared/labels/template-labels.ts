@@ -111,6 +111,8 @@ type TemplateLabels = {
     preview: (title: string) => string;
     printed: string;
     saved: (fileName: string) => string;
+    /** The preview could not be opened (2.4). */
+    previewFailed: string;
   };
 };
 
@@ -178,6 +180,8 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     preview: (title) => `${title} önizlemesi`,
     printed: "Yazıcıya gönderildi.",
     saved: (fileName) => `PDF kaydedildi: ${fileName}`,
+    previewFailed:
+      "Önizleme açılamadı. Pencereyi kapatıp yeniden deneyin; yazdırma ve PDF kaydetme yine çalışır.",
   },
 };
 

@@ -21,6 +21,7 @@ const PROGRAM_CHANNELS = Object.freeze({
     "backup:choose-folder": true,
     "document:print": true,
     "document:save-pdf": true,
+    "document:preview": true,
   } as const),
   events: Object.freeze({}),
 });

@@ -11,7 +11,8 @@ import type {
 import type { ProgramGuard } from "./program-guard";
 
 /** The document channels, whose handlers are `createDocumentHandlers`. */
-type DocumentChannel = "document:print" | "document:save-pdf";
+type DocumentChannel =
+  "document:print" | "document:save-pdf" | "document:preview";
 
 type BackupSettingsValue = z.infer<typeof backupSettingsSchema>;
 

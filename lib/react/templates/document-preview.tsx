@@ -6,7 +6,7 @@ import {
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { FileEarmarkPdf, Printer } from "react-bootstrap-icons";
 
@@ -46,7 +46,32 @@ type DocumentPreviewProps = {
     widthMm?: number;
     heightMm?: number;
   }) => Promise<PdfAnswer>;
+  /**
+   * The document's preview address from main (2.4, `client.documents.preview` or
+   * `useDocumentActions().loadPreview`): served with the document's own policy, so its inline
+   * styles apply under the program's `style-src 'self'`. Without it (a web page) the document is
+   * written into the frame without its scripts, under its own policy.
+   */
+  loadPreview?: (html: string) => Promise<string>;
   testId?: string;
+};
+
+/** A document shown in place (no `loadPreview`): its styles and `data:` images, nothing else. */
+const INLINE_POLICY =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; script-src 'none'; base-uri 'none'; form-action 'none'";
+
+/**
+ * The document for a `srcdoc` frame: its scripts and event attributes removed and its own policy
+ * first in it (the sandbox runs none anyway; this keeps a script out of the markup too).
+ */
+const inlineDocument = (html: string): string => {
+  const cleaned = html
+    .replace(/<script\b[\s\S]*?(?:<\/script\s*>|$)/giu, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/giu, "");
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${INLINE_POLICY}">`;
+  return /<head[^>]*>/iu.test(cleaned)
+    ? cleaned.replace(/<head[^>]*>/iu, (head) => `${head}${meta}`)
+    : `${meta}${cleaned}`;
 };
 
 /** The preview's height: enough for an A4 page at the dialog's width, never past the window. */
@@ -65,6 +90,7 @@ const DocumentPreview = ({
   fileName,
   onPrint,
   onSavePdf,
+  loadPreview,
   testId,
 }: DocumentPreviewProps): ReactElement => {
   const { labels } = useAppKit();
@@ -74,6 +100,27 @@ const DocumentPreview = ({
   // The dialog opens on its one action: Enter prints.
   const printRef = useRef<HTMLButtonElement>(null);
   const size = { widthMm: document.widthMm, heightMm: document.heightMm };
+  // Main's one-time address of this document while the dialog is open; a new one each time.
+  const [address, setAddress] = useState<{ html: string; url: string } | null>(
+    null
+  );
+  useEffect(() => {
+    if (!isOpen || loadPreview === undefined) return;
+    let isCurrent = true;
+    void loadPreview(document.html).then(
+      (url) => {
+        if (isCurrent) setAddress({ html: document.html, url });
+      },
+      () => {
+        if (isCurrent) setProblem(words.previewFailed);
+      }
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [isOpen, loadPreview, document.html, words.previewFailed]);
+  const frameUrl =
+    address !== null && address.html === document.html ? address.url : null;
 
   // One action at a time: a click while main works is ignored (TASARIM §8), never a passive
   // button without its reason.
@@ -148,13 +195,30 @@ const DocumentPreview = ({
             <Alert tone="danger">{problem}</Alert>
           </div>
         )}
-        <iframe
-          className="hd-document-preview__frame"
-          title={words.preview(title)}
-          sandbox=""
-          srcDoc={document.html}
-          style={{ height: FRAME_HEIGHT }}
-        />
+        {loadPreview === undefined ? (
+          <iframe
+            className="hd-document-preview__frame"
+            title={words.preview(title)}
+            sandbox=""
+            srcDoc={inlineDocument(document.html)}
+            style={{ height: FRAME_HEIGHT }}
+          />
+        ) : frameUrl === null ? (
+          <div
+            className="hd-document-preview__frame"
+            aria-busy="true"
+            style={{ height: FRAME_HEIGHT }}
+          />
+        ) : (
+          <iframe
+            key={frameUrl}
+            className="hd-document-preview__frame"
+            title={words.preview(title)}
+            sandbox=""
+            src={frameUrl}
+            style={{ height: FRAME_HEIGHT }}
+          />
+        )}
       </div>
     </Modal>
   );

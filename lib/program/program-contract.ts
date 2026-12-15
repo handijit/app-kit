@@ -116,6 +116,11 @@ const PROGRAM_CONTRACT = defineContract({
         error: z.string().nullable(),
       }),
     },
+    // 2.4: the preview's one-time address (hd-doc://preview/<token>), the document's own policy.
+    "document:preview": {
+      input: z.object({ html: z.string().max(20_000_000) }),
+      output: z.object({ url: z.string() }),
+    },
   },
   events: {},
 });

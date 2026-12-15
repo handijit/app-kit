@@ -414,7 +414,9 @@ import "@handijitcom/app-kit/program.css"; // the program's one stylesheet
 - `BackupSettings`: Ayarlar > Yedekleme, the same in every program.
 - Documents: every program prints and saves doc-template's HTML through `document:print` and
   `document:save-pdf` (`{ html, title, widthMm?, heightMm?, fileName }`, A4 unless given); a page
-  spreads `useDocumentActions()` into `DocumentPreview` for its Yazdır and PDF kaydet.
+  spreads `useDocumentActions()` into `DocumentPreview` for its Yazdır and PDF kaydet, and its
+  preview (2.4: `document:preview`, main's one-time `hd-doc://` address under the document's own
+  policy, so its inline styles apply and no script of it runs).
 - Program hooks under `ProgramFrame`: `useLoad`, `useFeatures` (Özellikler, kept by main),
   `useSeen` (what the user closed, kept by main), `useProgramClient`; the client's `run` throws
   `ProgramRefusalError` and `fieldError(error, field)` reads a field's sentence.

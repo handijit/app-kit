@@ -162,4 +162,99 @@ describe("DocumentPreview (1.10)", () => {
       ).textContent
     ).toBe("Dosya yazılamadı.");
   });
+
+  test("frames main's one-time address, a new one for a new document (2.4)", async () => {
+    let n = 0;
+    const loadPreview = vi.fn(
+      async () => `hd-doc://preview/t${String((n += 1))}`
+    );
+    const view = preview({ loadPreview });
+    // While main answers: a quiet box of the frame's size, no frame yet.
+    expect(screen.queryByTitle("Fatura 2026-0042 önizlemesi")).toBeNull();
+    await flush();
+    const frame = screen.getByTitle("Fatura 2026-0042 önizlemesi");
+    expect(frame.getAttribute("src")).toBe("hd-doc://preview/t1");
+    expect(frame.getAttribute("sandbox")).toBe("");
+    expect(frame.hasAttribute("srcdoc")).toBe(false);
+    expect(loadPreview).toHaveBeenCalledWith(DOC.html);
+    view.rerender(
+      <AppKitProvider>
+        <DocumentPreview
+          isOpen
+          onClose={vi.fn()}
+          title="Fatura 2026-0042"
+          document={{ ...DOC, html: "<p>İkinci</p>" }}
+          fileName="Fatura 2026-0042"
+          onPrint={vi.fn(async () => ({ printed: true, error: null }))}
+          onSavePdf={vi.fn(async () => ({ fileName: null, error: null }))}
+          loadPreview={loadPreview}
+        />
+      </AppKitProvider>
+    );
+    await flush();
+    expect(
+      screen.getByTitle("Fatura 2026-0042 önizlemesi").getAttribute("src")
+    ).toBe("hd-doc://preview/t2");
+    expect(loadPreview).toHaveBeenCalledTimes(2);
+  });
+
+  test("says when main could not open the preview, and asks nothing while closed", async () => {
+    const loadPreview = vi.fn(async () => {
+      throw new Error("refused");
+    });
+    const closed = preview({ loadPreview, isOpen: false });
+    expect(loadPreview).not.toHaveBeenCalled();
+    closed.unmount();
+    preview({ loadPreview });
+    await flush();
+    expect(screen.getAllByText(/Önizleme açılamadı/).length).toBeGreaterThan(0);
+  });
+
+  test("drops an answer that came after the dialog closed", async () => {
+    let answer: (url: string) => void = () => {};
+    const late = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          answer = resolve;
+        })
+    );
+    const failing = vi.fn(
+      () =>
+        new Promise<string>((_resolve, reject) => {
+          fail = reject;
+        })
+    );
+    let fail: (error: Error) => void = () => {};
+    const first = preview({ loadPreview: late });
+    first.unmount();
+    answer("hd-doc://preview/late");
+    const second = preview({ loadPreview: failing });
+    second.unmount();
+    fail(new Error("late"));
+    await flush();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("writes a document without its scripts and under its own policy when there is no main (web)", () => {
+    preview({
+      document: {
+        html: '<html><head><title>F</title></head><body onload="x()"><script>parent.x = 1</script><p onclick=\'y()\' style="color:red">F</p><script src="a.js"></script></body></html>',
+      },
+    });
+    const srcdoc =
+      screen.getByTitle("Fatura 2026-0042 önizlemesi").getAttribute("srcdoc") ??
+      "";
+    expect(srcdoc).not.toMatch(/<script|onload|onclick/iu);
+    expect(srcdoc).toContain('style="color:red"');
+    expect(srcdoc).toMatch(
+      /<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';[^"]*script-src 'none'/u
+    );
+  });
+
+  test("puts the policy first in a fragment without a head", () => {
+    preview({ document: { html: "<p>Fiş</p>" } });
+    expect(
+      screen.getByTitle("Fatura 2026-0042 önizlemesi").getAttribute("srcdoc")
+    ).toMatch(/^<meta http-equiv="Content-Security-Policy"[^>]*><p>Fiş<\/p>$/u);
+  });
 });
