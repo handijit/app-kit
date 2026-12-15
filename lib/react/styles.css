@@ -1045,10 +1045,6 @@ html[data-platform="mac"] .hd-app-shell__brand {
   color: var(--hd-text-2);
 }
 
-.hd-help {
-  max-width: 64rem;
-}
-
 .hd-help__section {
   display: flex;
   flex-direction: column;
@@ -2482,13 +2478,13 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 /* Wizard: the steps as boxes, the step's card with its foot. */
 
+/* 4.0.1 (owner, 15 Dec 2026): every page in the shell fills the content pane alike — no page keeps
+   a narrower column of its own (the canvas's centred wizard column is not used). */
 .hd-wizard {
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-5);
   width: 100%;
-  max-width: 820px;
-  margin-inline: auto;
 }
 
 .hd-wizard__steps {

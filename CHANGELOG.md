@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-15
+
+### Fixed
+
+- One content width (owner, 15 Dec 2026): the wizard kept an 820px centred column and help a
+  64rem one, so "Araç kabul" was narrower than "Bugün". Every page in the shell now fills the
+  content pane alike; a guard test refuses a page-level width limit.
+
 ## [4.0.0] - 2026-12-15
 
 Owner's decision (15 Dec 2026): no feature switches and no menu limit. See "Migrating to 4.0"
