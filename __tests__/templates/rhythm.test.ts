@@ -1,0 +1,77 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, test } from "vitest";
+
+// The owner, 15 Dec 2026 (R3): blocks never touch and keep one rhythm. Every stack of a page's
+// blocks takes its gap from `--app-rhythm`, which is ui's spacing token; a card is one
+// frame with one padding.
+const css = readFileSync("lib/react/styles.css", "utf8").replace(
+  /\/\*[\s\S]*?\*\//gu,
+  ""
+);
+
+/** The declarations of a selector's own rule (the last one wins). */
+const ruleOf = (selector: string): string => {
+  const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/gu)].filter(
+    ([, head = ""]) =>
+      head
+        .split(",")
+        .map((part) => part.trim())
+        .includes(selector)
+  );
+  return rules.map(([, , body = ""]) => body).join(";");
+};
+
+const STACKS = [
+  ".hd-tpl",
+  ".hd-record__layout",
+  ".hd-record__main",
+  ".hd-record__side",
+  ".hd-reports",
+  ".hd-home__columns",
+  ".hd-home__aside",
+  ".hd-settings__inner",
+  ".hd-wizard",
+  ".hd-calendar-board",
+  ".hd-card",
+];
+
+describe("one rhythm between blocks (4.1)", () => {
+  test("the rhythm is ui's spacing token and a card's padding is tokens", () => {
+    expect(ruleOf(":root")).toMatch(/--app-rhythm:\s*var\(--hd-space-4\)/u);
+    expect(ruleOf(":root")).toMatch(
+      /--app-card-padding:\s*var\(--hd-space-\d\) var\(--hd-space-\d\)/u
+    );
+  });
+
+  test.each(STACKS)("%s stacks its blocks one rhythm apart", (selector) => {
+    expect(ruleOf(selector)).toMatch(/gap:\s*var\(--app-rhythm\)/u);
+  });
+
+  test("no page template overrides the rhythm with a gap of its own", () => {
+    const overrides = [...css.matchAll(/([^{}]+)\{([^}]*)\}/gu)].filter(
+      ([, head = "", body = ""]) =>
+        /^\s*\.hd-tpl--[\w-]+\s*$/u.test(head) && /(^|;|\s)gap:/u.test(body)
+    );
+    expect(overrides.map(([, head]) => head?.trim())).toEqual([]);
+  });
+
+  test("the list's search keeps its place at the row's end and room for its hint", () => {
+    expect(ruleOf(".hd-list__search")).toMatch(/margin-inline-start:\s*auto/u);
+    expect(ruleOf(".hd-list__search")).toMatch(/min-width:\s*260px/u);
+  });
+
+  test("a tab's content starts one rhythm under the tabs", () => {
+    expect(ruleOf(".hd-record__layout")).toMatch(
+      /padding-top:\s*var\(--app-rhythm\)/u
+    );
+  });
+
+  test("a card is the white surface, a hairline, 14px corners and the card padding", () => {
+    const card = ruleOf(".hd-card");
+    expect(card).toMatch(/border:\s*1px solid var\(--hd-border\)/u);
+    expect(card).toMatch(/border-radius:\s*var\(--hd-radius-md\)/u);
+    expect(card).toMatch(/background:\s*var\(--hd-bg-surface\)/u);
+    expect(card).toMatch(/padding:\s*var\(--app-card-padding\)/u);
+  });
+});

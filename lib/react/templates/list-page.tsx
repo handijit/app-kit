@@ -4,6 +4,7 @@ import {
   IconButton,
   Input,
   Menu,
+  splitActions,
   StatusTabs,
   UISize,
   UIVariant,
@@ -49,7 +50,10 @@ type ListPageProps = {
   };
   /** Opens the extra filters ("Süz"). */
   onOpenFilter?: () => void;
-  /** The ⋯ menu ("Silinenleri göster", export). */
+  /**
+   * The ⋯ menu ("Silinenleri göster", export). A print action ("… yazdır", "PDF") stands beside
+   * it as a visible button instead (R4, ui's `isPrintAction`).
+   */
   moreActions?: readonly MenuItem[];
   /** The table (ui's `DataTable`); a row click opens the record page. */
   children: ReactNode;
@@ -93,6 +97,9 @@ const ListPage = ({
 }: ListPageProps): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.templates.list;
+  // 4.1 (R4): print is never only behind ⋯; it stands beside it as a button.
+  const { visible: visibleActions, menu: menuActions } =
+    splitActions(moreActions);
   const listId = useId();
   const isInShell = useInShell();
   const searchId = useId();
@@ -169,7 +176,6 @@ const ListPage = ({
             controls={listId}
           />
         )}
-        <span className="hd-list__spacer" />
         <div className="hd-list__search">
           <label htmlFor={searchId} className="hd-visually-hidden">
             {search.placeholder}
@@ -194,11 +200,22 @@ const ListPage = ({
               {words.filter}
             </Button>
           )}
-          {moreActions.length > 0 && (
+          {visibleActions.map((item) => (
+            <Button
+              key={item.id}
+              variant={UIVariant.SECONDARY}
+              size={UISize.MEDIUM}
+              disabled={item.isDisabled}
+              onClick={item.onSelect}
+            >
+              {item.label}
+            </Button>
+          ))}
+          {menuActions.length > 0 && (
             <Menu
               label={words.more}
               align="end"
-              items={[...moreActions]}
+              items={menuActions}
               trigger={
                 <IconButton
                   icon={<ThreeDots aria-hidden="true" />}
@@ -211,15 +228,10 @@ const ListPage = ({
         </div>
       </div>
       {/*
-        2.0 (the canvas): with a footer line, the table and its line are one card; ui's table drops
-        its own frame inside it (`data-ui-flush`).
+        4.1 (R2): the body is always the list's card (the table with its footer line, the empty
+        state, loading and error); ui's table drops its own frame inside it (`data-ui-flush`).
       */}
-      <div
-        id={listId}
-        className="hd-list__body"
-        data-framed={footer === undefined || isEmpty ? undefined : ""}
-        data-ui-flush={footer === undefined || isEmpty ? undefined : ""}
-      >
+      <div id={listId} className="hd-list__body" data-ui-flush="">
         <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
           {isEmpty ? emptyContent : children}
         </PatternState>

@@ -763,7 +763,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-settings__inner {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-4);
+  gap: var(--app-rhythm);
   padding-right: var(--hd-space-3);
   padding-bottom: var(--hd-space-8);
 }
@@ -1399,7 +1399,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-calendar-board {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-3);
+  gap: var(--app-rhythm);
   min-height: 0;
 }
 
@@ -1907,7 +1907,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-tpl {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-6);
+  gap: var(--app-rhythm);
   min-width: 0;
 }
 
@@ -2165,7 +2165,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-home__columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--hd-space-4);
+  gap: var(--app-rhythm);
   align-items: start;
 }
 
@@ -2176,7 +2176,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-home__aside {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-4);
+  gap: var(--app-rhythm);
 }
 
 .hd-home__next {
@@ -2248,10 +2248,6 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 /* List: title and its secondary actions, the status strip with the search, the table. */
 
-.hd-tpl--list {
-  gap: calc(var(--hd-space-4) + 2px);
-}
-
 .hd-list__toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -2259,13 +2255,14 @@ html[data-platform="mac"] .hd-app-shell__brand {
   gap: var(--hd-space-3);
 }
 
-.hd-list__spacer {
-  flex: 1;
-}
-
+/*
+ * 4.1: the search keeps its place at the row's right end, also when many tabs push it to a line
+ * of its own, and is wide enough for its hint ("İş emri no, plaka, müşteri ya da araç").
+ */
 .hd-list__search {
-  flex: 0 1 260px;
-  min-width: 0;
+  flex: 0 1 320px;
+  min-width: 260px;
+  margin-inline-start: auto;
 }
 
 .hd-list__tools {
@@ -2274,11 +2271,9 @@ html[data-platform="mac"] .hd-app-shell__brand {
   gap: var(--hd-space-2);
 }
 
+/* 4.1 (R2): the body is always the list's card: the table, its empty state, loading and error. */
 .hd-list__body {
   min-width: 0;
-}
-
-.hd-list__body[data-framed] {
   overflow: hidden;
   border: 1px solid var(--hd-border);
   border-radius: var(--hd-radius-md);
@@ -2297,16 +2292,24 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 /* Record: the head card, the tabs, the content with its side summary. */
 
-.hd-tpl--record {
-  gap: var(--hd-space-4);
-}
-
 .hd-record__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--hd-space-4);
+  gap: var(--app-rhythm);
   align-items: start;
-  padding-top: var(--hd-space-4);
+  padding-top: var(--app-rhythm);
+}
+
+/* One tab draws no strip: its content follows the head card one rhythm down. */
+.hd-tpl--record > .hd-record__layout {
+  padding-top: 0;
+}
+
+.hd-record__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-rhythm);
+  min-width: 0;
 }
 
 .hd-record__layout[data-has-side] {
@@ -2316,8 +2319,8 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-record__side {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-4);
-  padding: var(--hd-space-5);
+  gap: var(--app-rhythm);
+  padding: var(--app-card-padding);
   border: 1px solid var(--hd-border);
   border-radius: var(--hd-radius-md);
   background: var(--hd-bg-surface);
@@ -2381,27 +2384,10 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 /* Reports: groups of cards, three to a row. */
 
-.hd-tpl--reports {
-  gap: calc(var(--hd-space-5) + 2px);
-}
-
 .hd-reports {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--hd-space-5) + 2px);
-}
-
-.hd-reports__group {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--hd-space-2) + 2px);
-}
-
-.hd-reports__group-title {
-  margin: 0;
-  color: var(--hd-neutral-fg);
-  font-size: var(--hd-type-title-5-size);
-  font-weight: var(--hd-font-weight-semibold);
+  gap: var(--app-rhythm);
 }
 
 .hd-reports__list {
@@ -2483,7 +2469,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-wizard {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-5);
+  gap: var(--app-rhythm);
   width: 100%;
 }
 
@@ -2855,4 +2841,105 @@ button.hd-wizard__step-button {
   display: flex;
   flex-wrap: wrap;
   gap: var(--hd-space-3);
+}
+
+/* ------------------------------------------------ Order: cards and one rhythm (4.1) */
+/*
+ * The owner's order rules (TASARIM §6, 15 Dec 2026). R2: everything on a page sits in a card;
+ * only the page's heading block and the tab list stand on the ground. R3: blocks never touch; one
+ * rhythm (`--app-rhythm`) between the head card, the tabs and the content, between a toolbar
+ * and its table, a table and its totals, and card and card. Inside a card one padding.
+ */
+:root {
+  --app-rhythm: var(--hd-space-4);
+  --app-card-padding: var(--hd-space-5) var(--hd-space-6);
+}
+
+.hd-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-rhythm);
+  min-width: 0;
+  padding: var(--app-card-padding);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-bg-surface);
+}
+
+/* A card inside a card: no second frame, the same rhythm. */
+.hd-card--flat {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.hd-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-3);
+  min-width: 0;
+}
+
+.hd-card__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--hd-text);
+  font-family: var(--hd-font-body);
+  font-size: var(--hd-type-title-4-size);
+  font-weight: var(--hd-type-title-4-weight);
+  line-height: var(--hd-type-title-4-line-height);
+}
+
+.hd-card__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-card__table {
+  min-width: 0;
+}
+
+.hd-card__totals {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.hd-card__totals > * {
+  width: min(100%, 22rem);
+}
+
+.hd-card__footer {
+  color: var(--hd-text-2);
+}
+
+/* On its own a table card is the table's frame: bands above and below, the table edge to edge. */
+.hd-card--table:not(.hd-card--flat) {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.hd-card--table:not(.hd-card--flat) > .hd-card__head,
+.hd-card--table:not(.hd-card--flat) > .hd-card__totals,
+.hd-card--table:not(.hd-card--flat) > .hd-card__footer {
+  padding: var(--app-rhythm) var(--hd-space-6);
+}
+
+.hd-card--table:not(.hd-card--flat) > .hd-card__head {
+  border-bottom: 1px solid var(--hd-border);
+}
+
+.hd-card--table:not(.hd-card--flat) > .hd-card__totals,
+.hd-card--table:not(.hd-card--flat) > .hd-card__footer {
+  border-top: 1px solid var(--hd-border);
+}
+
+/* Reports: a group is a card, its name inside. */
+.hd-reports__group-title {
+  margin: 0;
 }

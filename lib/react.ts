@@ -77,6 +77,16 @@ export {
   useNavigation,
   useOptionalNavigation,
 } from "./react/navigation/navigation";
+export type {
+  ContentCardProps,
+  TableCardProps,
+} from "./react/layout/content-card";
+export {
+  CardScope,
+  ContentCard,
+  TableCard,
+  useInCard,
+} from "./react/layout/content-card";
 export type { PageProps } from "./react/page/page";
 export { Page } from "./react/page/page";
 export type {

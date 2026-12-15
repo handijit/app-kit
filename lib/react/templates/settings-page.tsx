@@ -2,6 +2,7 @@ import { Button, UISize, UIVariant } from "@handijitcom/ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import { CardScope } from "../layout/content-card";
 import { SettingsLayout } from "../settings/settings-layout";
 import type { SettingsSection } from "../settings/settings-layout";
 import { useAppKit } from "../provider/app-kit-provider";
@@ -174,7 +175,7 @@ const SettingsPage = <Id extends string>({
             </header>
             <div className="hd-settings-page__fields">
               <SettingsSectionContext.Provider value={section.id}>
-                {section.content}
+                <CardScope>{section.content}</CardScope>
               </SettingsSectionContext.Provider>
             </div>
             {section.onSave !== undefined && (

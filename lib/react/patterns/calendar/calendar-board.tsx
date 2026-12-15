@@ -31,6 +31,7 @@ import { ChevronLeft, ChevronRight } from "react-bootstrap-icons";
 
 import { useShortcuts } from "../../keymap/use-shortcuts";
 import { useAppKit } from "../../provider/app-kit-provider";
+import { useInCard } from "../../layout/content-card";
 import { PatternState } from "../pattern-state";
 
 /** A job waiting for a slot: dragged from the pool onto the calendar. */
@@ -191,9 +192,13 @@ const CalendarBoard = ({
     { shortcut: "M", run: () => onViewChange("month") },
   ]);
 
+  const isInCard = useInCard();
   return (
     <div
-      className="hd-calendar-board"
+      className={
+        // 4.1 (R2): the bar and the calendar are one card on the page; flat inside a card.
+        isInCard ? "hd-calendar-board" : "hd-calendar-board hd-card"
+      }
       data-testid={testId}
       onKeyDown={onKeyDown}
     >

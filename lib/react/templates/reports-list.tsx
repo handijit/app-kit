@@ -34,7 +34,7 @@ type ReportsListProps = {
   testId?: string;
 };
 
-/** One subject's heading and its reports. */
+/** One subject's card: its heading and its reports (4.1, R2: nothing on the ground). */
 const ReportGroupSection = ({
   group,
 }: {
@@ -42,8 +42,8 @@ const ReportGroupSection = ({
 }): ReactElement => {
   const headingId = useId();
   return (
-    <section className="hd-reports__group" aria-labelledby={headingId}>
-      <h2 id={headingId} className="hd-reports__group-title">
+    <section className="hd-card hd-reports__group" aria-labelledby={headingId}>
+      <h2 id={headingId} className="hd-card__title hd-reports__group-title">
         {group.title}
       </h2>
       <ul className="hd-reports__list">
@@ -97,7 +97,9 @@ const ReportsList = ({
         <TemplateHeader title={title ?? words.title} />
       )}
       {filled.length === 0 ? (
-        <EmptyState title={words.empty} />
+        <div className="hd-card">
+          <EmptyState title={words.empty} />
+        </div>
       ) : (
         <div className="hd-reports">
           {filled.map((group) => (

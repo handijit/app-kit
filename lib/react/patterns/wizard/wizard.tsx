@@ -12,6 +12,7 @@ import type { ReactElement, ReactNode } from "react";
 
 import { Check2 } from "react-bootstrap-icons";
 
+import { CardScope } from "../../layout/content-card";
 import { useShortcuts } from "../../keymap/use-shortcuts";
 import { ShellBar, useInShell } from "../../shell/shell-bar";
 import { useAppKit } from "../../provider/app-kit-provider";
@@ -274,7 +275,7 @@ const Wizard = ({
             )}
           </header>
           <div ref={bodyRef} className="hd-wizard__fields">
-            {step?.render()}
+            <CardScope>{step?.render()}</CardScope>
           </div>
           {problem !== null && (
             <div className="hd-wizard__problem">

@@ -308,9 +308,11 @@ describe("RecordPage", () => {
       })
     ).toBeTruthy();
     expect(screen.getByText("Müşteri özeti")).toBeTruthy();
+    // 4.1 (R4): print stands beside the next step; the menu keeps the rest.
+    expect(screen.getByRole("button", { name: "Yazdır" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Diğer işlemler" }));
     const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
-    expect(items.map((item) => item.textContent)).toEqual(["Yazdır", "Sil"]);
+    expect(items.map((item) => item.textContent)).toEqual(["Sil"]);
     act(() => {
       fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     });

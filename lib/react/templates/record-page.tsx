@@ -7,6 +7,7 @@ import type {
 } from "@handijitcom/ui";
 import type { ReactElement, ReactNode } from "react";
 
+import { CardScope, ContentCard } from "../layout/content-card";
 import { PatternState } from "../patterns/pattern-state";
 import { useAppKit } from "../provider/app-kit-provider";
 import { ShellBar } from "../shell/shell-bar";
@@ -18,6 +19,11 @@ type RecordTab = {
   /** A count beside the name (lines, photos). */
   count?: number;
   content: ReactNode;
+  /**
+   * 4.1 (R2): the tab's content sits in one card (`"card"`, the default). `"cards"` when the
+   * content brings its own cards (`ContentCard`, `TableCard`), laid out one rhythm apart.
+   */
+  frame?: "card" | "cards";
 };
 
 type RecordPageProps = {
@@ -37,8 +43,13 @@ type RecordPageProps = {
   nextStep?: NextStep;
   /** One sentence under the actions: what the next step does. */
   nextStepHint?: string;
-  /** Every other action, behind "Diğer işlemler"; delete last (it is drawn red). */
+  /**
+   * Every other action, behind "Diğer işlemler"; delete last (it is drawn red). A print action
+   * ("Yazdır", "… yazdır", "PDF") stands visible beside the next step instead (R4).
+   */
   actions?: readonly MenuItem[];
+  /** One or two actions used most often after the next step, visible beside it (R4). */
+  secondaryActions?: readonly MenuItem[];
   tabs: readonly RecordTab[];
   /** The tab shown, when the program keeps it in its route. */
   activeTabId?: string;
@@ -55,7 +66,9 @@ type RecordPageProps = {
  * The record page (TASARIM §3, the approved canvas): the crumb back to its list in the top bar,
  * the record's head card (identity, state, facts, the next step with "Diğer işlemler", the stage
  * bars), the tabs, and the content with a side summary at the right. There is no separate edit
- * page: a section edits in place or opens a `RecordFormDialog`.
+ * page: a section edits in place or opens a `RecordFormDialog`. 4.1, the owner's order rules: a
+ * tab's content sits in a card (R2), one rhythm between the head card, the tabs and the content
+ * (R3), and print stands visible beside the next step (R4).
  */
 const RecordPage = ({
   title,
@@ -68,6 +81,7 @@ const RecordPage = ({
   nextStep,
   nextStepHint,
   actions = [],
+  secondaryActions,
   tabs,
   activeTabId,
   onTabChange,
@@ -79,6 +93,27 @@ const RecordPage = ({
 }: RecordPageProps): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.templates.record;
+  const layoutOf = (tab: RecordTab): ReactElement => (
+    <div
+      className="hd-record__layout"
+      data-has-side={side === undefined ? undefined : ""}
+    >
+      <div className="hd-record__main">
+        {tab.content === null ||
+        tab.content === undefined ||
+        tab.frame === "cards" ? (
+          tab.content
+        ) : (
+          <ContentCard>{tab.content}</ContentCard>
+        )}
+      </div>
+      {side !== undefined && (
+        <aside className="hd-record__side">
+          <CardScope>{side}</CardScope>
+        </aside>
+      )}
+    </div>
+  );
   return (
     <section className="hd-tpl hd-tpl--record" data-testid={testId}>
       {back !== undefined && (
@@ -96,33 +131,31 @@ const RecordPage = ({
             <NextStepBar
               step={nextStep}
               actions={actions}
+              {...(secondaryActions === undefined
+                ? {}
+                : { secondary: secondaryActions })}
               moreLabel={words.moreActions}
               hint={nextStepHint}
             />
           }
         />
-        <Tabs
-          ariaLabel={words.tabs}
-          size="lg"
-          items={tabs.map((tab) => ({
-            id: tab.id,
-            label: tab.label,
-            count: tab.count,
-            content: (
-              <div
-                className="hd-record__layout"
-                data-has-side={side === undefined ? undefined : ""}
-              >
-                <div className="hd-record__main">{tab.content}</div>
-                {side !== undefined && (
-                  <aside className="hd-record__side">{side}</aside>
-                )}
-              </div>
-            ),
-          }))}
-          activeId={activeTabId}
-          onChange={onTabChange}
-        />
+        {tabs.length === 1 ? (
+          // 4.1: one tab is nothing to choose between (TASARIM §3: 2–7); its content alone.
+          layoutOf(tabs[0] as RecordTab)
+        ) : (
+          <Tabs
+            ariaLabel={words.tabs}
+            size="lg"
+            items={tabs.map((tab) => ({
+              id: tab.id,
+              label: tab.label,
+              count: tab.count,
+              content: layoutOf(tab),
+            }))}
+            activeId={activeTabId}
+            onChange={onTabChange}
+          />
+        )}
       </PatternState>
     </section>
   );

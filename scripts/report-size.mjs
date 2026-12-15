@@ -17,7 +17,8 @@ const BUDGETS = {
   "build/program-react.mjs": 6_000,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
-  "build/styles.css": 9_900,
+  // 4.1: the order rules' cards and rhythm (10.09 kB measured).
+  "build/styles.css": 10_600,
   "build/records.css": 1_050,
 };
 const OUTPUTS = [

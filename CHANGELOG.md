@@ -6,6 +6,39 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-15
+
+The owner's UI order rules (TASARIM §6 R1–R4, 15 Dec 2026), from the oto-servis screens.
+
+### Added
+
+- `ContentCard` and `TableCard` (R2, R3): a page's card, and a table with its toolbar
+  ("Kalem ekle") and its totals as one card. On its own a table card is the table's frame (the
+  table edge to edge, the toolbar and totals in bands); inside a card both are flat, their parts
+  one rhythm apart. `CardScope` and `useInCard` tell a part it is already in a card.
+- `RecordTab.frame` (`"card"` default, `"cards"`) and `RecordPage.secondaryActions` (R4).
+- `--app-rhythm` (ui's `--hd-space-4`) and `--app-card-padding`: the one rhythm between
+  blocks and the one card padding.
+
+### Changed
+
+- **Nothing stands bare on the page ground (R2).** A record's tab content sits in a card (the
+  invoice's and the work order's "Özet" drew Müşteri, Tarih, Not and the totals on the grey
+  ground); the side summary flattens what is in it. A list's body is always its card, so an
+  empty state is no longer on the ground. A report group is a card with its name inside. The
+  calendar board's bar and calendar are one card.
+- **One rhythm (R3).** Every stack of a page's blocks (the templates, the record's layout and
+  main column, reports, Bugün's columns, settings, the wizard, the calendar board) takes its gap
+  from `--app-rhythm`; the list (18px), reports (22px) and the page (24px) had their own.
+- **Print is in sight (R4).** `RecordPage` passes its actions to ui 4.4's `NextStepBar`, which
+  draws a print action as a visible button beside the next step; `ListPage` draws a print action
+  of `moreActions` beside ⋯.
+- A record of one tab draws no tab strip (TASARIM §3: 2–7 tabs); its content follows the head
+  card. The list's search keeps its place at the row's right end also when many tabs push it to
+  a line of its own, and is wide enough for its hint (it was cut: "İş emri no, plaka, müşteri ya
+  da").
+- Requires `@handijitcom/ui` ^4.4.0.
+
 ## [4.0.1] - 2026-12-15
 
 ### Fixed
