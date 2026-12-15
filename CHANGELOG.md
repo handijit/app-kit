@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.1.1] - 2026-12-15
+
+### Fixed
+
+- **One content width with classic scrollbars (R1).** On Windows and on a CI runner a long screen
+  (Bugün, a full list) was 15px narrower than a short one. The shell's scrolling pane keeps the
+  scrollbar's room on every screen (`scrollbar-gutter: stable`); ui's own pane, which never
+  scrolls under it, gives up its room.
+
 ## [4.1.0] - 2026-12-15
 
 The owner's UI order rules (TASARIM §6 R1–R4, 15 Dec 2026), from the oto-servis screens.

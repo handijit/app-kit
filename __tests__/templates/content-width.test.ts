@@ -35,3 +35,15 @@ describe("one content width (4.0.1)", () => {
     expect(offenders.map(([, selector]) => selector?.trim())).toEqual([]);
   });
 });
+
+describe("one content width with classic scrollbars (4.1.1)", () => {
+  const css = readFileSync("lib/react/styles.css", "utf8");
+  test("the screen's scrolling pane keeps the scrollbar's room; ui's pane gives its own up", () => {
+    expect(css).toMatch(
+      /\.hd-app-shell__content \{[^}]*scrollbar-gutter: stable;/u
+    );
+    expect(css).toMatch(
+      /\[class\*="ui-shell__content"\]:has\(> \.hd-app-shell__screen\) \{\s*scrollbar-gutter: auto;/u
+    );
+  });
+});

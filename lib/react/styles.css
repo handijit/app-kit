@@ -125,6 +125,14 @@ html[data-platform="mac"] .hd-app-shell__brand {
   flex-direction: column;
   min-height: 0;
   overflow: auto;
+  /* 4.1.1 (R1, one content width): this is the pane that scrolls; it keeps the scrollbar's room
+     on every screen, so a long one is as wide as a short one with classic scrollbars. */
+  scrollbar-gutter: stable;
+}
+
+/* ui's pane holds the screen and never scrolls here: it needs no scrollbar room of its own. */
+[class*="ui-shell__content"]:has(> .hd-app-shell__screen) {
+  scrollbar-gutter: auto;
 }
 
 /* ---------------------------------------------------------------- Page */
