@@ -6,6 +6,26 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-16
+
+D41 (program-docs 77cd9fd): the account, the trial, the browser round trips and Eklentiler as a
+main menu item.
+
+### Changed (breaking)
+
+- Peer `@handijitcom/subscription` ^2.0.0 (the account-based trial, `sign-in-required`).
+- `ProgramFrame`'s `items` is required.
+- Size budget of `program-react.mjs` 6.4 kB gzip (Eklentiler and the sign-in).
+- `ProgramFrame` adds **Eklentiler** after the program's `items` in every program and draws the
+  subscription's shared `AddonsScreen` at the view `ADDONS_VIEW` (`"eklentiler"`); a program's
+  route must not use that view. New prop `addonKeys` (the screen's provider keys).
+- The trial's "Abone ol" opens handijit.com's subscription page of the program in the browser
+  (`subscriptionClient.manage()`, awaited until the subscription arrives) and still shows the
+  subscribe screen (`subscribeRoute`, else Ayarlar > Abonelik). Without a subscribe screen the
+  box is the same; `TrialStatus` is no longer drawn by the frame.
+- The subscription's gate asks for the sign-in in the browser (`auth:sign-in`) while nobody is
+  signed in.
+
 ## [4.5.1] - 2026-12-16
 
 ### Fixed

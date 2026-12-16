@@ -3,6 +3,7 @@
 // (a domain's screens, a web panel) never needs Electron, the subscription or the program logo.
 export type { ProgramFrameProps } from "./program-react/program-frame";
 export {
+  ADDONS_VIEW,
   FIRST_RUN_SEEN,
   ProgramFrame,
   TOUR_OFFER_SEEN,

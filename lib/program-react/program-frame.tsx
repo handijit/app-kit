@@ -6,14 +6,15 @@ import { ProgramLogo } from "@handijitcom/program-identity/react";
 import type { GlyphName } from "@handijitcom/program-identity";
 import { readOnlyNoticeOf } from "@handijitcom/subscription";
 import {
+  AddonsScreen,
   SubscriptionActions,
   SubscriptionGate,
   subscriptionClient,
-  TrialStatus,
   useSubscription,
 } from "@handijitcom/subscription/react";
 import { useEffect, useMemo, useState } from "react";
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
+import { Puzzle } from "react-bootstrap-icons";
 
 import {
   AppKitProvider,
@@ -51,8 +52,11 @@ type ProgramFrameProps<Route extends RouteLike> = {
   bridge: ProgramBridge;
   /** The first screen (Bugün). */
   initial: Route;
-  /** The sidebar's work items; many scroll inside the sidebar (TASARIM section 2). */
-  items: AppShellProps<Route>["items"];
+  /**
+   * The sidebar's work items; many scroll inside the sidebar (TASARIM section 2). Eklentiler is
+   * added after them (D41).
+   */
+  items: NonNullable<AppShellProps<Route>["items"]>;
   /** The Ayarlar item. */
   settings?: AppShellProps<Route>["settings"];
   /** The global search in the top bar. */
@@ -62,10 +66,17 @@ type ProgramFrameProps<Route extends RouteLike> = {
   /** The help topic of a screen: the open screen's articles come first. */
   helpScreenOf?: (route: Route) => string | undefined;
   /**
-   * Where the trial's "Abone ol" goes. Default (3.1): the settings screen (`settings`), opened at
-   * its "Abonelik" section (`SUBSCRIPTION_SECTION`, `SubscriptionSettings`).
+   * Where the trial's "Abone ol" leads in the program while handijit.com's subscription page
+   * opens in the browser (D41). Default (3.1): the settings screen (`settings`), opened at its
+   * "Abonelik" section (`SUBSCRIPTION_SECTION`, `SubscriptionSettings`).
    */
   subscribeRoute?: Route;
+  /**
+   * The provider keys the Eklentiler screen asks for, by add-on (`AddonsScreen`'s `keys`).
+   * Eklentiler is a main sidebar item in every program (D41): the frame adds it after `items`
+   * and draws the subscription's shared screen at the view `ADDONS_VIEW`.
+   */
+  addonKeys?: ComponentProps<typeof AddonsScreen>["keys"];
   /**
    * The first start (3.1.1): drawn instead of the program until it is done or skipped, once per
    * installation (the mark `FIRST_RUN_SEEN`, kept by main). `done` marks it, and the news of this
@@ -82,6 +93,9 @@ type ProgramFrameProps<Route extends RouteLike> = {
   /** Draws the current screen. */
   children: (route: Route) => ReactNode;
 };
+
+/** The view of the Eklentiler item the frame adds to every program's sidebar (D41). */
+const ADDONS_VIEW = "eklentiler";
 
 /** The first start's tour offer (4.4): set once it is answered, so it shows once. */
 const TOUR_OFFER_SEEN = "tour-offer";
@@ -136,6 +150,7 @@ const Inner = <Route extends RouteLike>({
   help,
   helpScreenOf,
   subscribeRoute,
+  addonKeys,
   tours = [],
   offerTour,
   children,
@@ -147,17 +162,30 @@ const Inner = <Route extends RouteLike>({
   const offer = useSeen(TOUR_OFFER_SEEN);
   const offered = tours.find((tour) => tour.id === (offerTour ?? tours[0]?.id));
   const [now] = useState(Date.now);
-  // "Abone ol": the program's own screen, else Ayarlar opened at Abonelik (3.1).
+  // "Abone ol" (D41): handijit.com's subscription page of this program in the browser, awaited
+  // until the subscription arrives; in the program the subscribe screen (its own, else Ayarlar
+  // opened at Abonelik, 3.1) shows that the page is awaited, or that the browser did not open.
   const target = useSettingsTarget();
-  const subscribe =
-    subscribeRoute !== undefined
-      ? (): void => navigation.navigate(subscribeRoute)
-      : settings !== undefined
-        ? (): void => {
-            target?.request(SUBSCRIPTION_SECTION);
-            navigation.navigate(settings.route);
-          }
-        : null;
+  const subscribe = (): void => {
+    void subscriptionClient.manage().catch(() => false);
+    if (subscribeRoute !== undefined) {
+      navigation.navigate(subscribeRoute);
+    } else if (settings !== undefined) {
+      target?.request(SUBSCRIPTION_SECTION);
+      navigation.navigate(settings.route);
+    }
+  };
+  // Eklentiler, a main item in every program (D41), after the program's own.
+  const addonsRoute = { view: ADDONS_VIEW } as Route;
+  const menu = [
+    ...items,
+    {
+      id: ADDONS_VIEW,
+      label: "Eklentiler",
+      route: addonsRoute,
+      icon: <Puzzle />,
+    },
+  ];
   const helpScreen = helpScreenOf?.(navigation.route);
   return (
     <ReadOnlyProvider notice={readOnlyNoticeOf(state)}>
@@ -168,7 +196,7 @@ const Inner = <Route extends RouteLike>({
             <ProgramLogo glyph={glyph} size={22} label={`${name} logosu`} />
           ),
         }}
-        items={items}
+        items={menu}
         {...(settings === undefined ? {} : { settings })}
         {...(help === undefined ? {} : { onOpenHelp: () => setHelpOpen(true) })}
         {...(search === undefined ? {} : { search })}
@@ -182,10 +210,9 @@ const Inner = <Route extends RouteLike>({
           />
         }
         footer={
-          // The canvas's trial box with its subscribe screen, also while a purchase is awaited
-          // ("Ödeme bekleniyor.", "Vazgeç"); no subscribe screen to open keeps the
-          // subscription's own corner (its plans).
-          state?.status === "trial" && subscribe !== null ? (
+          // The canvas's trial box with "Abone ol", also while the page is awaited
+          // ("Ödeme bekleniyor.", "Vazgeç").
+          state?.status === "trial" ? (
             <TrialNotice
               daysLeft={Math.max(
                 0,
@@ -203,12 +230,16 @@ const Inner = <Route extends RouteLike>({
                     },
                   })}
             />
-          ) : (
-            <TrialStatus />
-          )
+          ) : null
         }
       >
-        {children(navigation.route)}
+        {navigation.route.view === ADDONS_VIEW ? (
+          <AddonsScreen
+            {...(addonKeys === undefined ? {} : { keys: addonKeys })}
+          />
+        ) : (
+          children(navigation.route)
+        )}
       </AppShell>
       <GuidedTourRunner<Route>
         tour={tours.find((tour) => tour.id === tourId) ?? null}
@@ -265,7 +296,9 @@ const ProgramFrame = <Route extends RouteLike>({
   return (
     <AppKitProvider>
       <UpdateGate productName={props.name}>
-        <SubscriptionGate>
+        <SubscriptionGate
+          onSignIn={() => void props.bridge.invoke("auth:sign-in")}
+        >
           <ProgramStateProvider client={client}>
             <FirstRunGate firstRun={props.firstRun}>
               <NavigationProvider<Route> initial={initial}>
@@ -283,4 +316,4 @@ const ProgramFrame = <Route extends RouteLike>({
 };
 
 export type { ProgramFrameProps };
-export { FIRST_RUN_SEEN, ProgramFrame, TOUR_OFFER_SEEN };
+export { ADDONS_VIEW, FIRST_RUN_SEEN, ProgramFrame, TOUR_OFFER_SEEN };

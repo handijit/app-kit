@@ -16,7 +16,7 @@ const BUDGETS = {
   "build/react.mjs": 66_000,
   "build/records.mjs": 33_500,
   // 3.0: a program's frame and hooks, out of /react.
-  "build/program-react.mjs": 6_000,
+  "build/program-react.mjs": 6_400,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).

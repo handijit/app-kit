@@ -441,9 +441,14 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
   `backup:*` (`PROGRAM_CHANNELS`).
 - `createProgramClient(bridge)` (pure entry): the page's calls; `call` answers a value or a refusal
   (`isProgramRefusal`).
-- `ProgramFrame`: the update gate and banner, the subscription's gate, the read-only strip with the
-  ways on, the shell with the D35 logo, the menu (no limit: the items scroll inside the sidebar, Ayarlar, Yardım and the trial box stay pinned), the trial's box (`TrialNotice`;
-  "Abone ol" opens `subscribeRoute`), Yardım (F1, `HelpPanel`), the theme followed from main.
+- `ProgramFrame`: the update gate and banner, the subscription's gate (the first start asks for
+  the handijit account in the browser, `auth:sign-in`, D41), the read-only strip with the ways on,
+  the shell with the D35 logo, the menu (no limit: the items scroll inside the sidebar, Ayarlar,
+  Yardım and the trial box stay pinned) with **Eklentiler** added after the program's items in
+  every program (D41: the subscription's `AddonsScreen` at the view `ADDONS_VIEW`, its provider
+  keys from `addonKeys`), the trial's box (`TrialNotice`; "Abone ol" opens handijit.com's
+  subscription page of the program in the browser and shows `subscribeRoute`, else Ayarlar >
+  Abonelik, where the awaited page shows), Yardım (F1, `HelpPanel`), the theme followed from main.
 - `ProgramFrame`'s `firstRun` (3.1.1): `(done) => <FirstRun … onFinish={… done} onSkip={done} />`,
   drawn once per installation (`FIRST_RUN_SEEN`); never decide it by the company, which
   `startProgram` sets up before the first window.

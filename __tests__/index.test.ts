@@ -212,6 +212,7 @@ const REACT = [
 ] as const;
 
 const PROGRAM_REACT = [
+  "ADDONS_VIEW",
   "BackupSettings",
   "CompanyLogoSettings",
   "TOUR_OFFER_SEEN",
