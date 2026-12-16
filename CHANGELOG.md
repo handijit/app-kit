@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-16
+
+### Added
+
+- A guided tour's step may carry `open`: the element the tour clicks, once the step's route is
+  up, to reach a record's page as the user would (a list's first row). A record's id is the
+  user's data, so a tour cannot name its route. Looked for until `TOUR_OPEN_WAIT_MS` (2.5 s);
+  an empty list clicks nothing and the step counts as missing.
+
 ## [4.4.1] - 2026-12-16
 
 ### Fixed

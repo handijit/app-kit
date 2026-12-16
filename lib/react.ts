@@ -111,6 +111,7 @@ export type {
 } from "./react/onboarding/guided-tours";
 export {
   GuidedTourRunner,
+  TOUR_OPEN_WAIT_MS,
   TourOffer,
   tourSteps,
 } from "./react/onboarding/guided-tours";

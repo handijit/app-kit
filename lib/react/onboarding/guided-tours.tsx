@@ -1,5 +1,5 @@
 import { ConfirmDialog, Tour } from "@handijitcom/ui";
-import type { TourStep } from "@handijitcom/ui";
+import type { TourStep, TourTarget } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 
 import { useAppKit } from "../provider/app-kit-provider";
@@ -11,6 +11,13 @@ import { useAppKit } from "../provider/app-kit-provider";
 type GuidedTourStep<Route> = Omit<TourStep, "onEnter"> & {
   /** The screen of the step: the tour opens it, then points at the step's target there. */
   route?: Route;
+  /**
+   * 4.5: a record's page has no route of its own a tour could know (its id is the user's data).
+   * The element the tour clicks, once the route's screen is up, to bring the step's screen up as
+   * the user would: a list's first row opens its record. Looked for until `TOUR_OPEN_WAIT_MS`;
+   * not there (an empty list), nothing is clicked and the step's target counts as missing.
+   */
+  open?: TourTarget;
 };
 
 /** A guided tour: the general one, or one per main task (`ux/<program>.md` §2). */
@@ -23,13 +30,59 @@ type GuidedTour<Route> = {
   steps: readonly GuidedTourStep<Route>[];
 };
 
-/** A tour's steps for ui's `Tour`: a step with a route opens its screen when the tour gets there. */
+/** How long a step's `open` element is looked for after its route is asked for (ms). */
+const TOUR_OPEN_WAIT_MS = 2500;
+const OPEN_POLL_MS = 50;
+
+/** The element a target names, or null (a getter that throws finds nothing: a tour never breaks). */
+const elementOf = (target: TourTarget): Element | null => {
+  if (target === null) return null;
+  try {
+    return typeof target === "string"
+      ? document.querySelector(target)
+      : (target() ?? null);
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Clicks the target once it is there. The first look waits a frame: the route's screen replaces
+ * the one before it, whose elements could otherwise match.
+ */
+const clickWhenPresent = (target: TourTarget): void => {
+  const since = Date.now();
+  const look = (): void => {
+    const element = elementOf(target);
+    if (element instanceof HTMLElement) {
+      element.click();
+      return;
+    }
+    if (Date.now() - since < TOUR_OPEN_WAIT_MS) {
+      window.setTimeout(look, OPEN_POLL_MS);
+    }
+  };
+  window.setTimeout(look, OPEN_POLL_MS);
+};
+
+/**
+ * A tour's steps for ui's `Tour`: a step with a route opens its screen when the tour gets there,
+ * and a step with `open` then clicks its way to the record's page.
+ */
 const tourSteps = <Route,>(
   tour: GuidedTour<Route>,
   onNavigate: (route: Route) => void
 ): TourStep[] =>
-  tour.steps.map(({ route, ...step }) =>
-    route === undefined ? step : { ...step, onEnter: () => onNavigate(route) }
+  tour.steps.map(({ route, open, ...step }) =>
+    route === undefined && open === undefined
+      ? step
+      : {
+          ...step,
+          onEnter: () => {
+            if (route !== undefined) onNavigate(route);
+            if (open !== undefined) clickWhenPresent(open);
+          },
+        }
   );
 
 type GuidedTourRunnerProps<Route> = {
@@ -83,4 +136,4 @@ const TourOffer = ({
 };
 
 export type { GuidedTour, GuidedTourRunnerProps, GuidedTourStep };
-export { GuidedTourRunner, TourOffer, tourSteps };
+export { GuidedTourRunner, TOUR_OPEN_WAIT_MS, TourOffer, tourSteps };

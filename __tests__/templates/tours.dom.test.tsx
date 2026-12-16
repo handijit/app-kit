@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import {
   GuidedTourRunner,
   HelpPanel,
+  TOUR_OPEN_WAIT_MS,
   TourOffer,
   tourSteps,
 } from "../../lib/react";
@@ -39,6 +40,75 @@ describe("tourSteps", () => {
     expect("route" in (steps[1] as object)).toBe(false);
     steps[1]?.onEnter?.();
     expect(navigate).toHaveBeenCalledWith({ view: "orders" });
+  });
+
+  test("clicks a step's `open` element once the route's screen shows it (a record's page)", () => {
+    vi.useFakeTimers();
+    try {
+      const navigate = vi.fn();
+      const opened = vi.fn();
+      const [step] = tourSteps<Route>(
+        {
+          id: "record",
+          title: "Kayıt",
+          steps: [
+            {
+              id: "record",
+              target: "#record",
+              title: "Kayıt",
+              content: "Kaydın sayfası.",
+              route: { view: "orders" },
+              open: "#first-row",
+            },
+          ],
+        },
+        navigate
+      );
+      step?.onEnter?.();
+      expect(navigate).toHaveBeenCalledWith({ view: "orders" });
+      vi.advanceTimersByTime(500);
+      expect(opened).not.toHaveBeenCalled();
+      const row = document.createElement("button");
+      row.id = "first-row";
+      row.addEventListener("click", opened);
+      document.body.append(row);
+      vi.advanceTimersByTime(100);
+      expect(opened).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(TOUR_OPEN_WAIT_MS);
+      expect(opened).toHaveBeenCalledTimes(1);
+      row.remove();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("gives up on an `open` element that never comes (an empty list)", () => {
+    vi.useFakeTimers();
+    try {
+      const [step] = tourSteps<Route>(
+        {
+          id: "record",
+          title: "Kayıt",
+          steps: [
+            {
+              id: "record",
+              target: "#record",
+              title: "Kayıt",
+              content: "Kaydın sayfası.",
+              open: () => {
+                throw new Error("no list");
+              },
+            },
+          ],
+        },
+        vi.fn()
+      );
+      step?.onEnter?.();
+      vi.advanceTimersByTime(TOUR_OPEN_WAIT_MS + 200);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

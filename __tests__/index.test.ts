@@ -113,6 +113,7 @@ const REACT = [
   "LOGO_MAX_SIDE",
   "prepareLogo",
   "svgWithViewBox",
+  "TOUR_OPEN_WAIT_MS",
   "TourOffer",
   "tourSteps",
   "CustomerSideCard",
