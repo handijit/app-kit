@@ -57,16 +57,19 @@ const CompanyLogoField = ({
   };
   return (
     <div className="hd-logo-field" data-testid={testId}>
-      <span id={labelId} className="hd-logo-field__label">
-        {words.label}
-      </span>
-      {value === null ? (
-        <p className="hd-logo-field__hint">{words.hint}</p>
-      ) : (
-        <span className="hd-logo-field__preview">
-          <img src={value} alt={words.preview} />
+      {/* 4.5.1: the label with its line or preview, then the buttons one rhythm below (R3). */}
+      <span className="hd-logo-field__head">
+        <span id={labelId} className="hd-logo-field__label">
+          {words.label}
         </span>
-      )}
+        {value === null ? (
+          <p className="hd-logo-field__hint">{words.hint}</p>
+        ) : (
+          <span className="hd-logo-field__preview">
+            <img src={value} alt={words.preview} />
+          </span>
+        )}
+      </span>
       <span className="hd-logo-field__actions">
         <Button
           variant={UIVariant.SECONDARY}

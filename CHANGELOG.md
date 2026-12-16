@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.5.1] - 2026-12-16
+
+### Fixed
+
+- **The logo's preview touched its buttons (R3).** In `CompanyLogoField` the preview and
+  "Değiştir / Kaldır" were 8 px apart; they are one rhythm apart (`--app-rhythm`), the label with
+  its line or preview kept together. A guard holds the field's gap to the rhythm.
+
 ## [4.5.0] - 2026-12-16
 
 ### Added

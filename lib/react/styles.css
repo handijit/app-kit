@@ -3035,6 +3035,13 @@ button.hd-wizard__step-button {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  gap: var(--app-rhythm);
+}
+
+.hd-logo-field__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--hd-space-2);
 }
 

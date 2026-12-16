@@ -34,6 +34,8 @@ const STACKS = [
   ".hd-wizard",
   ".hd-calendar-board",
   ".hd-card",
+  // 4.5.1, from oto-servis: the logo's preview and its buttons were 8 px apart.
+  ".hd-logo-field",
 ];
 
 describe("one rhythm between blocks (4.1)", () => {
