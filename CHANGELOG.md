@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.4.1] - 2026-12-16
+
+### Fixed
+
+- A tour in Yardım carries its name apart from its summary (`data-qa-tour-title`), so
+  `@handijitcom/qa` names its findings by the tour's name alone.
+
 ## [4.4.0] - 2026-12-16
 
 Two owner decisions of 16 Dec 2026 (ORTAK D30 "Firma logosu"; TASARIM §11 "Rehber turları").

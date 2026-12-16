@@ -103,6 +103,7 @@ describe("HelpPanel's tours", () => {
     ).toBeTruthy();
     const button = screen.getByRole("button", { name: /Programı tanıyın/ });
     expect(button.getAttribute("data-qa-tour")).toBe("general");
+    expect(button.getAttribute("data-qa-tour-title")).toBe("Programı tanıyın");
     expect(screen.getByRole("button", { name: "Araç kabul" })).toBeTruthy();
     fireEvent.click(button);
     expect(start).toHaveBeenCalledWith("general");

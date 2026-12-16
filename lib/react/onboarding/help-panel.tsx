@@ -126,6 +126,7 @@ const HelpPanel = <Route,>({
                       type="button"
                       className="hd-help-panel__topic"
                       data-qa-tour={tour.id}
+                      data-qa-tour-title={tour.title}
                       onClick={() => onStartTour(tour.id)}
                     >
                       <span className="hd-help-panel__text">
