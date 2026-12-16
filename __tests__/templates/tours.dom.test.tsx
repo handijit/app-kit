@@ -84,6 +84,7 @@ describe("tourSteps", () => {
 
   test("gives up on an `open` element that never comes (an empty list)", () => {
     vi.useFakeTimers();
+    let looks = 0;
     try {
       const [step] = tourSteps<Route>(
         {
@@ -95,7 +96,10 @@ describe("tourSteps", () => {
               target: "#record",
               title: "Kayıt",
               content: "Kaydın sayfası.",
+              // An empty list first, then a getter that breaks: neither clicks nor throws.
               open: () => {
+                looks += 1;
+                if (looks === 1) return undefined;
                 throw new Error("no list");
               },
             },
@@ -105,6 +109,7 @@ describe("tourSteps", () => {
       );
       step?.onEnter?.();
       vi.advanceTimersByTime(TOUR_OPEN_WAIT_MS + 200);
+      expect(looks).toBeGreaterThan(1);
       expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();

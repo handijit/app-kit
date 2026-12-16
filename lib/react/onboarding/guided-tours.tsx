@@ -8,6 +8,9 @@ import { useAppKit } from "../provider/app-kit-provider";
  * A step of a guided tour (4.4, TASARIM §11 "Rehber turları"): ui's `TourStep` and, when it is on
  * another screen, the route that brings that screen up first.
  */
+/** What a step's `open` clicks: a selector, or a getter read when the screen is up. */
+type OpenTarget = Exclude<TourTarget, null>;
+
 type GuidedTourStep<Route> = Omit<TourStep, "onEnter"> & {
   /** The screen of the step: the tour opens it, then points at the step's target there. */
   route?: Route;
@@ -17,7 +20,7 @@ type GuidedTourStep<Route> = Omit<TourStep, "onEnter"> & {
    * the user would: a list's first row opens its record. Looked for until `TOUR_OPEN_WAIT_MS`;
    * not there (an empty list), nothing is clicked and the step's target counts as missing.
    */
-  open?: TourTarget;
+  open?: OpenTarget;
 };
 
 /** A guided tour: the general one, or one per main task (`ux/<program>.md` §2). */
@@ -35,8 +38,7 @@ const TOUR_OPEN_WAIT_MS = 2500;
 const OPEN_POLL_MS = 50;
 
 /** The element a target names, or null (a getter that throws finds nothing: a tour never breaks). */
-const elementOf = (target: TourTarget): Element | null => {
-  if (target === null) return null;
+const elementOf = (target: OpenTarget): Element | null => {
   try {
     return typeof target === "string"
       ? document.querySelector(target)
@@ -50,7 +52,7 @@ const elementOf = (target: TourTarget): Element | null => {
  * Clicks the target once it is there. The first look waits a frame: the route's screen replaces
  * the one before it, whose elements could otherwise match.
  */
-const clickWhenPresent = (target: TourTarget): void => {
+const clickWhenPresent = (target: OpenTarget): void => {
   const since = Date.now();
   const look = (): void => {
     const element = elementOf(target);
