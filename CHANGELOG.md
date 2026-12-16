@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.3.3] - 2026-12-16
+
+### Fixed
+
+- **Bugün's fifth tile broke the row.** A cari program has five tiles (UX.md item 8 adds
+  "Ödenmemiş alacaklar"); at 1280 they wrapped unevenly and a long label pushed its count down.
+  The tiles stand in one row, equal in width and height, and the counts and their links line up
+  across the row whichever label wraps. Below 1100px they wrap to rows as before.
+
 ## [4.3.2] - 2026-12-15
 
 ### Fixed

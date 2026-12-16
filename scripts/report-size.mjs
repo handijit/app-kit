@@ -18,8 +18,8 @@ const BUDGETS = {
   "build/program-react.mjs": 6_000,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
-  // 4.1: the order rules' cards and rhythm (10.09 kB measured).
-  "build/styles.css": 10_600,
+  // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).
+  "build/styles.css": 11_200,
   "build/records.css": 1_050,
 };
 const OUTPUTS = [

@@ -70,6 +70,14 @@ describe("one rhythm between blocks (4.1)", () => {
       expect(ruleOf(selector)).toMatch(/padding:\s*var\(--app-card-padding\)/u);
   });
 
+  test("Bugün's tiles stand in one row, their counts on one line (4.3.3)", () => {
+    expect(ruleOf(".hd-home__tiles")).toMatch(/grid-auto-flow:\s*column/u);
+    expect(ruleOf(".hd-home__tiles")).toMatch(
+      /grid-auto-columns:\s*minmax\(0, 1fr\)/u
+    );
+    expect(ruleOf(".hd-home__count")).toMatch(/margin-top:\s*auto/u);
+  });
+
   test("a tab's content starts one rhythm under the tabs", () => {
     expect(ruleOf(".hd-record__layout")).toMatch(
       /padding-top:\s*var\(--app-rhythm\)/u
