@@ -24,6 +24,12 @@ type HelpPanelProps<Route> = {
   onNavigate?: (route: Route) => void;
   /** The box at the panel's foot: how to reach support ("Yanıt bulamadınız mı? …"). */
   support?: ReactNode;
+  /**
+   * 4.4 (TASARIM §11 "Rehber turları"): the guided tours, listed first: the general one and one
+   * per main task. Each starts with `onStartTour`.
+   */
+  tours?: readonly { id: string; title: string; summary?: string }[];
+  onStartTour?: (id: string) => void;
   testId?: string;
 };
 
@@ -39,10 +45,13 @@ const HelpPanel = <Route,>({
   screen,
   onNavigate,
   support,
+  tours = [],
+  onStartTour,
   testId,
 }: HelpPanelProps<Route>): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.templates.help;
+  const tourWords = labels.templates.tours;
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const searchId = useId();
@@ -107,6 +116,34 @@ const HelpPanel = <Route,>({
             prefix={<Search aria-hidden="true" />}
             onChange={(event) => setQuery(event.target.value)}
           />
+          {query === "" && tours.length > 0 && onStartTour !== undefined && (
+            <section className="hd-help-panel__group">
+              <h3 className="hd-help-panel__heading">{tourWords.heading}</h3>
+              <ul className="hd-help-panel__list">
+                {tours.map((tour) => (
+                  <li key={tour.id}>
+                    <button
+                      type="button"
+                      className="hd-help-panel__topic"
+                      data-qa-tour={tour.id}
+                      onClick={() => onStartTour(tour.id)}
+                    >
+                      <span className="hd-help-panel__text">
+                        <span className="hd-help-panel__title">
+                          {tour.title}
+                        </span>
+                        {tour.summary !== undefined && (
+                          <span className="hd-help-panel__summary">
+                            {tour.summary}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {hits.length === 0 ? (
             <EmptyState title={words.empty} size="sm" />
           ) : (

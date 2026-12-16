@@ -12,7 +12,8 @@ const BUDGETS = {
   "build/main.mjs": 5_000,
   // 1.8: the page templates, first run and help (52.75 kB measured; was 47 kB).
   // 2.0: ShellBar, the canvas templates (58.56 kB measured).
-  "build/react.mjs": 64_000,
+  // 4.4: the logo field and its preparation, the guided tours (64.58 kB measured).
+  "build/react.mjs": 66_000,
   "build/records.mjs": 33_500,
   // 3.0: a program's frame and hooks, out of /react.
   "build/program-react.mjs": 6_000,

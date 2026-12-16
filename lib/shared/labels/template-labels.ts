@@ -114,6 +114,28 @@ type TemplateLabels = {
     /** The preview could not be opened (2.4). */
     previewFailed: string;
   };
+  /** Ayarlar › Firma's logo, printed only (4.4, ORTAK D30). */
+  logo: {
+    label: string;
+    hint: string;
+    upload: string;
+    change: string;
+    remove: string;
+    preview: string;
+    working: string;
+    notImage: string;
+    failed: string;
+  };
+  /** The guided tours (4.4, TASARIM §11 "Rehber turları"). */
+  tours: {
+    /** Yardım's list of tours. */
+    heading: string;
+    /** The first start's offer. */
+    offerTitle: string;
+    offerText: string;
+    offerStart: string;
+    offerLater: string;
+  };
   /** A customer's account, the cari kart (4.2, UX.md item 8). */
   account: {
     /** "1.200,00 TL borçlu" (the owner, 15 Dec 2026: never a signed balance). */
@@ -218,6 +240,26 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     saved: (fileName) => `PDF kaydedildi: ${fileName}`,
     previewFailed:
       "Önizleme açılamadı. Pencereyi kapatıp yeniden deneyin; yazdırma ve PDF kaydetme yine çalışır.",
+  },
+  logo: {
+    label: "Logo",
+    hint: "Logo yalnız yazdırılan belgelerde görünür. PNG, JPG ya da SVG seçin.",
+    upload: "Logo yükle",
+    change: "Değiştir",
+    remove: "Kaldır",
+    preview: "Firma logosu",
+    working: "Logo kaydediliyor.",
+    notImage:
+      "Bu dosya kullanılamıyor. PNG, JPG ya da yalnız çizim içeren bir SVG seçin.",
+    failed: "Logo kaydedilemedi. Yeniden deneyin.",
+  },
+  tours: {
+    heading: "Rehber turları",
+    offerTitle: "Programı birlikte tanıyalım mı?",
+    offerText:
+      "Kısa bir tur menüleri ve günlük işin adımlarını ekran üstünde gösterir. Turları sonra Yardım'dan da başlatabilirsiniz.",
+    offerStart: "Turu başlat",
+    offerLater: "Sonra",
   },
   account: {
     owes: (amount) => `${amount} borçlu`,

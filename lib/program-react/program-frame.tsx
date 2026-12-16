@@ -18,7 +18,9 @@ import type { ReactElement, ReactNode } from "react";
 import {
   AppKitProvider,
   AppShell,
+  GuidedTourRunner,
   HelpPanel,
+  TourOffer,
   NavigationProvider,
   ReadOnlyBanner,
   ReadOnlyProvider,
@@ -27,7 +29,11 @@ import {
   useSettingsTarget,
   useNavigation,
 } from "@handijitcom/app-kit/react";
-import type { AppShellProps, HelpArticle } from "@handijitcom/app-kit/react";
+import type {
+  AppShellProps,
+  GuidedTour,
+  HelpArticle,
+} from "@handijitcom/app-kit/react";
 import {
   ProgramStateProvider,
   useProgramClient,
@@ -66,9 +72,19 @@ type ProgramFrameProps<Route extends RouteLike> = {
    * version as read (a new installation has nothing new to tell).
    */
   firstRun?: (done: () => void) => ReactNode;
+  /**
+   * 4.4 (TASARIM §11 "Rehber turları"): the guided tours Yardım lists (the general one first,
+   * then one per main task); each step may open its own screen.
+   */
+  tours?: readonly GuidedTour<Route>[];
+  /** The tour the first start offers, once (`TOUR_OFFER_SEEN`); default the first of `tours`. */
+  offerTour?: string;
   /** Draws the current screen. */
   children: (route: Route) => ReactNode;
 };
+
+/** The first start's tour offer (4.4): set once it is answered, so it shows once. */
+const TOUR_OFFER_SEEN = "tour-offer";
 
 const DAY_MS = 86_400_000;
 
@@ -120,11 +136,16 @@ const Inner = <Route extends RouteLike>({
   help,
   helpScreenOf,
   subscribeRoute,
+  tours = [],
+  offerTour,
   children,
 }: InnerProps<Route>): ReactElement => {
   const navigation = useNavigation<Route>();
   const state = useSubscription();
   const [isHelpOpen, setHelpOpen] = useState(false);
+  const [tourId, setTourId] = useState<string | null>(null);
+  const offer = useSeen(TOUR_OFFER_SEEN);
+  const offered = tours.find((tour) => tour.id === (offerTour ?? tours[0]?.id));
   const [now] = useState(Date.now);
   // "Abone ol": the program's own screen, else Ayarlar opened at Abonelik (3.1).
   const target = useSettingsTarget();
@@ -189,11 +210,31 @@ const Inner = <Route extends RouteLike>({
       >
         {children(navigation.route)}
       </AppShell>
+      <GuidedTourRunner<Route>
+        tour={tours.find((tour) => tour.id === tourId) ?? null}
+        onNavigate={(route) => navigation.navigate(route)}
+        onClose={() => setTourId(null)}
+      />
+      {offered !== undefined && (
+        <TourOffer
+          isOpen={offer.isSeen === false && tourId === null}
+          onStart={() => {
+            void offer.markSeen();
+            setTourId(offered.id);
+          }}
+          onLater={() => void offer.markSeen()}
+        />
+      )}
       {help === undefined ? null : (
         <HelpPanel<Route>
           isOpen={isHelpOpen}
           onClose={() => setHelpOpen(false)}
           topics={help}
+          tours={tours}
+          onStartTour={(id) => {
+            setHelpOpen(false);
+            setTourId(id);
+          }}
           {...(helpScreen === undefined ? {} : { screen: helpScreen })}
           onNavigate={(route) => {
             setHelpOpen(false);
@@ -242,4 +283,4 @@ const ProgramFrame = <Route extends RouteLike>({
 };
 
 export type { ProgramFrameProps };
-export { FIRST_RUN_SEEN, ProgramFrame };
+export { FIRST_RUN_SEEN, ProgramFrame, TOUR_OFFER_SEEN };

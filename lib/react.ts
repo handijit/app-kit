@@ -104,6 +104,26 @@ export {
   StatementTable,
   useAccountStatus,
 } from "./react/account/account";
+export type {
+  GuidedTour,
+  GuidedTourRunnerProps,
+  GuidedTourStep,
+} from "./react/onboarding/guided-tours";
+export {
+  GuidedTourRunner,
+  TourOffer,
+  tourSteps,
+} from "./react/onboarding/guided-tours";
+export type { CompanyLogoFieldProps } from "./react/company-logo/company-logo-field";
+export { CompanyLogoField } from "./react/company-logo/company-logo-field";
+export type { PixelBox } from "./react/company-logo/prepare-logo";
+export {
+  contentBox,
+  fittedSize,
+  LOGO_MAX_SIDE,
+  prepareLogo,
+  svgWithViewBox,
+} from "./react/company-logo/prepare-logo";
 export type { PageProps } from "./react/page/page";
 export { Page } from "./react/page/page";
 export type {

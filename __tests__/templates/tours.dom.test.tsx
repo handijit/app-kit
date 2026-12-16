@@ -1,0 +1,116 @@
+import { act, fireEvent, screen } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
+
+import {
+  GuidedTourRunner,
+  HelpPanel,
+  TourOffer,
+  tourSteps,
+} from "../../lib/react";
+import type { GuidedTour } from "../../lib/react";
+import { renderUi } from "../react-screens/ui";
+
+// The owner, 16 Dec 2026 (TASARIM §11 "Rehber turları"): a general tour and one per main task,
+// started from Yardım; the first start offers the general one.
+
+type Route = { view: string };
+
+const TOUR: GuidedTour<Route> = {
+  id: "general",
+  title: "Programı tanıyın",
+  summary: "Menüler ve günlük iş.",
+  steps: [
+    { id: "menu", target: null, title: "Menü", content: "Soldaki menü." },
+    {
+      id: "orders",
+      target: "#orders",
+      title: "Siparişler",
+      content: "Siparişler burada.",
+      route: { view: "orders" },
+    },
+  ],
+};
+
+describe("tourSteps", () => {
+  test("opens a step's screen when the tour gets there, and leaves a step without one alone", () => {
+    const navigate = vi.fn();
+    const steps = tourSteps(TOUR, navigate);
+    expect(steps[0]).toEqual(TOUR.steps[0]);
+    expect("route" in (steps[1] as object)).toBe(false);
+    steps[1]?.onEnter?.();
+    expect(navigate).toHaveBeenCalledWith({ view: "orders" });
+  });
+});
+
+describe("GuidedTourRunner", () => {
+  test("runs a tour and closes; with none it draws nothing", () => {
+    const close = vi.fn();
+    const { rerender } = renderUi(
+      <GuidedTourRunner<Route>
+        tour={TOUR}
+        onNavigate={vi.fn()}
+        onClose={close}
+      />
+    );
+    expect(screen.getByRole("dialog", { name: "Menü" })).toBeTruthy();
+    expect(screen.getByTestId("guided-tour").hasAttribute("data-ui-tour")).toBe(
+      true
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(close).toHaveBeenCalled();
+    rerender(
+      <GuidedTourRunner<Route>
+        tour={null}
+        onNavigate={vi.fn()}
+        onClose={close}
+      />
+    );
+    expect(screen.queryByTestId("guided-tour")).toBeNull();
+  });
+});
+
+describe("TourOffer", () => {
+  test("offers the general tour once: start or later", async () => {
+    const start = vi.fn();
+    const later = vi.fn();
+    renderUi(<TourOffer isOpen onStart={start} onLater={later} />);
+    expect(
+      screen.getByRole("heading", { name: "Programı birlikte tanıyalım mı?" })
+    ).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Turu başlat" }));
+    });
+    expect(start).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Sonra" }));
+    expect(later).toHaveBeenCalled();
+  });
+});
+
+describe("HelpPanel's tours", () => {
+  test("lists the tours first and starts one; a search hides them", () => {
+    const start = vi.fn();
+    renderUi(
+      <HelpPanel<Route>
+        isOpen
+        onClose={vi.fn()}
+        topics={[]}
+        tours={[TOUR, { id: "intake", title: "Araç kabul" }]}
+        onStartTour={start}
+      />
+    );
+    expect(
+      screen.getByRole("heading", { name: "Rehber turları" })
+    ).toBeTruthy();
+    const button = screen.getByRole("button", { name: /Programı tanıyın/ });
+    expect(button.getAttribute("data-qa-tour")).toBe("general");
+    expect(screen.getByRole("button", { name: "Araç kabul" })).toBeTruthy();
+    fireEvent.click(button);
+    expect(start).toHaveBeenCalledWith("general");
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "kabul" },
+    });
+    expect(
+      screen.queryByRole("heading", { name: "Rehber turları" })
+    ).toBeNull();
+  });
+});

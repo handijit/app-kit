@@ -6,6 +6,27 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-16
+
+Two owner decisions of 16 Dec 2026 (ORTAK D30 "Firma logosu"; TASARIM §11 "Rehber turları").
+
+### Added
+
+- **The company logo, printed only.** `CompanyLogoField`: Ayarlar › Firma's "Logo" with "Logo
+  yükle", its preview, "Değiştir" and "Kaldır"; PNG, JPG or SVG. `prepareLogo` makes the file
+  ready before it is kept: a raster trimmed of its white and see-through margins, kept as PNG
+  (transparency kept), its long side at most 1200 px (`LOGO_MAX_SIDE`); an SVG given the view box
+  of what it draws so it scales with its ratio (one that could run or reach out is refused).
+  `contentBox`, `fittedSize` and `svgWithViewBox` are its parts. `CompanyLogoSettings`
+  (program-react) wires it to engine-kit 1.10's `COMPANY_CHANNELS.logo` and `saveLogo`; a document
+  takes the logo from engine-kit's `companyLogoUrl`, and document-theme 1.6 fits any shape.
+- **Guided tours.** `GuidedTour` (`{ id, title, summary?, steps }`), each step ui's `TourStep`
+  (with `animation: <TourMotion …/>`) and an optional `route` that brings its screen up first
+  (`tourSteps`, `GuidedTourRunner`). `ProgramFrame`'s `tours` are listed first in Yardım
+  ("Rehber turları"; `HelpPanel`'s `tours` and `onStartTour`); the first start offers the general
+  tour once (`offerTour`, default the first; `TourOffer`, the mark `TOUR_OFFER_SEEN`).
+- Requires `@handijitcom/ui` ^4.7.0 and `@handijitcom/engine-kit` ^1.10.0.
+
 ## [4.3.3] - 2026-12-16
 
 ### Fixed

@@ -117,6 +117,136 @@ describe("ProgramFrame", () => {
     );
   });
 
+  // 4.4 (TASARIM §11 "Rehber turları"): Yardım lists the tours; the first start offers one.
+  test("should offer the general tour once and run a tour from Yardım over the screens", async () => {
+    mocks.state.value = { status: "active" };
+    // jsdom draws nothing: an element on the page counts as visible to the tour.
+    Object.defineProperty(Element.prototype, "checkVisibility", {
+      configurable: true,
+      value: () => true,
+    });
+    const seen: string[] = [];
+    const desktop = {
+      invoke: vi.fn(async (channel: string, input?: unknown) => {
+        if (channel === "program:seen") return [...seen];
+        if (channel === "program:mark-seen") {
+          seen.push((input as { key: string }).key);
+          return [...seen];
+        }
+        return undefined;
+      }),
+    };
+    const tours = [
+      {
+        id: "general",
+        title: "Programı tanıyın",
+        steps: [
+          {
+            id: "orders",
+            target: "#orders-screen",
+            title: "Siparişler",
+            content: "Siparişler burada.",
+            route: { view: "orders" },
+          },
+        ],
+      },
+      {
+        id: "task",
+        title: "Sipariş aç",
+        steps: [
+          { id: "one", target: null, title: "Bir adım", content: "Tek adım." },
+        ],
+      },
+    ];
+    render(
+      <ProgramFrame<Route>
+        name="Han Dijit Referans"
+        glyph="bookmarked-page"
+        bridge={desktop}
+        initial={{ view: "today" }}
+        items={items}
+        help={[]}
+        tours={tours}
+      >
+        {(route) => (
+          <p data-testid="screen" id={`${route.view}-screen`}>
+            {route.view}
+          </p>
+        )}
+      </ProgramFrame>
+    );
+    const start = await screen.findByRole("button", { name: "Turu başlat" });
+    await act(async () => {
+      fireEvent.click(start);
+    });
+    expect(desktop.invoke).toHaveBeenCalledWith("program:mark-seen", {
+      key: "tour-offer",
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("screen").textContent).toBe("orders")
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Siparişler" })
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Bitir" }));
+    fireEvent.click(screen.getAllByText("Yardım")[0] as HTMLElement);
+    fireEvent.click(await screen.findByRole("button", { name: "Sipariş aç" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Bir adım" })
+    ).toBeTruthy();
+    delete (Element.prototype as { checkVisibility?: unknown }).checkVisibility;
+  });
+
+  test("should offer a named tour, and leave it for later", async () => {
+    const desktop = {
+      invoke: vi.fn(async (channel: string) =>
+        channel === "program:seen" ? [] : undefined
+      ),
+    };
+    render(
+      <ProgramFrame<Route>
+        name="Han Dijit Referans"
+        glyph="bookmarked-page"
+        bridge={desktop}
+        initial={{ view: "today" }}
+        items={items}
+        tours={[
+          { id: "a", title: "A", steps: [] },
+          { id: "b", title: "B", steps: [] },
+        ]}
+        offerTour="missing"
+      >
+        {(route) => <p>{route.view}</p>}
+      </ProgramFrame>
+    );
+    expect(screen.queryByRole("button", { name: "Turu başlat" })).toBeNull();
+  });
+
+  test("should leave the offer for later", async () => {
+    const desktop = {
+      invoke: vi.fn(async (channel: string) =>
+        channel === "program:seen" ? [] : undefined
+      ),
+    };
+    render(
+      <ProgramFrame<Route>
+        name="Han Dijit Referans"
+        glyph="bookmarked-page"
+        bridge={desktop}
+        initial={{ view: "today" }}
+        items={items}
+        tours={[{ id: "b", title: "B", steps: [] }]}
+        offerTour="b"
+      >
+        {(route) => <p>{route.view}</p>}
+      </ProgramFrame>
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Sonra" }));
+    expect(desktop.invoke).toHaveBeenCalledWith("program:mark-seen", {
+      key: "tour-offer",
+    });
+  });
+
   test("should do without settings, search, help or a subscribe screen", () => {
     mocks.state.value = { status: "trial" };
     render(
