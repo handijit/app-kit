@@ -933,10 +933,12 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-list-detail__title,
 .hd-return__title,
 .hd-document__title,
+/* 5.0.1: a card's heading is a card title (TASARIM §6: 18 px, title-4; qa 3.6 card-heading). */
 .hd-calendar-board__title {
   margin: 0;
-  font-size: var(--hd-type-h3-size);
-  font-weight: var(--hd-type-h3-weight);
+  font-size: var(--hd-type-title-4-size);
+  font-weight: var(--hd-type-title-4-weight);
+  line-height: var(--hd-type-title-4-line-height);
 }
 
 .hd-companies__description,

@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-12-17
+
+### Fixed
+
+- The calendar board's period title ("17 Aralık 2026") sits in the list's card but was drawn at
+  the page-heading size (`h3`, 22 px). It is a card title now (`title-4`, 18 px, TASARIM §6), as
+  qa 3.6's `layout.card-heading` checks.
+
 ## [5.0.0] - 2026-12-16
 
 D41 (program-docs 77cd9fd): the account, the trial, the browser round trips and Eklentiler as a
