@@ -14,7 +14,7 @@ import {
 } from "@handijitcom/subscription/react";
 import { useEffect, useMemo, useState } from "react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
-import { Puzzle } from "react-bootstrap-icons";
+import { Key, Puzzle } from "react-bootstrap-icons";
 
 import {
   AppKitProvider,
@@ -140,6 +140,44 @@ const FirstRunGate = ({
   );
 };
 
+/** What the frame says when the session cannot be kept on this computer. */
+const SIGN_IN_MEMORY_TEXT =
+  "Oturumunuz bu bilgisayarda hatırlanamıyor: işletim sisteminin anahtar deposuna erişilemedi. Program çalışmaya devam eder; her açılışta yeniden giriş yapmanız gerekebilir.";
+
+/**
+ * The calm strip when the operating system's key store is unavailable or its access was denied
+ * (the macOS keychain prompt answered "Reddet"): the program works, the session ends with it.
+ * Main checks the store before the subscription decides, so the answer is known once the frame
+ * opens. Nothing is drawn while the session can be kept.
+ */
+const SignInMemoryNotice = (): ReactElement | null => {
+  const client = useProgramClient();
+  const [canRemember, setCanRemember] = useState(true);
+  useEffect(() => {
+    let isLive = true;
+    client
+      .info()
+      .then((info) => {
+        if (isLive) setCanRemember(info.canRememberSignIn);
+      })
+      .catch(() => undefined);
+    return () => {
+      isLive = false;
+    };
+  }, [client]);
+  if (canRemember) return null;
+  return (
+    <div
+      className="hd-read-only-banner"
+      role="status"
+      data-testid="sign-in-memory-notice"
+    >
+      <Key aria-hidden="true" className="hd-read-only-banner__icon" />
+      <p className="hd-read-only-banner__text">{SIGN_IN_MEMORY_TEXT}</p>
+    </div>
+  );
+};
+
 const Inner = <Route extends RouteLike>({
   name,
   glyph,
@@ -201,13 +239,16 @@ const Inner = <Route extends RouteLike>({
         {...(help === undefined ? {} : { onOpenHelp: () => setHelpOpen(true) })}
         {...(search === undefined ? {} : { search })}
         banner={
-          <ReadOnlyBanner
-            actions={
-              <SubscriptionActions
-                onSignIn={() => void bridge.invoke("auth:sign-in")}
-              />
-            }
-          />
+          <>
+            <SignInMemoryNotice />
+            <ReadOnlyBanner
+              actions={
+                <SubscriptionActions
+                  onSignIn={() => void bridge.invoke("auth:sign-in")}
+                />
+              }
+            />
+          </>
         }
         footer={
           // The canvas's trial box with "Abone ol", also while the page is awaited

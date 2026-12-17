@@ -13,6 +13,7 @@ import { authContract, createAuth } from "@handijitcom/electron/auth";
 import type { Auth, AuthOptions } from "@handijitcom/electron/auth";
 import {
   applyTestDataSwitch,
+  createSecretStore,
   createSettingsStore,
   createTray,
   startApp,
@@ -181,10 +182,11 @@ const jobsSchema = z.object({
  * Starts a Han Dijit desktop program (one function, so no program and no engine copies its
  * start): the test data switch of a local build, the development data folder when unpackaged
  * (ELECTRON_APP section 8), the company registry (`companies/<id>/{data.sqlite, attachments,
- * backups}`, ORTAK section 1), the data process in Electron's utility process, the session and the
- * subscription (add-ons read once at start: a newly bought add-on asks for a restart), the trial's
- * guard in front of every page call, the backup with its automatic job and the program's jobs on
- * app-kit's scheduler, the backup at close, the tray, the updater hook, then the window. The quit
+ * backups}`, ORTAK section 1), the data process in Electron's utility process, the trial's guard
+ * in front of every page call, the backup with its automatic job and the program's jobs on
+ * app-kit's scheduler, the backup at close, the tray, the updater hook, then the window; once it
+ * is on screen, the key store's check, the session and the subscription (add-ons read once at
+ * start: a newly bought add-on asks for a restart), which may wait on an OS prompt. The quit
  * waits for the scheduler, the backup at close and the data process. Resolves null when another
  * instance already runs.
  */
@@ -279,6 +281,9 @@ const startProgram = async (
     },
   });
   let addons: string[] = [];
+  // Whether the session can be kept on this computer (the key store answers); checked once the
+  // window is on screen, true until then so nothing flashes.
+  let canRememberSignIn = true;
   const restart = (): void => {
     app.relaunch();
     app.quit();
@@ -329,7 +334,13 @@ const startProgram = async (
         backup: () => ready().backup.service,
         settings: () => ready().settings,
         seen: () => ready().seen as never,
-        info: () => ({ name, product, version: app.getVersion(), addons }),
+        info: () => ({
+          name,
+          product,
+          version: app.getVersion(),
+          addons,
+          canRememberSignIn,
+        }),
         channels: new Set(options.channels),
         guard,
         dialog,
@@ -383,13 +394,7 @@ const startProgram = async (
       for (const job of options.jobs?.(data) ?? []) scheduler.register(job);
       parts = { settings, seen, backup, scheduler };
 
-      auth.attach(started);
       registerSubscriptionIpc({ subscription, policy: started.policy });
-      await subscription.start();
-      const isAddonEnabled = createAddonPredicate(subscription.license());
-      addons = [...(subscription.license()?.claims.addons ?? [])].filter(
-        isAddonEnabled
-      );
       await data.whenReady();
       // Every program's file is its company (ORTAK section 1): a new file is set up as the
       // registry's company before the program's own setup and the first window.
@@ -412,6 +417,23 @@ const startProgram = async (
         });
       await scheduler.start();
       options.updater?.(started);
+    },
+    // The key store only once the window is on screen (electron 1.10): macOS may ask the user
+    // for its item, and the window shows the subscription's "checking" cover meanwhile. The
+    // check comes first, so the frame knows before it opens whether the session can be kept.
+    afterWindow: async (started) => {
+      const secrets = options.auth.secretStore ?? createSecretStore();
+      canRememberSignIn = await secrets.isAvailable().catch(() => false);
+      if (!canRememberSignIn)
+        started.logger.warn(
+          "The key store is unavailable; the session lasts until the program closes"
+        );
+      auth.attach(started);
+      await subscription.start();
+      const isAddonEnabled = createAddonPredicate(subscription.license());
+      addons = [...(subscription.license()?.claims.addons ?? [])].filter(
+        isAddonEnabled
+      );
     },
   });
   if (context === null) return null;

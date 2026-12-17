@@ -55,6 +55,7 @@ type ProgramHandlersOptions<Window> = {
     product: string;
     version: string;
     addons: string[];
+    canRememberSignIn: boolean;
   };
   /** The data process's channels a page may call. */
   readonly channels: ReadonlySet<string>;

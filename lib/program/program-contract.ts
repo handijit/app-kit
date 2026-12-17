@@ -61,6 +61,7 @@ const PROGRAM_CONTRACT = defineContract({
         product: z.string(),
         version: z.string(),
         addons: z.array(z.string()),
+        canRememberSignIn: z.boolean(),
       }),
     },
     "program:trial": {

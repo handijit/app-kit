@@ -69,6 +69,7 @@ const setup = (
       product: "ornek",
       version: "1.0.0",
       addons: [],
+      canRememberSignIn: true,
     }),
     channels: new Set(["records:list", "records:save"]),
     guard: guard as never,

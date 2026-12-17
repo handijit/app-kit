@@ -29,6 +29,11 @@ type ProgramInfo = {
   readonly product: string;
   readonly version: string;
   readonly addons: readonly string[];
+  /**
+   * Whether the session can be kept on this computer: false when the operating system's key
+   * store is unavailable or its access was denied (the frame says so; signing in still works).
+   */
+  readonly canRememberSignIn: boolean;
 };
 
 /** An operation's refusal: why it did not happen, in the words the user reads. */

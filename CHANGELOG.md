@@ -6,6 +6,28 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-17
+
+A production program showed no window at start, only the macOS keychain prompt ("… Safe Storage"):
+`startProgram` awaited the session and the subscription, which read the key store, before the
+window.
+
+### Fixed
+
+- **`startProgram`** opens the window first and reaches the key store only once it is on screen
+  (`@handijitcom/electron` 1.10's `afterWindow`): the key store's check, the session's `attach` and
+  the subscription's `start`. The subscription's "checking" cover shows while a prompt waits.
+
+### Added
+
+- **`program:info`'s `canRememberSignIn`**: false when the operating system's key store is
+  unavailable or its access was denied. **`ProgramFrame`** then shows a calm strip: "Oturumunuz bu
+  bilgisayarda hatırlanamıyor…"; the program goes on working.
+
+### Changed
+
+- The `@handijitcom/electron` peer is `^1.10.0`.
+
 ## [5.0.1] - 2026-12-17
 
 ### Fixed

@@ -433,11 +433,15 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
 - `startProgram`: the test data switch of a local build, the development data folder, the company
   registry (3.0: a new data file set up as the registry's company, `core.company.ensure` of
   engine-kit 1.9, before `setup` and the first window), the data process in Electron's utility
-  process, the session and the subscription, the
+  process, the
   trial's guard in front of every page call (`program:invoke`; a data refusal comes back as an
   answer), the backup with its automatic job and the program's jobs on the scheduler, the backup at
-  close, the tray, the updater, then the window; the quit waits for the scheduler, the backup and the
-  data process. Channels: `program:invoke`, `program:info`, `program:trial`, `program:restart`,
+  close, the tray, the updater, then the window; once the window is on screen (5.1, electron's
+  `afterWindow`), the key store's check, the session and the subscription, so a macOS keychain
+  prompt never leaves the user without a window (the subscription's "checking" cover shows
+  meanwhile). `program:info`'s `canRememberSignIn` is false when the key store is unavailable or
+  denied, and `ProgramFrame` then says the session cannot be kept on this computer. The quit waits
+  for the scheduler, the backup and the data process. Channels: `program:invoke`, `program:info`, `program:trial`, `program:restart`,
   `backup:*` (`PROGRAM_CHANNELS`).
 - `createProgramClient(bridge)` (pure entry): the page's calls; `call` answers a value or a refusal
   (`isProgramRefusal`).

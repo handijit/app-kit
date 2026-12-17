@@ -516,6 +516,51 @@ describe("ProgramFrame", () => {
     await waitFor(() => expect(choose).not.toHaveBeenCalled());
   });
 
+  test("should say so when the key store is denied, and nothing while it answers", async () => {
+    const withStore = (canRememberSignIn: boolean) => ({
+      invoke: vi.fn(async (channel: string) => {
+        if (channel === "program:seen") return [];
+        if (channel === "program:info")
+          return {
+            name: "n",
+            product: "p",
+            version: "1.2.0",
+            addons: [],
+            canRememberSignIn,
+          };
+        return undefined;
+      }),
+    });
+    const frame = (desktop: ReturnType<typeof withStore>) => (
+      <ProgramFrame<Route>
+        name="Han Dijit Sablon"
+        glyph="program-frame"
+        bridge={desktop}
+        initial={{ view: "today" }}
+        items={items}
+      >
+        {(route) => <p data-testid="screen">{route.view}</p>}
+      </ProgramFrame>
+    );
+    const denied = withStore(false);
+    const view = render(frame(denied));
+    const notice = await screen.findByTestId("sign-in-memory-notice");
+    expect(notice.getAttribute("role")).toBe("status");
+    expect(notice.textContent).toMatch(
+      /Oturumunuz bu bilgisayarda hatırlanamıyor/
+    );
+    // The program still works under it.
+    expect(screen.getByTestId("screen").textContent).toBe("today");
+    view.unmount();
+
+    const kept = withStore(true);
+    render(frame(kept));
+    await waitFor(() =>
+      expect(kept.invoke).toHaveBeenCalledWith("program:info")
+    );
+    expect(screen.queryByTestId("sign-in-memory-notice")).toBeNull();
+  });
+
   test("should show the first start once, then the program (3.1.1)", async () => {
     let seen: string[] = [];
     let answer: (value: string[]) => void = () => undefined;
@@ -530,7 +575,13 @@ describe("ProgramFrame", () => {
           return seen;
         }
         if (channel === "program:info")
-          return { name: "n", product: "p", version: "1.2.0", addons: [] };
+          return {
+            name: "n",
+            product: "p",
+            version: "1.2.0",
+            addons: [],
+            canRememberSignIn: true,
+          };
         return undefined;
       }),
     };

@@ -14,9 +14,17 @@ const m = vi.hoisted(() => {
       ),
     };
   };
+  const order: string[] = [];
   return {
     listeners,
     store,
+    order,
+    secrets: {
+      isAvailable: vi.fn(async (): Promise<boolean> => {
+        order.push("secret-store");
+        return true;
+      }),
+    },
     app: {
       isPackaged: false,
       getPath: vi.fn((name: string) =>
@@ -54,9 +62,12 @@ const m = vi.hoisted(() => {
       stop: vi.fn(async () => undefined),
     },
     spawn: { fork: vi.fn() },
-    auth: { handlers: { "auth:state": vi.fn() }, attach: vi.fn() },
+    auth: {
+      handlers: { "auth:state": vi.fn() },
+      attach: vi.fn(() => void order.push("auth")),
+    },
     subscription: {
-      start: vi.fn(async () => undefined),
+      start: vi.fn(async () => void order.push("subscription")),
       license: vi.fn((): unknown => ({
         claims: { addons: ["sms", "e-fatura"] },
       })),
@@ -126,6 +137,7 @@ vi.mock("@handijitcom/electron/auth", () => ({
 }));
 vi.mock("@handijitcom/electron/main", () => ({
   applyTestDataSwitch: vi.fn(),
+  createSecretStore: vi.fn(() => m.secrets),
   createSettingsStore: vi.fn(
     async ({ schema }: { schema: { parse: (value: unknown) => object } }) =>
       m.store(schema.parse({}))
@@ -137,6 +149,7 @@ vi.mock("@handijitcom/electron/main", () => ({
         context: unknown
       ) => Record<string, (input?: unknown) => unknown>;
       beforeWindow: (context: unknown) => Promise<void>;
+      afterWindow: (context: unknown) => Promise<void>;
     }) => {
       const context = {
         logger: { warn: vi.fn(), error: vi.fn() },
@@ -148,6 +161,8 @@ vi.mock("@handijitcom/electron/main", () => ({
       (m as { context?: unknown }).context = context;
       if (m.startResult.value === null) return null;
       await options.beforeWindow(context);
+      m.order.push("window");
+      await options.afterWindow(context);
       return m.startResult.value;
     }
   ),
@@ -208,6 +223,7 @@ const handlers = (): Handlers =>
 
 beforeEach(() => {
   m.startResult.value = "context";
+  m.order.length = 0;
   m.listeners.clear();
   m.app.isPackaged = false;
   m.registry.list.mockReturnValue([]);
@@ -263,6 +279,7 @@ describe("startProgram", () => {
       product: "ornek",
       version: "1.2.3",
       addons: ["sms"],
+      canRememberSignIn: true,
     });
     expect(await handlers()["program:trial"]?.()).toEqual([
       { key: "kayit", label: "kayıt", used: 1, max: 5 },
@@ -288,6 +305,43 @@ describe("startProgram", () => {
       restored: false,
     });
     expect(m.dialog.showOpenDialog.mock.lastCall?.[0]).toBe("window");
+  });
+
+  test("should open the window before any key store call, and start the session after it", async () => {
+    await startProgram(OPTIONS);
+    // The guard: a macOS keychain prompt can never hold the window back.
+    expect(m.order).toEqual(["window", "secret-store", "auth", "subscription"]);
+    expect(
+      (await handlers()["program:info"]?.()) as { canRememberSignIn: boolean }
+    ).toMatchObject({ canRememberSignIn: true });
+  });
+
+  test("should tell the frame when the key store is denied, and still start", async () => {
+    m.secrets.isAvailable.mockRejectedValueOnce(new Error("denied"));
+    const program = await startProgram(OPTIONS);
+    expect(program).not.toBeNull();
+    expect(m.subscription.start).toHaveBeenCalled();
+    expect(await handlers()["program:info"]?.()).toMatchObject({
+      canRememberSignIn: false,
+    });
+    const context = (
+      m as unknown as {
+        context: { logger: { warn: ReturnType<typeof vi.fn> } };
+      }
+    ).context;
+    expect(context.logger.warn).toHaveBeenCalledWith(
+      expect.stringMatching(/key store is unavailable/)
+    );
+  });
+
+  test("should check the session's own store when the build gives one", async () => {
+    const own = { isAvailable: vi.fn(async () => false) };
+    await startProgram({
+      ...OPTIONS,
+      auth: { authorizeUrl: "x", secretStore: own } as never,
+    });
+    expect(own.isAvailable).toHaveBeenCalled();
+    expect(m.secrets.isAvailable).not.toHaveBeenCalled();
   });
 
   test("should wait for the scheduler, the backup and the data process at quit", async () => {
