@@ -239,4 +239,58 @@ describe("RecordFormDialog", () => {
       expect(spanOf({ kind, label: "a" } as never)).toBe(4);
     expect(spanOf({ kind: "email", label: "a" })).toBe(6);
   });
+
+  test("6.0.1: a new form's preset references show their names, never the ids", async () => {
+    const definition = {
+      ...PRODUCT,
+      fields: {
+        ...PRODUCT.fields,
+        masters: {
+          kind: "ref-list" as const,
+          record: "supplier",
+          label: "Ustalar",
+        },
+      },
+    } as unknown as typeof PRODUCT;
+    let answer: (names: ReadonlyMap<string, string>) => void = () => undefined;
+    const refLabels = vi.fn(
+      () =>
+        new Promise<ReadonlyMap<string, string>>((resolve) => {
+          answer = resolve;
+        })
+    );
+    render(
+      dialog({
+        definition,
+        terms: recordTerms(definition, term),
+        fields: ["name", "supplier", "masters"],
+        initial: { supplier: "01a28ac5-id", masters: ["01a28ac5-id"] },
+        options: vi.fn(async () => []),
+        refLabels,
+      })
+    );
+    await flush();
+    expect(document.body.textContent).not.toContain("01a28ac5-id");
+    expect(screen.getAllByText("Yükleniyor…").length).toBeGreaterThan(0);
+    expect(refLabels).toHaveBeenCalledWith("supplier", ["01a28ac5-id"]);
+    await act(async () => {
+      answer(new Map([["01a28ac5-id", "Usta Ali"]]));
+      await Promise.resolve();
+    });
+    expect(screen.getAllByText("Usta Ali").length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain("01a28ac5-id");
+  });
+
+  test("6.0.1: a name given with the starting values needs no read", async () => {
+    render(
+      dialog({
+        fields: ["name", "supplier"],
+        initial: { supplier: "s9", supplier__display: "Rize Çay A.Ş." },
+        options: vi.fn(async () => []),
+      })
+    );
+    await flush();
+    expect(screen.getAllByText("Rize Çay A.Ş.").length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain("s9");
+  });
 });

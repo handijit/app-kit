@@ -17,7 +17,7 @@ type RefListPickerProps = {
   onChange: (value: string[]) => void;
   /** Main's search of the referenced record's choices. */
   search: RefOptions | undefined;
-  /** The names of chosen ids known beforehand (`useRefLabels`); else the id is shown. */
+  /** The names of chosen ids known beforehand (`useRefLabels`); else "Yükleniyor…" until the search names them. */
   names?: Readonly<Record<string, string>>;
   /** The group's accessible name: the field's label. */
   label: string;
@@ -56,8 +56,9 @@ const RefListPicker = ({
     if (!isReadOnly) first.current("");
   }, [isReadOnly]);
 
+  // 6.0.1: an id is never shown; until its name is read the chip says so.
   const nameOf = (id: string): string =>
-    known.get(id)?.label ?? names[id] ?? id;
+    known.get(id)?.label ?? names[id] ?? words.form.nameLoading;
   return (
     <div
       className="hd-record-ref-list"

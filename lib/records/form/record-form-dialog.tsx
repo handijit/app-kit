@@ -22,7 +22,8 @@ import {
   valuesToSave,
 } from "../fields/values";
 import type { FormValues } from "../fields/values";
-import type { RefDisplay } from "../list/use-ref-labels";
+import type { RefDisplay, RefLabels } from "../list/use-ref-labels";
+import { useFormRefNames } from "./use-form-ref-names";
 import type { RecordTerms } from "../terms";
 import { useRecordTexts } from "../texts";
 import { titleOf } from "../title";
@@ -82,6 +83,11 @@ type RecordFormDialogProps = {
   renderField?: Readonly<Record<string, FieldRenderer>>;
   /** A `ref` field's display text in the row; default main's `<field>__display`. */
   refDisplay?: RefDisplay;
+  /**
+   * 6.0.1: reads the names of references the dialog starts with (`initial`'s preset ones) that
+   * `refDisplay` does not know; the same function `RecordScreen` takes.
+   */
+  refLabels?: RefLabels;
   /** The row main wrote; the dialog has closed itself. */
   onSaved: (row: RecordRow, isNew: boolean) => void;
   testId?: string;
@@ -115,6 +121,7 @@ const RecordFormDialog = ({
   options,
   renderField = {},
   refDisplay = ownDisplay,
+  refLabels,
   onSaved,
   testId,
 }: RecordFormDialogProps): ReactElement => {
@@ -130,6 +137,13 @@ const RecordFormDialog = ({
       ? { ...initialValues(definition), ...initial }
       : valuesOf(definition, row);
   const [values, setValues] = useState<FormValues>(opened);
+  const refNames = useFormRefNames(
+    definition,
+    row,
+    values,
+    refDisplay,
+    refLabels
+  );
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [formProblem, setFormProblem] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
@@ -262,7 +276,10 @@ const RecordFormDialog = ({
                 value={values[key]}
                 onChange={(value) => change(key, value)}
                 error={problems[key]}
-                display={row === null ? undefined : refDisplay(key, row)}
+                display={refNames.display(key)}
+                displays={
+                  field.kind === "ref-list" ? refNames.displays(key) : undefined
+                }
                 resolve={terms.label}
                 options={options}
                 isReadOnly={field.readOnly === true}

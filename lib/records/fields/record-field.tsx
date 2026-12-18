@@ -62,7 +62,8 @@ const useRefOptions = (
   record: string,
   value: unknown,
   display: string | undefined,
-  search: RefOptions | undefined
+  search: RefOptions | undefined,
+  loading: string
 ): {
   options: RefOption[];
   isLoading: boolean;
@@ -72,7 +73,8 @@ const useRefOptions = (
   // The current value stays among the choices, so the trigger shows its name.
   const current =
     typeof value === "string" && value !== ""
-      ? (known.get(value) ?? { value, label: display ?? value })
+      ? // 6.0.1: an id is never shown; until its name is read the trigger says so.
+        (known.get(value) ?? { value, label: display ?? loading })
       : null;
   const options =
     current === null || found.some((option) => option.value === current.value)
@@ -93,7 +95,8 @@ const RefControl = ({
     props.field.record,
     props.value,
     props.display,
-    props.options
+    props.options,
+    words.nameLoading
   );
   // The first choices are there when the list opens.
   const first = useRef(onSearch);

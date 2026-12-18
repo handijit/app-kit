@@ -68,6 +68,8 @@ type RecordTexts = {
     conflictTheirs: string;
     conflictCompare: string;
     conflictLoadTheirs: string;
+    /** 6.0.1: a chosen reference whose name is still being read (its id is never shown). */
+    nameLoading: string;
     /** A `ref-list` chip's remove button: "Kaldır: Ankara". */
     removeChoice: (name: string) => string;
     /** A `rows` field's button that adds a row. */
@@ -244,6 +246,7 @@ const RECORD_TEXTS: RecordTexts = {
     finalNotice:
       "Bu belge kesinleşti; değiştirilemez ve silinemez. Düzeltmek için iptal ya da iade belgesi kesin.",
     choose: "Seçin",
+    nameLoading: "Yükleniyor…",
     searchChoice: "Ara",
     noChoice: "Eşleşen kayıt yok",
     clear: "Seçimi kaldır",

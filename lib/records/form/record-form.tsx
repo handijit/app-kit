@@ -32,7 +32,8 @@ import {
   valuesToSave,
 } from "../fields/values";
 import type { FormValues } from "../fields/values";
-import type { RefDisplay } from "../list/use-ref-labels";
+import type { RefDisplay, RefLabels } from "../list/use-ref-labels";
+import { useFormRefNames } from "./use-form-ref-names";
 import type { RecordTerms } from "../terms";
 import { useRecordTexts } from "../texts";
 import { titleOf } from "../title";
@@ -63,29 +64,16 @@ type RecordFormProps = {
   draftStore?: DraftStore;
   /** A `ref` field's display text in a row (`useRefLabels`); default main's `<field>__display`. */
   refDisplay?: RefDisplay;
+  /**
+   * 6.0.1: reads the names of references the form starts with (a new record's preset ones) that
+   * `refDisplay` does not know; the same function `RecordScreen` takes.
+   */
+  refLabels?: RefLabels;
 };
 
 const ownDisplay: RefDisplay = (key, row) => {
   const given = row[`${key}__display`];
   return typeof given === "string" ? given : undefined;
-};
-
-/**
- * A `ref-list` field's names in a row by id, each read alone (`RefDisplay` joins them); an id not
- * read yet is left out.
- */
-const namesOf = (
-  refDisplay: RefDisplay,
-  key: string,
-  row: Readonly<Record<string, unknown>>
-): Record<string, string> => {
-  const ids = Array.isArray(row[key]) ? (row[key] as unknown[]) : [];
-  return Object.fromEntries(
-    ids.flatMap((id) => {
-      const name = refDisplay(key, { [key]: [id] });
-      return name === undefined ? [] : [[id, name]];
-    })
-  );
 };
 
 /** Field key → the sentence under it. */
@@ -112,6 +100,7 @@ const RecordForm = ({
   canRestore = true,
   draftStore,
   refDisplay = ownDisplay,
+  refLabels,
 }: RecordFormProps): ReactElement => {
   const texts = useRecordTexts();
   const words = texts.form;
@@ -126,6 +115,13 @@ const RecordForm = ({
     values: opened,
   });
   const [values, setValues] = useState<FormValues>(opened);
+  const refNames = useFormRefNames(
+    definition,
+    row,
+    values,
+    refDisplay,
+    refLabels
+  );
   const [problems, setProblems] = useState<Problems>({});
   const [formProblem, setFormProblem] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
@@ -483,11 +479,9 @@ const RecordForm = ({
               value={values[key]}
               onChange={(value) => change(key, value)}
               error={problems[key]}
-              display={row === null ? undefined : refDisplay(key, row)}
+              display={refNames.display(key)}
               displays={
-                row === null || field.kind !== "ref-list"
-                  ? undefined
-                  : namesOf(refDisplay, key, row)
+                field.kind === "ref-list" ? refNames.displays(key) : undefined
               }
               resolve={terms.label}
               options={options}

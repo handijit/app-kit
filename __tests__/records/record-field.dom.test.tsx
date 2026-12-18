@@ -283,8 +283,13 @@ describe("RecordField", () => {
         options={options}
       />
     );
-    // The current value keeps its id as its name when main sent no display text.
-    expect(within(control()).getByRole("combobox").textContent).toContain("s9");
+    // 6.0.1: with no name yet the trigger says so; the id is never shown.
+    expect(within(control()).getByRole("combobox").textContent).toContain(
+      "Yükleniyor…"
+    );
+    expect(within(control()).getByRole("combobox").textContent).not.toContain(
+      "s9"
+    );
     // The picker is named by its field's label, its text is the value (U01).
     expect(
       within(control()).getByRole("combobox", { name: "Alan" })

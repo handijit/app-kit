@@ -132,7 +132,7 @@ describe("RecordField: ref-list", () => {
         displays={{ t9: "Eski etiket" }}
       />
     );
-    // A name main sent wins; one known beforehand comes next; else the id.
+    // A name main sent wins; one known beforehand comes next; never the id (6.0.1).
     expect(
       await screen.findByRole("button", { name: F.removeChoice("Acil") })
     ).toBeTruthy();
@@ -140,12 +140,12 @@ describe("RecordField: ref-list", () => {
       await screen.findByRole("button", { name: F.removeChoice("Eski etiket") })
     ).toBeTruthy();
     expect(
-      await screen.findByRole("button", { name: F.removeChoice("t8") })
+      await screen.findByRole("button", { name: F.removeChoice("Yükleniyor…") })
     ).toBeTruthy();
     expect(options).toHaveBeenCalledWith("tag", "");
     expect(await violationsInBothThemes(screen.getByRole("main"))).toEqual([]);
     fireEvent.click(
-      await screen.findByRole("button", { name: F.removeChoice("t8") })
+      await screen.findByRole("button", { name: F.removeChoice("Yükleniyor…") })
     );
     expect(value()).toEqual(["t1", "t9"]);
     fireEvent.click(
@@ -454,10 +454,10 @@ describe("RecordScreen: ref-list and rows", () => {
       await screen.findByRole("button", { name: F.removeChoice("Ad t1") })
     ).toBeTruthy();
     expect(
-      await screen.findByRole("button", { name: F.removeChoice("t2") })
+      await screen.findByRole("button", { name: F.removeChoice("Yükleniyor…") })
     ).toBeTruthy();
     fireEvent.click(
-      await screen.findByRole("button", { name: F.removeChoice("t2") })
+      await screen.findByRole("button", { name: F.removeChoice("Yükleniyor…") })
     );
     fireEvent.change(field("stages.1.note"), { target: { value: " y " } });
     fireEvent.click(await screen.findByRole("button", { name: F.save }));

@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.0.1] - 2026-12-18
+
+### Fixed
+
+- **A new form showed a preset reference's id** ("01a28ac5-…", qa `text.id-code`, oto-servis
+  "Randevu ver") until a search named it. A reference picker never shows an id now: until its name
+  is known it says "Yükleniyor…" (`form.nameLoading`). `RecordForm` and `RecordFormDialog` read the
+  names of the references they start with (`initial` and the current values, `ref` and `ref-list`)
+  through the new `refLabels` prop (the function `RecordScreen` takes; `RecordScreen` passes its
+  own to its form), and a `<field>__display` given with the starting values is used as it is.
+  `RecordFormDialog` now names a `ref-list` field's chips too.
+
 ## [6.0.0] - 2026-12-18
 
 The owner's feedback of 18 Dec 2026 (S1–S5) for every program. README "Migrating to 6.0".

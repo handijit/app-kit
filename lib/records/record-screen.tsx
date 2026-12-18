@@ -649,6 +649,7 @@ const RecordScreenContent = ({
       client={client}
       options={options}
       refDisplay={refDisplay}
+      {...(refLabels === undefined ? {} : { refLabels })}
       row={row}
       renderField={renderField}
       isReadOnly={isReadOnly}
