@@ -139,6 +139,8 @@ const REACT = [
   "NavigationProvider",
   "Page",
   "PatternState",
+  "PHOTO_TAGS",
+  "PhotoDropZone",
 
   "RETURN_ENTRY_KEYS",
   "ReadOnlyBanner",

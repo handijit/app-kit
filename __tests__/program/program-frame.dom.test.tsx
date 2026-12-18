@@ -389,7 +389,8 @@ describe("ProgramFrame", () => {
     const line = screen.getByText("Ödeme bekleniyor.");
     expect(line.getAttribute("title")).toMatch(/tarayıcınızda açıldı/);
     expect(screen.getByText("0 gün")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Abone ol" })).toBeNull();
+    // 6.0 (S4): "Abone ol" stays the whole trial, also while the page is awaited.
+    expect(screen.getByRole("button", { name: "Abone ol" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
     expect(mocks.cancelPurchase).toHaveBeenCalledTimes(1);
     // A refused cancel (no bridge) stays quiet: the state main publishes says what happened.

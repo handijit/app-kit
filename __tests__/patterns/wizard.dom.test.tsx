@@ -104,6 +104,58 @@ describe("Wizard", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  test("6.0 (S2): Enter in a one-line field goes on; in a textarea it is a new line", async () => {
+    const onFinish = vi.fn();
+    renderWizard({ testId: "wizard", onFinish });
+    press("Enter");
+    await settle();
+    expect(heading()).toBe("Logo");
+    press("Enter", { ctrlKey: true });
+    await settle();
+    expect(heading()).toBe("Özet");
+    press("Enter");
+    await settle();
+    expect(onFinish).not.toHaveBeenCalled();
+    press("Enter", { ctrlKey: true });
+    await settle();
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  test("6.0 (S2): a refused step focuses its first invalid field", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    renderPattern(
+      <Wizard
+        title="Yeni"
+        testId="wizard"
+        onFinish={vi.fn()}
+        steps={[
+          {
+            id: "a",
+            label: "Kişi",
+            validate: () => "Ad yazın.",
+            render: () => (
+              <>
+                <input aria-label="Not" />
+                <input aria-label="Ad" aria-invalid="true" />
+              </>
+            ),
+          },
+          { id: "b", label: "Son", render: () => <p>son</p> },
+        ]}
+      />
+    );
+    press("Enter");
+    await settle();
+    act(() => {
+      vi.runAllTimers();
+    });
+    vi.useRealTimers();
+    expect(heading()).toBe("Kişi");
+    expect(document.activeElement).toBe(
+      screen.getByRole("textbox", { name: "Ad" })
+    );
+  });
+
   test("should not go back from the first step nor cancel without onCancel", () => {
     renderWizard({ testId: "wizard" });
     press("Enter", { ctrlKey: true, shiftKey: true });

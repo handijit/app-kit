@@ -404,6 +404,55 @@ describe("SettingsPage", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
+  test("6.0 (S2): Enter in a one-line field is the section's Kaydet; a clean section ignores it", async () => {
+    const save = vi.fn();
+    renderUi(
+      <SettingsPage<Id>
+        sections={[
+          {
+            id: "company",
+            label: "Firma",
+            content: (
+              <>
+                <input aria-label="Unvan" />
+                <input aria-label="Vergi no" aria-invalid="true" />
+                <textarea aria-label="Adres" />
+              </>
+            ),
+            onSave: save,
+            isDirty: true,
+          },
+          {
+            id: "backup",
+            label: "Yedek",
+            content: <input aria-label="Klasör" />,
+            onSave: save,
+          },
+        ]}
+        current="company"
+        onSelect={vi.fn()}
+      />
+    );
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Adres" }), {
+      key: "Enter",
+    });
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Klasör" }), {
+      key: "Enter",
+    });
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Unvan" }), {
+      key: "Enter",
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+    expect(document.activeElement).toBe(
+      screen.getByRole("textbox", { name: "Vergi no" })
+    );
+  });
+
   test("a section without save draws none", () => {
     renderUi(
       <SettingsPage<Id>

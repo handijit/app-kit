@@ -344,6 +344,7 @@ the document packages' (`doc-template`, `print`), not this one's.
 | `useAccountStatus`, `AccountState`, `StatementTable`, `CollectDialog`, `CustomerSideCard` (4.2), `formatBalance` (4.3)                                                                                                                             | The cari kart (UX.md item 8): the account state for a record's status ("X TL borçlu", "X TL alacaklı", "Hesabı kapalı"; never a signed balance, "Kalan borç" column), the statement card with its visible Yazdır and Excel and linked documents, "Tahsil et" (amount; Nakit, Kart, Havale), the customer beside a record of theirs. Amounts in kuruş.                                                                             |
 | `StartChecklist`, `HelpPanel`, `searchHelp`, `ContextualTip`, `WhatsNew`, `shouldShowWhatsNew` (1.8)                                                                                                                                               | First run and help (TASARIM §11).                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `ShellBar`, `useInShell`, `TrialNotice` (2.0)                                                                                                                                                                                                      | `ShellBar` (`title`, `crumb: { back, current }`, `actions`) fills the shell's top bar from a page; `TrialNotice` (`daysLeft`, `onSubscribe`) is the sidebar's trial line for `AppShell.footer`.                                                                                                                                                                                                                                   |
+| `PhotoDropZone`, `PHOTO_TAGS`, `PhotoItem` (6.0)                                                                                                                                                                                                   | One drop zone for photos: several at once, thumbnails, an optional tag chip each; `onChange` gets the list with `data:` URLs.                                                                                                                                                                                                                                                                                                     |
 | `Page`, `useFooterClearance`                                                                                                                                                                                                                       | A screen with its sticky action bar (`footer`); a bar a screen draws itself.                                                                                                                                                                                                                                                                                                                                                      |
 | `VirtualTable`                                                                                                                                                                                                                                     | `columns`, `rows`, `rowKey`, `total` / `hasMore`, `onEndReached`, `isLoading`, `error`, `onRetry`, `empty`, `sort` / `onSort`, `onOpen`, `onActiveChange`, `activeKey`, `selection` / `onSelectionChange`, `rowTone`, `rowHeight`, `footer`.                                                                                                                                                                                      |
 | `GlobalSearch`                                                                                                                                                                                                                                     | `search(query)`, `onOpen(hit, { isScanned })`, `isScan`, `icons`, `kindLabels`, `placeholder`, `debounceMs`. Ctrl+K (⌘K) and `/` outside a field focus it unless a screen took the key; ⌘F stays the screen's (the record list's search).                                                                                                                                                                                         |
@@ -733,6 +734,28 @@ hook. The record screen takes engine-kit 1.0's `RecordDefinition` of any fields
   own handler took the key.
 - **The screen scrolls the whole window.** Put screens in `Page` (`layout="fill"` lets a table
   scroll inside); the shell's screen box is the window's height under ui's top bar.
+
+## Migrating to 6.0
+
+Owner, 18 Dec 2026 (S1–S5):
+
+- **Back on every screen (S1).** `AppShell` draws Back at the top bar's start
+  (`data-qa-back="history"`): the previous entry of the navigation history, disabled on its first
+  screen. `Page`'s `hasBack` is gone: remove it (a page outside a shell draws Back itself). The
+  record crumb (`RecordPage`'s `back`, `ShellBar`'s `crumb`) is a link to its list without an arrow.
+- **Enter (S2).** `Wizard`: Enter in a one-line field is İleri (on the last step the finish),
+  ⌘↵ anywhere; a refused step focuses its first `aria-invalid` field. `SettingsPage`: Enter in a
+  dirty section's one-line field is its Kaydet. `RecordForm` and ui's `FormDialog` already submit
+  on Enter. A program's own form uses ui's `isMainActionKey` and `focusFirstInvalid`.
+- **The way back from handijit.com (S3).** `startProgram` registers `handijit-<slug>://`
+  (`programSchemeOf`, electron's `programScheme`), brings the window to the front and refreshes the
+  licence on `signed-in`, `subscribed`, `transfer`, `addon` or `open` (`PROGRAM_LINK_EVENTS`); the
+  sign-in's done page returns there. The build registers the scheme (electron 1.12's
+  `createBuilderConfig`): a program rebuilds with `@handijitcom/electron` ≥ 1.12.
+- **"Abone ol" the whole trial (S4).** `TrialNotice` keeps it while a purchase is awaited.
+- **Photos (S5).** `PhotoDropZone` (`photos`, `onChange`, `tags` = `PHOTO_TAGS`): one drop zone,
+  several photos at once, thumbnails, an optional tag chip each (Ön, Arka, Sol, Sağ, İç, Hasar).
+  `PhotoItem.dataUrl` is the picture to save.
 
 ## Migrating to 4.0
 

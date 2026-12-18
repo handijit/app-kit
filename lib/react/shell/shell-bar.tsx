@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft } from "react-bootstrap-icons";
 
 /** What fills the start of the top bar: the program's search (default), a page title or a crumb. */
 type BarMode = "search" | "title" | "crumb";
@@ -21,7 +20,7 @@ const useInShell = (): boolean => useContext(ShellBarContext) !== null;
 type ShellBarProps = {
   /** The page's name in the bar (Archivo 22/700): Ayarlar, Raporlar, a wizard's job. */
   title?: string;
-  /** "← İş emirleri / IE-1042": the list to go back to and the record's own reference. */
+  /** "İş emirleri / IE-1042": the record's list (a link, no arrow) and its own reference. */
   crumb?: { back: { label: string; onClick: () => void }; current: string };
   /** The bar's right end: the page's primary action, a wizard's Vazgeç. */
   actions?: ReactNode;
@@ -50,12 +49,15 @@ const ShellBar = ({
   const start =
     crumb !== undefined ? (
       <nav className="hd-shell-bar__crumb" aria-label={crumb.back.label}>
+        {/*
+          6.0 (S1): the crumb is a link to its list, with no arrow; Back is the shell's own button
+          (the history). An arrow here promised "back" and did "open the list".
+        */}
         <button
           type="button"
-          className="hd-shell-bar__back"
+          className="hd-shell-bar__crumb-link"
           onClick={crumb.back.onClick}
         >
-          <ChevronLeft aria-hidden="true" />
           {crumb.back.label}
         </button>
         <span className="hd-shell-bar__sep" aria-hidden="true">

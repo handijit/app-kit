@@ -125,6 +125,11 @@ export {
   prepareLogo,
   svgWithViewBox,
 } from "./react/company-logo/prepare-logo";
+export type {
+  PhotoDropZoneProps,
+  PhotoItem,
+} from "./react/photos/photo-drop-zone";
+export { PHOTO_TAGS, PhotoDropZone } from "./react/photos/photo-drop-zone";
 export type { PageProps } from "./react/page/page";
 export { Page } from "./react/page/page";
 export type {

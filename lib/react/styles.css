@@ -178,7 +178,13 @@ html[data-platform="mac"] .hd-app-shell__brand {
   cursor: pointer;
 }
 
-.hd-page__back:hover {
+.hd-page__back:disabled {
+  background: var(--hd-bg-disabled);
+  color: var(--hd-text-disabled);
+  cursor: default;
+}
+
+.hd-page__back:hover:not(:disabled) {
   background: var(--hd-bg-inset);
   color: var(--hd-text);
 }
@@ -2022,17 +2028,52 @@ html[data-platform="mac"] .hd-app-shell__brand {
   font-size: var(--hd-type-title-5-size);
 }
 
-.hd-shell-bar__back {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--hd-space-1) + 2px);
+/* 6.0 (S1): the crumb's list is a link, without an arrow. */
+.hd-shell-bar__crumb-link {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--hd-primary-text);
+  color: var(--hd-link, var(--hd-primary-text));
   font: inherit;
   font-weight: var(--hd-font-weight-medium);
   cursor: pointer;
+}
+
+.hd-shell-bar__crumb-link:hover {
+  text-decoration: underline;
+}
+
+.hd-shell-bar__crumb-link:focus-visible,
+.hd-shell-back:focus-visible {
+  outline: 2px solid var(--hd-focus);
+  outline-offset: 2px;
+}
+
+/* 6.0 (S1): Back of every screen, at the top bar's start; disabled on the history's first screen. */
+.hd-shell-back {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-xs);
+  background: var(--hd-bg-surface);
+  color: var(--hd-text-2);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.hd-shell-back:hover:not(:disabled) {
+  background: var(--hd-bg-inset);
+  color: var(--hd-text);
+}
+
+.hd-shell-back:disabled {
+  background: var(--hd-bg-disabled);
+  color: var(--hd-text-disabled);
+  cursor: default;
 }
 
 .hd-shell-bar__sep {

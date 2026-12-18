@@ -26,7 +26,7 @@ import type {
 } from "@handijitcom/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
-import { Puzzle, QuestionCircle } from "react-bootstrap-icons";
+import { ChevronLeft, Puzzle, QuestionCircle } from "react-bootstrap-icons";
 
 import { hasOpenDialog } from "../platform/has-open-dialog";
 import { FooterClearanceContext, useFooterRegistry } from "./footer-clearance";
@@ -207,7 +207,7 @@ const AppShell = <Route extends RouteLike>({
   toasts = {},
   children,
 }: AppShellProps<Route>): ReactElement => {
-  const { route, navigate, back } = useNavigation<Route>();
+  const { route, navigate, back, canGoBack } = useNavigation<Route>();
   const { labels } = useAppKit();
   const groups: readonly ShellNavGroup<Route>[] =
     menu === undefined ? legacyGroups : [{ id: "work", items: menu }];
@@ -401,6 +401,22 @@ const AppShell = <Route extends RouteLike>({
           // 2.0 (the approved canvas): the bar's start is the page's (`ShellBar`): its title or the
           // crumb back to its list; else the program's own title, else only the search.
           <div className="hd-shell-bar" data-mode={barMode}>
+            {/*
+              6.0 (owner, 18 Dec 2026, S1): every screen has Back, at the bar's start. It goes to
+              the previous entry of the history, like a browser, never to a fixed parent; on the
+              first screen of the history it is disabled. Alt+← and ⌘[ do the same.
+            */}
+            <button
+              type="button"
+              className="hd-shell-back"
+              data-qa-back="history"
+              onClick={back}
+              disabled={!canGoBack}
+              aria-label={labels.page.back}
+              title={labels.page.backHint}
+            >
+              <ChevronLeft aria-hidden="true" />
+            </button>
             {title !== undefined && barMode === "search" && (
               <h1 className="hd-app-shell__title">{title}</h1>
             )}

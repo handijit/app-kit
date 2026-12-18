@@ -6,6 +6,34 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-18
+
+The owner's feedback of 18 Dec 2026 (S1–S5) for every program. README "Migrating to 6.0".
+
+### Breaking
+
+- **Back on every screen (S1).** `AppShell` draws Back at the start of the top bar: the previous
+  entry of the history, disabled on its first screen, `data-qa-back="history"` (qa 3.8's
+  `nav.*` rules). `Page`'s `hasBack` is removed; outside a shell `Page` draws Back itself. The
+  record crumb has no arrow: its list's name is a link (`hd-shell-bar__crumb-link`).
+- **Enter (S2).** `Wizard`: Enter in a one-line field goes on (finishes on the last step); a
+  refused step focuses its first invalid field. `SettingsPage`: Enter in a dirty section's one-line
+  field saves it (⌘↵ anywhere in it).
+
+### Added
+
+- **The way back from handijit.com (S3).** `startProgram` registers `handijit-<slug>://`, brings the
+  window to the front and refreshes the licence on `PROGRAM_LINK_EVENTS`; the sign-in's done page
+  returns there (electron 1.12 `returnUrl`). `programSchemeOf`.
+- **`PhotoDropZone`, `PHOTO_TAGS`, `PhotoItem` (S5)**: several photos in one drop, thumbnails, an
+  optional tag chip each (Ön, Arka, Sol, Sağ, İç, Hasar); labels `photos`.
+
+### Changed
+
+- **"Abone ol" the whole trial (S4).** `TrialNotice` keeps it while a purchase is awaited, the
+  awaited note and "Vazgeç" beside it.
+- Requires `@handijitcom/ui` 4.8, `@handijitcom/electron` 1.12, `@handijitcom/subscription` 2.4.
+
 ## [5.1.0] - 2026-12-17
 
 A production program showed no window at start, only the macOS keychain prompt ("… Safe Storage"):

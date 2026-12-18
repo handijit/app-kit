@@ -4,16 +4,23 @@ import {
   Alert,
   Button,
   ConfirmDialog,
+  focusFirstInvalid,
+  isMainActionKey,
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
 import { useEffect, useId, useRef, useState } from "react";
-import type { ReactElement, ReactNode } from "react";
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  ReactElement,
+  ReactNode,
+} from "react";
 
 import { Check2 } from "react-bootstrap-icons";
 
 import { CardScope } from "../../layout/content-card";
 import { useShortcuts } from "../../keymap/use-shortcuts";
+import { hasOpenDialog } from "../../platform/has-open-dialog";
 import { ShellBar, useInShell } from "../../shell/shell-bar";
 import { useAppKit } from "../../provider/app-kit-provider";
 import {
@@ -89,7 +96,8 @@ const WIZARD_KEYS: readonly KeyBinding[] = [
 
 /**
  * The `sihirbaz` pattern: the steps as numbered boxes above a card with one step's fields at a
- * time, a check before every next step and the finish. ⌘↵ goes on (or finishes), ⌘⇧↵ goes back,
+ * time, a check before every next step and the finish. Enter in a one-line field and ⌘↵ anywhere
+ * go on (or finish; 6.0, TASARIM §5), a failed check focuses its first invalid field, ⌘⇧↵ goes back,
  * Escape cancels; a failed check or finish says why above the buttons and keeps the step. The
  * first field of a step takes the focus when it opens.
  */
@@ -155,6 +163,8 @@ const Wizard = ({
       .then(async (missing) => {
         if (missing !== null) {
           setProblem(missing);
+          // 6.0 (TASARIM §5): the first field the check marked takes the focus.
+          setTimeout(() => focusFirstInvalid(bodyRef.current), 0);
           return;
         }
         if (!isLast) {
@@ -192,7 +202,7 @@ const Wizard = ({
       </Button>
     );
 
-  const onKeyDown = useShortcuts([
+  const onShortcut = useShortcuts([
     { shortcut: "Mod+Enter", run: forward },
     { shortcut: "Mod+Shift+Enter", run: back, isEnabled: index > 0 && !isBusy },
     {
@@ -201,6 +211,20 @@ const Wizard = ({
       isEnabled: onCancel !== undefined,
     },
   ]);
+  // 6.0 (owner, 18 Dec 2026, S2): Enter in a one-line field is İleri, on the last step the finish.
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !hasOpenDialog() &&
+      isMainActionKey(event)
+    ) {
+      event.preventDefault();
+      forward();
+      return;
+    }
+    onShortcut(event);
+  };
 
   return (
     <PatternState

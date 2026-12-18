@@ -9,7 +9,7 @@ type TrialNoticeProps = {
   onSubscribe: () => void;
   /**
    * A purchase opened in the browser and awaited (3.0): "Ödeme bekleniyor." (the full sentence
-   * as its tooltip) and "Vazgeç", which stops waiting, instead of "Abone ol".
+   * as its tooltip) and "Vazgeç", which stops waiting, under "Abone ol" (6.0: it stays).
    */
   pending?: { onCancel: () => void };
   testId?: string;
@@ -17,7 +17,7 @@ type TrialNoticeProps = {
 
 /**
  * The trial's line at the sidebar's foot (2.0, the approved canvas): "Deneme sürümü: 6 gün kaldı"
- * and "Abone ol" (or, while a purchase is awaited, "Ödeme bekleniyor." and "Vazgeç"), on a quiet
+ * and "Abone ol" (and, while a purchase is awaited, "Ödeme bekleniyor." and "Vazgeç"), on a quiet
  * box under Settings and Help. Given to `AppShell`'s `footer`.
  */
 const TrialNotice = ({
@@ -33,15 +33,15 @@ const TrialNotice = ({
       <span>
         {words.lead} <strong>{words.days(daysLeft)}</strong> {words.left}
       </span>
-      {pending === undefined ? (
-        <button
-          type="button"
-          className="hd-trial__subscribe"
-          onClick={onSubscribe}
-        >
-          {words.subscribe}
-        </button>
-      ) : (
+      {/* 6.0 (owner, 18 Dec 2026, S4): "Abone ol" stays the whole trial, also while awaited. */}
+      <button
+        type="button"
+        className="hd-trial__subscribe"
+        onClick={onSubscribe}
+      >
+        {words.subscribe}
+      </button>
+      {pending !== undefined && (
         <span className="hd-trial__pending">
           <span title={words.pendingHint}>{words.pending}</span>
           <button

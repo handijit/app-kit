@@ -34,10 +34,21 @@ type AppKitLabels = FeatureLabels & {
     badge: (count: number) => string;
   };
   page: {
-    /** The accessible name of a detail screen's back button. */
+    /** The accessible name of every screen's back button (the history, 6.0). */
     back: string;
     /** Its tooltip, with the shortcut. */
     backHint: string;
+  };
+  /** 6.0 (S5): `PhotoDropZone`. */
+  photos: {
+    label: string;
+    drop: string;
+    hint: string;
+    remove: string;
+    tag: string;
+    /** `{name}` and `{max}` are put in. */
+    tooLarge: string;
+    unreadable: string;
   };
   table: {
     /** The header checkbox. */
@@ -127,6 +138,15 @@ const DEFAULT_LABELS: AppKitLabels = {
   page: {
     back: "Geri",
     backHint: "Geri (Alt+←)",
+  },
+  photos: {
+    label: "Fotoğraflar",
+    drop: "Fotoğrafları buraya sürükleyip bırakın ya da tıklayıp seçin",
+    hint: "JPG, PNG ya da WebP; birden çok fotoğraf birlikte eklenebilir",
+    remove: "Kaldır",
+    tag: "Etiket",
+    tooLarge: "{name} çok büyük (en çok {max}).",
+    unreadable: "Fotoğraf okunamadı. Dosyayı denetleyip yeniden deneyin.",
   },
   table: {
     selectAll: "Tümünü seç",

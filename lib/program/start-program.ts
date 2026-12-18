@@ -190,6 +190,18 @@ const jobsSchema = z.object({
  * waits for the scheduler, the backup at close and the data process. Resolves null when another
  * instance already runs.
  */
+/** 6.0 (S3): the program's URL scheme, the same as `@handijitcom/electron/build`'s `programScheme`. */
+const programSchemeOf = (slug: string): string => `handijit-${slug}`;
+
+/** What handijit.com's finished pages say happened (`handijit-<slug>://<event>`); others are ignored. */
+const PROGRAM_LINK_EVENTS: ReadonlySet<string> = new Set([
+  "signed-in",
+  "subscribed",
+  "transfer",
+  "addon",
+  "open",
+]);
+
 const startProgram = async (
   options: ProgramOptions
 ): Promise<Program | null> => {
@@ -252,7 +264,13 @@ const startProgram = async (
   let parts: Parts | null = null;
   const ready = (): Parts => parts as Parts;
 
-  const auth = createAuth(options.auth);
+  // 6.0 (owner, 18 Dec 2026, S3): the program's own scheme (electron's `programScheme`, tested
+  // equal), so handijit.com's finished pages bring it back: sign-in, payment, transfer, add-on.
+  const scheme = programSchemeOf(product);
+  const auth = createAuth({
+    returnUrl: `${scheme}://signed-in`,
+    ...options.auth,
+  });
   const subscription = createSubscription({
     product,
     auth,
@@ -309,6 +327,16 @@ const startProgram = async (
     window: { preload: paths.preload, width: 1280, height: 800, title: name },
     // A printout's preview frames hd-doc:// with the document's own policy (electron 1.7).
     documentPreviews: true,
+    // 6.0 (S3): `handijit-<slug>://<event>` brings the window to the front (startApp) and the
+    // licence is asked for again, so a subscription, a transfer or an add-on shows at once.
+    deepLink: {
+      scheme,
+      parse: (url) =>
+        PROGRAM_LINK_EVENTS.has(url.hostname) ? url.hostname : null,
+      onLink: () => {
+        void subscription.refresh().catch(() => undefined);
+      },
+    },
     handlers: (started) => ({
       ...(extension === undefined
         ? {}
@@ -472,4 +500,9 @@ export type {
   ProgramExtensionContext,
   ProgramOptions,
 };
-export { PROGRAM_IPC_CONTRACT, startProgram };
+export {
+  PROGRAM_IPC_CONTRACT,
+  PROGRAM_LINK_EVENTS,
+  programSchemeOf,
+  startProgram,
+};

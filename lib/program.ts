@@ -44,4 +44,9 @@ export type {
   ProgramExtensionContext,
   ProgramOptions,
 } from "./program/start-program";
-export { PROGRAM_IPC_CONTRACT, startProgram } from "./program/start-program";
+export {
+  PROGRAM_IPC_CONTRACT,
+  PROGRAM_LINK_EVENTS,
+  programSchemeOf,
+  startProgram,
+} from "./program/start-program";

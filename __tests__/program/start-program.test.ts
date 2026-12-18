@@ -74,6 +74,7 @@ const m = vi.hoisted(() => {
       isEntitled: (): boolean => true,
       check: () => ({ ok: true }),
       getState: () => ({ limits: { kayit: 5 } }),
+      refresh: vi.fn(async () => ({})),
     },
     scheduler: {
       register: vi.fn(),
@@ -198,7 +199,11 @@ vi.mock("../../lib/program/program-backup", () => ({
 import { defineTrialCounters } from "@handijitcom/engine-kit";
 import { createTray, applyTestDataSwitch } from "@handijitcom/electron/main";
 import { bindSchedulerTray } from "@handijitcom/app-kit/main";
-import { startProgram } from "@handijitcom/app-kit/program";
+import {
+  PROGRAM_LINK_EVENTS,
+  programSchemeOf,
+  startProgram,
+} from "@handijitcom/app-kit/program";
 import { TEST_FAULTS_KEY } from "../../lib/shared/program-test-faults";
 import { createProgramBackup } from "../../lib/program/program-backup";
 
@@ -518,6 +523,8 @@ describe("@handijitcom/app-kit/program", () => {
         "BACKUP_JOB_ID",
         "PROGRAM_CONTRACT",
         "PROGRAM_IPC_CONTRACT",
+        "PROGRAM_LINK_EVENTS",
+        "programSchemeOf",
         "backupSettingsSchema",
         "documentPdfSchema",
         "documentPrintSchema",
@@ -532,5 +539,40 @@ describe("@handijitcom/app-kit/program", () => {
         "startProgram",
       ].sort()
     );
+  });
+});
+
+describe("startProgram's way back from handijit.com (6.0, S3)", () => {
+  test("registers handijit-<slug>:// and refreshes the licence on a known event", async () => {
+    const { startApp } = await import("@handijitcom/electron/main");
+    const { createAuth } = await import("@handijitcom/electron/auth");
+    const { programScheme } = await import("@handijitcom/electron/build");
+    await startProgram(OPTIONS);
+    const options = vi.mocked(startApp).mock.lastCall?.[0] as unknown as {
+      deepLink: {
+        scheme: string;
+        parse: (url: URL) => string | null;
+        onLink: (link: string) => void;
+      };
+    };
+    expect(options.deepLink.scheme).toBe(programScheme("ornek"));
+    expect(options.deepLink.scheme).toBe(programSchemeOf("ornek"));
+    expect(options.deepLink.parse(new URL("handijit-ornek://subscribed"))).toBe(
+      "subscribed"
+    );
+    expect(options.deepLink.parse(new URL("handijit-ornek://evil"))).toBeNull();
+    for (const event of PROGRAM_LINK_EVENTS)
+      expect(options.deepLink.parse(new URL(`handijit-ornek://${event}`))).toBe(
+        event
+      );
+    options.deepLink.onLink("subscribed");
+    expect(m.subscription.refresh).toHaveBeenCalled();
+    // Offline: the licence is asked for again later; the link is not an error.
+    m.subscription.refresh.mockRejectedValueOnce(new Error("offline"));
+    options.deepLink.onLink("transfer");
+    await Promise.resolve();
+    expect(vi.mocked(createAuth).mock.lastCall?.[0]).toMatchObject({
+      returnUrl: "handijit-ornek://signed-in",
+    });
   });
 });

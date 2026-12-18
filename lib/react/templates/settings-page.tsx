@@ -1,8 +1,15 @@
-import { Button, UISize, UIVariant } from "@handijitcom/ui";
+import {
+  Button,
+  focusFirstInvalid,
+  isMainActionKey,
+  UISize,
+  UIVariant,
+} from "@handijitcom/ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { CardScope } from "../layout/content-card";
+import { hasOpenDialog } from "../platform/has-open-dialog";
 import { SettingsLayout } from "../settings/settings-layout";
 import type { SettingsSection } from "../settings/settings-layout";
 import { useAppKit } from "../provider/app-kit-provider";
@@ -166,6 +173,22 @@ const SettingsPage = <Id extends string>({
             key={section.id}
             id={cardId(section.id)}
             className="hd-settings-page__card"
+            // 6.0 (TASARIM §5, S2): Enter in a one-line field (⌘↵ anywhere) is the section's Kaydet.
+            onKeyDown={(event) => {
+              if (
+                section.onSave === undefined ||
+                section.isDirty !== true ||
+                section.isSaving === true ||
+                hasOpenDialog() ||
+                !isMainActionKey(event)
+              )
+                return;
+              event.preventDefault();
+              const card = event.currentTarget;
+              void Promise.resolve(section.onSave()).finally(() => {
+                setTimeout(() => focusFirstInvalid(card), 0);
+              });
+            }}
           >
             <header className="hd-settings-page__head">
               <h2 className="hd-tpl__section-title">{section.label}</h2>

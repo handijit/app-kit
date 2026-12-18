@@ -78,47 +78,41 @@ describe("Page", () => {
 
   test("should draw no back arrow outside a navigation", () => {
     renderInMain(
-      <Page title="Detay" hasBack>
+      <Page title="Detay">
         <p>kayıt</p>
       </Page>
     );
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  test("should draw the back arrow only while there is a way back", async () => {
-    const navigation = withNavigation(
-      <Page title="Detay" hasBack>
-        <p>kayıt</p>
-      </Page>
-    );
-    expect(screen.queryByRole("button", { name: "Geri" })).toBeNull();
-    act(() => {
-      navigation.current?.navigate({ view: "detail" });
-    });
-    const back = screen.getByRole("button", { name: "Geri" });
-    expect(back.getAttribute("title")).toBe("Geri (Alt+←)");
-    expect(await violationsInBothThemes()).toEqual([]);
-    fireEvent.click(back);
-    expect(navigation.current?.route).toEqual({ view: "list" });
-    expect(screen.queryByRole("button", { name: "Geri" })).toBeNull();
-  });
-
-  test("should draw no back arrow without hasBack, even with a way back", () => {
+  test("6.0 (S1): every page has Back, the history's, disabled on the first screen", async () => {
     const navigation = withNavigation(
       <Page title="Liste">
         <p>kayıtlar</p>
       </Page>
     );
+    const first = screen.getByRole("button", { name: "Geri" });
+    expect((first as HTMLButtonElement).disabled).toBe(true);
     act(() => {
       navigation.current?.navigate({ view: "detail" });
     });
-    expect(screen.queryByRole("button")).toBeNull();
+    const back = screen.getByRole("button", { name: "Geri" });
+    expect((back as HTMLButtonElement).disabled).toBe(false);
+    expect(back.getAttribute("title")).toBe("Geri (Alt+←)");
+    expect(back.getAttribute("data-qa-back")).toBe("history");
+    expect(await violationsInBothThemes()).toEqual([]);
+    fireEvent.click(back);
+    expect(navigation.current?.route).toEqual({ view: "list" });
+    expect(
+      (screen.getByRole("button", { name: "Geri" }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
   });
 
   test("should name the back arrow with the provider's labels", () => {
     const navigation = withNavigation(
       <AppKitProvider labels={{ page: { back: "Back", backHint: "Back" } }}>
-        <Page title="Detail" hasBack>
+        <Page title="Detail">
           <p>record</p>
         </Page>
       </AppKitProvider>

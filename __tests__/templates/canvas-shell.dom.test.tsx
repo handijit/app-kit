@@ -91,6 +91,24 @@ describe("TrialNotice", () => {
     fireEvent.click(screen.getByRole("button", { name: "Abone ol" }));
     expect(subscribe).toHaveBeenCalledTimes(1);
   });
+  test("6.0 (S4): keeps Abone ol while a purchase is awaited", () => {
+    const subscribe = vi.fn();
+    const cancel = vi.fn();
+    renderUi(
+      inShell(
+        <p>sayfa</p>,
+        <TrialNotice
+          daysLeft={3}
+          onSubscribe={subscribe}
+          pending={{ onCancel: cancel }}
+        />
+      )
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Abone ol" }));
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("the templates in the shell", () => {

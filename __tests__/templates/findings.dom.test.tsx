@@ -107,6 +107,13 @@ describe("the shell's crumb on a record page", () => {
     const crumb = document.querySelector(".hd-shell-bar__crumb");
     expect(crumb?.textContent).toContain("İş emirleri");
     expect(crumb?.textContent).toContain("IE-1042");
+    // 6.0 (S1): no arrow in the crumb; Back is the shell's own button (the history).
+    expect(crumb?.querySelector("svg")).toBeNull();
+    const back = document.querySelector<HTMLButtonElement>(
+      '.hd-shell-bar [data-qa-back="history"]'
+    );
+    expect(back?.getAttribute("aria-label")).toBe("Geri");
+    expect(back?.disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "İş emirleri" }));
     expect(toList).toHaveBeenCalledTimes(1);
     expect(
