@@ -241,7 +241,7 @@
     "@handijitcom/data": "^2.0.0",
     "@handijitcom/date": "^1.0.0",
     "@handijitcom/decimal": "^1.0.0",
-    "@handijitcom/electron": "^1.12.0",
+    "@handijitcom/electron": "^2.0.0",
     "@handijitcom/engine-kit": "^2.0.0",
     "@handijitcom/license": "^1.0.0",
     "@handijitcom/program-identity": "^2.0.1",
