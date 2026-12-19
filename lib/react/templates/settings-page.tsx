@@ -195,7 +195,13 @@ const SettingsPage = <Id extends string>({
             {section.onSave !== undefined && (
               <footer className="hd-settings-page__save">
                 <Button
-                  variant={UIVariant.PRIMARY}
+                  // One primary per view (TASARIM §6): with several saving sections on the page,
+                  // only a section with changes offers its Kaydet as the primary.
+                  variant={
+                    section.isDirty === true
+                      ? UIVariant.PRIMARY
+                      : UIVariant.SECONDARY
+                  }
                   size={UISize.MEDIUM}
                   isLoading={section.isSaving}
                   disabled={section.isDirty !== true}

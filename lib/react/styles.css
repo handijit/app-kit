@@ -2370,7 +2370,16 @@ html[data-platform="mac"] .hd-app-shell__brand {
 }
 
 .hd-tpl--settings .hd-settings__content {
-  padding-bottom: var(--hd-space-6);
+  --app-settings-edge: var(--hd-space-6);
+  padding-bottom: var(--app-settings-edge);
+}
+
+/*
+ * A sticky box keeps off its scroller's padding: the save sits on the pane's edge (bottom 0 left
+ * it 24px above, the card showing under it).
+ */
+.hd-tpl--settings .hd-settings-page__save {
+  bottom: calc(-1 * var(--app-settings-edge));
 }
 
 .hd-settings-page__card {

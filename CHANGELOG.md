@@ -6,6 +6,16 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.0.1] - 2026-12-20
+
+### Fixed
+
+- `SettingsPage`: one primary per view (TASARIM §6). A section's Kaydet is the primary only while
+  the section has changes; a program with several saving sections showed two or three primary
+  Kaydet at once.
+- `SettingsPage`: the sticky Kaydet sits on the cards' pane edge. A sticky box keeps off its
+  scroller's padding, so it stood 24px above the edge with the card showing under it.
+
 ## [7.0.0] - 2026-12-19
 
 The license-key model (D43, owner, 19 Dec 2026): a program has no trial, no subscription, no

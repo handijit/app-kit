@@ -397,6 +397,10 @@ describe("SettingsPage", () => {
       "textContent",
       "KaydetKaydedilecek değişiklik yok."
     );
+    // One primary per view (TASARIM §6): only the section with changes offers its Kaydet as one.
+    expect(
+      Array.from(document.querySelectorAll('[class*="ui-button--primary"]'))
+    ).toEqual([within(company).getByRole("button", { name: "Kaydet" })]);
     // 4.0 (owner, 15 Dec 2026): no feature switches, so no Özellikler and no switch rows.
     expect(screen.queryByRole("button", { name: "Özellikler" })).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();

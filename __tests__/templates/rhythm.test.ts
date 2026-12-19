@@ -94,3 +94,16 @@ describe("one rhythm between blocks (4.1)", () => {
     expect(card).toMatch(/padding:\s*var\(--app-card-padding\)/u);
   });
 });
+
+// A sticky box keeps off its scroller's padding (Chromium): a save that sticks to the foot of a
+// padded pane offsets that padding, or the card shows under it.
+describe("a sticky save on its pane's edge (7.0.1)", () => {
+  test("the settings save offsets the cards' pane padding", () => {
+    expect(ruleOf(".hd-tpl--settings .hd-settings__content")).toMatch(
+      /padding-bottom:\s*var\(--app-settings-edge\)/u
+    );
+    expect(ruleOf(".hd-tpl--settings .hd-settings-page__save")).toMatch(
+      /bottom:\s*calc\(-1 \* var\(--app-settings-edge\)\)/u
+    );
+  });
+});
