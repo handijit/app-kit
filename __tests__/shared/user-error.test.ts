@@ -84,8 +84,8 @@ describe("isUserFacing", () => {
 
 describe("userMessageOf", () => {
   test("should show a user-facing failure's own message", () => {
-    expect(userMessageOf(new UserError("Deneme süreniz doldu."))).toBe(
-      "Deneme süreniz doldu."
+    expect(userMessageOf(new UserError("Lisansın süresi doldu."))).toBe(
+      "Lisansın süresi doldu."
     );
     expect(userMessageOf(new CariError("Cari kapalı."))).toBe("Cari kapalı.");
     expect(

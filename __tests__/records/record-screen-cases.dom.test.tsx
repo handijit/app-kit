@@ -297,7 +297,7 @@ describe("RecordScreen: the form's other paths", () => {
     products.calls.save.mockResolvedValueOnce({
       ok: false,
       code: "LIMIT",
-      message: "Deneme sınırına ulaştınız.",
+      message: "Bu ürün başka bir kayıtta kullanılıyor.",
       fields: [{ field: "other", message: "x" }],
       details: {},
     } as never);
@@ -306,7 +306,7 @@ describe("RecordScreen: the form's other paths", () => {
     await flush();
     expect(
       within(detail()).getByText(
-        `${T.form.saveFailed}: Deneme sınırına ulaştınız.`
+        `${T.form.saveFailed}: Bu ürün başka bir kayıtta kullanılıyor.`
       )
     ).toBeTruthy();
     expect(within(detail()).queryByText("x")).toBeNull();

@@ -84,8 +84,8 @@ export default [
             group: [
               "@handijitcom/electron",
               "@handijitcom/electron/*",
-              "@handijitcom/subscription",
-              "@handijitcom/subscription/*",
+              "@handijitcom/license",
+              "@handijitcom/license/*",
               "@handijitcom/program-identity",
               "@handijitcom/program-identity/*",
               "@handijitcom/app-kit/program-react",
@@ -95,7 +95,7 @@ export default [
           },
         ],
       },
-      // A program's frame and hooks (3.0): the only React over Electron, the subscription and
+      // A program's frame and hooks (3.0): the only React over Electron, the license and
       // the program logo.
       "program-react": {
         environment: "renderer",

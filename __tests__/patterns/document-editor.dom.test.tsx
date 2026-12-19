@@ -353,8 +353,8 @@ describe("DocumentEditor", () => {
     renderPattern(
       <ReadOnlyProvider
         notice={{
-          message: "Deneme süresi bitti.",
-          tooltip: "Deneme süresi bitti; kayıtlarınız yerinde.",
+          message: "Lisansın süresi doldu; kayıtlarınız yerinde.",
+          tooltip: "Program şu an yalnız okunur",
         }}
       >
         <Editor actions={actions(save, vi.fn(), print)} />

@@ -915,8 +915,8 @@ describe("RecordScreen: empty, read-only, accessible", () => {
 
   test("should grey every write and let no shortcut write in the read-only mode", async () => {
     const notice = {
-      message: "Deneme süresi bitti; kayıtlarınız yerinde.",
-      tooltip: "Deneme süresi bitti",
+      message: "Lisansın süresi doldu; kayıtlarınız yerinde.",
+      tooltip: "Program şu an yalnız okunur",
     };
     const { products } = setup({}, undefined, (element) => (
       <ReadOnlyProvider notice={notice}>{element}</ReadOnlyProvider>
