@@ -11,7 +11,7 @@ import {
 import type { GuidedTour } from "../../lib/react";
 import { renderUi } from "../react-screens/ui";
 
-// The owner, 16 Dec 2026 (TASARIM §11 "Rehber turları"): a general tour and one per main task,
+// TASARIM §11 "Rehber turları": a general tour and one per main task,
 // started from Yardım; the first start offers the general one.
 
 type Route = { view: string };

@@ -8,7 +8,7 @@ import {
   svgWithViewBox,
 } from "../../lib/react";
 
-// The owner, 16 Dec 2026 (ORTAK D30): a logo of any shape, white margins trimmed, transparency
+// ORTAK §15: a logo of any shape, white margins trimmed, transparency
 // kept, no larger than needed; an SVG with the view box of what it draws.
 
 /** An RGBA image of `width` × `height`, white, with `ink` pixels coloured. */

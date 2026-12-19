@@ -15,7 +15,7 @@ const LOGO_CHANNELS = Object.freeze({
 } as const);
 
 /**
- * Ayarlar › Firma's logo over the company's channels (4.4, ORTAK D30; engine-kit 1.10's
+ * Ayarlar › Firma's logo over the company's channels (4.4, ORTAK §15; engine-kit 1.10's
  * `LOGO_CHANNELS.logo` and `saveLogo`): the same in every program. Put it in the Firma section;
  * the logo is shown on printouts only.
  */

@@ -205,7 +205,7 @@ describe("the form's values", () => {
     const values = valuesOf(PRODUCT, product("p1", { name: "Çay", price: 5 }));
     expect(Object.keys(values).sort()).toEqual(Object.keys(F).sort());
     expect(valuesOf(PRODUCT, {}).name).toBeNull();
-    // A phone kept in E.164 shows as people write it (audit E23); a stray value as it is.
+    // A phone kept in E.164 shows as people write it ; a stray value as it is.
     expect(
       valuesOf(PRODUCT, product("p1", { phone: "+905329000000" })).phone
     ).toBe("0532 900 00 00");

@@ -9,7 +9,7 @@ type FirstRunProps = {
   /** The program's name. */
   programName: string;
   /**
-   * The program's logo beside the welcome (its D35 tile, `@handijitcom/program-identity`'s
+   * The program's logo beside the welcome (its tile, `@handijitcom/program-identity`'s
    * `ProgramLogo`), as the shell's sidebar shows it; decorative, the title names the program.
    */
   logo?: ReactNode;

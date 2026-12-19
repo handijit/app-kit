@@ -14,7 +14,7 @@ type CompanyLogoFieldProps = {
 };
 
 /**
- * Ayarlar › Firma's "Logo" (4.4, the owner, 16 Dec 2026; ORTAK D30): PNG, JPG or SVG, its preview,
+ * Ayarlar › Firma's "Logo" (4.4, ORTAK §15): PNG, JPG or SVG, its preview,
  * Değiştir and Kaldır. The file is made ready before it is kept (`prepareLogo`: white margins
  * trimmed, transparency kept, an SVG's view box set). The logo is shown on printouts only; this
  * preview is the one place a program's screen shows it.
@@ -57,7 +57,7 @@ const CompanyLogoField = ({
   };
   return (
     <div className="hd-logo-field" data-testid={testId}>
-      {/* 4.5.1: the label with its line or preview, then the buttons one rhythm below (R3). */}
+      {/* 4.5.1: the label with its line or preview, then the buttons one rhythm below. */}
       <span className="hd-logo-field__head">
         <span id={labelId} className="hd-logo-field__label">
           {words.label}

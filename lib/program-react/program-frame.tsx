@@ -36,9 +36,9 @@ import {
 
 /** What a program shows in its frame: its identity, its menu, its help and its screens. */
 type ProgramFrameProps<Route extends RouteLike> = {
-  /** The name people see (D28). */
+  /** The name people see. */
   name: string;
-  /** The logo's pictogram (D35, program-identity). */
+  /** The logo's pictogram (program-identity). */
   glyph: GlyphName;
   /** The page's `window.desktop` (the program's, the updater's and the license's channels). */
   bridge: ProgramBridge;
@@ -186,10 +186,10 @@ const Inner = <Route extends RouteLike>({
 };
 
 /**
- * A Han Dijit desktop program's frame, the same in every program (STANDART_PLANI S4): the update
+ * A Han Dijit desktop program's frame, the same in every program (AGENT_GUIDE §6): the update
  * gate and banner, the license's gate (the activation on a computer without a license), the
  * license's strip and the read-only mode of every write button, the shell with the program's
- * logo (D35), its menu and Yardım (F1, the help panel), and the current screen. A program writes
+ * logo (program-identity), its menu and Yardım (F1, the help panel), and the current screen. A program writes
  * only its screens.
  */
 const ProgramFrame = <Route extends RouteLike>({

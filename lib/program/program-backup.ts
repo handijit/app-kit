@@ -46,10 +46,10 @@ type ProgramBackup = {
 const BACKUP_JOB_ID = "transfer.backup.auto";
 
 /**
- * A program's backup (ORTAK section 12): `@handijitcom/data`'s one-file zip backup (D32), the
+ * A program's backup (ORTAK section 12): `@handijitcom/data`'s one-file zip backup, the
  * automatic backup on app-kit's scheduler (looked at hourly, taken once the last is 20 hours old)
  * and at close. Backups stay on the user's computer (the data folder and an optional second
- * folder, D33). Backups, restores and resets run one at a time: two that overlap would write
+ * folder). Backups, restores and resets run one at a time: two that overlap would write
  * over each other's snapshot.
  */
 const createProgramBackup = ({

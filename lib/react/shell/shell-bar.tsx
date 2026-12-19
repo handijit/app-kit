@@ -50,7 +50,7 @@ const ShellBar = ({
     crumb !== undefined ? (
       <nav className="hd-shell-bar__crumb" aria-label={crumb.back.label}>
         {/*
-          6.0 (S1): the crumb is a link to its list, with no arrow; Back is the shell's own button
+          6.0: the crumb is a link to its list, with no arrow; Back is the shell's own button
           (the history). An arrow here promised "back" and did "open the list".
         */}
         <button

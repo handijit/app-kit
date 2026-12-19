@@ -98,7 +98,7 @@ describe("createProgramClient.run and seen", () => {
   });
 });
 
-// 4.0 (owner, 15 Dec 2026): no feature switches. A program has a module or it does not; the
+// 4.0 (ORTAK §8): no feature switches. A program has a module or it does not; the
 // user never turns one on or off, so neither the client nor main's channel list knows them.
 describe("no feature switches (4.0)", () => {
   test("the client has no features and main exposes no feature channel", () => {

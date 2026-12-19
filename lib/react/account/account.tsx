@@ -29,7 +29,7 @@ import { useAppKit } from "../provider/app-kit-provider";
  * A customer's account, the cari kart (4.2, UX.md item 8, ux/oto-servis.md §1.2): its state, its
  * statement, the collection and the side card of a record that belongs to the customer. Amounts
  * are kuruş integers, dates ISO days; the program computes them (the domain packages own the
- * ledger), these parts only show them by the order rules R1–R5.
+ * ledger), these parts only show them by the order rules of TASARIM §6.
  */
 
 /** Where a customer's account stands. */
@@ -51,7 +51,7 @@ type AccountWords = ReturnType<
 >["labels"]["templates"]["account"];
 
 /**
- * A balance in words (the owner, 15 Dec 2026, "is bakiye debt?"): "1.200,00 TL borçlu",
+ * A balance in words (TASARIM §9 "Bakiye borç mu?"): "1.200,00 TL borçlu",
  * "50,00 TL alacaklı" or "—"; never a signed amount.
  */
 const formatBalance = (
@@ -151,7 +151,7 @@ type StatementTableProps = {
   rows: readonly StatementRow[];
   range: StatementRange;
   onRangeChange: (range: StatementRange) => void;
-  /** "Hesap dökümünü yazdır": always visible (R4), for the chosen range. */
+  /** "Hesap dökümünü yazdır": always visible (TASARIM §6), for the chosen range. */
   onPrint: (range: StatementRange) => void;
   /** "Excel'e aktar", for the chosen range. */
   onExport?: (range: StatementRange) => void;
@@ -165,8 +165,8 @@ type StatementTableProps = {
 
 /**
  * The account statement (UX.md item 8, "Hesap" tab): one row per movement (date, document, debit,
- * paid, balance), each row opening its document (R5); the range and a visible Yazdır and Excel
- * above it (R4), all one card (R2). In a record's tab give the tab `frame: "cards"`.
+ * paid, balance), each row opening its document; the range and a visible Yazdır and Excel
+ * above it, all one card (TASARIM §6). In a record's tab give the tab `frame: "cards"`.
  */
 const StatementTable = ({
   rows,

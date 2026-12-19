@@ -224,7 +224,7 @@ describe("RecordField", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
-  test("should write an ungrouped integer as it is and read a locked value as text (audit N06, AK2)", () => {
+  test("should write an ungrouped integer as it is and read a locked value as text", () => {
     const year: FieldDef = { kind: "integer", label: "Yıl", grouping: false };
     let view = render(<Harness field={year} initial={2019} />);
     expect((screen.getByLabelText("Alan") as HTMLInputElement).value).toBe(

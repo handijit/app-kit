@@ -44,7 +44,7 @@ const Page = ({
   testId,
 }: PageProps): ReactElement => {
   const navigation = useOptionalNavigation();
-  // 6.0 (S1): inside `AppShell` Back is the top bar's; a page outside a shell draws its own.
+  // 6.0: inside `AppShell` Back is the top bar's; a page outside a shell draws its own.
   const isInShell = useInShell();
   const footerRef = useFooterClearance<HTMLElement>();
   const { labels } = useAppKit();

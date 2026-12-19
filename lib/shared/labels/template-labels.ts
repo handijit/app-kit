@@ -101,7 +101,7 @@ type TemplateLabels = {
     /** The preview could not be opened (2.4). */
     previewFailed: string;
   };
-  /** Ayarlar › Firma's logo, printed only (4.4, ORTAK D30). */
+  /** Ayarlar › Firma's logo, printed only (4.4, ORTAK §15). */
   logo: {
     label: string;
     hint: string;
@@ -125,7 +125,7 @@ type TemplateLabels = {
   };
   /** A customer's account, the cari kart (4.2, UX.md item 8). */
   account: {
-    /** "1.200,00 TL borçlu" (the owner, 15 Dec 2026: never a signed balance). */
+    /** "1.200,00 TL borçlu" (TASARIM §9: never a signed balance). */
     owes: (amount: string) => string;
     /** "50,00 TL alacaklı". */
     inCredit: (amount: string) => string;

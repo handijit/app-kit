@@ -191,7 +191,7 @@ export const Program = ({ notice }: { notice: ReadOnlyNotice | null }) => (
 ## Page templates: which job, which template (2.0)
 
 Every screen of a Han Dijit program is one of these templates, built from `@handijitcom/ui`'s
-parts (the design standard, TASARIM) and drawn as the owner-approved canvas. A program fills them
+parts (the design standard, TASARIM) and drawn as the approved design canvas. A program fills them
 with its words and data; it draws no frame, header, tab strip or empty state of its own. Inside
 `AppShell` a page fills the top bar through `ShellBar`: the page's name is in the bar only where
 the bar has no search (Ayarlar, Raporlar, a wizard); on Bugün and the lists the name is the body's
@@ -224,18 +224,19 @@ button that does nothing or on a raw value on screen):
 - Counted status tabs, the search in the same place, an empty state that offers the next step.
 - A passive button says why (`disabledReason`); a status is a `StatusBadge` of one of five roles.
 - Money, dates, phones and plates through ui's formatters.
-- **Order (4.1, the owner's rules of 15 Dec 2026).** R1: every page fills the content pane alike.
-  R2: nothing stands bare on the page ground except the page's heading block and the tab list;
-  a record's tab content sits in a card (`RecordTab.frame`, default `"card"`; `"cards"` when the
-  tab brings its own), a list's table and empty state in the list's card, a report group in a
-  card, a calendar with its bar in a card. Anything else a program draws goes in `ContentCard`;
-  a table with its toolbar ("Kalem ekle") and its totals is one `TableCard`. Inside a card both
-  draw flat (no frame in a frame). R3: one rhythm, `--app-rhythm` (ui's `--hd-space-4`),
-  between the head card, the tabs and the content, a toolbar and its table, a table and its
-  totals, card and card; one card padding, `--app-card-padding`. R4: a print action
-  ("Yazdır", "… yazdır", "PDF") stands visible beside the next step (`RecordPage`) or beside ⋯
-  (`ListPage`), never only in the menu; `RecordPage.secondaryActions` names one or two frequent
-  actions (two visible at most, print first). `@handijitcom/qa` measures all four on every screen.
+- **Order (4.1, TASARIM §6).** One content width: every page fills the content pane alike.
+  Everything in a card: nothing stands bare on the page ground except the page's heading block
+  and the tab list; a record's tab content sits in a card (`RecordTab.frame`, default `"card"`;
+  `"cards"` when the tab brings its own), a list's table and empty state in the list's card, a
+  report group in a card, a calendar with its bar in a card. Anything else a program draws goes in
+  `ContentCard`; a table with its toolbar ("Kalem ekle") and its totals is one `TableCard`. Inside
+  a card both draw flat (no frame in a frame). Blocks never touch: one rhythm, `--app-rhythm`
+  (ui's `--hd-space-4`), between the head card, the tabs and the content, a toolbar and its
+  table, a table and its totals, card and card; one card padding, `--app-card-padding`. Print in
+  sight: a print action ("Yazdır", "… yazdır", "PDF") stands visible beside the next step
+  (`RecordPage`) or beside ⋯ (`ListPage`), never only in the menu;
+  `RecordPage.secondaryActions` names one or two frequent actions (two visible at most, print
+  first). `@handijitcom/qa` measures all four on every screen.
 - A settings section never holds a wizard (2.4.1): every section is a card on one page with its
   own save, so a wizard there is a second primary. A long flow (an import, a migration) gets its
   own page; the section holds one button that starts it. A development build warns when a
@@ -364,12 +365,12 @@ A desktop program's frame and the hooks its screens use under it; the only React
 `@handijitcom/electron`, `@handijitcom/license` and `@handijitcom/program-identity`, so
 `/react` and `/records` install without them (a domain's screens, a web panel).
 
-| Name                                                                          | What it does                                                                                                                                                                                              |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ProgramFrame`                                                                | The update gate and banner, the license's gate and strip (`LicenseGate`, `LicenseBanner`), the read-only mode of the writes, the shell with the D35 logo, the menu, Yardım, the theme followed from main. |
-| `BackupSettings`                                                              | Ayarlar > Yedekleme, the same in every program.                                                                                                                                                           |
-| `LicenseSettingsSection`, `LICENSE_SECTION` (7.0)                             | Ayarlar > Lisans, the same in every program (`@handijitcom/license`'s `LicenseSettings`), as the section `LICENSE_SECTION` of `SettingsPage`.                                                             |
-| `useLoad`, `LOAD_FAILED`, `useSeen`, `useProgramClient`, `useDocumentActions` | The program hooks under `ProgramFrame`.                                                                                                                                                                   |
+| Name                                                                          | What it does                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ProgramFrame`                                                                | The update gate and banner, the license's gate and strip (`LicenseGate`, `LicenseBanner`), the read-only mode of the writes, the shell with the program logo, the menu, Yardım, the theme followed from main. |
+| `BackupSettings`                                                              | Ayarlar > Yedekleme, the same in every program.                                                                                                                                                               |
+| `LicenseSettingsSection`, `LICENSE_SECTION` (7.0)                             | Ayarlar > Lisans, the same in every program (`@handijitcom/license`'s `LicenseSettings`), as the section `LICENSE_SECTION` of `SettingsPage`.                                                                 |
+| `useLoad`, `LOAD_FAILED`, `useSeen`, `useProgramClient`, `useDocumentActions` | The program hooks under `ProgramFrame`.                                                                                                                                                                       |
 
 ### Main (`@handijitcom/app-kit/main`)
 
@@ -398,7 +399,7 @@ A desktop program's frame and the hooks its screens use under it; the only React
 ### A program's start, bridge and frame (`/program`, `/preload`, `ProgramFrame`)
 
 Every Han Dijit desktop program starts, bridges and frames itself the same way; the code lives here
-once (STANDART_PLANI S4) and `desktop-app-template` only calls it.
+once (AGENT_GUIDE §6) and `desktop-app-template` only calls it.
 
 ```ts
 // main
@@ -445,7 +446,7 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
 - `ProgramFrame`: the update gate and banner, the license's gate (`LicenseGate`: on a computer
   without a license the activation screen with the program's logo and name and the key field), the
   license's strip (`LicenseBanner`: the last 14 days, or why the program is read-only), the
-  read-only mode of every `WriteButton` (`readOnlyNoticeOf`), the shell with the D35 logo, the menu
+  read-only mode of every `WriteButton` (`readOnlyNoticeOf`), the shell with the program logo, the menu
   (no limit: the items scroll inside the sidebar, Ayarlar and Yardım stay pinned), Yardım (F1,
   `HelpPanel`), the theme followed from main.
 - `ProgramFrame`'s `firstRun` (3.1.1): `(done) => <FirstRun … onFinish={… done} onSkip={done} />`,
@@ -725,8 +726,8 @@ hook. The record screen takes engine-kit 1.0's `RecordDefinition` of any fields
 
 ## Migrating to 7.0
 
-The license-key model (D43, owner, 19 Dec 2026): no trial, no subscription, no add-ons and no
-browser sign-in in a program. The owner installs the program and enters a license key once;
+The license-key model (ORTAK §11): no trial, no subscription, no add-ons and no
+browser sign-in in a program. Han Dijit installs the program and enters a license key once;
 afterwards it works offline, and a license that is not in force leaves it read-only.
 
 - **`startProgram` takes `license`** (`createLicense` of `@handijitcom/license/main` for the build
@@ -751,29 +752,27 @@ afterwards it works offline, and a license that is not in force leaves it read-o
 
 ## Migrating to 6.0
 
-Owner, 18 Dec 2026 (S1–S5):
-
-- **Back on every screen (S1).** `AppShell` draws Back at the top bar's start
+- **Back on every screen (TASARIM §2).** `AppShell` draws Back at the top bar's start
   (`data-qa-back="history"`): the previous entry of the navigation history, disabled on its first
   screen. `Page`'s `hasBack` is gone: remove it (a page outside a shell draws Back itself). The
   record crumb (`RecordPage`'s `back`, `ShellBar`'s `crumb`) is a link to its list without an arrow.
-- **Enter (S2).** `Wizard`: Enter in a one-line field is İleri (on the last step the finish),
+- **Enter (TASARIM §5).** `Wizard`: Enter in a one-line field is İleri (on the last step the finish),
   ⌘↵ anywhere; a refused step focuses its first `aria-invalid` field. `SettingsPage`: Enter in a
   dirty section's one-line field is its Kaydet. `RecordForm` and ui's `FormDialog` already submit
   on Enter. A program's own form uses ui's `isMainActionKey` and `focusFirstInvalid`.
-- **The way back from handijit.com (S3).** `startProgram` registers `handijit-<slug>://`
+- **The way back from handijit.com.** `startProgram` registers `handijit-<slug>://`
   (`programSchemeOf`, electron's `programScheme`), brings the window to the front and refreshes the
   licence on `signed-in`, `subscribed`, `transfer`, `addon` or `open` (`PROGRAM_LINK_EVENTS`); the
   sign-in's done page returns there. The build registers the scheme (electron 1.12's
   `createBuilderConfig`): a program rebuilds with `@handijitcom/electron` ≥ 1.12.
-- **"Abone ol" the whole trial (S4).** `TrialNotice` keeps it while a purchase is awaited.
-- **Photos (S5).** `PhotoDropZone` (`photos`, `onChange`, `tags` = `PHOTO_TAGS`): one drop zone,
+- **"Abone ol" the whole trial.** `TrialNotice` keeps it while a purchase is awaited.
+- **Photos.** `PhotoDropZone` (`photos`, `onChange`, `tags` = `PHOTO_TAGS`): one drop zone,
   several photos at once, thumbnails, an optional tag chip each (Ön, Arka, Sol, Sağ, İç, Hasar).
   `PhotoItem.dataUrl` is the picture to save.
 
 ## Migrating to 4.0
 
-No feature switches (owner, 15 Dec 2026): a program has a module or it does not. Its scope is
+No feature switches (ORTAK §8): a program has a module or it does not. Its scope is
 decided when it is built (the program profile: the items, routes, settings sections and channels
 it passes), never by the user. Removed, with nothing in their place:
 

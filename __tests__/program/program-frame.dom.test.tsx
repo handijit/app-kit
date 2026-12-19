@@ -122,7 +122,7 @@ describe("ProgramFrame", () => {
       "Han Dijit Referans Han Dijit Referans logosu"
     );
     expect(screen.getByTestId("license-banner")).toBeTruthy();
-    // The program's own items only: no Eklentiler (D43).
+    // The program's own items only: no Eklentiler (ORTAK §11).
     expect(
       screen.getAllByRole("link").map((link) => link.textContent)
     ).not.toContain("Eklentiler");

@@ -85,7 +85,7 @@ describe("Page", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  test("6.0 (S1): every page has Back, the history's, disabled on the first screen", async () => {
+  test("6.0: every page has Back, the history's, disabled on the first screen", async () => {
     const navigation = withNavigation(
       <Page title="Liste">
         <p>kayıtlar</p>

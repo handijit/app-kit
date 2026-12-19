@@ -383,7 +383,7 @@ const AppShell = <Route extends RouteLike>({
           // crumb back to its list; else the program's own title, else only the search.
           <div className="hd-shell-bar" data-mode={barMode}>
             {/*
-              6.0 (owner, 18 Dec 2026, S1): every screen has Back, at the bar's start. It goes to
+              6.0 (TASARIM §2): every screen has Back, at the bar's start. It goes to
               the previous entry of the history, like a browser, never to a fixed parent; on the
               first screen of the history it is disabled. Alt+← and ⌘[ do the same.
             */}

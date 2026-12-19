@@ -18,7 +18,7 @@ type PhotoItem = {
 };
 
 /**
- * The tags a photo may carry (owner, 18 Dec 2026, S5): Ön, Arka, Sol, Sağ, İç, Hasar. Optional; no
+ * The tags a photo may carry: Ön, Arka, Sol, Sağ, İç, Hasar. Optional; no
  * angle is required.
  */
 const PHOTO_TAGS: readonly UploadTag[] = [
@@ -65,7 +65,7 @@ const nextId = (): string => {
 };
 
 /**
- * One drag-and-drop zone for photos (6.0, owner, 18 Dec 2026, S5): several photos at once, by drop
+ * One drag-and-drop zone for photos (6.0): several photos at once, by drop
  * or by the system's picker, drawn as thumbnails; each may carry one optional tag chip (Ön, Arka,
  * Sol, Sağ, İç, Hasar) and can be removed. Built on ui's `FileUpload`; the photos come back as
  * `data:` URLs for the program to save (its attachments).

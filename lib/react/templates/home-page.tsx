@@ -40,7 +40,7 @@ type HomeListItem = {
   /** What is waiting, in one line ("Müşteri 2 saattir yanıt vermedi"). */
   meta?: string;
   /**
-   * 4.3.1 (R5): the other records the row names (the customer, the vehicle), each a link to its
+   * 4.3.1: the other records the row names (the customer, the vehicle), each a link to its
    * page, before `meta` on the row's line. The title opens the row's own record.
    */
   references?: readonly { label: string; onOpen: () => void }[];

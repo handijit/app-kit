@@ -81,9 +81,9 @@ type ProgramExtension<C extends Contract = Contract> = {
 
 /** What a program is: its identity, its data process, its license and its hooks. */
 type ProgramOptions = {
-  /** The program's slug (D36): its license, its backups, its logo's pictogram. */
+  /** The program's slug (ORTAK §15): its license, its backups, its logo's pictogram. */
   readonly product: string;
-  /** The name people see (D28), ASCII. */
+  /** The name people see, ASCII. */
   readonly name: string;
   /** An absolute path of the tray icon; none: no tray. */
   readonly trayIcon?: string;

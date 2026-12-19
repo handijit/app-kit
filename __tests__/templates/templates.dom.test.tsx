@@ -308,7 +308,7 @@ describe("RecordPage", () => {
       })
     ).toBeTruthy();
     expect(screen.getByText("Müşteri özeti")).toBeTruthy();
-    // 4.1 (R4): print stands beside the next step; the menu keeps the rest.
+    // 4.1: print stands beside the next step; the menu keeps the rest.
     expect(screen.getByRole("button", { name: "Yazdır" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Diğer işlemler" }));
     const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
@@ -401,14 +401,14 @@ describe("SettingsPage", () => {
     expect(
       Array.from(document.querySelectorAll('[class*="ui-button--primary"]'))
     ).toEqual([within(company).getByRole("button", { name: "Kaydet" })]);
-    // 4.0 (owner, 15 Dec 2026): no feature switches, so no Özellikler and no switch rows.
+    // 4.0 (ORTAK §8): no feature switches, so no Özellikler and no switch rows.
     expect(screen.queryByRole("button", { name: "Özellikler" })).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
     expectNoRawKeys();
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
-  test("6.0 (S2): Enter in a one-line field is the section's Kaydet; a clean section ignores it", async () => {
+  test("6.0: Enter in a one-line field is the section's Kaydet; a clean section ignores it", async () => {
     const save = vi.fn();
     renderUi(
       <SettingsPage<Id>

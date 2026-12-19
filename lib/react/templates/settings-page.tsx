@@ -164,7 +164,7 @@ const SettingsPage = <Id extends string>({
             key={section.id}
             id={cardId(section.id)}
             className="hd-settings-page__card"
-            // 6.0 (TASARIM §5, S2): Enter in a one-line field (⌘↵ anywhere) is the section's Kaydet.
+            // 6.0 (TASARIM §5): Enter in a one-line field (⌘↵ anywhere) is the section's Kaydet.
             onKeyDown={(event) => {
               if (
                 section.onSave === undefined ||

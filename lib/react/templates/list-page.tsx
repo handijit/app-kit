@@ -53,7 +53,7 @@ type ListPageProps = {
   onOpenFilter?: () => void;
   /**
    * The ⋯ menu ("Silinenleri göster", export). A print action ("… yazdır", "PDF") stands beside
-   * it as a visible button instead (R4, ui's `isPrintAction`).
+   * it as a visible button instead (ui's `isPrintAction`).
    */
   moreActions?: readonly MenuItem[];
   /** The table (ui's `DataTable`); a row click opens the record page. */
@@ -98,7 +98,7 @@ const ListPage = ({
 }: ListPageProps): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.templates.list;
-  // 4.1 (R4): print is never only behind ⋯; it stands beside it as a button.
+  // 4.1: print is never only behind ⋯; it stands beside it as a button.
   const { visible: visibleActions, menu: menuActions } =
     splitActions(moreActions);
   const listId = useId();
@@ -229,7 +229,7 @@ const ListPage = ({
         </div>
       </div>
       {/*
-        4.1 (R2): the body is always the list's card (the table with its footer line, the empty
+        4.1: the body is always the list's card (the table with its footer line, the empty
         state, loading and error); ui's table drops its own frame inside it (`data-ui-flush`).
       */}
       <div id={listId} className="hd-list__body" data-ui-flush="">

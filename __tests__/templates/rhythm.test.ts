@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vitest";
 
-// The owner, 15 Dec 2026 (R3): blocks never touch and keep one rhythm. Every stack of a page's
+// TASARIM §6: blocks never touch and keep one rhythm. Every stack of a page's
 // blocks takes its gap from `--app-rhythm`, which is ui's spacing token; a card is one
 // frame with one padding.
 const css = readFileSync("lib/react/styles.css", "utf8").replace(

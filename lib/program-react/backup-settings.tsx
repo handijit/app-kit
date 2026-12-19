@@ -34,7 +34,7 @@ const sizeOf = (bytes: number): string =>
 /**
  * Ayarlar > Yedekleme, the same in every program (ORTAK section 12): the automatic backup,
  * "Şimdi yedek al", the second folder (a USB disk), the backups taken and a restore. Backups stay
- * on this computer (D33).
+ * on this computer (ORTAK §12).
  */
 const BackupSettings = ({
   bridge,

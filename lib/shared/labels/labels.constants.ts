@@ -37,7 +37,7 @@ type AppKitLabels = FeatureLabels & {
     /** Its tooltip, with the shortcut. */
     backHint: string;
   };
-  /** 6.0 (S5): `PhotoDropZone`. */
+  /** 6.0: `PhotoDropZone`. */
   photos: {
     label: string;
     drop: string;

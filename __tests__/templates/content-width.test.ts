@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vitest";
 
-// The owner, 15 Dec 2026: one content width. Every page drawn in the shell (templates, the wizard,
+// TASARIM §6: one content width. Every page drawn in the shell (templates, the wizard,
 // help) fills the content pane alike; none keeps a narrower column of its own (4.0.1).
 const PAGES = [
   "hd-tpl",

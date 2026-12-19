@@ -244,7 +244,7 @@ const CalendarBoard = ({
   return (
     <div
       className={
-        // 4.1 (R2): the bar and the calendar are one card on the page; flat inside a card.
+        // 4.1: the bar and the calendar are one card on the page; flat inside a card.
         isInCard ? "hd-calendar-board" : "hd-calendar-board hd-card"
       }
       data-testid={testId}

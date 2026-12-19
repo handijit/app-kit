@@ -34,7 +34,7 @@ type ReportsListProps = {
   testId?: string;
 };
 
-/** One subject's card: its heading and its reports (4.1, R2: nothing on the ground). */
+/** One subject's card: its heading and its reports (4.1: nothing on the ground). */
 const ReportGroupSection = ({
   group,
 }: {

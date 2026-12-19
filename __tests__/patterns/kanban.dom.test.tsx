@@ -154,7 +154,7 @@ describe("KanbanBoard", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
-  test("should show a shadow on each side that has columns scrolled out of view (audit E12)", () => {
+  test("should show a shadow on each side that has columns scrolled out of view", () => {
     const width = vi
       .spyOn(Element.prototype, "clientWidth", "get")
       .mockReturnValue(400);

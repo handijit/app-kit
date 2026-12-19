@@ -211,7 +211,7 @@ const Wizard = ({
       isEnabled: onCancel !== undefined,
     },
   ]);
-  // 6.0 (owner, 18 Dec 2026, S2): Enter in a one-line field is İleri, on the last step the finish.
+  // 6.0 (TASARIM §5): Enter in a one-line field is İleri, on the last step the finish.
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     if (
       !event.ctrlKey &&

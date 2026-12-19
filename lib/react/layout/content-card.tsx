@@ -2,8 +2,8 @@ import { createContext, useContext, useId } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 /**
- * The owner's order rules (TASARIM §6, 15 Dec 2026): everything on a page sits in a card (R2) and
- * blocks keep one rhythm (R3). A card inside a card draws no second frame: it lays its parts out
+ * The order rules of TASARIM §6: everything on a page sits in a card and blocks keep one
+ * rhythm. A card inside a card draws no second frame: it lays its parts out
  * with the same rhythm, flat.
  */
 const InCard = createContext(false);
@@ -44,7 +44,7 @@ type ContentCardProps = {
 };
 
 /**
- * A card of the page (R2): the white surface, a hairline, 14px corners, the card padding, its
+ * A card of the page: the white surface, a hairline, 14px corners, the card padding, its
  * parts one rhythm apart. Inside another card it is flat.
  */
 const ContentCard = ({
@@ -82,7 +82,7 @@ type TableCardProps = {
 };
 
 /**
- * A table with its toolbar and its totals as one card (R2, R3). On its own the table runs edge to
+ * A table with its toolbar and its totals as one card. On its own the table runs edge to
  * edge (the card is its frame, `data-ui-flush`) and the toolbar and totals sit in padded bands;
  * inside another card the parts stack one rhythm apart and the table keeps its own frame.
  */

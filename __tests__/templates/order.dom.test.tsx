@@ -15,8 +15,8 @@ import {
 } from "../../lib/react";
 import { renderUi as renderBare } from "../react-screens/ui";
 
-// The owner's order rules (TASARIM §6, 15 Dec 2026), guarded where app-kit draws them: R2 every
-// page's content sits in a card, R3 one rhythm (the stylesheet's guard), R4 print in sight.
+// The order rules of TASARIM §6, guarded where app-kit draws them: every page's content sits in
+// a card, one rhythm (the stylesheet's guard), print in sight.
 
 const renderUi = (ui: ReactElement) => renderBare(<main>{ui}</main>);
 
@@ -28,7 +28,7 @@ const cardOf = (element: Element): Element | null =>
 
 const Probe = (): ReactElement => <p>{useInCard() ? "kartta" : "zeminde"}</p>;
 
-describe("ContentCard and TableCard (R2)", () => {
+describe("ContentCard and TableCard", () => {
   test("a content card is a card with its heading and tools; inside a card it is flat", () => {
     renderUi(
       <ContentCard
@@ -112,7 +112,7 @@ describe("ContentCard and TableCard (R2)", () => {
   });
 });
 
-describe("RecordPage (R2, R4)", () => {
+describe("RecordPage: card and print in sight", () => {
   const page = (extra: Partial<Parameters<typeof RecordPage>[0]> = {}) => (
     <RecordPage
       title="IE-1042 · 34 ABC 123"
@@ -211,7 +211,7 @@ describe("RecordPage with one tab", () => {
   });
 });
 
-describe("ListPage (R2, R4)", () => {
+describe("ListPage: card and print in sight", () => {
   const list = (isEmpty: boolean) => (
     <ListPage
       title="Hatırlatmalar"
@@ -308,7 +308,7 @@ describe("ListPage (R2, R4)", () => {
   });
 });
 
-describe("HomePage rows name other records as links (R5, 4.3.1)", () => {
+describe("HomePage rows name other records as links (4.3.1)", () => {
   test("the customer and the vehicle open their pages; the title opens the row's record", () => {
     const customer = vi.fn();
     const own = vi.fn();
@@ -375,7 +375,7 @@ describe("HomePage rows name other records as links (R5, 4.3.1)", () => {
   });
 });
 
-describe("ReportsList (R2)", () => {
+describe("ReportsList: one card per subject", () => {
   test("each group is a card with its name inside; no reports is a card too", () => {
     const { rerender } = renderUi(
       <ReportsList
@@ -410,7 +410,7 @@ describe("ReportsList (R2)", () => {
   });
 });
 
-describe("CalendarBoard (R2)", () => {
+describe("CalendarBoard: one card", () => {
   const board = (
     <CalendarBoard
       label="Atölye planı"

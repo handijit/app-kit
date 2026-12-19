@@ -104,7 +104,7 @@ describe("Wizard", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  test("6.0 (S2): Enter in a one-line field goes on; in a textarea it is a new line", async () => {
+  test("6.0: Enter in a one-line field goes on; in a textarea it is a new line", async () => {
     const onFinish = vi.fn();
     renderWizard({ testId: "wizard", onFinish });
     press("Enter");
@@ -121,7 +121,7 @@ describe("Wizard", () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
-  test("6.0 (S2): a refused step focuses its first invalid field", async () => {
+  test("6.0: a refused step focuses its first invalid field", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     renderPattern(
       <Wizard

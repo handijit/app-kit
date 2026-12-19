@@ -125,7 +125,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  /* 4.1.1 (R1, one content width): this is the pane that scrolls; it keeps the scrollbar's room
+  /* 4.1.1 (one content width): this is the pane that scrolls; it keeps the scrollbar's room
      on every screen, so a long one is as wide as a short one with classic scrollbars. */
   scrollbar-gutter: stable;
 }
@@ -1914,7 +1914,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 /* ------------------------------------------------------- Page templates (2.0) */
 /*
- * The page templates as the owner-approved canvas draws them (TASARIM; `hdsablon/project`): a
+ * The page templates as the approved design canvas draws them (TASARIM; `hdsablon/project`): a
  * 32px page edge, cards of 14px on the page ground, the page title Archivo 28/700, section
  * headings 17–18/600, body 14, secondary text the neutral role. Layout only: every control and
  * colour comes from @handijitcom/ui and its tokens.
@@ -2027,7 +2027,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
   font-size: var(--hd-type-title-5-size);
 }
 
-/* 6.0 (S1): the crumb's list is a link, without an arrow. */
+/* 6.0: the crumb's list is a link, without an arrow. */
 .hd-shell-bar__crumb-link {
   padding: 0;
   border: 0;
@@ -2048,7 +2048,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
   outline-offset: 2px;
 }
 
-/* 6.0 (S1): Back of every screen, at the top bar's start; disabled on the history's first screen. */
+/* 6.0: Back of every screen, at the top bar's start; disabled on the history's first screen. */
 .hd-shell-back {
   display: inline-grid;
   flex-shrink: 0;
@@ -2291,7 +2291,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
   gap: var(--hd-space-2);
 }
 
-/* 4.1 (R2): the body is always the list's card: the table, its empty state, loading and error. */
+/* 4.1: the body is always the list's card: the table, its empty state, loading and error. */
 .hd-list__body {
   min-width: 0;
   overflow: hidden;
@@ -2498,7 +2498,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 /* Wizard: the steps as boxes, the step's card with its foot. */
 
-/* 4.0.1 (owner, 15 Dec 2026): every page in the shell fills the content pane alike — no page keeps
+/* 4.0.1 (TASARIM §6): every page in the shell fills the content pane alike — no page keeps
    a narrower column of its own (the canvas's centred wizard column is not used). */
 .hd-wizard {
   display: flex;
@@ -2879,8 +2879,8 @@ button.hd-wizard__step-button {
 
 /* ------------------------------------------------ Order: cards and one rhythm (4.1) */
 /*
- * The owner's order rules (TASARIM §6, 15 Dec 2026). R2: everything on a page sits in a card;
- * only the page's heading block and the tab list stand on the ground. R3: blocks never touch; one
+ * The order rules of TASARIM §6. Everything on a page sits in a card; only the page's heading
+ * block and the tab list stand on the ground. Blocks never touch; one
  * rhythm (`--app-rhythm`) between the head card, the tabs and the content, between a toolbar
  * and its table, a table and its totals, and card and card. Inside a card one padding.
  */

@@ -33,7 +33,7 @@ const Harness = ({ seen }: { seen: (photos: PhotoItem[]) => void }) => {
   );
 };
 
-describe("PhotoDropZone (6.0, S5)", () => {
+describe("PhotoDropZone (6.0)", () => {
   test("takes several photos in one drop, draws thumbnails, tags and removes them", async () => {
     const seen = vi.fn();
     render(<Harness seen={seen} />);

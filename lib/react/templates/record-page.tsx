@@ -20,7 +20,7 @@ type RecordTab = {
   count?: number;
   content: ReactNode;
   /**
-   * 4.1 (R2): the tab's content sits in one card (`"card"`, the default). `"cards"` when the
+   * 4.1: the tab's content sits in one card (`"card"`, the default). `"cards"` when the
    * content brings its own cards (`ContentCard`, `TableCard`), laid out one rhythm apart.
    */
   frame?: "card" | "cards";
@@ -37,7 +37,7 @@ type RecordPageProps = {
   currentStageId?: string;
   /**
    * The way to the list: its name ("İş emirleri"), in the top bar's crumb. It opens that list,
-   * not the screen before: with every reference a link (R5) a record is reached from anywhere,
+   * not the screen before: with every reference a link a record is reached from anywhere,
    * and "Müşteriler" that goes back to an order says one thing and does another (4.2).
    */
   back?: { label: string; onClick: () => void };
@@ -49,10 +49,10 @@ type RecordPageProps = {
   nextStepHint?: string;
   /**
    * Every other action, behind "Diğer işlemler"; delete last (it is drawn red). A print action
-   * ("Yazdır", "… yazdır", "PDF") stands visible beside the next step instead (R4).
+   * ("Yazdır", "… yazdır", "PDF") stands visible beside the next step instead.
    */
   actions?: readonly MenuItem[];
-  /** One or two actions used most often after the next step, visible beside it (R4). */
+  /** One or two actions used most often after the next step, visible beside it. */
   secondaryActions?: readonly MenuItem[];
   tabs: readonly RecordTab[];
   /** The tab shown, when the program keeps it in its route. */
@@ -70,9 +70,9 @@ type RecordPageProps = {
  * The record page (TASARIM §3, the approved canvas): the crumb back to its list in the top bar,
  * the record's head card (identity, state, facts, the next step with "Diğer işlemler", the stage
  * bars), the tabs, and the content with a side summary at the right. There is no separate edit
- * page: a section edits in place or opens a `RecordFormDialog`. 4.1, the owner's order rules: a
- * tab's content sits in a card (R2), one rhythm between the head card, the tabs and the content
- * (R3), and print stands visible beside the next step (R4).
+ * page: a section edits in place or opens a `RecordFormDialog`. 4.1, the order rules: a
+ * tab's content sits in a card, one rhythm between the head card, the tabs and the content, and
+ * print stands visible beside the next step (TASARIM §6).
  */
 const RecordPage = ({
   title,

@@ -124,7 +124,7 @@ describe("AppShell: the work items, Settings and Help at the foot", () => {
     expect(document.querySelector('[aria-current="page"]')).toBeNull();
   });
 
-  // 4.0 (owner, 15 Dec 2026): no menu limit and no feature switches. Every item a program gives
+  // 4.0 (TASARIM §2, ORTAK §8): no menu limit and no feature switches. Every item a program gives
   // is drawn; when they do not fit, ui's navigation scrolls inside the sidebar while Ayarlar,
   // Yardım and the foot's box stay pinned in the sidebar's foot.
   test("draws every item of a long menu, with Ayarlar and Yardım apart in the foot", () => {

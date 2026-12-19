@@ -1,5 +1,5 @@
 /**
- * A company logo made ready for printouts (4.4, the owner, 16 Dec 2026; ORTAK D30): plain white
+ * A company logo made ready for printouts (4.4, ORTAK §15): plain white
  * margins trimmed, transparency kept, a raster no larger than it needs (1200 px on its long side;
  * 45 mm at 300 dpi is about 530), an SVG given the view box of what it draws so it scales with its
  * ratio. The result is a `data:` URL the company record keeps.

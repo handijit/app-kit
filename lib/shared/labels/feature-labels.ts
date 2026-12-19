@@ -1,5 +1,5 @@
 /**
- * The words of the kit's ready screens, behaviours and screen patterns (K1). Part of
+ * The words of the kit's ready screens, behaviours and screen patterns. Part of
  * `AppKitLabels`; a program overrides any of them through `AppKitProvider`'s `labels`.
  */
 type FeatureLabels = {

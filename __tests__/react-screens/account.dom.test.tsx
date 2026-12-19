@@ -22,7 +22,7 @@ import type { AccountBalance, StatementRange } from "../../lib/react";
 import { renderUi } from "./ui";
 
 // The cari kart (4.2, UX.md item 8): the account's state, its statement, the collection and the
-// customer beside a record, each by the order rules (R2 card, R4 print in sight, R5 links).
+// customer beside a record, each by the order rules of TASARIM §6 (a card, print in sight, links).
 
 const TODAY = "2026-12-15";
 
@@ -130,7 +130,7 @@ const Statement = ({
   );
 };
 
-describe("formatBalance (the owner, 15 Dec 2026: is bakiye debt?)", () => {
+describe("formatBalance (TASARIM §9: is bakiye debt?)", () => {
   test("says borçlu, alacaklı or —, never a signed amount", () => {
     expect(formatBalance(120000)).toBe("1.200,00 TL borçlu");
     expect(formatBalance(-5000)).toBe("50,00 TL alacaklı");
@@ -139,7 +139,7 @@ describe("formatBalance (the owner, 15 Dec 2026: is bakiye debt?)", () => {
 });
 
 describe("StatementTable", () => {
-  test("one card: the range, a visible Yazdır and Excel, rows whose documents are links (R2, R4, R5)", () => {
+  test("one card: the range, a visible Yazdır and Excel, rows whose documents are links", () => {
     const open = vi.fn();
     const print = vi.fn();
     const exportTo = vi.fn();
@@ -289,7 +289,7 @@ describe("CollectDialog", () => {
 });
 
 describe("CustomerSideCard", () => {
-  test("in a record's side: the name and the plate are links, the debt in its colour, Müşteriye git and Tahsil et secondary (R5)", () => {
+  test("in a record's side: the name and the plate are links, the debt in its colour, Müşteriye git and Tahsil et secondary", () => {
     const open = vi.fn();
     const vehicle = vi.fn();
     const collect = vi.fn();
