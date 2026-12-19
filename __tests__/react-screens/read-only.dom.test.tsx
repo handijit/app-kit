@@ -16,8 +16,8 @@ import { renderUi } from "./ui";
 
 const NOTICE: ReadOnlyNotice = {
   message:
-    "Deneme süreniz bitti. Kayıtlarınız yerinde; abone olunca yazmaya devam edersiniz.",
-  tooltip: "Salt okunur: abone olun",
+    "Lisansın süresi doldu. Kayıtlarınız duruyor ama yeni kayıt yapılamaz; uzatmak için Han Dijit ile görüşün.",
+  tooltip: "Program şu an yalnız okunur",
 };
 
 const Probe = (): ReactElement => {
@@ -37,7 +37,7 @@ describe("ReadOnlyProvider", () => {
       </ReadOnlyProvider>
     );
     expect(screen.getByTestId("probe").textContent).toBe(
-      "Salt okunur: abone olun"
+      "Program şu an yalnız okunur"
     );
     view.rerender(
       <ReadOnlyProvider notice={null}>
@@ -55,13 +55,13 @@ describe("ReadOnlyProvider", () => {
 
 describe("ReadOnlyBanner", () => {
   test("should draw the provider's notice with the program's ways on", () => {
-    const onSubscribe = vi.fn();
+    const onCheck = vi.fn();
     renderUi(
       <ReadOnlyProvider notice={NOTICE}>
         <ReadOnlyBanner
           actions={
-            <button type="button" onClick={onSubscribe}>
-              Abone ol
+            <button type="button" onClick={onCheck}>
+              Şimdi denetle
             </button>
           }
         />
@@ -77,8 +77,8 @@ describe("ReadOnlyBanner", () => {
         .querySelector(".hd-read-only-banner__icon")
         ?.getAttribute("aria-hidden")
     ).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Abone ol" }));
-    expect(onSubscribe).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Şimdi denetle" }));
+    expect(onCheck).toHaveBeenCalledTimes(1);
   });
 
   test("should draw the given notice over the provider's, without actions", () => {
@@ -122,7 +122,7 @@ describe("ReadOnlyBanner", () => {
       <main>
         <ReadOnlyBanner
           notice={NOTICE}
-          actions={<button type="button">Abone ol</button>}
+          actions={<button type="button">Şimdi denetle</button>}
         />
       </main>
     );

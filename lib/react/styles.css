@@ -1985,8 +1985,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 }
 
 .hd-tpl button:focus-visible,
-.hd-shell-bar button:focus-visible,
-.hd-trial__subscribe:focus-visible {
+.hd-shell-bar button:focus-visible {
   outline: 2px solid var(--hd-focus);
   outline-offset: 2px;
 }
@@ -2082,47 +2081,6 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 .hd-shell-bar__current {
   color: var(--hd-neutral-fg);
-}
-
-/* The trial's line at the sidebar's foot. */
-
-.hd-trial {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hd-space-1);
-  /* 2.3: the whole foot's width now that the collapse toggle is gone, padding inside it. */
-  box-sizing: border-box;
-  width: 100%;
-  margin-top: calc(var(--hd-space-2) + 2px);
-  padding: var(--hd-space-3) calc(var(--hd-space-3) + 2px);
-  border-radius: var(--hd-radius-box);
-  background: var(--hd-bg-raised);
-  color: var(--hd-text-2);
-  font-size: var(--hd-type-small-size);
-  line-height: 1.45;
-}
-
-.hd-trial strong {
-  color: var(--hd-text);
-}
-
-/* 3.0: a purchase awaited, its line and "Vazgeç" side by side. */
-.hd-trial__pending {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--hd-space-2);
-}
-
-.hd-trial__subscribe {
-  align-self: flex-start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--hd-primary-text);
-  font: inherit;
-  font-weight: var(--hd-font-weight-semibold);
-  cursor: pointer;
 }
 
 /* Home: counted tiles, the waiting work, a card beside it. */

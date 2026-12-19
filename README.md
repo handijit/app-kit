@@ -21,7 +21,7 @@ on top.
   `composeSector` gives them), driven by the program's routes instead of URLs; Ctrl+K (⌘K) for
   the global search, Ctrl+Shift+P (⇧⌘P) for the command palette, ⌘1–9 for the first nine
   sections, Alt+← and ⌘[ for Back, the program's own keys (`SHELL_KEYS` lists the shell's);
-  the command button, a banner strip, the "Eklentiler" entry, and the notices kept clear of the
+  the command button, a banner strip, and the notices kept clear of the
   sidebar and of the screen's action bar. In a window without a system title bar the brand row and the title drag it.
 - **Navigation without a router**: a typed stack of routes with Back, and `useLeaveGuard`, which
   stops every way out of a screen with unsaved changes.
@@ -37,13 +37,13 @@ on top.
   Trash, bulk change, print, export, the import wizard, drafts of half-filled forms; a final
   document locked, the child records as tabs, the definition's permissions obeyed.
 - **Ready screens**: company picker and Settings › Companies, the Trash, undo, keyboard map,
-  diagnostics, Help, first run, the trial-limit notice, the unsaved-work guard, the screen error
+  diagnostics, Help, first run, the unsaved-work guard, the screen error
   boundary.
 - **Main's scheduler and tray** (`/main`), without importing Electron.
 - **Turkish formatting and parsing** of the data contract's scaled integers, days and instants.
 - **Four entries and two stylesheets**; no colour, font or palette of its own: every colour,
   space and type size is a `@handijitcom/ui/design` token, checked on every build.
-- **1,282 tests, 100 % coverage** of statements, branches, functions and lines; every component
+- **1,380 tests, 100 % coverage** of statements, branches, functions and lines; every component
   scanned by axe in its states and both themes.
 
 ## Table of contents
@@ -75,7 +75,7 @@ evergreen browser.
 | `@handijitcom/app-kit`            | main, the data process, a page | `@handijitcom/data` ^2, `@handijitcom/date` ^1, `@handijitcom/decimal` ^1, `@handijitcom/tr` ^1.1, `@handijitcom/tr-codes` ^1 |
 | `@handijitcom/app-kit/main`       | Electron's main process        | `@handijitcom/date` ^1 (the tray is a port: `createTray` of `@handijitcom/electron/main`)                                     |
 | `@handijitcom/app-kit/react`      | the renderer                   | the pure entry's, and `react` ^19, `@handijitcom/ui` ^3.20 (with its peers), `react-bootstrap-icons` ≥ 1.11                   |
-| `@handijitcom/app-kit/records`    | the renderer                   | the react entry's, and `@handijitcom/engine-kit` ^1 (its record types and the pure `recordImportFields`)                      |
+| `@handijitcom/app-kit/records`    | the renderer                   | the react entry's, and `@handijitcom/engine-kit` ^2 (its record types and the pure `recordImportFields`)                      |
 | `@handijitcom/app-kit/styles.css` | the renderer                   | `@handijitcom/ui/tokens.css` and `@handijitcom/ui/styles.css` before it                                                       |
 
 `engine-kit`, `ui`, `react` and `react-bootstrap-icons` are optional peers: main and the data
@@ -172,7 +172,7 @@ const Products = () => {
   );
 };
 
-// `notice` comes from the license (@handijitcom/subscription); null while writing is allowed.
+// `notice` comes from the license (@handijitcom/license's readOnlyNoticeOf); null while writing is allowed.
 export const Program = ({ notice }: { notice: ReadOnlyNotice | null }) => (
   <NavigationProvider initial={{ view: "products" }}>
     <ReadOnlyProvider notice={notice}>
@@ -180,7 +180,6 @@ export const Program = ({ notice }: { notice: ReadOnlyNotice | null }) => (
         brand={{ name: "Han Dijit Oto Servis" }}
         groups={GROUPS}
         banner={<ReadOnlyBanner />}
-        onOpenAddons={() => openAddons()}
       >
         <Products />
       </AppShell>
@@ -296,9 +295,8 @@ button that does nothing or on a raw value on screen):
 Use it for the renderer (and main's scheduler) of a Han Dijit desktop program: one window, a
 sidebar of sections, screens without URLs, data from main through IPC. It is not a router for a
 web site, not an HTTP data-fetching library and not a component library — the controls are
-`@handijitcom/ui`'s. It holds no license logic: the trial, the subscription, the read-only
-decision and the Add-ons screen are `@handijitcom/subscription`'s; the shell only draws the strip,
-greys the writes and opens the entry. Customer-facing documents (invoices, receipts, labels) are
+`@handijitcom/ui`'s. It holds no license logic: the activation, the check and the read-only
+decision are `@handijitcom/license`'s; the shell only draws the strip and greys the writes. Customer-facing documents (invoices, receipts, labels) are
 the document packages' (`doc-template`, `print`), not this one's.
 
 ## API reference
@@ -332,46 +330,46 @@ the document packages' (`doc-template`, `print`), not this one's.
 
 ### React (`@handijitcom/app-kit/react`)
 
-| Name                                                                                                                                                                                                                                               | What it does                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AppKitProvider`, `useAppKit`                                                                                                                                                                                                                      | `labels` (any word), `locale`, `reloadAll`. Optional.                                                                                                                                                                                                                                                                                                                                                                             |
-| `createNavigation<Route>(options?)`, `NavigationProvider`, `useNavigation`, `useOptionalNavigation`, `useLeaveGuard`                                                                                                                               | The program's typed stack; `useLeaveGuard(isDirty)` → `{ isAsking, proceed, stay, release }`.                                                                                                                                                                                                                                                                                                                                     |
-| `AppShell`                                                                                                                                                                                                                                         | `brand` (`name`, `logo`, 2.0: `company`), `items` (4.0: no limit; many scroll inside the sidebar), `settings`, `onOpenHelp` (F1), `groups` (deprecated) (items: `id`, `label`, `route`, `icon`, `badge`, `matches`, `isHidden`, `tourId`), `title`, `search`, `onOpenCommands`, `commandsHotkey`, `actions`, `banner`, `onOpenAddons`, `footer`, `user`, `shortcuts`, `toasts`, `isSidebarCollapsed`, `onSidebarCollapsedChange`. |
-| `HomePage`, `ListPage`, `RecordPage`, `SettingsPage`, `ReportsList`, `HOME_LIST_LIMIT` (1.8)                                                                                                                                                       | The page templates: see "Page templates".                                                                                                                                                                                                                                                                                                                                                                                         |
-| `CompanyLogoField`, `prepareLogo`, `contentBox`, `fittedSize`, `svgWithViewBox`, `LOGO_MAX_SIDE` (4.4)                                                                                                                                             | Ayarlar › Firma's logo (printed only, ORTAK D30): Logo yükle, preview, Değiştir, Kaldır; PNG, JPG or SVG made ready (margins trimmed, transparency kept, an SVG's view box set). `CompanyLogoSettings` (program-react) wires it to the company's channels.                                                                                                                                                                        |
-| `GuidedTour`, `GuidedTourRunner`, `TourOffer`, `tourSteps` (4.4)                                                                                                                                                                                   | Guided tours (TASARIM §11): steps of ui's `Tour` (with a `TourMotion` loop) that open their own screens (4.5: `open` clicks to a record's page, e.g. a list's first row); `ProgramFrame`'s `tours` are listed in Yardım and the first start offers the general one.                                                                                                                                                               |
-| `ContentCard`, `TableCard`, `CardScope`, `useInCard` (4.1)                                                                                                                                                                                         | A page's card and a table with its toolbar and totals as one card (R2, R3); flat inside a card. `CardScope` marks a container that draws a card itself.                                                                                                                                                                                                                                                                           |
-| `useAccountStatus`, `AccountState`, `StatementTable`, `CollectDialog`, `CustomerSideCard` (4.2), `formatBalance` (4.3)                                                                                                                             | The cari kart (UX.md item 8): the account state for a record's status ("X TL borçlu", "X TL alacaklı", "Hesabı kapalı"; never a signed balance, "Kalan borç" column), the statement card with its visible Yazdır and Excel and linked documents, "Tahsil et" (amount; Nakit, Kart, Havale), the customer beside a record of theirs. Amounts in kuruş.                                                                             |
-| `StartChecklist`, `HelpPanel`, `searchHelp`, `ContextualTip`, `WhatsNew`, `shouldShowWhatsNew` (1.8)                                                                                                                                               | First run and help (TASARIM §11).                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `ShellBar`, `useInShell`, `TrialNotice` (2.0)                                                                                                                                                                                                      | `ShellBar` (`title`, `crumb: { back, current }`, `actions`) fills the shell's top bar from a page; `TrialNotice` (`daysLeft`, `onSubscribe`) is the sidebar's trial line for `AppShell.footer`.                                                                                                                                                                                                                                   |
-| `PhotoDropZone`, `PHOTO_TAGS`, `PhotoItem` (6.0)                                                                                                                                                                                                   | One drop zone for photos: several at once, thumbnails, an optional tag chip each; `onChange` gets the list with `data:` URLs.                                                                                                                                                                                                                                                                                                     |
-| `Page`, `useFooterClearance`                                                                                                                                                                                                                       | A screen with its sticky action bar (`footer`); a bar a screen draws itself.                                                                                                                                                                                                                                                                                                                                                      |
-| `VirtualTable`                                                                                                                                                                                                                                     | `columns`, `rows`, `rowKey`, `total` / `hasMore`, `onEndReached`, `isLoading`, `error`, `onRetry`, `empty`, `sort` / `onSort`, `onOpen`, `onActiveChange`, `activeKey`, `selection` / `onSelectionChange`, `rowTone`, `rowHeight`, `footer`.                                                                                                                                                                                      |
-| `GlobalSearch`                                                                                                                                                                                                                                     | `search(query)`, `onOpen(hit, { isScanned })`, `isScan`, `icons`, `kindLabels`, `placeholder`, `debounceMs`. Ctrl+K (⌘K) and `/` outside a field focus it unless a screen took the key; ⌘F stays the screen's (the record list's search).                                                                                                                                                                                         |
-| `SHELL_KEYS`                                                                                                                                                                                                                                       | The shell's keys for the program's keyboard map and conflict check: global search Ctrl+K (⌘K) and `/`, commands Ctrl+Shift+P (⇧⌘P), sections ⌘1–9, Back Alt+← and ⌘[.                                                                                                                                                                                                                                                             |
-| `useCommandPalette({ isBlocked? })`                                                                                                                                                                                                                | `{ isOpen, open, close, paletteKey, paletteProps }` for ui's `CommandPalette`; `paletteProps.hotkey` is Ctrl+Shift+P (⇧⌘P).                                                                                                                                                                                                                                                                                                       |
-| `ReadOnlyProvider`, `useReadOnly`, `ReadOnlyBanner`, `WriteButton`                                                                                                                                                                                 | The notice for everything below; the strip (`notice`, `actions`: the license's buttons); ui's `Button`, greyed with a tooltip while read-only.                                                                                                                                                                                                                                                                                    |
-| `LimitNotice`                                                                                                                                                                                                                                      | Main's refusal at a trial limit (engine-kit's `trialRefusal`) and the way on: `message`, `onSubscribe`, `title`.                                                                                                                                                                                                                                                                                                                  |
-| `SettingsLayout`, `SettingsGroup`, `SettingsRow`, `SettingsBlock`                                                                                                                                                                                  | The settings screen.                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `createDataHooks<Channels>(options)`, `offsetPaging`                                                                                                                                                                                               | `useQuery`, `useAction`, `usePagedQuery`, `call`, `invalidate`, `reloadAll`, `bus`.                                                                                                                                                                                                                                                                                                                                               |
-| `hasOpenDialog`, `createTextsContext`, `ScreenErrorBoundary`                                                                                                                                                                                       | A surface owns the keyboard; a package's texts provider; "Bir şeyler ters gitti" instead of a blank window.                                                                                                                                                                                                                                                                                                                       |
-| `UnsavedWorkGuard`, `askBeforeLosingWork`, `hasUnsavedWork`, `useUnsavedWork`, `signInKeepingWork`, `resetLossAcceptance`, `useLossQuestion`, `answerLossQuestion`                                                                                 | The one question before a session exit drops unsaved changes.                                                                                                                                                                                                                                                                                                                                                                     |
-| `installEarlyInput`, `armEarlyInput`, `releaseEarlyInput`, `holdWhileLoading`, `uninstallEarlyInput`, `ScreenLoading`, `useEarlyInput`, `useReleaseEarlyInput`, `createEarlyInput`, `typesCharacter`, `isShortcut`, `isTypingTarget`, `insertText` | Keys typed while a screen opens land in its first field.                                                                                                                                                                                                                                                                                                                                                                          |
-| `ListDetail`, `EditableGrid`, `Dashboard`, `Wizard`, `CalendarBoard`, `KanbanBoard`, `SalesRegister`, `DocumentEditor`, `ReturnEntry`, `Comparison`, `PatternState`                                                                                | The screen patterns and their four states.                                                                                                                                                                                                                                                                                                                                                                                        |
-| `WIZARD_KEYS`, `DASHBOARD_KEYS`, `CALENDAR_KEYS`, `KANBAN_KEYS`, `SALES_KEYS`, `DOCUMENT_KEYS`, `RETURN_ENTRY_KEYS`, `COMPARISON_KEYS`, `useShortcuts`, `currentPlatform`                                                                          | Each pattern's keyboard map; a screen's shortcuts as one `onKeyDown`.                                                                                                                                                                                                                                                                                                                                                             |
-| `CompanyPicker`, `CompaniesSettings`, `TrashScreen`, `UndoButton`, `KeyboardMap`, `DiagnosticsPanel`, `HelpScreen`, `FirstRun`                                                                                                                     | The ready screens. Help's tour button calls the program's `onStartTour` (ui's `Tour`).                                                                                                                                                                                                                                                                                                                                            |
+| Name                                                                                                                                                                                                                                               | What it does                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AppKitProvider`, `useAppKit`                                                                                                                                                                                                                      | `labels` (any word), `locale`, `reloadAll`. Optional.                                                                                                                                                                                                                                                                                                                                                             |
+| `createNavigation<Route>(options?)`, `NavigationProvider`, `useNavigation`, `useOptionalNavigation`, `useLeaveGuard`                                                                                                                               | The program's typed stack; `useLeaveGuard(isDirty)` → `{ isAsking, proceed, stay, release }`.                                                                                                                                                                                                                                                                                                                     |
+| `AppShell`                                                                                                                                                                                                                                         | `brand` (`name`, `logo`, 2.0: `company`), `items` (4.0: no limit; many scroll inside the sidebar), `settings`, `onOpenHelp` (F1), `groups` (deprecated) (items: `id`, `label`, `route`, `icon`, `badge`, `matches`, `isHidden`, `tourId`), `title`, `search`, `onOpenCommands`, `commandsHotkey`, `actions`, `banner`, `footer`, `user`, `shortcuts`, `toasts`, `isSidebarCollapsed`, `onSidebarCollapsedChange`. |
+| `HomePage`, `ListPage`, `RecordPage`, `SettingsPage`, `ReportsList`, `HOME_LIST_LIMIT` (1.8)                                                                                                                                                       | The page templates: see "Page templates".                                                                                                                                                                                                                                                                                                                                                                         |
+| `CompanyLogoField`, `prepareLogo`, `contentBox`, `fittedSize`, `svgWithViewBox`, `LOGO_MAX_SIDE` (4.4)                                                                                                                                             | Ayarlar › Firma's logo (printed only, ORTAK D30): Logo yükle, preview, Değiştir, Kaldır; PNG, JPG or SVG made ready (margins trimmed, transparency kept, an SVG's view box set). `CompanyLogoSettings` (program-react) wires it to the company's channels.                                                                                                                                                        |
+| `GuidedTour`, `GuidedTourRunner`, `TourOffer`, `tourSteps` (4.4)                                                                                                                                                                                   | Guided tours (TASARIM §11): steps of ui's `Tour` (with a `TourMotion` loop) that open their own screens (4.5: `open` clicks to a record's page, e.g. a list's first row); `ProgramFrame`'s `tours` are listed in Yardım and the first start offers the general one.                                                                                                                                               |
+| `ContentCard`, `TableCard`, `CardScope`, `useInCard` (4.1)                                                                                                                                                                                         | A page's card and a table with its toolbar and totals as one card (R2, R3); flat inside a card. `CardScope` marks a container that draws a card itself.                                                                                                                                                                                                                                                           |
+| `useAccountStatus`, `AccountState`, `StatementTable`, `CollectDialog`, `CustomerSideCard` (4.2), `formatBalance` (4.3)                                                                                                                             | The cari kart (UX.md item 8): the account state for a record's status ("X TL borçlu", "X TL alacaklı", "Hesabı kapalı"; never a signed balance, "Kalan borç" column), the statement card with its visible Yazdır and Excel and linked documents, "Tahsil et" (amount; Nakit, Kart, Havale), the customer beside a record of theirs. Amounts in kuruş.                                                             |
+| `StartChecklist`, `HelpPanel`, `searchHelp`, `ContextualTip`, `WhatsNew`, `shouldShowWhatsNew` (1.8)                                                                                                                                               | First run and help (TASARIM §11).                                                                                                                                                                                                                                                                                                                                                                                 |
+| `ShellBar`, `useInShell` (2.0)                                                                                                                                                                                                                     | `ShellBar` (`title`, `crumb: { back, current }`, `actions`) fills the shell's top bar from a page.                                                                                                                                                                                                                                                                                                                |
+| `PhotoDropZone`, `PHOTO_TAGS`, `PhotoItem` (6.0)                                                                                                                                                                                                   | One drop zone for photos: several at once, thumbnails, an optional tag chip each; `onChange` gets the list with `data:` URLs.                                                                                                                                                                                                                                                                                     |
+| `Page`, `useFooterClearance`                                                                                                                                                                                                                       | A screen with its sticky action bar (`footer`); a bar a screen draws itself.                                                                                                                                                                                                                                                                                                                                      |
+| `VirtualTable`                                                                                                                                                                                                                                     | `columns`, `rows`, `rowKey`, `total` / `hasMore`, `onEndReached`, `isLoading`, `error`, `onRetry`, `empty`, `sort` / `onSort`, `onOpen`, `onActiveChange`, `activeKey`, `selection` / `onSelectionChange`, `rowTone`, `rowHeight`, `footer`.                                                                                                                                                                      |
+| `GlobalSearch`                                                                                                                                                                                                                                     | `search(query)`, `onOpen(hit, { isScanned })`, `isScan`, `icons`, `kindLabels`, `placeholder`, `debounceMs`. Ctrl+K (⌘K) and `/` outside a field focus it unless a screen took the key; ⌘F stays the screen's (the record list's search).                                                                                                                                                                         |
+| `SHELL_KEYS`                                                                                                                                                                                                                                       | The shell's keys for the program's keyboard map and conflict check: global search Ctrl+K (⌘K) and `/`, commands Ctrl+Shift+P (⇧⌘P), sections ⌘1–9, Back Alt+← and ⌘[.                                                                                                                                                                                                                                             |
+| `useCommandPalette({ isBlocked? })`                                                                                                                                                                                                                | `{ isOpen, open, close, paletteKey, paletteProps }` for ui's `CommandPalette`; `paletteProps.hotkey` is Ctrl+Shift+P (⇧⌘P).                                                                                                                                                                                                                                                                                       |
+| `ReadOnlyProvider`, `useReadOnly`, `ReadOnlyBanner`, `WriteButton`                                                                                                                                                                                 | The notice for everything below; the strip (`notice`, `actions`: the ways on); ui's `Button`, greyed with a tooltip while read-only.                                                                                                                                                                                                                                                                              |
+| `SettingsLayout`, `SettingsGroup`, `SettingsRow`, `SettingsBlock`                                                                                                                                                                                  | The settings screen.                                                                                                                                                                                                                                                                                                                                                                                              |
+| `createDataHooks<Channels>(options)`, `offsetPaging`                                                                                                                                                                                               | `useQuery`, `useAction`, `usePagedQuery`, `call`, `invalidate`, `reloadAll`, `bus`.                                                                                                                                                                                                                                                                                                                               |
+| `hasOpenDialog`, `createTextsContext`, `ScreenErrorBoundary`                                                                                                                                                                                       | A surface owns the keyboard; a package's texts provider; "Bir şeyler ters gitti" instead of a blank window.                                                                                                                                                                                                                                                                                                       |
+| `UnsavedWorkGuard`, `askBeforeLosingWork`, `hasUnsavedWork`, `useUnsavedWork`, `signInKeepingWork`, `resetLossAcceptance`, `useLossQuestion`, `answerLossQuestion`                                                                                 | The one question before a session exit drops unsaved changes.                                                                                                                                                                                                                                                                                                                                                     |
+| `installEarlyInput`, `armEarlyInput`, `releaseEarlyInput`, `holdWhileLoading`, `uninstallEarlyInput`, `ScreenLoading`, `useEarlyInput`, `useReleaseEarlyInput`, `createEarlyInput`, `typesCharacter`, `isShortcut`, `isTypingTarget`, `insertText` | Keys typed while a screen opens land in its first field.                                                                                                                                                                                                                                                                                                                                                          |
+| `ListDetail`, `EditableGrid`, `Dashboard`, `Wizard`, `CalendarBoard`, `KanbanBoard`, `SalesRegister`, `DocumentEditor`, `ReturnEntry`, `Comparison`, `PatternState`                                                                                | The screen patterns and their four states.                                                                                                                                                                                                                                                                                                                                                                        |
+| `WIZARD_KEYS`, `DASHBOARD_KEYS`, `CALENDAR_KEYS`, `KANBAN_KEYS`, `SALES_KEYS`, `DOCUMENT_KEYS`, `RETURN_ENTRY_KEYS`, `COMPARISON_KEYS`, `useShortcuts`, `currentPlatform`                                                                          | Each pattern's keyboard map; a screen's shortcuts as one `onKeyDown`.                                                                                                                                                                                                                                                                                                                                             |
+| `CompanyPicker`, `CompaniesSettings`, `TrashScreen`, `UndoButton`, `KeyboardMap`, `DiagnosticsPanel`, `HelpScreen`, `FirstRun`                                                                                                                     | The ready screens. Help's tour button calls the program's `onStartTour` (ui's `Tour`).                                                                                                                                                                                                                                                                                                                            |
 
 ### Program React (`@handijitcom/app-kit/program-react`, 3.0)
 
 A desktop program's frame and the hooks its screens use under it; the only React that needs
-`@handijitcom/electron`, `@handijitcom/subscription` and `@handijitcom/program-identity`, so
+`@handijitcom/electron`, `@handijitcom/license` and `@handijitcom/program-identity`, so
 `/react` and `/records` install without them (a domain's screens, a web panel).
 
-| Name                                                                          | What it does                                                                                                                                                                            |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ProgramFrame`                                                                | The update gate and banner, the subscription's gate, the read-only strip, the shell with the D35 logo, the menu, the trial's box (`TrialNotice`), Yardım, the theme followed from main. |
-| `BackupSettings`                                                              | Ayarlar > Yedekleme, the same in every program.                                                                                                                                         |
-| `useLoad`, `LOAD_FAILED`, `useSeen`, `useProgramClient`, `useDocumentActions` | The program hooks under `ProgramFrame`.                                                                                                                                                 |
+| Name                                                                          | What it does                                                                                                                                                                                              |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ProgramFrame`                                                                | The update gate and banner, the license's gate and strip (`LicenseGate`, `LicenseBanner`), the read-only mode of the writes, the shell with the D35 logo, the menu, Yardım, the theme followed from main. |
+| `BackupSettings`                                                              | Ayarlar > Yedekleme, the same in every program.                                                                                                                                                           |
+| `LicenseSettingsSection`, `LICENSE_SECTION` (7.0)                             | Ayarlar > Lisans, the same in every program (`@handijitcom/license`'s `LicenseSettings`), as the section `LICENSE_SECTION` of `SettingsPage`.                                                             |
+| `useLoad`, `LOAD_FAILED`, `useSeen`, `useProgramClient`, `useDocumentActions` | The program hooks under `ProgramFrame`.                                                                                                                                                                   |
 
 ### Main (`@handijitcom/app-kit/main`)
 
@@ -411,10 +409,10 @@ startProgram({
   name: "Han Dijit Oto Servis",
   paths: { renderer, preload, dataProcess },
   channels, // the data process's channels a page may call
-  writeChannels, // refused while no licence is in force
-  trial: { counters, rules, usageChannel: "program.trial.usage" }, // rules: a record, or (data) => record
-  auth, // handijitAuth of @handijitcom/subscription/main
-  subscription, // { apiBaseUrl } or createLocalTrialLicense(...).subscription
+  writeChannels, // refused while the license is read-only
+  // @handijitcom/license/main: createLicense({ product, appVersion }) for the target `handijit`,
+  // createLocalLicense(...) for `test`
+  license,
   testHooks: target.testHooks,
   updater: (context) => startProgramUpdater({ slug, apiBaseUrl, engine, context }),
 });
@@ -434,33 +432,29 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
 - `startProgram`: the test data switch of a local build, the development data folder, the company
   registry (3.0: a new data file set up as the registry's company, `core.company.ensure` of
   engine-kit 1.9, before `setup` and the first window), the data process in Electron's utility
-  process, the
-  trial's guard in front of every page call (`program:invoke`; a data refusal comes back as an
-  answer), the backup with its automatic job and the program's jobs on the scheduler, the backup at
-  close, the tray, the updater, then the window; once the window is on screen (5.1, electron's
-  `afterWindow`), the key store's check, the session and the subscription, so a macOS keychain
-  prompt never leaves the user without a window (the subscription's "checking" cover shows
-  meanwhile). `program:info`'s `canRememberSignIn` is false when the key store is unavailable or
-  denied, and `ProgramFrame` then says the session cannot be kept on this computer. The quit waits
-  for the scheduler, the backup and the data process. Channels: `program:invoke`, `program:info`, `program:trial`, `program:restart`,
-  `backup:*` (`PROGRAM_CHANNELS`).
+  process, the license's channels (`registerLicenseIpc`) and its guard in front of every page call
+  (`program:invoke`: a write channel is refused with the license's `READ_ONLY` while
+  `license.isWritable()` is false; reads, reports, backups and exports stay open; a data refusal
+  comes back as an answer), the backup with its automatic job and the program's jobs on the
+  scheduler, the backup at close, the tray, the updater, then the window; once the window is on
+  screen (electron's `afterWindow`), `license.start()`. The quit waits for the scheduler, the
+  backup and the data process. Channels: `program:invoke`, `program:info`, `program:seen`,
+  `program:mark-seen`, `backup:*`, `document:*` (`PROGRAM_CHANNELS`).
 - `createProgramClient(bridge)` (pure entry): the page's calls; `call` answers a value or a refusal
   (`isProgramRefusal`).
-- `ProgramFrame`: the update gate and banner, the subscription's gate (the first start asks for
-  the handijit account in the browser, `auth:sign-in`, D41), the read-only strip with the ways on,
-  the shell with the D35 logo, the menu (no limit: the items scroll inside the sidebar, Ayarlar,
-  Yardım and the trial box stay pinned) with **Eklentiler** added after the program's items in
-  every program (D41: the subscription's `AddonsScreen` at the view `ADDONS_VIEW`, its provider
-  keys from `addonKeys`), the trial's box (`TrialNotice`; "Abone ol" opens handijit.com's
-  subscription page of the program in the browser and shows `subscribeRoute`, else Ayarlar >
-  Abonelik, where the awaited page shows), Yardım (F1, `HelpPanel`), the theme followed from main.
+- `ProgramFrame`: the update gate and banner, the license's gate (`LicenseGate`: on a computer
+  without a license the activation screen with the program's logo and name and the key field), the
+  license's strip (`LicenseBanner`: the last 14 days, or why the program is read-only), the
+  read-only mode of every `WriteButton` (`readOnlyNoticeOf`), the shell with the D35 logo, the menu
+  (no limit: the items scroll inside the sidebar, Ayarlar and Yardım stay pinned), Yardım (F1,
+  `HelpPanel`), the theme followed from main.
 - `ProgramFrame`'s `firstRun` (3.1.1): `(done) => <FirstRun … onFinish={… done} onSkip={done} />`,
   drawn once per installation (`FIRST_RUN_SEEN`); never decide it by the company, which
   `startProgram` sets up before the first window.
 - `BackupSettings`: Ayarlar > Yedekleme, the same in every program.
-- `SubscriptionSettings` (3.1): Ayarlar > Abonelik, the same in every program, as the section
-  `SUBSCRIPTION_SECTION` of `SettingsPage`; the trial's "Abone ol" opens it (`ProgramFrame`'s
-  `settings` item, unless `subscribeRoute` names another screen).
+- `LicenseSettingsSection` (7.0): Ayarlar > Lisans, the same in every program, as the section
+  `LICENSE_SECTION` (labelled "Lisans") of `SettingsPage`: the holder, the key's last four
+  symbols, the state, the last day ("Süresiz"), the last check and "Şimdi denetle".
 - Documents: every program prints and saves doc-template's HTML through `document:print` and
   `document:save-pdf` (`{ html, title, widthMm?, heightMm?, fileName }`, A4 unless given); a page
   spreads `useDocumentActions()` into `DocumentPreview` for its Yazdır and PDF kaydet, and its
@@ -480,12 +474,11 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
 
 ### The shell of an engine
 
-engine-kit composes the sidebar (`composeSector`: the engine's groups, the sector's group, the
-add-ons the license opens); the shell draws it, numbers the first nine sections and keeps the
-program's keys:
+engine-kit composes the sidebar (`composeSector`: the engine's groups and the sector's group);
+the shell draws it, numbers the first nine sections and keeps the program's keys:
 
 ```tsx
-const program = composeSector({ engine, sector, isAddonEnabled });
+const program = composeSector({ engine, sector });
 
 <AppShell<Route>
   brand={{
@@ -495,9 +488,7 @@ const program = composeSector({ engine, sector, isAddonEnabled });
   groups={program.groups}
   search={<GlobalSearch search={find} onOpen={openHit} isScan={looksScanned} />}
   onOpenCommands={palette.open}
-  banner={<ReadOnlyBanner actions={<SubscriptionActions />} />}
-  onOpenAddons={() => navigate({ view: "addons" })} // @handijitcom/subscription's screen
-  footer={<TrialCounters />} // @handijitcom/subscription's view of describeTrialUsage
+  banner={<LicenseBanner />} // @handijitcom/license/react's strip
   shortcuts={[{ key: "F2", run: () => navigate({ view: "intake" }) }]}
   isSidebarCollapsed={settings.sidebarCollapsed}
   onSidebarCollapsedChange={(value) => saveSetting("sidebarCollapsed", value)}
@@ -508,9 +499,6 @@ const program = composeSector({ engine, sector, isAddonEnabled });
 
 `brand.logo` (the program's logo, `@handijitcom/program-identity/react`'s `ProgramLogo` at 22 px)
 is drawn as it is; without one, `brand.mark` (e.g. letters) sits on the primary tile.
-
-The shell draws no trial counter and no Add-ons screen: `@handijitcom/subscription` draws both,
-in the `footer` slot and on the route `onOpenAddons` goes to.
 
 **A window without a system title bar** is the program's choice (`titleBarStyle: "hidden"` with
 `titleBarOverlay` in main). Then the program sets `<html data-platform="mac">` on a Mac so the
@@ -734,6 +722,32 @@ hook. The record screen takes engine-kit 1.0's `RecordDefinition` of any fields
   own handler took the key.
 - **The screen scrolls the whole window.** Put screens in `Page` (`layout="fill"` lets a table
   scroll inside); the shell's screen box is the window's height under ui's top bar.
+
+## Migrating to 7.0
+
+The license-key model (D43, owner, 19 Dec 2026): no trial, no subscription, no add-ons and no
+browser sign-in in a program. The owner installs the program and enters a license key once;
+afterwards it works offline, and a license that is not in force leaves it read-only.
+
+- **`startProgram` takes `license`** (`createLicense` of `@handijitcom/license/main` for the build
+  target `handijit`, `createLocalLicense` for `test`) instead of `trial`, `auth` and
+  `subscription`. A write channel (`writeChannels`) is refused with the license's `READ_ONLY`
+  while `license.isWritable()` is false; the extension's `guard.check(channel)` answers
+  synchronously. `Program` no longer carries `subscription` or `auth`.
+- **The preload** exposes the license's channels (`withLicenseChannels`) instead of the
+  session's and the subscription's.
+- **`ProgramFrame`** draws `LicenseGate` (the activation screen) and `LicenseBanner`; its
+  `subscribeRoute` and `addonKeys` are gone, and it adds no Eklentiler item.
+- **Ayarlar > Lisans**: `{ id: LICENSE_SECTION, label: "Lisans", content: <LicenseSettingsSection /> }`
+  replaces `SUBSCRIPTION_SECTION` / `SubscriptionSettings`.
+- **Removed**: `TrialNotice`, `LimitNotice`, `AppShell`'s `onOpenAddons`, `ADDONS_VIEW`,
+  `SettingsTargetProvider`, `useSettingsTarget`, `programSchemeOf`, `PROGRAM_LINK_EVENTS`,
+  `TrialUsageLine`, `ProgramTrialLine`, `ProgramClient.trial` and `restart`, the channels
+  `program:trial` and `program:restart`, `ProgramInfo.addons` and `canRememberSignIn`,
+  `DEFAULT_LABELS.shell.addons`, `limits` and `templates.trial`, `UserErrorCode`'s
+  `NOT_ENTITLED` and `LIMIT_REACHED`.
+- **Peers**: `@handijitcom/license` ^1.0.0 replaces `@handijitcom/subscription`;
+  `@handijitcom/engine-kit` ^2.0.0.
 
 ## Migrating to 6.0
 

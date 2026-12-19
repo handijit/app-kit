@@ -3,7 +3,7 @@
 # package, installs the tarball into an empty project with its peers, loads every entry by its
 # published name as an ES module and as CommonJS, and runs a formatter, a schedule and the record
 # screen's words through them. Run it after `npm run build`. Network access is needed for the peers.
-# 3.0: the pure, main, react and records entries load WITHOUT Electron, the subscription and the
+# 3.0: the pure, main, react and records entries load WITHOUT Electron, the license and the
 # program logo (a domain's screens, a web panel); /program-react loads once those are added.
 set -e
 
@@ -20,7 +20,7 @@ SMOKE_INSTALL="$ROOT/node_modules/.bin/handijit-smoke-install"
   @handijitcom/decimal @handijitcom/engine-kit @handijitcom/tr @handijitcom/tr-codes \
   @handijitcom/ui @handijitcom/utils react react-dom react-bootstrap-icons zod
 test ! -d node_modules/@handijitcom/electron
-test ! -d node_modules/@handijitcom/subscription
+test ! -d node_modules/@handijitcom/license
 test ! -d node_modules/@handijitcom/program-identity
 
 test -f node_modules/@handijitcom/app-kit/build/styles.css
@@ -31,7 +31,7 @@ test -f node_modules/@handijitcom/app-kit/build/program.css
 cat > esm.mjs <<'JS'
 import { createFormat, parseKurus, applyMove } from "@handijitcom/app-kit";
 import { nextOccurrence } from "@handijitcom/app-kit/main";
-import { AppShell, KanbanBoard, TrialNotice, useCommandPalette } from "@handijitcom/app-kit/react";
+import { AppShell, KanbanBoard, WriteButton, useCommandPalette } from "@handijitcom/app-kit/react";
 import { RECORD_KEYS, RecordScreen } from "@handijitcom/app-kit/records";
 
 if (createFormat().formatMoney(123456) !== "1.234,56 TL") {
@@ -45,7 +45,7 @@ const next = nextOccurrence({ kind: "daily", at: "02:00" }, Date.parse("2026-11-
 if (new Date(next).toISOString() !== "2026-11-12T23:00:00.000Z") {
   throw new Error("ESM: the main entry is broken");
 }
-if ([AppShell, KanbanBoard, TrialNotice, useCommandPalette, RecordScreen].some((f) => typeof f !== "function")) {
+if ([AppShell, KanbanBoard, WriteButton, useCommandPalette, RecordScreen].some((f) => typeof f !== "function")) {
   throw new Error("ESM: the react or records entry is broken");
 }
 if (!RECORD_KEYS.some((key) => key.shortcut === "Mod+F")) {
@@ -61,7 +61,7 @@ const { AppKitProvider, Wizard } = require("@handijitcom/app-kit/react");
 const { RECORD_TEXTS, valuesToSave } = require("@handijitcom/app-kit/records");
 
 if (formatPct(1250) !== "%12,5") throw new Error("CJS: the pure entry is broken");
-if (DEFAULT_LABELS.shell.addons !== "Eklentiler") {
+if (DEFAULT_LABELS.shell.commands !== "Komutlar") {
   throw new Error("CJS: the labels are broken");
 }
 if (typeof createScheduler({ store: { load: () => ({}), save: () => undefined } }).start !== "function") {
@@ -84,12 +84,12 @@ node esm.mjs
 node cjs.cjs
 
 # A program's React, with its packages.
-"$SMOKE_INSTALL" "$ROOT" @handijitcom/electron @handijitcom/subscription \
+"$SMOKE_INSTALL" "$ROOT" @handijitcom/electron @handijitcom/license \
   @handijitcom/program-identity @handijitcom/api-client
 cat > program-react.mjs <<'JS'
-import { BackupSettings, ProgramFrame, useLoad } from "@handijitcom/app-kit/program-react";
+import { BackupSettings, LicenseSettingsSection, ProgramFrame, useLoad } from "@handijitcom/app-kit/program-react";
 
-if ([BackupSettings, ProgramFrame, useLoad].some((f) => typeof f !== "function")) {
+if ([BackupSettings, LicenseSettingsSection, ProgramFrame, useLoad].some((f) => typeof f !== "function")) {
   throw new Error("ESM: the program-react entry is broken");
 }
 console.log("@handijitcom/app-kit/program-react: ESM OK");

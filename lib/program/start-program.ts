@@ -9,11 +9,8 @@ import type {
   BackupService,
   BackupServiceOptions,
 } from "@handijitcom/data/node";
-import { authContract, createAuth } from "@handijitcom/electron/auth";
-import type { Auth, AuthOptions } from "@handijitcom/electron/auth";
 import {
   applyTestDataSwitch,
-  createSecretStore,
   createSettingsStore,
   createTray,
   startApp,
@@ -21,16 +18,8 @@ import {
 import type { Contract } from "@handijitcom/electron";
 import type { AppContext, Handlers, Logger } from "@handijitcom/electron/main";
 import { COMPANY_CHANNELS } from "@handijitcom/engine-kit";
-import type { TrialCounters, TrialRule } from "@handijitcom/engine-kit";
-import {
-  createAddonPredicate,
-  createSubscription,
-  registerSubscriptionIpc,
-} from "@handijitcom/subscription/main";
-import type {
-  Subscription,
-  SubscriptionOptions,
-} from "@handijitcom/subscription/main";
+import { registerLicenseIpc } from "@handijitcom/license/main";
+import type { License } from "@handijitcom/license/main";
 import { app, BrowserWindow, dialog, utilityProcess } from "electron";
 import { z } from "zod";
 
@@ -47,14 +36,14 @@ import {
   PROGRAM_CONTRACT,
   seenSchema,
 } from "./program-contract";
-import { countsOf, createProgramGuard } from "./program-guard";
+import { createProgramGuard } from "./program-guard";
 import type { ProgramGuard } from "./program-guard";
 import { createProgramHandlers } from "./program-handlers";
 
-/** Main's contract of a program: the session's channels and the program's. */
+/** Main's contract of a program: the program's channels (the license registers its own). */
 const PROGRAM_IPC_CONTRACT = {
-  invoke: { ...authContract.invoke, ...PROGRAM_CONTRACT.invoke },
-  events: { ...authContract.events, ...PROGRAM_CONTRACT.events },
+  invoke: { ...PROGRAM_CONTRACT.invoke },
+  events: { ...PROGRAM_CONTRACT.events },
 };
 
 type ProgramContext = AppContext<typeof PROGRAM_IPC_CONTRACT>;
@@ -74,8 +63,8 @@ type ProgramExtensionContext = {
     readonly backups: string;
   };
   /**
-   * The trial's guard: a handler that writes asks `guard.check(channel)` first and answers the
-   * refusal (name the channel in `writeChannels` so the guard counts it as a write).
+   * The license's guard: a handler that writes asks `guard.check(channel)` first and answers the
+   * refusal (name the channel in `writeChannels` so the guard treats it as a write).
    */
   readonly guard: ProgramGuard;
 };
@@ -90,9 +79,9 @@ type ProgramExtension<C extends Contract = Contract> = {
   readonly handlers: (context: ProgramExtensionContext) => Handlers<C>;
 };
 
-/** What a program is: its identity, its data process, its licence and its hooks. */
+/** What a program is: its identity, its data process, its license and its hooks. */
 type ProgramOptions = {
-  /** The program's slug (D36): its licence, its backups, its logo's pictogram. */
+  /** The program's slug (D36): its license, its backups, its logo's pictogram. */
   readonly product: string;
   /** The name people see (D28), ASCII. */
   readonly name: string;
@@ -107,29 +96,19 @@ type ProgramOptions = {
   /** The data process's channels a page may call (`program:invoke`); every other is refused. */
   readonly channels: Iterable<string>;
   /**
-   * Those that write: refused while no licence is in force (ORTAK section 11). An extension's
-   * channels that write are named here too, so its handlers' `guard.check` treats them as writes.
+   * Those that write: refused while the license is read-only (`license.isWritable()` false,
+   * ORTAK section 11). An extension's channels that write are named here too, so its handlers'
+   * `guard.check` treats them as writes.
    */
   readonly writeChannels: Iterable<string>;
   /** The program's own main-side channels (an engine's printing, files, attachments). */
   readonly extension?: ProgramExtension;
-  /** The trial: its counters, the rule of each counted channel and the data process's count. */
-  readonly trial: {
-    readonly counters: TrialCounters;
-    /**
-     * The rule of each counted channel; a function gets the data client (3.0), for a rule that
-     * reads the file (a vehicle counts as a vehicle).
-     */
-    readonly rules?:
-      | Readonly<Record<string, TrialRule>>
-      | ((data: DataClient) => Readonly<Record<string, TrialRule>>);
-    /** The data process's channel that answers every counter's value. */
-    readonly usageChannel: string;
-  };
-  /** The session (`handijitAuth` of `@handijitcom/subscription/main`). */
-  readonly auth: AuthOptions;
-  /** The subscription's settings beside the product and the session. */
-  readonly subscription?: Omit<SubscriptionOptions, "product" | "auth">;
+  /**
+   * The license (`createLicense` of `@handijitcom/license/main` for the build target `handijit`,
+   * `createLocalLicense` for `test`), for the same product: started once the window is on screen,
+   * its channels registered for the page, its `isWritable()` read in front of every write.
+   */
+  readonly license: License;
   /**
    * The build target's test hooks: honours `--handijit-app-data` (`applyTestDataSwitch`) and,
    * with it, the test faults of the error and loading states (`setProgramTestFault`).
@@ -160,8 +139,6 @@ type Program = {
   readonly data: DataClient;
   readonly backup: BackupService<Record<string, unknown>>;
   readonly scheduler: Scheduler;
-  readonly subscription: Subscription;
-  readonly auth: Auth;
 };
 
 const jobsSchema = z.object({
@@ -182,26 +159,13 @@ const jobsSchema = z.object({
  * Starts a Han Dijit desktop program (one function, so no program and no engine copies its
  * start): the test data switch of a local build, the development data folder when unpackaged
  * (ELECTRON_APP section 8), the company registry (`companies/<id>/{data.sqlite, attachments,
- * backups}`, ORTAK section 1), the data process in Electron's utility process, the trial's guard
- * in front of every page call, the backup with its automatic job and the program's jobs on
+ * backups}`, ORTAK section 1), the data process in Electron's utility process, the license's
+ * guard in front of every page call, the backup with its automatic job and the program's jobs on
  * app-kit's scheduler, the backup at close, the tray, the updater hook, then the window; once it
- * is on screen, the key store's check, the session and the subscription (add-ons read once at
- * start: a newly bought add-on asks for a restart), which may wait on an OS prompt. The quit
- * waits for the scheduler, the backup at close and the data process. Resolves null when another
+ * is on screen, the license's start (its stored token, then a background check). The quit waits
+ * for the scheduler, the backup at close and the data process. Resolves null when another
  * instance already runs.
  */
-/** 6.0 (S3): the program's URL scheme, the same as `@handijitcom/electron/build`'s `programScheme`. */
-const programSchemeOf = (slug: string): string => `handijit-${slug}`;
-
-/** What handijit.com's finished pages say happened (`handijit-<slug>://<event>`); others are ignored. */
-const PROGRAM_LINK_EVENTS: ReadonlySet<string> = new Set([
-  "signed-in",
-  "subscribed",
-  "transfer",
-  "addon",
-  "open",
-]);
-
 const startProgram = async (
   options: ProgramOptions
 ): Promise<Program | null> => {
@@ -264,48 +228,8 @@ const startProgram = async (
   let parts: Parts | null = null;
   const ready = (): Parts => parts as Parts;
 
-  // 6.0 (owner, 18 Dec 2026, S3): the program's own scheme (electron's `programScheme`, tested
-  // equal), so handijit.com's finished pages bring it back: sign-in, payment, transfer, add-on.
-  const scheme = programSchemeOf(product);
-  const auth = createAuth({
-    returnUrl: `${scheme}://signed-in`,
-    ...options.auth,
-  });
-  const subscription = createSubscription({
-    product,
-    auth,
-    ...options.subscription,
-  });
-  const guard = createProgramGuard({
-    license: subscription,
-    counters: options.trial.counters,
-    writes: options.writeChannels,
-    ...(options.trial.rules === undefined
-      ? {}
-      : {
-          rules:
-            typeof options.trial.rules === "function"
-              ? options.trial.rules(data)
-              : options.trial.rules,
-        }),
-    usage: async () => {
-      const answer = await data.request<unknown>({
-        type: "op",
-        channel: options.trial.usageChannel,
-        input: {},
-        actorId: null,
-      });
-      return countsOf(answer);
-    },
-  });
-  let addons: string[] = [];
-  // Whether the session can be kept on this computer (the key store answers); checked once the
-  // window is on screen, true until then so nothing flashes.
-  let canRememberSignIn = true;
-  const restart = (): void => {
-    app.relaunch();
-    app.quit();
-  };
+  const { license } = options;
+  const guard = createProgramGuard({ license, writes: options.writeChannels });
 
   const extension = options.extension;
   const contract =
@@ -327,16 +251,6 @@ const startProgram = async (
     window: { preload: paths.preload, width: 1280, height: 800, title: name },
     // A printout's preview frames hd-doc:// with the document's own policy (electron 1.7).
     documentPreviews: true,
-    // 6.0 (S3): `handijit-<slug>://<event>` brings the window to the front (startApp) and the
-    // licence is asked for again, so a subscription, a transfer or an add-on shows at once.
-    deepLink: {
-      scheme,
-      parse: (url) =>
-        PROGRAM_LINK_EVENTS.has(url.hostname) ? url.hostname : null,
-      onLink: () => {
-        void subscription.refresh().catch(() => undefined);
-      },
-    },
     handlers: (started) => ({
       ...(extension === undefined
         ? {}
@@ -347,7 +261,6 @@ const startProgram = async (
             folders,
             guard,
           }) as object)),
-      ...auth.handlers,
       ...createDocumentHandlers({
         createWindow: (title) =>
           new BrowserWindow({ ...DOCUMENT_WINDOW_OPTIONS, title }) as never,
@@ -362,18 +275,11 @@ const startProgram = async (
         backup: () => ready().backup.service,
         settings: () => ready().settings,
         seen: () => ready().seen as never,
-        info: () => ({
-          name,
-          product,
-          version: app.getVersion(),
-          addons,
-          canRememberSignIn,
-        }),
+        info: () => ({ name, product, version: app.getVersion() }),
         channels: new Set(options.channels),
         guard,
         dialog,
         window: () => started.showWindow(),
-        restart,
       }),
     }),
     beforeWindow: async (started) => {
@@ -422,7 +328,7 @@ const startProgram = async (
       for (const job of options.jobs?.(data) ?? []) scheduler.register(job);
       parts = { settings, seen, backup, scheduler };
 
-      registerSubscriptionIpc({ subscription, policy: started.policy });
+      registerLicenseIpc({ license, policy: started.policy });
       await data.whenReady();
       // Every program's file is its company (ORTAK section 1): a new file is set up as the
       // registry's company before the program's own setup and the first window.
@@ -446,22 +352,10 @@ const startProgram = async (
       await scheduler.start();
       options.updater?.(started);
     },
-    // The key store only once the window is on screen (electron 1.10): macOS may ask the user
-    // for its item, and the window shows the subscription's "checking" cover meanwhile. The
-    // check comes first, so the frame knows before it opens whether the session can be kept.
-    afterWindow: async (started) => {
-      const secrets = options.auth.secretStore ?? createSecretStore();
-      canRememberSignIn = await secrets.isAvailable().catch(() => false);
-      if (!canRememberSignIn)
-        started.logger.warn(
-          "The key store is unavailable; the session lasts until the program closes"
-        );
-      auth.attach(started);
-      await subscription.start();
-      const isAddonEnabled = createAddonPredicate(subscription.license());
-      addons = [...(subscription.license()?.claims.addons ?? [])].filter(
-        isAddonEnabled
-      );
+    // The license once the window is on screen: its gate covers the program until the stored
+    // token is read (and, on a computer without one, until the key is entered).
+    afterWindow: async () => {
+      await license.start();
     },
   });
   if (context === null) return null;
@@ -488,8 +382,6 @@ const startProgram = async (
     data,
     backup: backup.service,
     scheduler,
-    subscription,
-    auth,
   };
 };
 
@@ -500,9 +392,4 @@ export type {
   ProgramExtensionContext,
   ProgramOptions,
 };
-export {
-  PROGRAM_IPC_CONTRACT,
-  PROGRAM_LINK_EVENTS,
-  programSchemeOf,
-  startProgram,
-};
+export { PROGRAM_IPC_CONTRACT, startProgram };

@@ -16,8 +16,6 @@ type FeatureLabels = {
     tooltip: (program: string, jobs: number) => string;
     tooltipRunning: (program: string, job: string) => string;
   };
-  /** Main's refusal at a trial limit (`LimitNotice`). */
-  limits: { title: string; subscribe: string };
   /** The company picker and Settings › Companies (one company, one data file). */
   companies: {
     picker: string;
@@ -219,7 +217,6 @@ const DEFAULT_FEATURE_LABELS: FeatureLabels = {
         : `${program} — pencere kapalıyken ${String(jobs)} iş sürüyor`,
     tooltipRunning: (program, job) => `${program} — çalışıyor: ${job}`,
   },
-  limits: { title: "Deneme sınırına ulaştınız", subscribe: "Abone ol" },
   companies: {
     picker: "Firma",
     manage: "Firmaları yönet",

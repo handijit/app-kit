@@ -15,25 +15,11 @@ type ProgramBackupSettings = {
   readonly extraFolderError: string | null;
 };
 
-/** One trial counter with a limit, as the trial's corner shows it. */
-type ProgramTrialLine = {
-  readonly key: string;
-  readonly label: string;
-  readonly used: number;
-  readonly max: number;
-};
-
 /** The program as main started it. */
 type ProgramInfo = {
   readonly name: string;
   readonly product: string;
   readonly version: string;
-  readonly addons: readonly string[];
-  /**
-   * Whether the session can be kept on this computer: false when the operating system's key
-   * store is unavailable or its access was denied (the frame says so; signing in still works).
-   */
-  readonly canRememberSignIn: boolean;
 };
 
 /** An operation's refusal: why it did not happen, in the words the user reads. */
@@ -92,7 +78,7 @@ type ProgramBridge = {
 
 /** The page's calls of a program's main. */
 type ProgramClient = {
-  /** An operation of the data process, through main's channel list and trial guard. */
+  /** An operation of the data process, through main's channel list and license guard. */
   readonly call: <T>(
     channel: string,
     input?: unknown
@@ -105,8 +91,6 @@ type ProgramClient = {
     readonly mark: (key: string) => Promise<readonly string[]>;
   };
   readonly info: () => Promise<ProgramInfo>;
-  readonly trial: () => Promise<readonly ProgramTrialLine[]>;
-  readonly restart: () => Promise<boolean>;
   readonly backups: {
     readonly list: () => Promise<readonly ProgramBackupEntry[]>;
     readonly create: () => Promise<ProgramBackupEntry>;
@@ -182,8 +166,6 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
       mark: (key) => invoke("program:mark-seen", { key }),
     },
     info: () => invoke("program:info"),
-    trial: () => invoke("program:trial"),
-    restart: () => invoke("program:restart"),
     backups: {
       list: () => invoke("backup:list"),
       create: () => invoke("backup:create"),
@@ -211,7 +193,6 @@ export type {
   ProgramBridge,
   ProgramClient,
   ProgramInfo,
-  ProgramTrialLine,
 };
 export {
   createProgramClient,

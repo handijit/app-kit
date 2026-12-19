@@ -2,18 +2,14 @@
 // bridge in one call.
 import { PROGRAM_CHANNELS } from "@handijitcom/app-kit";
 import {
-  AUTH_CHANNELS,
   exposeBridge,
   withUpdateChannels,
 } from "@handijitcom/electron/preload";
-import { withSubscriptionChannels } from "@handijitcom/subscription";
+import { withLicenseChannels } from "@handijitcom/license";
 
-/** Every channel a program's page reaches: the session's, the program's, the updater's, the subscription's. */
-const PROGRAM_BRIDGE_CHANNELS = withSubscriptionChannels(
-  withUpdateChannels({
-    invoke: { ...AUTH_CHANNELS.invoke, ...PROGRAM_CHANNELS.invoke },
-    events: { ...AUTH_CHANNELS.events, ...PROGRAM_CHANNELS.events },
-  })
+/** Every channel a program's page reaches: the program's, the updater's, the license's. */
+const PROGRAM_BRIDGE_CHANNELS = withLicenseChannels(
+  withUpdateChannels(PROGRAM_CHANNELS)
 );
 
 /** A program's or an engine's own main-side channels (`startProgram`'s `extension`). */

@@ -242,7 +242,10 @@ describe("ReturnEntry", () => {
     const onSubmit = vi.fn(() => Promise.resolve());
     renderPattern(
       <ReadOnlyProvider
-        notice={{ message: "Abonelik bitti.", tooltip: "Abonelik bitti." }}
+        notice={{
+          message: "Lisansın süresi doldu.",
+          tooltip: "Lisansın süresi doldu.",
+        }}
       >
         <Queue onSubmit={onSubmit} />
       </ReadOnlyProvider>

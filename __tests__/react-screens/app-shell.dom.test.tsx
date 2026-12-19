@@ -436,29 +436,18 @@ describe("AppShell", () => {
     expect(screenBox?.closest("main")).not.toBeNull();
   });
 
-  test("should leave the sidebar's foot empty without add-ons, a footer or a user", () => {
+  test("should leave the sidebar's foot empty without a footer or a user", () => {
     renderUi(shell());
     expect(document.querySelector(".hd-app-shell__foot")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Eklentiler" })).toBeNull();
-  });
-
-  test("should open the add-ons from the sidebar's foot", () => {
-    const onOpenAddons = vi.fn();
-    renderUi(shell({ onOpenAddons }));
-    const button = screen.getByRole("button", { name: "Eklentiler" });
-    expect(button.closest(".hd-app-shell__foot")).not.toBeNull();
-    fireEvent.click(button);
-    expect(onOpenAddons).toHaveBeenCalledTimes(1);
   });
 
   test.each([
-    ["a footer", { footer: <p>Deneme: 12 gün</p> }, "Deneme: 12 gün"],
+    ["a footer", { footer: <p>Kontrol listesi</p> }, "Kontrol listesi"],
     ["a user", { user: <p>Ayşe</p> }, "Ayşe"],
   ])("should draw %s alone in the sidebar's foot", (_, props, text) => {
     renderUi(shell(props));
     const foot = document.querySelector(".hd-app-shell__foot");
     expect(foot?.textContent).toBe(text);
-    expect(screen.queryByRole("button", { name: "Eklentiler" })).toBeNull();
   });
 
   test("should draw the full sidebar without a collapse toggle (2.3, the canvas)", () => {
@@ -518,10 +507,9 @@ describe("AppShell", () => {
       shell({
         brand: { name: "Stok Takip", mark: <svg /> },
         onOpenCommands: () => undefined,
-        onOpenAddons: () => undefined,
         search: <input aria-label="Ara" />,
         banner: <div role="status">Salt okunur</div>,
-        footer: <p>Deneme</p>,
+        footer: <p>Kontrol listesi</p>,
         user: <p>Ayşe</p>,
       })
     );

@@ -126,7 +126,7 @@ describe("AppShell: the work items, Settings and Help at the foot", () => {
 
   // 4.0 (owner, 15 Dec 2026): no menu limit and no feature switches. Every item a program gives
   // is drawn; when they do not fit, ui's navigation scrolls inside the sidebar while Ayarlar,
-  // Yardım and the trial box stay pinned in the sidebar's foot.
+  // Yardım and the foot's box stay pinned in the sidebar's foot.
   test("draws every item of a long menu, with Ayarlar and Yardım apart in the foot", () => {
     const menu = Array.from({ length: 20 }, (_, index) =>
       item(String(index + 1))

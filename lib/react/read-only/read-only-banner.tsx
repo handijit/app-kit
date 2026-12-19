@@ -9,8 +9,8 @@ type ReadOnlyBannerProps = {
   /** Why the program is read-only (default the `ReadOnlyProvider`'s notice). */
   notice?: ReadOnlyNotice | null;
   /**
-   * The ways on, drawn at the strip's end: the license package's buttons (subscribe, sign in,
-   * check again). The shell draws the strip; what the buttons do is the license's business.
+   * The ways on, drawn at the strip's end (a license check). The shell draws the strip; what the
+   * buttons do is the program's business.
    */
   actions?: ReactNode;
 };

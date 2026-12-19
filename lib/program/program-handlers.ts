@@ -54,15 +54,12 @@ type ProgramHandlersOptions<Window> = {
     name: string;
     product: string;
     version: string;
-    addons: string[];
-    canRememberSignIn: boolean;
   };
   /** The data process's channels a page may call. */
   readonly channels: ReadonlySet<string>;
   readonly guard: ProgramGuard;
   readonly dialog: DialogLike<Window>;
   readonly window: () => Window;
-  readonly restart: () => void;
 };
 
 /** A data process's refusal as an answer: its code, its sentence and its fields; null for a fault. */
@@ -91,8 +88,7 @@ const entryOf = ({ fileName, kind, size, createdAt }: BackupEntry) => ({
 /**
  * Main's handlers of `PROGRAM_CONTRACT`: a page's operation passed on to the data process (only
  * a channel of the program's list: another is refused `FORBIDDEN`, reason `channelUnknown`; a
- * write past the trial's guard), the identity, the trial's use, the restart, the backup and its
- * settings. Files are chosen in the system's dialogs; their paths stay in main.
+ * write past the license's guard), the identity, the backup and its settings. Files are chosen in the system's dialogs; their paths stay in main.
  */
 const createProgramHandlers = <Window>({
   data,
@@ -104,7 +100,6 @@ const createProgramHandlers = <Window>({
   guard,
   dialog,
   window,
-  restart,
 }: ProgramHandlersOptions<Window>): Omit<
   Handlers<typeof PROGRAM_CONTRACT>,
   DocumentChannel
@@ -118,15 +113,10 @@ const createProgramHandlers = <Window>({
         fields: [],
         details: { reason: "channelUnknown", channel },
       };
-    const refused = await guard.check(channel, input);
+    const refused = guard.check(channel);
     if (refused !== null) return refused;
     try {
-      return await data.request({
-        type: "op",
-        channel,
-        input: await guard.limitImport(channel, input),
-        actorId: null,
-      });
+      return await data.request({ type: "op", channel, input, actorId: null });
     } catch (error) {
       // The data process's refusal (a `ServiceError`: a field check, a version conflict) is an
       // answer the page shows; anything else is a fault.
@@ -141,11 +131,6 @@ const createProgramHandlers = <Window>({
     const next = [...new Set([...seen().get().seen, key])];
     await seen().set({ seen: next });
     return next;
-  },
-  "program:trial": () => guard.usage(),
-  "program:restart": () => {
-    restart();
-    return true;
   },
   "backup:list": async () => (await backup().list()).map(entryOf),
   "backup:create": async () => entryOf(await backup().create("manual")),

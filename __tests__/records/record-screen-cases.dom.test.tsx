@@ -681,8 +681,8 @@ describe("ImportWizard: the rest of its paths", () => {
     };
     products.calls.importCommit.mockResolvedValueOnce({
       ok: false,
-      code: "LIMIT_REACHED",
-      message: "Deneme sürümünde en çok 50 ürün eklenir.",
+      code: "CONFLICT",
+      message: "Dosyadaki kodlardan biri başka bir kayıtta var.",
       fields: [],
       details: {},
       report,
@@ -690,19 +690,19 @@ describe("ImportWizard: the rest of its paths", () => {
     fireEvent.click(screen.getByRole("button", { name: T.importing.commit }));
     await flush();
     expect(
-      screen.getByText(/Deneme sürümünde en çok 50 ürün eklenir\./)
+      screen.getByText(/Dosyadaki kodlardan biri başka bir kayıtta var\./)
     ).toBeTruthy();
     expect(screen.getByText(T.importing.summary("0", "0"))).toBeTruthy();
     products.calls.importCommit.mockResolvedValueOnce({
       ok: false,
-      code: "LIMIT_REACHED",
-      message: "Yine sınır.",
+      code: "CONFLICT",
+      message: "Yine çakışma.",
       fields: [],
       details: {},
     });
     fireEvent.click(screen.getByRole("button", { name: T.importing.commit }));
     await flush();
-    expect(screen.getByText(/Yine sınır\./)).toBeTruthy();
+    expect(screen.getByText(/Yine çakışma\./)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: T.importing.commit }));
     await flush();
     products.calls.importUndo.mockResolvedValueOnce({

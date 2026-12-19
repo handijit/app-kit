@@ -66,9 +66,6 @@ describe("type surface", () => {
 
   test("should size the sidebar by ui's shell, not by a width of its own", () => {
     expectTypeOf<AppShellProps<Route>>().not.toHaveProperty("sidebarWidth");
-    expectTypeOf<AppShellProps<Route>["onOpenAddons"]>().toEqualTypeOf<
-      (() => void) | undefined
-    >();
   });
 
   test("should colour a card in ui 4's status roles", () => {

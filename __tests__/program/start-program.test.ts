@@ -19,12 +19,6 @@ const m = vi.hoisted(() => {
     listeners,
     store,
     order,
-    secrets: {
-      isAvailable: vi.fn(async (): Promise<boolean> => {
-        order.push("secret-store");
-        return true;
-      }),
-    },
     app: {
       isPackaged: false,
       getPath: vi.fn((name: string) =>
@@ -32,7 +26,6 @@ const m = vi.hoisted(() => {
       ),
       setPath: vi.fn(),
       getVersion: () => "1.2.3",
-      relaunch: vi.fn(),
       quit: vi.fn(),
       on: vi.fn(
         (
@@ -54,27 +47,15 @@ const m = vi.hoisted(() => {
       })),
     },
     data: {
-      request: vi.fn(async (): Promise<unknown> => ({
-        ok: true,
-        value: { kayit: 1 },
-      })),
+      request: vi.fn(async (): Promise<unknown> => ({ ok: true, value: [] })),
       whenReady: vi.fn(async () => ({})),
       stop: vi.fn(async () => undefined),
     },
     spawn: { fork: vi.fn() },
-    auth: {
-      handlers: { "auth:state": vi.fn() },
-      attach: vi.fn(() => void order.push("auth")),
-    },
-    subscription: {
-      start: vi.fn(async () => void order.push("subscription")),
-      license: vi.fn((): unknown => ({
-        claims: { addons: ["sms", "e-fatura"] },
-      })),
-      isEntitled: (): boolean => true,
-      check: () => ({ ok: true }),
-      getState: () => ({ limits: { kayit: 5 } }),
-      refresh: vi.fn(async () => ({})),
+    license: {
+      start: vi.fn(async () => void order.push("license")),
+      isWritable: vi.fn((): boolean => true),
+      require: vi.fn((): void => undefined),
     },
     scheduler: {
       register: vi.fn(),
@@ -129,16 +110,8 @@ vi.mock("@handijitcom/data/electron", () => ({
   ),
   forkDataProcess: m.spawn.fork,
 }));
-vi.mock("@handijitcom/electron/auth", () => ({
-  authContract: {
-    invoke: { "auth:state": {} },
-    events: { "auth:changed": {} },
-  },
-  createAuth: vi.fn(() => m.auth),
-}));
 vi.mock("@handijitcom/electron/main", () => ({
   applyTestDataSwitch: vi.fn(),
-  createSecretStore: vi.fn(() => m.secrets),
   createSettingsStore: vi.fn(
     async ({ schema }: { schema: { parse: (value: unknown) => object } }) =>
       m.store(schema.parse({}))
@@ -168,10 +141,8 @@ vi.mock("@handijitcom/electron/main", () => ({
     }
   ),
 }));
-vi.mock("@handijitcom/subscription/main", () => ({
-  createSubscription: vi.fn(() => m.subscription),
-  registerSubscriptionIpc: vi.fn(),
-  createAddonPredicate: vi.fn(() => (addon: string) => addon === "sms"),
+vi.mock("@handijitcom/license/main", () => ({
+  registerLicenseIpc: vi.fn(),
 }));
 vi.mock("@handijitcom/app-kit/main", () => ({
   createScheduler: vi.fn(
@@ -196,14 +167,11 @@ vi.mock("../../lib/program/program-backup", () => ({
   ),
 }));
 
-import { defineTrialCounters } from "@handijitcom/engine-kit";
+import { LicenseError } from "@handijitcom/license";
+import { registerLicenseIpc } from "@handijitcom/license/main";
 import { createTray, applyTestDataSwitch } from "@handijitcom/electron/main";
 import { bindSchedulerTray } from "@handijitcom/app-kit/main";
-import {
-  PROGRAM_LINK_EVENTS,
-  programSchemeOf,
-  startProgram,
-} from "@handijitcom/app-kit/program";
+import { startProgram } from "@handijitcom/app-kit/program";
 import { TEST_FAULTS_KEY } from "../../lib/shared/program-test-faults";
 import { createProgramBackup } from "../../lib/program/program-backup";
 
@@ -213,13 +181,7 @@ const OPTIONS = {
   paths: { renderer: "/r", preload: "/p.cjs", dataProcess: "/d.js" },
   channels: ["records:list"],
   writeChannels: ["records:save"],
-  trial: {
-    counters: defineTrialCounters([
-      { key: "kayit", label: "kayıt", window: "total" },
-    ]),
-    usageChannel: "program.trial.usage",
-  },
-  auth: { authorizeUrl: "x" } as never,
+  license: m.license as never,
 };
 
 type Handlers = Record<string, (input?: unknown, event?: unknown) => unknown>;
@@ -232,6 +194,7 @@ beforeEach(() => {
   m.listeners.clear();
   m.app.isPackaged = false;
   m.registry.list.mockReturnValue([]);
+  m.license.isWritable.mockReturnValue(true);
 });
 
 describe("startProgram", () => {
@@ -247,7 +210,6 @@ describe("startProgram", () => {
       updater,
       jobs,
       backupAttachments: (folder) => ({ directory: folder }),
-      subscription: { apiBaseUrl: "https://api" },
     });
     expect(applyTestDataSwitch).toHaveBeenCalledWith(true);
     expect(m.app.setPath).toHaveBeenCalledWith(
@@ -283,12 +245,12 @@ describe("startProgram", () => {
       name: "Han Dijit Ornek",
       product: "ornek",
       version: "1.2.3",
-      addons: ["sms"],
-      canRememberSignIn: true,
     });
-    expect(await handlers()["program:trial"]?.()).toEqual([
-      { key: "kayit", label: "kayıt", used: 1, max: 5 },
-    ]);
+    expect(handlers()["program:trial"]).toBeUndefined();
+    expect(handlers()["program:restart"]).toBeUndefined();
+    expect(
+      Object.keys(handlers()).some((name) => name.startsWith("auth:"))
+    ).toBe(false);
     expect(await handlers()["backup:list"]?.()).toEqual([]);
     // 4.0: no feature switches; main has no channel for them.
     expect(handlers()["program:features"]).toBeUndefined();
@@ -300,8 +262,6 @@ describe("startProgram", () => {
     expect(await handlers()["backup:settings"]?.()).toMatchObject({
       autoEnabled: true,
     });
-    handlers()["program:restart"]?.();
-    expect(m.app.relaunch).toHaveBeenCalled();
     m.dialog.showOpenDialog.mockResolvedValueOnce({
       canceled: true,
       filePaths: [],
@@ -312,41 +272,47 @@ describe("startProgram", () => {
     expect(m.dialog.showOpenDialog.mock.lastCall?.[0]).toBe("window");
   });
 
-  test("should open the window before any key store call, and start the session after it", async () => {
-    await startProgram(OPTIONS);
-    // The guard: a macOS keychain prompt can never hold the window back.
-    expect(m.order).toEqual(["window", "secret-store", "auth", "subscription"]);
-    expect(
-      (await handlers()["program:info"]?.()) as { canRememberSignIn: boolean }
-    ).toMatchObject({ canRememberSignIn: true });
-  });
-
-  test("should tell the frame when the key store is denied, and still start", async () => {
-    m.secrets.isAvailable.mockRejectedValueOnce(new Error("denied"));
-    const program = await startProgram(OPTIONS);
-    expect(program).not.toBeNull();
-    expect(m.subscription.start).toHaveBeenCalled();
-    expect(await handlers()["program:info"]?.()).toMatchObject({
-      canRememberSignIn: false,
+  test("should register the license's channels before the window and start it after", async () => {
+    const context = await startProgram(OPTIONS);
+    expect(context).not.toBeNull();
+    expect(m.order).toEqual(["window", "license"]);
+    expect(vi.mocked(registerLicenseIpc)).toHaveBeenLastCalledWith({
+      license: m.license,
+      policy: {},
     });
-    const context = (
-      m as unknown as {
-        context: { logger: { warn: ReturnType<typeof vi.fn> } };
-      }
-    ).context;
-    expect(context.logger.warn).toHaveBeenCalledWith(
-      expect.stringMatching(/key store is unavailable/)
-    );
   });
 
-  test("should check the session's own store when the build gives one", async () => {
-    const own = { isAvailable: vi.fn(async () => false) };
+  test("should refuse a write while the license is read-only, and let reads through", async () => {
     await startProgram({
       ...OPTIONS,
-      auth: { authorizeUrl: "x", secretStore: own } as never,
+      channels: ["records:list", "records:save"],
     });
-    expect(own.isAvailable).toHaveBeenCalled();
-    expect(m.secrets.isAvailable).not.toHaveBeenCalled();
+    m.data.request.mockClear();
+    m.license.isWritable.mockReturnValue(false);
+    m.license.require.mockImplementationOnce(() => {
+      throw new LicenseError("READ_ONLY", "Lisans geçerli değil.", {
+        details: { reason: "expired" },
+      });
+    });
+    expect(
+      await handlers()["program:invoke"]?.({
+        channel: "records:save",
+        input: {},
+      })
+    ).toEqual({
+      ok: false,
+      code: "READ_ONLY",
+      message: "Lisans geçerli değil.",
+      fields: [],
+      details: { reason: "expired" },
+    });
+    expect(m.data.request).not.toHaveBeenCalled();
+    expect(
+      await handlers()["program:invoke"]?.({
+        channel: "records:list",
+        input: {},
+      })
+    ).toEqual({ ok: true, value: [] });
   });
 
   test("should wait for the scheduler, the backup and the data process at quit", async () => {
@@ -369,22 +335,17 @@ describe("startProgram", () => {
     await vi.waitFor(() => expect(m.app.quit).toHaveBeenCalled());
   });
 
-  test("should keep the packaged folder and the existing company, without tray, add-ons or counts", async () => {
+  test("should keep the packaged folder and the existing company, without tray", async () => {
     m.app.isPackaged = true;
     m.app.setPath.mockClear();
     m.registry.list.mockReturnValue([{ id: "c0", name: "Eski" }]);
     m.registry.create.mockClear();
-    m.subscription.license.mockReturnValueOnce(null).mockReturnValueOnce(null);
-    // The company's ensure first, then the trial's count.
-    m.data.request
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce({ ok: false });
+    m.data.request.mockResolvedValueOnce(undefined);
     vi.mocked(createTray).mockClear();
     await startProgram({
       ...OPTIONS,
       firstCompanyName: "X",
       timeZone: "UTC",
-      trial: { ...OPTIONS.trial, rules: {} },
     });
     expect(m.app.setPath).not.toHaveBeenCalled();
     expect(m.registry.create).not.toHaveBeenCalled();
@@ -396,19 +357,6 @@ describe("startProgram", () => {
     });
     expect(createTray).not.toHaveBeenCalled();
     expect(applyTestDataSwitch).toHaveBeenLastCalledWith(false);
-    expect(await handlers()["program:info"]?.()).toMatchObject({ addons: [] });
-    expect(await handlers()["program:trial"]?.()).toEqual([
-      { key: "kayit", label: "kayıt", used: 0, max: 5 },
-    ]);
-  });
-
-  test("should hand the data client to trial rules that read the file", async () => {
-    const rules = vi.fn(() => ({}));
-    await startProgram({ ...OPTIONS, trial: { ...OPTIONS.trial, rules } });
-    expect(rules).toHaveBeenCalledTimes(1);
-    expect(rules).toHaveBeenCalledWith(
-      expect.objectContaining({ request: expect.any(Function) })
-    );
   });
 
   test("should put the test faults in front of the data channels when a test moved the data", async () => {
@@ -457,6 +405,8 @@ describe("startProgram's extension", () => {
       documentPreviews: boolean;
     };
     expect(options.documentPreviews).toBe(true);
+    // No program scheme: nothing on handijit.com sends the browser back to a program.
+    expect(options).not.toHaveProperty("deepLink");
     expect(Object.keys(options.contract.invoke)).toContain("outputs:print");
     expect(Object.keys(options.contract.invoke)).toContain("program:invoke");
     expect(Object.keys(options.contract.events)).toContain("outputs:done");
@@ -471,13 +421,14 @@ describe("startProgram's extension", () => {
     });
     expect(handlers()["outputs:print"]?.()).toBe("window");
     const { guard } = seen[0] as {
-      guard: { check: (channel: string) => Promise<unknown> };
+      guard: { check: (channel: string) => unknown };
     };
-    m.subscription.isEntitled = () => false;
-    expect(await guard.check("outputs:print")).toMatchObject({
-      code: "NOT_ENTITLED",
+    expect(guard.check("outputs:print")).toBeNull();
+    m.license.isWritable.mockReturnValue(false);
+    m.license.require.mockImplementationOnce(() => {
+      throw new LicenseError("READ_ONLY", "Lisans geçerli değil.");
     });
-    m.subscription.isEntitled = () => true;
+    expect(guard.check("outputs:print")).toMatchObject({ code: "READ_ONLY" });
   });
 });
 
@@ -523,8 +474,6 @@ describe("@handijitcom/app-kit/program", () => {
         "BACKUP_JOB_ID",
         "PROGRAM_CONTRACT",
         "PROGRAM_IPC_CONTRACT",
-        "PROGRAM_LINK_EVENTS",
-        "programSchemeOf",
         "backupSettingsSchema",
         "documentPdfSchema",
         "documentPrintSchema",
@@ -539,40 +488,5 @@ describe("@handijitcom/app-kit/program", () => {
         "startProgram",
       ].sort()
     );
-  });
-});
-
-describe("startProgram's way back from handijit.com (6.0, S3)", () => {
-  test("registers handijit-<slug>:// and refreshes the licence on a known event", async () => {
-    const { startApp } = await import("@handijitcom/electron/main");
-    const { createAuth } = await import("@handijitcom/electron/auth");
-    const { programScheme } = await import("@handijitcom/electron/build");
-    await startProgram(OPTIONS);
-    const options = vi.mocked(startApp).mock.lastCall?.[0] as unknown as {
-      deepLink: {
-        scheme: string;
-        parse: (url: URL) => string | null;
-        onLink: (link: string) => void;
-      };
-    };
-    expect(options.deepLink.scheme).toBe(programScheme("ornek"));
-    expect(options.deepLink.scheme).toBe(programSchemeOf("ornek"));
-    expect(options.deepLink.parse(new URL("handijit-ornek://subscribed"))).toBe(
-      "subscribed"
-    );
-    expect(options.deepLink.parse(new URL("handijit-ornek://evil"))).toBeNull();
-    for (const event of PROGRAM_LINK_EVENTS)
-      expect(options.deepLink.parse(new URL(`handijit-ornek://${event}`))).toBe(
-        event
-      );
-    options.deepLink.onLink("subscribed");
-    expect(m.subscription.refresh).toHaveBeenCalled();
-    // Offline: the licence is asked for again later; the link is not an error.
-    m.subscription.refresh.mockRejectedValueOnce(new Error("offline"));
-    options.deepLink.onLink("transfer");
-    await Promise.resolve();
-    expect(vi.mocked(createAuth).mock.lastCall?.[0]).toMatchObject({
-      returnUrl: "handijit-ornek://signed-in",
-    });
   });
 });

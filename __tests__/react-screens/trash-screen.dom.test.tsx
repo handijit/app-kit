@@ -184,7 +184,7 @@ describe("TrashScreen", () => {
   test("should grey the restore while the program is read-only", () => {
     renderUi(
       <ReadOnlyProvider
-        notice={{ message: "Salt okunur", tooltip: "Abone olun" }}
+        notice={{ message: "Salt okunur", tooltip: "Lisansın süresi doldu" }}
       >
         {trash()}
       </ReadOnlyProvider>

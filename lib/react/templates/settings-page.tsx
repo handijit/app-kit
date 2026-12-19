@@ -16,7 +16,6 @@ import { useAppKit } from "../provider/app-kit-provider";
 import { useUnsavedWork } from "../unsaved-work/unsaved-work";
 import { ShellBar, useInShell } from "../shell/shell-bar";
 import { SettingsSectionContext } from "./settings-section-context";
-import { useSettingsTarget } from "./settings-target";
 import { TemplateHeader } from "./template-header";
 
 /** How long a chosen card stays pinned in view while the cards above it load (3.1.4). */
@@ -146,14 +145,6 @@ const SettingsPage = <Id extends string>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardIds]);
   useEffect(() => () => clearTimeout(release.current), []);
-  // A section asked for from elsewhere (the trial's "Abone ol" → Abonelik, 3.1) opens once.
-  const target = useSettingsTarget();
-  const asked = target?.section ?? null;
-  useEffect(() => {
-    if (target === null || asked === null) return;
-    if (all.some((item) => item.id === asked)) select(asked as Id);
-    target.consume();
-  });
   return (
     <section className="hd-tpl hd-tpl--settings" data-testid={testId}>
       {/* 2.0 (the approved canvas): the page's name is the top bar's title inside `AppShell`. */}

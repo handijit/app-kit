@@ -26,7 +26,7 @@ import type {
 } from "@handijitcom/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
-import { ChevronLeft, Puzzle, QuestionCircle } from "react-bootstrap-icons";
+import { ChevronLeft, QuestionCircle } from "react-bootstrap-icons";
 
 import { hasOpenDialog } from "../platform/has-open-dialog";
 import { FooterClearanceContext, useFooterRegistry } from "./footer-clearance";
@@ -106,12 +106,7 @@ type AppShellProps<Route extends RouteLike> = {
   actions?: ReactNode;
   /** A strip between the toolbar and the content (`ReadOnlyBanner`). */
   banner?: ReactNode;
-  /**
-   * Opens the Add-ons screen (`@handijitcom/subscription`'s, which the program routes to); given,
-   * the sidebar's foot shows the "Eklentiler" entry. The screen itself is not the shell's.
-   */
-  onOpenAddons?: () => void;
-  /** The sidebar's foot, above the user (the trial's counters, a checklist). */
+  /** The sidebar's foot, above the user (a checklist). */
   footer?: ReactNode;
   /** The current user, last in the sidebar's foot (a user menu, an account button). */
   user?: ReactNode;
@@ -200,7 +195,6 @@ const AppShell = <Route extends RouteLike>({
   commandsTourId,
   actions,
   banner,
-  onOpenAddons,
   footer,
   user,
   shortcuts = [],
@@ -340,10 +334,7 @@ const AppShell = <Route extends RouteLike>({
         ]),
   ];
   const hasFoot =
-    onOpenAddons !== undefined ||
-    footer !== undefined ||
-    user !== undefined ||
-    programItems.length > 0;
+    footer !== undefined || user !== undefined || programItems.length > 0;
 
   return (
     <>
@@ -381,16 +372,6 @@ const AppShell = <Route extends RouteLike>({
                   label={words.program}
                   sections={[{ id: "program", items: programItems }]}
                 />
-              )}
-              {onOpenAddons !== undefined && (
-                <Button
-                  variant={UIVariant.GHOST}
-                  size={UISize.SMALL}
-                  startIcon={<Puzzle aria-hidden="true" />}
-                  onClick={onOpenAddons}
-                >
-                  {labels.shell.addons}
-                </Button>
               )}
               {footer}
               {user}

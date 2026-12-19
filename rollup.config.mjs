@@ -16,7 +16,7 @@ const ENTRIES = [
   { name: "preload", input: "./lib/preload.ts", isClient: false },
   // Components and hooks: client modules for React Server Components bundlers.
   { name: "react", input: "./lib/react.ts", isClient: true },
-  // A program's frame and hooks (3.0): the only React that needs Electron, the subscription and
+  // A program's frame and hooks (3.0): the only React that needs Electron, the license and
   // the program logo.
   { name: "program-react", input: "./lib/program-react.ts", isClient: true },
   { name: "records", input: "./lib/records.ts", isClient: true },

@@ -42,9 +42,9 @@ const documentPdfSchema = documentPrintSchema.extend({
 const seenSchema = z.object({ seen: z.array(z.string()).default([]) });
 
 /**
- * Main's channels of a program (ELECTRON_APP section 6), beside the session's, the updater's and
- * the subscription's: a page's operation passed on to the data process, the program's
- * identity, the trial's counters, a restart and the backup (ORTAK section 12).
+ * Main's channels of a program (ELECTRON_APP section 6), beside the updater's and the license's:
+ * a page's operation passed on to the data process, the program's identity and the backup
+ * (ORTAK section 12).
  */
 const PROGRAM_CONTRACT = defineContract({
   invoke: {
@@ -60,21 +60,8 @@ const PROGRAM_CONTRACT = defineContract({
         name: z.string(),
         product: z.string(),
         version: z.string(),
-        addons: z.array(z.string()),
-        canRememberSignIn: z.boolean(),
       }),
     },
-    "program:trial": {
-      output: z.array(
-        z.object({
-          key: z.string(),
-          label: z.string(),
-          used: z.number().int(),
-          max: z.number().int(),
-        })
-      ),
-    },
-    "program:restart": { output: z.boolean() },
     "program:seen": { output: z.array(z.string()) },
     "program:mark-seen": {
       input: z.object({ key: z.string().min(1).max(120) }),

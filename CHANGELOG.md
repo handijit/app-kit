@@ -6,6 +6,63 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.0.0] - 2026-12-19
+
+The license-key model (D43, owner, 19 Dec 2026): a program has no trial, no subscription, no
+add-ons and no browser sign-in; the owner enters a license key once and a license that is not in
+force leaves the program read-only. README "Migrating to 7.0".
+
+### Breaking
+
+- **`startProgram` takes `license`** (`@handijitcom/license/main`'s `createLicense`, or
+  `createLocalLicense` for the build target `test`) instead of `trial`, `auth` and
+  `subscription`: it registers the license's channels (`registerLicenseIpc`) before the window and
+  calls `license.start()` once the window is on screen. A channel of `writeChannels` is refused
+  with the license's `READ_ONLY` (its message, fields and details) while `license.isWritable()` is
+  false; reads, reports, backups and exports stay open. `createProgramGuard({ license, writes })`
+  answers synchronously (`check(channel)`); `GuardLicense` is `Pick<License, "isWritable" |
+"require">`. `Program` no longer has `subscription` or `auth`.
+- **The preload** exposes the program's, the updater's and the license's channels
+  (`withLicenseChannels`); the session's `auth:*` channels are gone.
+- **`ProgramFrame`** draws `LicenseGate` (the activation screen, with the program's name and logo)
+  and `LicenseBanner` (the last 14 days, or why the program is read-only), and gives every
+  `WriteButton` the license's read-only notice (`readOnlyNoticeOf`). `subscribeRoute` and
+  `addonKeys` are removed, and the frame adds no Eklentiler item.
+- Peers: `@handijitcom/license` ^1.0.0 replaces `@handijitcom/subscription`;
+  `@handijitcom/engine-kit` ^2.0.0; `@handijitcom/electron` ^1.12.0 or ^2.0.0.
+
+### Added
+
+- **Ayarlar > Lisans**: `LicenseSettingsSection` (`@handijitcom/license`'s `LicenseSettings`,
+  embedded) and `LICENSE_SECTION` (`/program-react`).
+
+### Removed
+
+- The trial and the subscription: `TrialNotice`, `LimitNotice`, `SubscriptionSettings`,
+  `SUBSCRIPTION_SECTION`, `TrialUsageLine`, `ProgramTrialLine`, `ProgramClient.trial`, the
+  channel `program:trial`, `DEFAULT_LABELS.limits` and `templates.trial`, the `.hd-trial` styles,
+  `UserErrorCode`'s `NOT_ENTITLED` and `LIMIT_REACHED`.
+- Add-ons: `ADDONS_VIEW`, `AppShell`'s `onOpenAddons`, `DEFAULT_LABELS.shell.addons`,
+  `ProgramInfo.addons`, and the add-on restart (`program:restart`, `ProgramClient.restart`).
+- The browser sign-in and the way back from handijit.com: `programSchemeOf`,
+  `PROGRAM_LINK_EVENTS`, `startApp`'s `deepLink` from `startProgram`, `ProgramInfo.canRememberSignIn`
+  and the key-store notice.
+- `SettingsTargetProvider`, `useSettingsTarget`, `SettingsTarget`: a settings section was asked
+  for only by "Abone ol".
+
+### Migration for programs
+
+1. main: `const license = target.license === "handijit" ? createLicense({ product, appVersion:
+app.getVersion() }) : createLocalLicense({ product })`; `startProgram({ …, license })`; delete
+   the `trial`, `auth` and `subscription` options and the trial usage channel of the data process.
+2. Ayarlar: replace the Abonelik section with
+   `{ id: LICENSE_SECTION, label: "Lisans", content: <LicenseSettingsSection /> }`.
+3. `ProgramFrame`: drop `subscribeRoute` and `addonKeys`; nothing else changes.
+4. Engines and sectors: drop `trialCounters`, `trialCounter`, `isAddonEnabled` and add-on items
+   (engine-kit 2.0).
+5. `package.json`: `@handijitcom/license` ^1.0.0 instead of `@handijitcom/subscription`;
+   `handijitProgram.smoke.activation` names the activation screen's texts (electron 2.0).
+
 ## [6.0.1] - 2026-12-18
 
 ### Fixed

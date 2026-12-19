@@ -36,22 +36,19 @@ const setup = (
     set: vi.fn(async (patch: object) => ({ ...SETTINGS, ...patch })),
   };
   const guard = {
-    check: vi.fn(async (channel: string) =>
+    check: vi.fn((channel: string) =>
       channel === "records:save"
         ? {
             ok: false,
-            code: "NOT_ENTITLED",
+            code: "READ_ONLY",
             message: "m",
             fields: [],
             details: {},
           }
         : null
     ),
-    limitImport: vi.fn(async (_channel: string, input: unknown) => input),
-    usage: vi.fn(async () => []),
   };
   const dialog = { showOpenDialog: vi.fn(async () => chosen) };
-  const restart = vi.fn();
   const seenStore = (() => {
     let value = { seen: [] as string[] };
     return {
@@ -68,14 +65,11 @@ const setup = (
       name: "Han Dijit Ornek",
       product: "ornek",
       version: "1.0.0",
-      addons: [],
-      canRememberSignIn: true,
     }),
     channels: new Set(["records:list", "records:save"]),
     guard: guard as never,
     dialog,
     window: () => "window",
-    restart,
   });
   const event = {} as never;
   return {
@@ -85,7 +79,6 @@ const setup = (
     settings,
     guard,
     dialog,
-    restart,
     event,
   };
 };
@@ -110,7 +103,7 @@ describe("createProgramHandlers", () => {
         { channel: "records:save", input: {} },
         event
       )
-    ).toMatchObject({ code: "NOT_ENTITLED" });
+    ).toMatchObject({ code: "READ_ONLY" });
     expect(
       await handlers["program:invoke"](
         { channel: "core:secret", input: {} },
@@ -179,19 +172,15 @@ describe("createProgramHandlers", () => {
     ).toEqual(["tip.today"]);
   });
 
-  test("should answer the identity, the trial and the restart", async () => {
-    const { handlers, guard, restart, event } = setup();
-    expect(
-      await handlers["program:info"](undefined as never, event)
-    ).toMatchObject({ product: "ornek" });
-    expect(await handlers["program:trial"](undefined as never, event)).toEqual(
-      []
-    );
-    expect(guard.usage).toHaveBeenCalled();
-    expect(await handlers["program:restart"](undefined as never, event)).toBe(
-      true
-    );
-    expect(restart).toHaveBeenCalled();
+  test("should answer the identity, and no trial, add-on or restart channel", async () => {
+    const { handlers, event } = setup();
+    expect(await handlers["program:info"](undefined as never, event)).toEqual({
+      name: "Han Dijit Ornek",
+      product: "ornek",
+      version: "1.0.0",
+    });
+    expect(Object.keys(handlers)).not.toContain("program:trial");
+    expect(Object.keys(handlers)).not.toContain("program:restart");
   });
 
   test("should list, take and restore backups without giving out paths", async () => {

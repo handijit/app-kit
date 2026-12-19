@@ -61,8 +61,6 @@ export type { KeyboardMapProps } from "./react/keymap/keyboard-map";
 export { KeyboardMap } from "./react/keymap/keyboard-map";
 export type { ShortcutAction } from "./react/keymap/use-shortcuts";
 export { currentPlatform, useShortcuts } from "./react/keymap/use-shortcuts";
-export type { LimitNoticeProps } from "./react/limits/limit-notice";
-export { LimitNotice } from "./react/limits/limit-notice";
 export type {
   CreateNavigationOptions,
   LeaveGuard,
@@ -324,10 +322,3 @@ export type {
 export { DocumentPreview } from "./react/templates/document-preview";
 export type { ShellBarProps } from "./react/shell/shell-bar";
 export { ShellBar, useInShell } from "./react/shell/shell-bar";
-export type { SettingsTarget } from "./react/templates/settings-target";
-export {
-  SettingsTargetProvider,
-  useSettingsTarget,
-} from "./react/templates/settings-target";
-export type { TrialNoticeProps } from "./react/shell/trial-notice";
-export { TrialNotice } from "./react/shell/trial-notice";

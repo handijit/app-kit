@@ -21,17 +21,17 @@ const config = library({
 });
 
 // 3.0: /react (and /records over it) draws without a program, so a domain's screens or a web
-// panel install no Electron, subscription or program logo; a program's frame and hooks are
+// panel install no Electron, license or program logo; a program's frame and hooks are
 // /program-react's.
 config.forbidden.push({
   name: "react-no-program-peers",
   comment:
-    "The react and records entries stay free of Electron, the subscription and the program logo: put a program's React in lib/program-react.",
+    "The react and records entries stay free of Electron, the license and the program logo: put a program's React in lib/program-react.",
   severity: "error",
   from: { path: "^lib/(react|records)(\\.ts$|/)" },
   to: {
     path: [
-      "@handijitcom/(electron|subscription|program-identity)",
+      "@handijitcom/(electron|license|program-identity)",
       "^lib/program-react(\\.ts$|/)",
     ],
   },

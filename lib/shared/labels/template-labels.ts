@@ -85,19 +85,6 @@ type TemplateLabels = {
     title: string;
     dismiss: string;
   };
-  /** The sidebar's trial notice (2.0). */
-  trial: {
-    /** "Deneme sürümü:" before the days. */
-    lead: string;
-    days: (days: number) => string;
-    /** "kaldı" after the days. */
-    left: string;
-    subscribe: string;
-    /** A purchase opened in the browser and awaited (3.0): the short line, its tooltip, the way back. */
-    pending: string;
-    pendingHint: string;
-    cancel: string;
-  };
   whatsNew: {
     title: string;
     close: string;
@@ -220,16 +207,6 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     done: "tamamlandı",
   },
   tip: { title: "İpucu", dismiss: "Anladım" },
-  trial: {
-    lead: "Deneme sürümü:",
-    days: (days) => `${String(days)} gün`,
-    left: "kaldı",
-    subscribe: "Abone ol",
-    pending: "Ödeme bekleniyor.",
-    pendingHint:
-      "Ödeme sayfası tarayıcınızda açıldı; ödeme tamamlanınca program kendiliğinden açılır.",
-    cancel: "Vazgeç",
-  },
   whatsNew: { title: "Yenilikler", close: "Devam et" },
   document: {
     print: "Yazdır",

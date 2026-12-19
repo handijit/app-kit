@@ -146,7 +146,6 @@ export type {
   ProgramDocument,
   ProgramInfo,
   ProgramRefusal,
-  ProgramTrialLine,
 } from "./shared/program-client";
 export {
   createProgramClient,

@@ -31,7 +31,7 @@ const ALLOWED_IMPORTS = {
   preload: [
     /^@handijitcom\/app-kit$/,
     /^@handijitcom\/electron\/preload$/,
-    /^@handijitcom\/subscription$/,
+    /^@handijitcom\/license$/,
   ],
   program: [
     /^electron$/,
@@ -41,19 +41,19 @@ const ALLOWED_IMPORTS = {
     /^@handijitcom\/app-kit$/,
     /^@handijitcom\/app-kit\/main$/,
     /^@handijitcom\/data\/(electron|node)$/,
-    /^@handijitcom\/electron(\/(auth|main))?$/,
+    /^@handijitcom\/electron(\/main)?$/,
     /^@handijitcom\/engine-kit$/,
-    /^@handijitcom\/subscription\/main$/,
+    /^@handijitcom\/license(\/main)?$/,
   ],
-  // 3.0: no Electron, subscription or program logo (a domain's screens, a web panel).
+  // 3.0: no Electron, license or program logo (a domain's screens, a web panel).
   react: [...PAGE, ...DATA_CONTRACT],
-  // ProgramFrame: the updater's gate, the subscription's gate and corner, the program's logo.
+  // ProgramFrame: the updater's gate, the license's gate and strip, the program's logo.
   "program-react": [
     ...PAGE,
     /^@handijitcom\/app-kit\/react$/,
     /^@handijitcom\/electron\/(renderer|update-ui)$/,
     /^@handijitcom\/program-identity(\/react)?$/,
-    /^@handijitcom\/subscription(\/react)?$/,
+    /^@handijitcom\/license(\/react)?$/,
   ],
   records: [
     ...PAGE,

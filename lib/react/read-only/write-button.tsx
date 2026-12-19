@@ -9,7 +9,7 @@ type WriteButtonProps = ComponentProps<typeof Button> & {
 };
 
 /**
- * A button that writes. While the program is read-only (the trial or the subscription is over)
+ * A button that writes. While the program is read-only (its license is not in force)
  * it is greyed and its tooltip says why, so nobody runs into main's refusal; otherwise it is
  * `@handijitcom/ui`'s `Button` as given.
  */

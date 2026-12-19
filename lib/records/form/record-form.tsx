@@ -54,7 +54,7 @@ type RecordFormProps = {
   onRestored?: (row: RecordRow) => void;
   /** The program's own editors of some fields. */
   renderField?: Readonly<Record<string, FieldRenderer>>;
-  /** Nothing can be written (the read-only mode of an expired subscription). */
+  /** Nothing can be written (the read-only mode of a license not in force). */
   isReadOnly?: boolean;
   /** The user's write permission (`permissions.write`); without it the form is read-only. */
   canWrite?: boolean;

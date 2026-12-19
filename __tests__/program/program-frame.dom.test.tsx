@@ -5,15 +5,12 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { useEffect } from "react";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   syncTheme: vi.fn(() => () => undefined),
   state: { value: { status: "expired" } as unknown },
-  cancelPurchase: vi.fn(async (): Promise<unknown> => undefined),
-  manage: vi.fn(async (): Promise<boolean> => true),
 }));
 vi.mock("@handijitcom/electron/renderer", () => ({
   syncTheme: mocks.syncTheme,
@@ -22,58 +19,54 @@ vi.mock("@handijitcom/electron/update-ui", () => ({
   UpdateGate: ({ children }: { children: ReactNode }) => <>{children}</>,
   UpdateBanner: () => <p>update banner</p>,
 }));
-vi.mock("@handijitcom/subscription", () => ({
+vi.mock("@handijitcom/license", () => ({
   readOnlyNoticeOf: (state: { status?: string } | null) =>
     state?.status === "expired"
-      ? { message: "Deneme bitti.", tooltip: "Abone olun." }
+      ? { message: "Lisansın süresi doldu.", tooltip: "Yalnız okunur." }
       : null,
 }));
 vi.mock("@handijitcom/program-identity/react", () => ({
   ProgramLogo: ({ label }: { label: string }) => <span>{label}</span>,
 }));
-vi.mock("@handijitcom/subscription/react", () => ({
-  SubscriptionGate: ({
+vi.mock("@handijitcom/license/react", () => ({
+  LicenseGate: ({
     children,
-    onSignIn,
+    programName,
+    logo,
   }: {
     children: ReactNode;
-    onSignIn: () => void;
+    programName: string;
+    logo: ReactNode;
   }) => (
     <>
-      <button type="button" onClick={onSignIn}>
-        Tarayıcıda giriş yap
-      </button>
+      <p data-testid="license-gate">
+        {programName} {logo}
+      </p>
       {children}
     </>
   ),
-  AddonsScreen: ({ keys }: { keys?: object }) => (
-    <p data-testid="addons">eklentiler {Object.keys(keys ?? {}).join(",")}</p>
+  LicenseBanner: () => <p data-testid="license-banner">lisans şeridi</p>,
+  LicenseSettings: ({ isEmbedded }: { isEmbedded?: boolean }) => (
+    <p data-testid="license-settings">lisans ayarları {String(isEmbedded)}</p>
   ),
-  SubscriptionActions: ({ onSignIn }: { onSignIn: () => void }) => (
-    <button type="button" onClick={onSignIn}>
-      Giriş yap
-    </button>
-  ),
-  SubscriptionStatus: ({ isEmbedded }: { isEmbedded?: boolean }) => (
-    <p>status {String(isEmbedded)}</p>
-  ),
-  subscriptionClient: {
-    cancelPurchase: mocks.cancelPurchase,
-    manage: mocks.manage,
-  },
-  useSubscription: () => mocks.state.value,
+  useLicense: () => mocks.state.value,
 }));
 
 import {
+  LICENSE_SECTION,
+  LicenseSettingsSection,
   ProgramFrame,
-  SUBSCRIPTION_SECTION,
-  SubscriptionSettings,
 } from "../../lib/program-react";
-import {
-  SettingsPage,
-  SettingsTargetProvider,
-  useSettingsTarget,
-} from "../../lib/react";
+import { SettingsPage, useReadOnly } from "../../lib/react";
+
+const ReadOnlyProbe = (): ReactElement => {
+  const notice = useReadOnly();
+  return (
+    <p data-testid="read-only">
+      {notice === null ? "yazılır" : notice.message}
+    </p>
+  );
+};
 
 const opened = vi.fn();
 
@@ -102,7 +95,6 @@ describe("ProgramFrame", () => {
         items={items}
         settings={{ id: "settings", route: { view: "settings" } }}
         search={<input aria-label="Ara" />}
-        subscribeRoute={{ view: "settings" }}
         help={[
           {
             id: "a",
@@ -121,17 +113,19 @@ describe("ProgramFrame", () => {
       </ProgramFrame>
     );
     expect(screen.getByTestId("screen").textContent).toBe("today");
-    expect(screen.getByText("Han Dijit Referans logosu")).toBeTruthy();
+    // The shell's logo, and the gate's above its name.
+    expect(screen.getAllByText("Han Dijit Referans logosu")).toHaveLength(2);
     expect(screen.getByText("update banner")).toBeTruthy();
     expect(mocks.syncTheme).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Giriş yap" }));
-    expect(desktop.invoke).toHaveBeenCalledWith("auth:sign-in");
-    // The first start's sign-in (D41) goes through the same channel.
-    desktop.invoke.mockClear();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Tarayıcıda giriş yap" })
+    // The license's gate gets the program's name and logo; its strip sits over the screen.
+    expect(screen.getByTestId("license-gate").textContent).toBe(
+      "Han Dijit Referans Han Dijit Referans logosu"
     );
-    expect(desktop.invoke).toHaveBeenCalledWith("auth:sign-in");
+    expect(screen.getByTestId("license-banner")).toBeTruthy();
+    // The program's own items only: no Eklentiler (D43).
+    expect(
+      screen.getAllByRole("link").map((link) => link.textContent)
+    ).not.toContain("Eklentiler");
     fireEvent.click(screen.getAllByText("Yardım")[0] as HTMLElement);
     fireEvent.click(await screen.findByText("Sipariş açmak"));
     fireEvent.click(
@@ -272,12 +266,8 @@ describe("ProgramFrame", () => {
     });
   });
 
-  test("should do without settings, search, help or a subscribe screen", () => {
-    mocks.state.value = {
-      status: "trial",
-      purchase: null,
-      trialEndsAt: Date.now() + 86_400_000,
-    };
+  test("should do without settings, search or help", () => {
+    mocks.state.value = { status: "active" };
     render(
       <ProgramFrame<Route>
         name="Han Dijit Sablon"
@@ -290,276 +280,64 @@ describe("ProgramFrame", () => {
       </ProgramFrame>
     );
     expect(screen.queryByText("Yardım")).toBeNull();
-    // No subscribe screen: "Abone ol" still opens handijit.com's page (D41).
-    mocks.manage.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "Abone ol" }));
-    expect(mocks.manage).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("screen").textContent).toBe("today");
   });
 
-  test("should show the canvas's trial box that opens the subscribe screen", async () => {
-    mocks.state.value = {
-      status: "trial",
-      purchase: null,
-      trialEndsAt: Date.now() + 6.5 * 86_400_000,
-    };
-    render(
-      <ProgramFrame<Route>
-        name="Han Dijit Sablon"
-        glyph="program-frame"
-        bridge={bridge()}
-        initial={{ view: "today" }}
-        items={items}
-        subscribeRoute={{ view: "settings" }}
-      >
-        {(route) => <p data-testid="screen">{route.view}</p>}
-      </ProgramFrame>
-    );
-    expect(screen.getByText("6 gün")).toBeTruthy();
-    mocks.manage.mockClear();
-    mocks.manage.mockRejectedValueOnce(new Error("no bridge"));
-    fireEvent.click(screen.getByRole("button", { name: "Abone ol" }));
-    // handijit.com's subscription page in the browser, and the subscribe screen in the program.
-    expect(mocks.manage).toHaveBeenCalledTimes(1);
-    await waitFor(() =>
-      expect(screen.getByTestId("screen").textContent).toBe("settings")
-    );
-  });
-
-  test("should add Eklentiler to every program's menu and draw the shared screen (D41)", async () => {
-    mocks.state.value = { status: "subscribed", purchase: null };
-    render(
-      <ProgramFrame<Route>
-        name="Han Dijit Sablon"
-        glyph="program-frame"
-        bridge={bridge()}
-        initial={{ view: "today" }}
-        items={items}
-        addonKeys={{ sms: { "api-key": { label: "API anahtarı" } } }}
-      >
-        {(route) => <p data-testid="screen">{route.view}</p>}
-      </ProgramFrame>
-    );
-    const links = screen.getAllByRole("link").map((link) => link.textContent);
-    expect(links.indexOf("Eklentiler")).toBeGreaterThan(
-      links.indexOf("Siparişler")
-    );
-    fireEvent.click(screen.getAllByText("Eklentiler")[0] as HTMLElement);
-    expect((await screen.findByTestId("addons")).textContent).toBe(
-      "eklentiler sms"
-    );
-    expect(screen.queryByTestId("screen")).toBeNull();
-  });
-
-  test("should draw Eklentiler without provider keys too", async () => {
-    mocks.state.value = { status: "subscribed", purchase: null };
-    render(
-      <ProgramFrame<Route>
-        name="Han Dijit Sablon"
-        glyph="program-frame"
-        bridge={bridge()}
-        initial={{ view: "eklentiler" }}
-        items={items}
-      >
-        {(route) => <p data-testid="screen">{route.view}</p>}
-      </ProgramFrame>
-    );
-    expect((await screen.findByTestId("addons")).textContent).toBe(
-      "eklentiler "
-    );
-  });
-
-  test("should show a purchase awaited in the canvas box, with Vazgeç", async () => {
-    mocks.state.value = {
-      status: "trial",
-      purchase: { plan: "monthly" },
-      trialEndsAt: Date.now() - 86_400_000,
-    };
-    render(
-      <ProgramFrame<Route>
-        name="Han Dijit Sablon"
-        glyph="program-frame"
-        bridge={bridge()}
-        initial={{ view: "today" }}
-        items={items}
-        subscribeRoute={{ view: "settings" }}
-      >
-        {(route) => <p data-testid="screen">{route.view}</p>}
-      </ProgramFrame>
-    );
-    const line = screen.getByText("Ödeme bekleniyor.");
-    expect(line.getAttribute("title")).toMatch(/tarayıcınızda açıldı/);
-    expect(screen.getByText("0 gün")).toBeTruthy();
-    // 6.0 (S4): "Abone ol" stays the whole trial, also while the page is awaited.
-    expect(screen.getByRole("button", { name: "Abone ol" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
-    expect(mocks.cancelPurchase).toHaveBeenCalledTimes(1);
-    // A refused cancel (no bridge) stays quiet: the state main publishes says what happened.
-    mocks.cancelPurchase.mockRejectedValueOnce(new Error("refused"));
-    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
-    await waitFor(() => expect(mocks.cancelPurchase).toHaveBeenCalledTimes(2));
-  });
-
-  test("should open Ayarlar at Abonelik from Abone ol by default (3.1)", async () => {
-    mocks.state.value = {
-      status: "trial",
-      purchase: null,
-      trialEndsAt: Date.now() + 3 * 86_400_000,
-    };
-    const desktop = {
-      invoke: vi.fn(async (channel: string) =>
-        channel === "program:trial"
-          ? [{ key: "siparis", label: "sipariş", used: 2, max: 30 }]
-          : channel === "program:seen"
-            ? []
-            : undefined
-      ),
-    };
-    render(
+  test("should tell every write below it that the program is read-only while the license is not in force", () => {
+    mocks.state.value = { status: "expired" };
+    const desktop = bridge();
+    const frame = () => (
       <ProgramFrame<Route>
         name="Han Dijit Sablon"
         glyph="program-frame"
         bridge={desktop}
         initial={{ view: "today" }}
+        items={items}
+      >
+        {() => <ReadOnlyProbe />}
+      </ProgramFrame>
+    );
+    const view = render(frame());
+    expect(screen.getByTestId("read-only").textContent).toBe(
+      "Lisansın süresi doldu."
+    );
+    mocks.state.value = { status: "active" };
+    view.rerender(frame());
+    expect(screen.getByTestId("read-only").textContent).toBe("yazılır");
+  });
+
+  test("should give Ayarlar its Lisans section", () => {
+    mocks.state.value = { status: "active" };
+    render(
+      <ProgramFrame<Route>
+        name="Han Dijit Sablon"
+        glyph="program-frame"
+        bridge={bridge()}
+        initial={{ view: "settings" }}
         items={items}
         settings={{ id: "settings", route: { view: "settings" } }}
       >
-        {(route) =>
-          route.view === "settings" ? (
-            <SettingsPage
-              sections={[
-                { id: "company", label: "Firma", content: <p>Firma</p> },
-                {
-                  id: SUBSCRIPTION_SECTION,
-                  label: "Abonelik",
-                  content: <SubscriptionSettings />,
-                },
-              ]}
-              current="company"
-              onSelect={opened}
-            />
-          ) : (
-            <p data-testid="screen">{route.view}</p>
-          )
-        }
+        {() => (
+          <SettingsPage
+            sections={[
+              { id: "company", label: "Firma", content: <p>Firma</p> },
+              {
+                id: LICENSE_SECTION,
+                label: "Lisans",
+                content: <LicenseSettingsSection />,
+              },
+            ]}
+            current={LICENSE_SECTION}
+            onSelect={opened}
+          />
+        )}
       </ProgramFrame>
     );
-    fireEvent.click(screen.getByRole("button", { name: "Abone ol" }));
-    await waitFor(() => expect(opened).toHaveBeenCalledWith("subscription"));
-    expect(opened).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("status true")).toBeTruthy();
-    expect(await screen.findByText("2 / 30")).toBeTruthy();
-    expect(screen.getByText("Denemede sipariş")).toBeTruthy();
-  });
-
-  test("should show the subscription without counters when main answers none", async () => {
-    const desktop = {
-      invoke: vi.fn(async (channel: string) => {
-        if (channel === "program:trial") throw new Error("refused");
-        return channel === "program:seen" ? [] : undefined;
-      }),
-    };
-    const view = render(
-      <ProgramFrame<Route>
-        name="Han Dijit Sablon"
-        glyph="program-frame"
-        bridge={desktop}
-        initial={{ view: "today" }}
-        items={items}
-      >
-        {() => <SubscriptionSettings />}
-      </ProgramFrame>
+    expect(LICENSE_SECTION).toBe("license");
+    expect(screen.getByTestId("license-settings").textContent).toBe(
+      "lisans ayarları true"
     );
-    expect(await screen.findByText("status true")).toBeTruthy();
-    view.unmount();
-    expect(screen.queryByText(/Denemede/)).toBeNull();
-  });
-
-  test("should drop counters that came after the section closed, and ignore an unknown section", async () => {
-    let answer: (lines: unknown) => void = () => undefined;
-    const desktop = {
-      invoke: vi.fn((channel: string) =>
-        channel === "program:trial"
-          ? new Promise((resolve) => {
-              answer = resolve;
-            })
-          : Promise.resolve(channel === "program:seen" ? [] : undefined)
-      ),
-    };
-    const view = render(
-      <ProgramFrame<Route>
-        name="Han Dijit Sablon"
-        glyph="program-frame"
-        bridge={desktop}
-        initial={{ view: "today" }}
-        items={items}
-      >
-        {() => <SubscriptionSettings />}
-      </ProgramFrame>
-    );
-    view.unmount();
-    answer([{ key: "a", label: "a", used: 1, max: 2 }]);
-    const choose = vi.fn();
-    const Asker = (): null => {
-      const target = useSettingsTarget();
-      useEffect(() => target?.request("nope"), []);
-      return null;
-    };
-    render(
-      <SettingsTargetProvider>
-        <Asker />
-        <SettingsPage
-          sections={[{ id: "company", label: "Firma", content: <p>Firma</p> }]}
-          current="company"
-          onSelect={choose}
-        />
-      </SettingsTargetProvider>
-    );
-    await waitFor(() => expect(choose).not.toHaveBeenCalled());
-  });
-
-  test("should say so when the key store is denied, and nothing while it answers", async () => {
-    const withStore = (canRememberSignIn: boolean) => ({
-      invoke: vi.fn(async (channel: string) => {
-        if (channel === "program:seen") return [];
-        if (channel === "program:info")
-          return {
-            name: "n",
-            product: "p",
-            version: "1.2.0",
-            addons: [],
-            canRememberSignIn,
-          };
-        return undefined;
-      }),
-    });
-    const frame = (desktop: ReturnType<typeof withStore>) => (
-      <ProgramFrame<Route>
-        name="Han Dijit Sablon"
-        glyph="program-frame"
-        bridge={desktop}
-        initial={{ view: "today" }}
-        items={items}
-      >
-        {(route) => <p data-testid="screen">{route.view}</p>}
-      </ProgramFrame>
-    );
-    const denied = withStore(false);
-    const view = render(frame(denied));
-    const notice = await screen.findByTestId("sign-in-memory-notice");
-    expect(notice.getAttribute("role")).toBe("status");
-    expect(notice.textContent).toMatch(
-      /Oturumunuz bu bilgisayarda hatırlanamıyor/
-    );
-    // The program still works under it.
-    expect(screen.getByTestId("screen").textContent).toBe("today");
-    view.unmount();
-
-    const kept = withStore(true);
-    render(frame(kept));
-    await waitFor(() =>
-      expect(kept.invoke).toHaveBeenCalledWith("program:info")
-    );
-    expect(screen.queryByTestId("sign-in-memory-notice")).toBeNull();
+    expect(screen.getAllByText("Lisans").length).toBeGreaterThan(0);
   });
 
   test("should show the first start once, then the program (3.1.1)", async () => {
@@ -576,13 +354,7 @@ describe("ProgramFrame", () => {
           return seen;
         }
         if (channel === "program:info")
-          return {
-            name: "n",
-            product: "p",
-            version: "1.2.0",
-            addons: [],
-            canRememberSignIn: true,
-          };
+          return { name: "n", product: "p", version: "1.2.0" };
         return undefined;
       }),
     };

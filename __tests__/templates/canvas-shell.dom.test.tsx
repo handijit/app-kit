@@ -17,7 +17,6 @@ import {
   SettingsPage,
   ShellBar,
   StartChecklist,
-  TrialNotice,
   Wizard,
 } from "../../lib/react";
 import { renderUi } from "../react-screens/ui";
@@ -72,42 +71,6 @@ describe("ShellBar in AppShell", () => {
     const { container } = renderUi(<ShellBar title="Yalnız" />);
 
     expect(container.innerHTML).toBe("");
-  });
-});
-
-describe("TrialNotice", () => {
-  test("says the days left and opens the subscription", () => {
-    const subscribe = vi.fn();
-    renderUi(
-      inShell(
-        <p>sayfa</p>,
-        <TrialNotice daysLeft={6} onSubscribe={subscribe} />
-      )
-    );
-
-    expect(document.querySelector(".hd-trial")?.textContent).toBe(
-      "Deneme sürümü: 6 gün kaldıAbone ol"
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Abone ol" }));
-    expect(subscribe).toHaveBeenCalledTimes(1);
-  });
-  test("6.0 (S4): keeps Abone ol while a purchase is awaited", () => {
-    const subscribe = vi.fn();
-    const cancel = vi.fn();
-    renderUi(
-      inShell(
-        <p>sayfa</p>,
-        <TrialNotice
-          daysLeft={3}
-          onSubscribe={subscribe}
-          pending={{ onCancel: cancel }}
-        />
-      )
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Abone ol" }));
-    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
-    expect(subscribe).toHaveBeenCalledTimes(1);
-    expect(cancel).toHaveBeenCalledTimes(1);
   });
 });
 

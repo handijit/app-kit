@@ -3,12 +3,11 @@ import { DATA_TEXTS, DataError, isServiceError } from "@handijitcom/data";
 import { DEFAULT_LABELS } from "../labels/labels.constants";
 
 /** Why main refused on purpose. */
-type UserErrorCode = "FORBIDDEN" | "NOT_ENTITLED" | "LIMIT_REACHED" | "FAILED";
+type UserErrorCode = "FORBIDDEN" | "FAILED";
 
 /**
  * A refusal main raises on purpose, whose message is already written for the user (a
- * permission the role lacks, a lapsed trial, a full trial limit). It crosses to the window as
- * it is.
+ * permission the role lacks). It crosses to the window as it is.
  */
 class UserError extends Error {
   readonly code: UserErrorCode;

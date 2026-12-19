@@ -89,8 +89,6 @@ const MAIN = [
 ] as const;
 
 const REACT = [
-  "SettingsTargetProvider",
-  "useSettingsTarget",
   "APP_KIT_UI_LABELS",
   "AccountState",
   "AppKitProvider",
@@ -133,7 +131,6 @@ const REACT = [
   "KANBAN_KEYS",
   "KanbanBoard",
   "KeyboardMap",
-  "LimitNotice",
   "ListDetail",
   "ListPage",
   "NavigationProvider",
@@ -166,7 +163,6 @@ const REACT = [
   "ShellBar",
   "StartChecklist",
   "TrashScreen",
-  "TrialNotice",
   "UndoButton",
   "UnsavedWorkGuard",
   "VirtualTable",
@@ -214,13 +210,12 @@ const REACT = [
 ] as const;
 
 const PROGRAM_REACT = [
-  "ADDONS_VIEW",
   "BackupSettings",
   "CompanyLogoSettings",
   "TOUR_OFFER_SEEN",
   "FIRST_RUN_SEEN",
-  "SUBSCRIPTION_SECTION",
-  "SubscriptionSettings",
+  "LICENSE_SECTION",
+  "LicenseSettingsSection",
   "LOAD_FAILED",
   "ProgramFrame",
   "useDocumentActions",

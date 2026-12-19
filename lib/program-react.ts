@@ -1,9 +1,8 @@
 // A Han Dijit desktop program's React (3.0): its frame, its backup settings and the hooks every
 // program screen uses under the frame. Apart from /react, so a package that draws with app-kit
-// (a domain's screens, a web panel) never needs Electron, the subscription or the program logo.
+// (a domain's screens, a web panel) never needs Electron, the license or the program logo.
 export type { ProgramFrameProps } from "./program-react/program-frame";
 export {
-  ADDONS_VIEW,
   FIRST_RUN_SEEN,
   ProgramFrame,
   TOUR_OFFER_SEEN,
@@ -11,9 +10,9 @@ export {
 export { CompanyLogoSettings } from "./program-react/company-logo-settings";
 export { BackupSettings } from "./program-react/backup-settings";
 export {
-  SUBSCRIPTION_SECTION,
-  SubscriptionSettings,
-} from "./program-react/subscription-settings";
+  LICENSE_SECTION,
+  LicenseSettingsSection,
+} from "./program-react/license-settings";
 export type { DocumentActions } from "./program-react/use-document-actions";
 export { useDocumentActions } from "./program-react/use-document-actions";
 export type { ProgramState } from "./program-react/program-context";

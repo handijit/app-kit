@@ -20,8 +20,6 @@ type AppKitLabels = FeatureLabels & {
     navigation: string;
     /** The toolbar button that opens the command palette. */
     commands: string;
-    /** The sidebar's entry to the Add-ons screen. */
-    addons: string;
     /** The skip link to the screen (ui's `AppShell`). */
     skipToContent: string;
     /** The narrow window's menu button. */
@@ -128,7 +126,6 @@ const DEFAULT_LABELS: AppKitLabels = {
   shell: {
     navigation: "Bölümler",
     commands: "Komutlar",
-    addons: "Eklentiler",
     skipToContent: "İçeriğe geç",
     openNavigation: "Bölümleri aç",
     collapse: "Kenar çubuğunu daralt",

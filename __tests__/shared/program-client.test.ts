@@ -16,8 +16,6 @@ describe("createProgramClient", () => {
     const client = createProgramClient({ invoke });
     await client.call("records:list", { limit: 5 });
     await client.info();
-    await client.trial();
-    await client.restart();
     await client.backups.list();
     await client.backups.create();
     await client.backups.restore();
@@ -28,8 +26,6 @@ describe("createProgramClient", () => {
     expect(invoke.mock.calls).toEqual([
       ["program:invoke", { channel: "records:list", input: { limit: 5 } }],
       ["program:info"],
-      ["program:trial"],
-      ["program:restart"],
       ["backup:list"],
       ["backup:create"],
       ["backup:restore", {}],
