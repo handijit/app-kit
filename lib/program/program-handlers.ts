@@ -10,9 +10,15 @@ import type {
 } from "./program-contract";
 import type { ProgramGuard } from "./program-guard";
 
-/** The document channels, whose handlers are `createDocumentHandlers`. */
+/**
+ * The channels whose handlers are elsewhere: the documents' (`createDocumentHandlers`) and
+ * WhatsApp's (`createWhatsAppHandlers`).
+ */
 type DocumentChannel =
-  "document:print" | "document:save-pdf" | "document:preview";
+  | "document:print"
+  | "document:save-pdf"
+  | "document:preview"
+  | "external:whatsapp";
 
 type BackupSettingsValue = z.infer<typeof backupSettingsSchema>;
 

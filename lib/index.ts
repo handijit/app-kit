@@ -132,10 +132,17 @@ export type { TextOverrides } from "./shared/texts/merge-texts";
 export { fillText, mergeTexts } from "./shared/texts/merge-texts";
 export type { ReadOnlyNotice } from "./types/read-only-notice";
 export { PROGRAM_CHANNELS } from "./shared/program-channels";
+export {
+  WHATSAPP_TEXT_MAX,
+  whatsAppLinks,
+  whatsAppNumber,
+} from "./shared/whatsapp";
 export type { MainEvaluator, TestFault } from "./shared/program-test-faults";
 export {
+  programOpenedLinks,
   setProgramTestFault,
   TEST_FAULTS_KEY,
+  TEST_OPENED_LINKS_KEY,
 } from "./shared/program-test-faults";
 export type {
   ProgramAnswer,
@@ -146,6 +153,7 @@ export type {
   ProgramDocument,
   ProgramInfo,
   ProgramRefusal,
+  ProgramWhatsAppAnswer,
 } from "./shared/program-client";
 export {
   createProgramClient,

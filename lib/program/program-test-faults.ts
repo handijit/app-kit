@@ -1,6 +1,6 @@
 import type { DataClient } from "@handijitcom/data/electron";
 
-import { TEST_FAULTS_KEY } from "@handijitcom/app-kit";
+import { TEST_FAULTS_KEY, TEST_OPENED_LINKS_KEY } from "@handijitcom/app-kit";
 import type { TestFault } from "@handijitcom/app-kit";
 
 /** A local build's fault switch board: which data channels fail or hang for a test. */
@@ -63,5 +63,17 @@ const installTestFaults = (faults: TestFaults): void => {
   (globalThis as Record<string, unknown>)[TEST_FAULTS_KEY] = faults;
 };
 
+/**
+ * A local build's opener (7.1): the link is kept where `programOpenedLinks` reads it, and nothing
+ * is opened.
+ */
+const recordOpenedLink = async (url: string): Promise<void> => {
+  const host = globalThis as Record<string, unknown>;
+  host[TEST_OPENED_LINKS_KEY] = [
+    ...((host[TEST_OPENED_LINKS_KEY] as readonly string[] | undefined) ?? []),
+    url,
+  ];
+};
+
 export type { TestFaults };
-export { createTestFaults, installTestFaults };
+export { createTestFaults, installTestFaults, recordOpenedLink };

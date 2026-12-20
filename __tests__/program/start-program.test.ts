@@ -19,7 +19,15 @@ const m = vi.hoisted(() => {
     listeners,
     store,
     order,
+    shell: {
+      openExternal: vi.fn<(url: string) => Promise<void>>(
+        async () => undefined
+      ),
+    },
     app: {
+      getApplicationNameForProtocol: vi.fn<(url: string) => string>(
+        () => "WhatsApp"
+      ),
       isPackaged: false,
       getPath: vi.fn((name: string) =>
         name === "appData" ? "/AppData" : "/UserData"
@@ -92,6 +100,7 @@ vi.mock("electron", () => ({
     };
   },
   dialog: m.dialog,
+  shell: m.shell,
   utilityProcess: m.utilityProcess,
 }));
 vi.mock("@handijitcom/data/node", () => ({
@@ -172,7 +181,10 @@ import { registerLicenseIpc } from "@handijitcom/license/main";
 import { createTray, applyTestDataSwitch } from "@handijitcom/electron/main";
 import { bindSchedulerTray } from "@handijitcom/app-kit/main";
 import { startProgram } from "@handijitcom/app-kit/program";
-import { TEST_FAULTS_KEY } from "../../lib/shared/program-test-faults";
+import {
+  TEST_FAULTS_KEY,
+  TEST_OPENED_LINKS_KEY,
+} from "../../lib/shared/program-test-faults";
 import { createProgramBackup } from "../../lib/program/program-backup";
 
 const OPTIONS = {
@@ -371,6 +383,45 @@ describe("startProgram", () => {
     ).rejects.toThrow("Test arızası: records:list");
     board.set("records:list", null);
     delete (globalThis as Record<string, unknown>)[TEST_FAULTS_KEY];
+    // A test build hands WhatsApp's link to nobody: it is kept for the test to read.
+    m.shell.openExternal.mockClear();
+    expect(
+      await handlers()["external:whatsapp"]?.({
+        phone: "0532 123 45 67",
+        text: "Aracınız hazır.",
+      })
+    ).toEqual({ opened: "app", error: null });
+    expect(m.shell.openExternal).not.toHaveBeenCalled();
+    expect(
+      (globalThis as Record<string, unknown>)[TEST_OPENED_LINKS_KEY]
+    ).toEqual([
+      `whatsapp://send?phone=905321234567&text=${encodeURIComponent("Aracınız hazır.")}`,
+    ]);
+    delete (globalThis as Record<string, unknown>)[TEST_OPENED_LINKS_KEY];
+  });
+
+  test("should open WhatsApp's application with the ready text, or wa.me without it", async () => {
+    await startProgram(OPTIONS);
+    m.shell.openExternal.mockClear();
+    const message = { phone: "+90 532 123 45 67", text: "Randevunuz yarın." };
+    expect(await handlers()["external:whatsapp"]?.(message)).toEqual({
+      opened: "app",
+      error: null,
+    });
+    expect(m.app.getApplicationNameForProtocol).toHaveBeenCalledWith(
+      "whatsapp://"
+    );
+    expect(m.shell.openExternal).toHaveBeenLastCalledWith(
+      `whatsapp://send?phone=905321234567&text=${encodeURIComponent("Randevunuz yarın.")}`
+    );
+    m.app.getApplicationNameForProtocol.mockReturnValueOnce("");
+    expect(await handlers()["external:whatsapp"]?.(message)).toEqual({
+      opened: "web",
+      error: null,
+    });
+    expect(m.shell.openExternal).toHaveBeenLastCalledWith(
+      `https://wa.me/905321234567?text=${encodeURIComponent("Randevunuz yarın.")}`
+    );
   });
 
   test("should answer null when another instance runs", async () => {
@@ -484,8 +535,12 @@ describe("@handijitcom/app-kit/program", () => {
         "createProgramGuard",
         "createProgramHandlers",
         "createTestFaults",
+        "createWhatsAppHandlers",
         "installTestFaults",
+        "recordOpenedLink",
         "startProgram",
+        "WHATSAPP_ERRORS",
+        "whatsAppSchema",
       ].sort()
     );
   });

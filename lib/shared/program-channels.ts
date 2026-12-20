@@ -18,6 +18,7 @@ const PROGRAM_CHANNELS = Object.freeze({
     "document:print": true,
     "document:save-pdf": true,
     "document:preview": true,
+    "external:whatsapp": true,
   } as const),
   events: Object.freeze({}),
 });

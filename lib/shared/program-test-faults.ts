@@ -41,5 +41,28 @@ const setProgramTestFault = async (
     );
 };
 
+/**
+ * Where a local build's main process keeps the links it would have handed to the operating
+ * system (7.1: WhatsApp's), instead of opening them: a test run never starts another program.
+ */
+const TEST_OPENED_LINKS_KEY = "__handijitOpenedLinks";
+
+/** The links a running local build would have opened so far, oldest first (a test's check). */
+const programOpenedLinks = async (
+  app: MainEvaluator
+): Promise<readonly string[]> =>
+  app.evaluate(
+    (_electron, key: string) => [
+      ...(((globalThis as Record<string, unknown>)[key] as
+        readonly string[] | undefined) ?? []),
+    ],
+    TEST_OPENED_LINKS_KEY
+  );
+
 export type { MainEvaluator, TestFault };
-export { setProgramTestFault, TEST_FAULTS_KEY };
+export {
+  programOpenedLinks,
+  setProgramTestFault,
+  TEST_FAULTS_KEY,
+  TEST_OPENED_LINKS_KEY,
+};

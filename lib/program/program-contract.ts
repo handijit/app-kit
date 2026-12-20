@@ -1,3 +1,4 @@
+import { WHATSAPP_TEXT_MAX } from "@handijitcom/app-kit";
 import { defineContract } from "@handijitcom/electron";
 import { z } from "zod";
 
@@ -38,13 +39,22 @@ const documentPdfSchema = documentPrintSchema.extend({
   fileName: z.string().min(1).max(120),
 });
 
+/**
+ * A chat opened in WhatsApp with a ready text (the user sends it; the program sends nothing): the
+ * person's phone as it is kept and the text.
+ */
+const whatsAppSchema = z.object({
+  phone: z.string().min(1).max(40),
+  text: z.string().min(1).max(WHATSAPP_TEXT_MAX),
+});
+
 /** What the user has seen and closed, per installation. */
 const seenSchema = z.object({ seen: z.array(z.string()).default([]) });
 
 /**
  * Main's channels of a program (ELECTRON_APP section 6), beside the updater's and the license's:
- * a page's operation passed on to the data process, the program's identity and the backup
- * (ORTAK section 12).
+ * a page's operation passed on to the data process, the program's identity, the backup
+ * (ORTAK section 12), printing and WhatsApp opened with a ready text (ORTAK section 13).
  */
 const PROGRAM_CONTRACT = defineContract({
   invoke: {
@@ -99,6 +109,15 @@ const PROGRAM_CONTRACT = defineContract({
       input: z.object({ html: z.string().max(20_000_000) }),
       output: z.object({ url: z.string() }),
     },
+    // 7.1: WhatsApp opened with a ready text: in its application when one is installed
+    // (`whatsapp://`), otherwise at wa.me in the browser; `opened` null with the reason when not.
+    "external:whatsapp": {
+      input: whatsAppSchema,
+      output: z.object({
+        opened: z.enum(["app", "web"]).nullable(),
+        error: z.string().nullable(),
+      }),
+    },
   },
   events: {},
 });
@@ -109,4 +128,5 @@ export {
   documentPrintSchema,
   PROGRAM_CONTRACT,
   seenSchema,
+  whatsAppSchema,
 };

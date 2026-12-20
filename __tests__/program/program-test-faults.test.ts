@@ -4,10 +4,13 @@ import { describe, expect, test, vi } from "vitest";
 import {
   createTestFaults,
   installTestFaults,
+  recordOpenedLink,
 } from "../../lib/program/program-test-faults";
 import {
+  programOpenedLinks,
   setProgramTestFault,
   TEST_FAULTS_KEY,
+  TEST_OPENED_LINKS_KEY,
 } from "../../lib/shared/program-test-faults";
 
 const dataClient = () => {
@@ -90,5 +93,24 @@ describe("setProgramTestFault", () => {
     await expect(setProgramTestFault(app, "a:list", "fail")).rejects.toThrow(
       "no test faults"
     );
+  });
+});
+
+describe("recordOpenedLink", () => {
+  test("should keep the links a test build would have opened, for the test to read", async () => {
+    const app = {
+      evaluate: async <R, A>(
+        run: (electron: unknown, arg: A) => R | Promise<R>,
+        arg: A
+      ): Promise<R> => run({}, arg),
+    };
+    expect(await programOpenedLinks(app)).toEqual([]);
+    await recordOpenedLink("whatsapp://send?phone=905321234567&text=a");
+    await recordOpenedLink("https://wa.me/905321234567?text=b");
+    expect(await programOpenedLinks(app)).toEqual([
+      "whatsapp://send?phone=905321234567&text=a",
+      "https://wa.me/905321234567?text=b",
+    ]);
+    delete (globalThis as Record<string, unknown>)[TEST_OPENED_LINKS_KEY];
   });
 });

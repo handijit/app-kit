@@ -6,6 +6,22 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.1.0] - 2026-12-20
+
+### Added
+
+- "WhatsApp'ı metinle aç", one standard for every program (ORTAK §13: the program sends nothing):
+  main's channel `external:whatsapp` and `client.whatsapp.open({ phone, text })` open the chat of
+  a Turkish mobile phone with a ready text, in WhatsApp's application when one is installed
+  (`whatsapp://send`), otherwise at wa.me in the browser; the answer says which, or why not.
+- `WhatsAppDialog` (`/program-react`): the ready texts that fit, the person's mobile phone, the
+  message to change, "WhatsApp'ı aç" and "Metni kopyala"; without a mobile phone only the copy
+  works and the passive button says why.
+- `whatsAppNumber`, `whatsAppLinks`, `WHATSAPP_TEXT_MAX` (pure entry); `createWhatsAppHandlers`,
+  `WHATSAPP_ERRORS`, `whatsAppSchema` (`/program`).
+- A local build with `--handijit-app-data` opens no link: `recordOpenedLink` keeps it and a test
+  reads it with `programOpenedLinks(app)` (`TEST_OPENED_LINKS_KEY`).
+
 ## [7.0.2] - 2026-12-20
 
 ### Fixed

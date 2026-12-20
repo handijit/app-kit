@@ -71,6 +71,15 @@ type ProgramDocument = {
   readonly heightMm?: number;
 };
 
+/**
+ * How WhatsApp opened (7.1): in its application (`app`), at wa.me in the browser (`web`), or not
+ * (`null`, with the sentence the page shows).
+ */
+type ProgramWhatsAppAnswer = {
+  readonly opened: "app" | "web" | null;
+  readonly error: string | null;
+};
+
 /** The page's `window.desktop`, as `@handijitcom/electron`'s preload exposes it. */
 type ProgramBridge = {
   readonly invoke: (channel: string, input?: unknown) => Promise<unknown>;
@@ -127,6 +136,16 @@ type ProgramClient = {
      */
     readonly preview: (html: string) => Promise<string>;
   };
+  readonly whatsapp: {
+    /**
+     * 7.1: the chat of a Turkish mobile phone opened with a ready text, which the user reads and
+     * sends in WhatsApp (ORTAK section 13: the program sends nothing).
+     */
+    readonly open: (message: {
+      readonly phone: string;
+      readonly text: string;
+    }) => Promise<ProgramWhatsAppAnswer>;
+  };
 };
 
 /**
@@ -181,6 +200,9 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
       preview: async (html) =>
         (await invoke<{ url: string }>("document:preview", { html })).url,
     },
+    whatsapp: {
+      open: (message) => invoke("external:whatsapp", message),
+    },
   };
 };
 
@@ -193,6 +215,7 @@ export type {
   ProgramBridge,
   ProgramClient,
   ProgramInfo,
+  ProgramWhatsAppAnswer,
 };
 export {
   createProgramClient,

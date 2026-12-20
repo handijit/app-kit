@@ -23,6 +23,7 @@ describe("createProgramClient", () => {
     await client.backups.settings();
     await client.backups.saveSettings({ autoEnabled: false });
     await client.backups.chooseFolder();
+    await client.whatsapp.open({ phone: "05321234567", text: "Hazır." });
     expect(invoke.mock.calls).toEqual([
       ["program:invoke", { channel: "records:list", input: { limit: 5 } }],
       ["program:info"],
@@ -33,6 +34,7 @@ describe("createProgramClient", () => {
       ["backup:settings"],
       ["backup:save-settings", { autoEnabled: false }],
       ["backup:choose-folder"],
+      ["external:whatsapp", { phone: "05321234567", text: "Hazır." }],
     ]);
     for (const channel of new Set(invoke.mock.calls.map(([name]) => name)))
       expect(Object.keys(PROGRAM_CHANNELS.invoke)).toContain(channel);

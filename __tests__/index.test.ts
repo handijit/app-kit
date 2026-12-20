@@ -9,7 +9,12 @@ import * as records from "../lib/records";
 const INDEX = [
   "PROGRAM_CHANNELS",
   "TEST_FAULTS_KEY",
+  "TEST_OPENED_LINKS_KEY",
+  "WHATSAPP_TEXT_MAX",
+  "programOpenedLinks",
   "setProgramTestFault",
+  "whatsAppLinks",
+  "whatsAppNumber",
   "DEFAULT_LABELS",
   "DEFAULT_TIME_ZONE",
   "RESERVED_SHORTCUTS",
@@ -222,6 +227,8 @@ const PROGRAM_REACT = [
   "useLoad",
   "useProgramClient",
   "useSeen",
+  "WHATSAPP_DIALOG_TEXTS",
+  "WhatsAppDialog",
 ] as const;
 
 const RECORDS = [

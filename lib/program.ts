@@ -10,6 +10,7 @@ export {
   documentPdfSchema,
   documentPrintSchema,
   PROGRAM_CONTRACT,
+  whatsAppSchema,
 } from "./program/program-contract";
 export type {
   DocumentHandlersOptions,
@@ -35,7 +36,13 @@ export type { TestFaults } from "./program/program-test-faults";
 export {
   createTestFaults,
   installTestFaults,
+  recordOpenedLink,
 } from "./program/program-test-faults";
+export type { WhatsAppHandlersOptions } from "./program/program-whatsapp";
+export {
+  createWhatsAppHandlers,
+  WHATSAPP_ERRORS,
+} from "./program/program-whatsapp";
 export type {
   Program,
   ProgramContext,

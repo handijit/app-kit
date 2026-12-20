@@ -19,3 +19,12 @@ export type { ProgramState } from "./program-react/program-context";
 export { useProgramClient, useSeen } from "./program-react/program-context";
 export type { Load } from "./program-react/use-load";
 export { LOAD_FAILED, useLoad } from "./program-react/use-load";
+export type {
+  WhatsAppDialogProps,
+  WhatsAppSent,
+  WhatsAppText,
+} from "./program-react/whatsapp-dialog";
+export {
+  WHATSAPP_DIALOG_TEXTS,
+  WhatsAppDialog,
+} from "./program-react/whatsapp-dialog";

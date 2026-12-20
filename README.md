@@ -328,6 +328,7 @@ the document packages' (`doc-template`, `print`), not this one's.
 | `calendarDays`, `shiftRange`, `rangeStart`, `rangeTitle`, `overlappingEvents`, `SHORT_DAY_NAMES`                    | The days a calendar draws, the range before or after, its heading, the events of one resource that overlap.                                                                                                                                                                                                                          |
 | `createDiagnostics(input)`, `redact(text)`                                                                          | The diagnostics bundle's text, with e-mail addresses, phone numbers, IBANs, identity numbers, keys, tokens and home folders blacked out.                                                                                                                                                                                             |
 | `DEFAULT_LABELS`, `mergeLabels(overrides?)`                                                                         | Every word the kit shows (Turkish), and a program's overrides.                                                                                                                                                                                                                                                                       |
+| `whatsAppNumber(phone)`, `whatsAppLinks(number, text)`, `WHATSAPP_TEXT_MAX` (7.1)                                   | A Turkish mobile phone as WhatsApp's number ("0532 123 45 67" → "905321234567"; a landline or a foreign number → null) and the two links of a chat with a ready text: the application's `whatsapp://send` and `https://wa.me/`; a ready text is at most 4,000 characters.                                                            |
 
 ### React (`@handijitcom/app-kit/react`)
 
@@ -365,12 +366,13 @@ A desktop program's frame and the hooks its screens use under it; the only React
 `@handijitcom/electron`, `@handijitcom/license` and `@handijitcom/program-identity`, so
 `/react` and `/records` install without them (a domain's screens, a web panel).
 
-| Name                                                                          | What it does                                                                                                                                                                                                  |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ProgramFrame`                                                                | The update gate and banner, the license's gate and strip (`LicenseGate`, `LicenseBanner`), the read-only mode of the writes, the shell with the program logo, the menu, Yardım, the theme followed from main. |
-| `BackupSettings`                                                              | Ayarlar > Yedekleme, the same in every program.                                                                                                                                                               |
-| `LicenseSettingsSection`, `LICENSE_SECTION` (7.0)                             | Ayarlar > Lisans, the same in every program (`@handijitcom/license`'s `LicenseSettings`), as the section `LICENSE_SECTION` of `SettingsPage`.                                                                 |
-| `useLoad`, `LOAD_FAILED`, `useSeen`, `useProgramClient`, `useDocumentActions` | The program hooks under `ProgramFrame`.                                                                                                                                                                       |
+| Name                                                                          | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ProgramFrame`                                                                | The update gate and banner, the license's gate and strip (`LicenseGate`, `LicenseBanner`), the read-only mode of the writes, the shell with the program logo, the menu, Yardım, the theme followed from main.                                                                                                                                                                                                                                                       |
+| `BackupSettings`                                                              | Ayarlar > Yedekleme, the same in every program.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `LicenseSettingsSection`, `LICENSE_SECTION` (7.0)                             | Ayarlar > Lisans, the same in every program (`@handijitcom/license`'s `LicenseSettings`), as the section `LICENSE_SECTION` of `SettingsPage`.                                                                                                                                                                                                                                                                                                                       |
+| `useLoad`, `LOAD_FAILED`, `useSeen`, `useProgramClient`, `useDocumentActions` | The program hooks under `ProgramFrame`.                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `WhatsAppDialog`, `WHATSAPP_DIALOG_TEXTS` (7.1)                               | "WhatsApp'ı metinle aç", one standard in every program (ORTAK §13: the program sends nothing): the ready texts that fit (a choice for two or more), the person's mobile phone, the message to change; "WhatsApp'ı aç" opens the chat with it (`client.whatsapp.open`), "Metni kopyala" puts it on the clipboard; without a mobile phone only the copy works and the passive button says why. `onOpened` and `onCopied` tell the screen (a reminder marked invited). |
 
 ### Main (`@handijitcom/app-kit/main`)
 
@@ -440,7 +442,7 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
   scheduler, the backup at close, the tray, the updater, then the window; once the window is on
   screen (electron's `afterWindow`), `license.start()`. The quit waits for the scheduler, the
   backup and the data process. Channels: `program:invoke`, `program:info`, `program:seen`,
-  `program:mark-seen`, `backup:*`, `document:*` (`PROGRAM_CHANNELS`).
+  `program:mark-seen`, `backup:*`, `document:*`, `external:whatsapp` (`PROGRAM_CHANNELS`).
 - `createProgramClient(bridge)` (pure entry): the page's calls; `call` answers a value or a refusal
   (`isProgramRefusal`).
 - `ProgramFrame`: the update gate and banner, the license's gate (`LicenseGate`: on a computer
@@ -461,6 +463,14 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
   spreads `useDocumentActions()` into `DocumentPreview` for its Yazdır and PDF kaydet, and its
   preview (2.4: `document:preview`, main's one-time `hd-doc://` address under the document's own
   policy, so its inline styles apply and no script of it runs).
+- WhatsApp with a ready text (7.1, ORTAK §13: the program sends nothing): `external:whatsapp`
+  (`client.whatsapp.open({ phone, text })`) takes a Turkish mobile phone and a text of at most
+  4,000 characters, builds the link itself and opens the chat in WhatsApp's application when one
+  takes `whatsapp://` links (`app.getApplicationNameForProtocol`), otherwise at wa.me in the
+  browser; it answers `{ opened: "app" | "web" | null, error }`. The user reads the text and presses
+  Send. A screen draws `WhatsAppDialog` with its ready texts. A local build started with
+  `--handijit-app-data` opens nothing: it keeps the link, which a test reads with
+  `await programOpenedLinks(app)`.
 - Program hooks under `ProgramFrame`: `useLoad`,
   `useSeen` (what the user closed, kept by main), `useProgramClient`; the client's `run` throws
   `ProgramRefusalError` and `fieldError(error, field)` reads a field's sentence.

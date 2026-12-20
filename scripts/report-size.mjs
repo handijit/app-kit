@@ -9,7 +9,8 @@ const BUDGETS = {
   // 2.2: the test faults' helper (tree-shaken out of a page that does not import it).
   // 4.2: the cari kart's labels (23.10 kB measured).
   // 6.0: the photo zone's labels (23.55 kB measured).
-  "build/index.mjs": 24_000,
+  // 7.1: WhatsApp's number, links and the opened links' test helper (24.00 kB measured).
+  "build/index.mjs": 26_400,
   "build/main.mjs": 5_000,
   // 1.8: the page templates, first run and help (52.75 kB measured; was 47 kB).
   // 2.0: ShellBar, the canvas templates (58.56 kB measured).
@@ -18,7 +19,8 @@ const BUDGETS = {
   "build/react.mjs": 67_500,
   "build/records.mjs": 33_500,
   // 3.0: a program's frame and hooks, out of /react.
-  "build/program-react.mjs": 6_800,
+  // 7.1: WhatsAppDialog and its sentences (6.92 kB measured).
+  "build/program-react.mjs": 7_600,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).

@@ -20,13 +20,17 @@ import type { AppContext, Handlers, Logger } from "@handijitcom/electron/main";
 import { COMPANY_CHANNELS } from "@handijitcom/engine-kit";
 import { registerLicenseIpc } from "@handijitcom/license/main";
 import type { License } from "@handijitcom/license/main";
-import { app, BrowserWindow, dialog, utilityProcess } from "electron";
+import { app, BrowserWindow, dialog, shell, utilityProcess } from "electron";
 import { z } from "zod";
 
 import { writeFile } from "node:fs/promises";
 
 import { createProgramBackup } from "./program-backup";
-import { createTestFaults, installTestFaults } from "./program-test-faults";
+import {
+  createTestFaults,
+  installTestFaults,
+  recordOpenedLink,
+} from "./program-test-faults";
 import {
   createDocumentHandlers,
   DOCUMENT_WINDOW_OPTIONS,
@@ -39,6 +43,7 @@ import {
 import { createProgramGuard } from "./program-guard";
 import type { ProgramGuard } from "./program-guard";
 import { createProgramHandlers } from "./program-handlers";
+import { createWhatsAppHandlers } from "./program-whatsapp";
 
 /** Main's contract of a program: the program's channels (the license registers its own). */
 const PROGRAM_IPC_CONTRACT = {
@@ -161,7 +166,8 @@ const jobsSchema = z.object({
  * (ELECTRON_APP section 8), the company registry (`companies/<id>/{data.sqlite, attachments,
  * backups}`, ORTAK section 1), the data process in Electron's utility process, the license's
  * guard in front of every page call, the backup with its automatic job and the program's jobs on
- * app-kit's scheduler, the backup at close, the tray, the updater hook, then the window; once it
+ * app-kit's scheduler, the backup at close, WhatsApp opened with a ready text (a test build
+ * records the link instead), the tray, the updater hook, then the window; once it
  * is on screen, the license's start (its stored token, then a background check). The quit waits
  * for the scheduler, the backup at close and the data process. Resolves null when another
  * instance already runs.
@@ -269,6 +275,12 @@ const startProgram = async (
         documentsFolder: () => app.getPath("documents"),
         writeFile: (path, bytes) => writeFile(path, bytes),
         previewDocument: (html) => started.previewDocument(html),
+      }),
+      // 7.1: WhatsApp with a ready text; a test build records the link and opens nothing.
+      ...createWhatsAppHandlers({
+        hasApp: () => app.getApplicationNameForProtocol("whatsapp://") !== "",
+        open:
+          faults === null ? (url) => shell.openExternal(url) : recordOpenedLink,
       }),
       ...createProgramHandlers({
         data: faults === null ? data : faults.wrap(data),
