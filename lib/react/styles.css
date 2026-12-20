@@ -723,8 +723,8 @@ html[data-platform="mac"] .hd-app-shell__brand {
   gap: var(--hd-space-2);
   width: 100%;
   min-height: 42px;
-  padding: 0 calc(var(--hd-space-3) + 2px);
-  border: 0;
+  padding: 0 calc(var(--hd-space-3) + 1px);
+  border: 1px solid transparent;
   border-radius: var(--hd-radius-sm);
   background: transparent;
   color: var(--hd-text);
@@ -740,8 +740,10 @@ html[data-platform="mac"] .hd-app-shell__brand {
   flex-shrink: 0;
 }
 
+/* The light page is the surface's white: hover and the chosen section stand off it by the inset
+   ground and the border hairline, never by the surface alone (TASARIM §7). */
 .hd-settings__nav-item:hover {
-  background: var(--hd-bg-surface);
+  background: var(--hd-bg-inset);
 }
 
 .hd-settings__nav-item:focus-visible {
@@ -751,6 +753,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 .hd-settings__nav-item[aria-current="page"],
 .hd-settings__nav-item[aria-current="page"]:hover {
+  border-color: var(--hd-border);
   background: var(--hd-bg-surface);
   box-shadow: var(--hd-shadow-1);
   color: var(--hd-primary-text);

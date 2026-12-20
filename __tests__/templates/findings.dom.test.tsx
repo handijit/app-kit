@@ -152,5 +152,10 @@ describe("one selection look", () => {
     expect(rule).toContain("var(--hd-bg-surface)");
     expect(rule).toContain("var(--hd-shadow-1)");
     expect(rule).toContain("var(--hd-primary-text)");
+    // The light page is white like the surface: the chosen section keeps its hairline.
+    expect(rule).toContain("border-color: var(--hd-border)");
+    const hover =
+      /\.hd-settings__nav-item:hover \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(hover).not.toContain("var(--hd-bg-surface)");
   });
 });

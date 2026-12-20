@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.0.2] - 2026-12-20
+
+### Fixed
+
+- Settings list on the white light page (`@handijitcom/ui` 4.14.0, TASARIM §7): a hovered section
+  takes the inset ground and the chosen section keeps a `border` hairline beside its shadow; both
+  stood off the page by the surface's white alone, so hover showed nothing on a white page.
+
+### Changed
+
+- `@handijitcom/ui` peer and dev range `^4.14.0` (the light page is white).
+
 ## [7.0.1] - 2026-12-20
 
 ### Fixed
