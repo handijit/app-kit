@@ -1449,6 +1449,11 @@ html[data-platform="mac"] .hd-app-shell__brand {
   min-height: 0;
 }
 
+/* A month's 31 days fit beside the resources at 1280 px; their numbers are enough. */
+.hd-calendar-board--month {
+  --ui-calendar-column-min: 1.5rem;
+}
+
 .hd-calendar-board__pool {
   width: 15rem;
   padding: var(--hd-space-3);

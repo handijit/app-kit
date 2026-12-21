@@ -2,7 +2,9 @@ import { describe, expect, test } from "vitest";
 
 import {
   calendarDays,
+  eventPlaceKey,
   overlappingEvents,
+  overlappingPlaces,
   rangeStart,
   rangeTitle,
   SHORT_DAY_NAMES,
@@ -238,5 +240,68 @@ describe("overlappingEvents", () => {
 
   test("should answer an empty set for no events", () => {
     expect(overlappingEvents([])).toEqual(new Set());
+  });
+});
+
+describe("a timeline's ranges (7.2)", () => {
+  test("should draw two weeks from Monday", () => {
+    const days = calendarDays("twoWeeks", "2026-11-12", "2026-11-12");
+    expect(days).toHaveLength(14);
+    expect(days[0]).toMatchObject({ date: "2026-11-09", shortLabel: "Pzt 9" });
+    expect(days[13]?.date).toBe("2026-11-22");
+    expect(rangeTitle("twoWeeks", "2026-11-12")).toBe("9–22 Kasım 2026");
+    expect(rangeTitle("twoWeeks", "2026-12-24")).toBe(
+      "21 Aralık – 3 Ocak 2027"
+    );
+    expect(shiftRange("twoWeeks", "2026-11-12", 1)).toBe("2026-11-26");
+    expect(shiftRange("twoWeeks", "2026-11-12", -1)).toBe("2026-10-29");
+  });
+
+  test.each([
+    ["2026-11-12", 30],
+    ["2026-12-31", 31],
+    ["2028-02-10", 29],
+  ])("should draw only the days of the month of %s", (anchor, count) => {
+    const days = calendarDays("month", anchor, anchor, undefined, "timeline");
+    expect(days).toHaveLength(count);
+    expect(days[0]?.date).toBe(`${anchor.slice(0, 8)}01`);
+    expect(days.some((day) => day.isOutside)).toBe(false);
+    expect(days[0]?.shortLabel).toBe("1");
+  });
+});
+
+describe("overlappingPlaces", () => {
+  const event = (id: string, resourceId: string, more: object = {}) => ({
+    id,
+    resourceId,
+    start: "2026-11-12T09:00",
+    end: "2026-11-12T10:00",
+    ...more,
+  });
+
+  test("should mark only the resource an event is booked twice on", () => {
+    const events = [event("a", "ali"), event("a", "oda"), event("b", "ali")];
+    expect(overlappingPlaces(events)).toEqual(
+      new Set([
+        eventPlaceKey({ id: "a", resourceId: "ali" }),
+        eventPlaceKey({ id: "b", resourceId: "ali" }),
+      ])
+    );
+    expect(overlappingEvents(events)).toEqual(new Set(["a", "b"]));
+  });
+
+  test("should give a background stretch no overlap", () => {
+    expect(
+      overlappingEvents([
+        event("a", "ali"),
+        event("wait", "ali", { isBackground: true }),
+      ])
+    ).toEqual(new Set());
+  });
+
+  test("should tell a place without a resource from one with", () => {
+    expect(eventPlaceKey({ id: "a" })).not.toBe(
+      eventPlaceKey({ id: "a", resourceId: "" })
+    );
   });
 });

@@ -1,14 +1,17 @@
 import {
   calendarDays,
-  overlappingEvents,
+  eventPlaceKey,
+  overlappingPlaces,
   rangeTitle,
   SHORT_DAY_NAMES,
   shiftRange,
 } from "@handijitcom/app-kit";
 import type {
+  CalendarLayout,
   CalendarRangeView,
   KeyBinding,
   RangeDay,
+  TimelineRangeView,
 } from "@handijitcom/app-kit";
 import {
   Button,
@@ -31,36 +34,35 @@ import { ChevronLeft, ChevronRight } from "react-bootstrap-icons";
 
 import { useShortcuts } from "../../keymap/use-shortcuts";
 import { useAppKit } from "../../provider/app-kit-provider";
+import { WriteButton } from "../../read-only/write-button";
 import { useInCard } from "../../layout/content-card";
 import { PatternState } from "../pattern-state";
 
 /** A job waiting for a slot: dragged from the pool onto the calendar. */
 type PoolItem = { id: string; title: string; detail?: string };
 
-type CalendarBoardProps = {
+/** What every layout of the board takes. */
+type BoardProps = {
   /** The calendar's accessible name ("Ders planı", "Atölye planı"). */
   label: string;
-  view: CalendarRangeView;
-  onViewChange: (view: CalendarRangeView) => void;
   /** A day of the range on screen (`YYYY-MM-DD`). */
   date: string;
   onDateChange: (date: string) => void;
   /** Today in the company's time zone (`todayIso`). */
   today: string;
   events: readonly CalendarEvent[];
-  /** Columns per resource under every day (a technician, a lift, a classroom). */
-  resources?: readonly CalendarResource[];
-  /** Named stretches of the day ("Sabah", "Öğle", "Akşam"). */
-  bands?: readonly CalendarBand[];
-  startTime?: string;
-  endTime?: string;
-  slotMinutes?: number;
   /** A day off besides Saturday and Sunday (a public holiday of `@handijitcom/tr-codes`). */
   isOff?: (date: string) => boolean;
   /** An event moved or stretched (pointer or keyboard). Without it the calendar only shows. */
   onEventChange?: (change: CalendarEventChange) => void;
   onEventOpen?: (id: string) => void;
+  /**
+   * An empty slot clicked (timeline: an empty day of a row). It is the pointer's way; give
+   * `newAction` too, the keyboard's.
+   */
   onSlotSelect?: (slot: CalendarSlot) => void;
+  /** The board's own "new" button ("Yeni kiralama"), greyed while the program is read-only (7.2). */
+  newAction?: { readonly label: string; readonly onSelect: () => void };
   /** Jobs without a slot, dragged onto the calendar. */
   pool?: readonly PoolItem[];
   /** A pool item dropped on a slot. */
@@ -74,6 +76,38 @@ type CalendarBoardProps = {
   error?: string | null;
   onRetry?: () => void;
   testId?: string;
+};
+
+/** The hours down a day (the default layout), or the month's cells. */
+type CalendarBoardProps = BoardProps & {
+  layout?: "time";
+  view: CalendarRangeView;
+  onViewChange: (view: CalendarRangeView) => void;
+  /** Columns per resource under every day (a technician, a lift, a classroom). */
+  resources?: readonly CalendarResource[];
+  /** Named stretches of the day ("Sabah", "Öğle", "Akşam"). */
+  bands?: readonly CalendarBand[];
+  startTime?: string;
+  endTime?: string;
+  slotMinutes?: number;
+};
+
+/**
+ * Resources as rows over two weeks or a month of days (7.2): vehicles, rooms, cages. An event is
+ * one bar over the days it covers; rows stand under their `group`'s heading and are virtualised.
+ */
+type TimelineBoardProps = BoardProps & {
+  layout: "timeline";
+  view: TimelineRangeView;
+  onViewChange: (view: TimelineRangeView) => void;
+  resources: readonly CalendarResource[];
+};
+
+/** A move held on the board until it rests, under the place the event came from. */
+type HeldMove = {
+  readonly change: CalendarEventChange;
+  /** Handed to the program, whose answer (its new events) replaces it. */
+  readonly isHandedOn: boolean;
 };
 
 /** The calendar's keys (the grid's own move keys are `@handijitcom/ui/calendar`'s). */
@@ -122,19 +156,34 @@ const CALENDAR_KEYS: readonly KeyBinding[] = [
   },
 ];
 
+/** The timeline's keys: the calendar's own, with two weeks in place of a day and a week (7.2). */
+const TIMELINE_KEYS: readonly KeyBinding[] = [
+  ...CALENDAR_KEYS.slice(0, 3),
+  {
+    id: "calendar.twoWeeks",
+    shortcut: "W",
+    label: "2 hafta görünümü",
+    group: "Takvim",
+    scope: "calendar",
+  },
+  ...CALENDAR_KEYS.slice(5),
+];
+
+/** How long a moved event rests on the board before its move is handed on (ms). */
+const COMMIT_MS = 800;
+
 /**
  * The `takvim` pattern on `@handijitcom/ui/calendar`: the range's title, today, previous and next
  * (PageUp, PageDown), the day, week and month views (D, W, M), resource columns, the pool of jobs
  * waiting for a slot and the events that overlap marked. The days come from `@handijitcom/tr` in
  * the company's calendar; nothing here converts a time zone. Import `@handijitcom/ui/calendar.css`.
+ * `layout="timeline"` lays the resources as rows over two weeks (W) or a month (M) of days.
  */
-/** How long a moved event rests on the board before its move is handed on (ms). */
-const COMMIT_MS = 800;
-
-const CalendarBoard = ({
+const Board = ({
+  layout = "time",
   label,
   view,
-  onViewChange,
+  onViewChange: changeView,
   date,
   onDateChange,
   today,
@@ -148,6 +197,7 @@ const CalendarBoard = ({
   onEventChange,
   onEventOpen,
   onSlotSelect,
+  newAction,
   pool = [],
   onPoolDrop,
   onPoolOpen,
@@ -157,64 +207,108 @@ const CalendarBoard = ({
   error = null,
   onRetry,
   testId,
-}: CalendarBoardProps): ReactElement => {
+}: BoardProps &
+  Omit<
+    CalendarBoardProps,
+    keyof BoardProps | "layout" | "view" | "onViewChange"
+  > & {
+    layout?: CalendarLayout;
+    view: CalendarRangeView | TimelineRangeView;
+    onViewChange: unknown;
+  }): ReactElement => {
+  const isTimeline = layout === "timeline";
+  // The overloads below pair each layout with its views.
+  const onViewChange = changeView as (
+    next: CalendarRangeView | TimelineRangeView
+  ) => void;
   const { labels } = useAppKit();
   const words = labels.calendar;
   const poolId = useId();
   const days = useMemo(
-    () => calendarDays(view, date, today, isOff),
-    [view, date, today, isOff]
+    () => calendarDays(view, date, today, isOff, layout),
+    [view, date, today, isOff, layout]
   );
   // 4.3.1: a move stands on the board at once and is handed on once it rests (COMMIT_MS), the
   // last place of each event only: a job walked across with Ctrl+→ is not booked to every usta
-  // it passes. A board that goes away hands its moves on first.
-  const [held, setHeld] = useState<
-    Readonly<Record<string, CalendarEventChange>>
-  >({});
+  // it passes. A board that goes away hands its moves on first. A move is kept under the place
+  // its event came from (7.2): an event on a person and a room moves the one that was moved.
+  const [held, setHeld] = useState<ReadonlyMap<string, HeldMove>>(new Map());
   const heldRef = useRef(held);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const handedRef = useRef(false);
   const latestChange = useRef(onEventChange);
   useEffect(() => {
     latestChange.current = onEventChange;
   });
+  const keep = (next: ReadonlyMap<string, HeldMove>): void => {
+    heldRef.current = next;
+    setHeld(next);
+  };
   const handOn = (): void => {
     clearTimeout(timer.current);
-    const moves = Object.values(heldRef.current);
-    if (moves.length === 0) return;
-    handedRef.current = true;
-    for (const move of moves) latestChange.current?.(move);
+    const waiting = [...heldRef.current.values()].filter(
+      (move) => !move.isHandedOn
+    );
+    heldRef.current = new Map(
+      [...heldRef.current].map(([key, { change }]) => [
+        key,
+        { change, isHandedOn: true },
+      ])
+    );
+    for (const { change } of waiting) latestChange.current?.(change);
   };
   const hold = (change: CalendarEventChange): void => {
-    handedRef.current = false;
-    heldRef.current = { ...heldRef.current, [change.id]: change };
-    setHeld(heldRef.current);
+    const from = eventPlaceKey({
+      id: change.id,
+      ...(change.fromResourceId === undefined
+        ? {}
+        : { resourceId: change.fromResourceId }),
+    });
+    // An event walked further is still the one that left its first place.
+    const [origin, walked] = [...heldRef.current].find(
+      ([, move]) => eventPlaceKey(move.change) === from
+    ) ?? [from, undefined];
+    const { fromResourceId } =
+      walked === undefined || walked.isHandedOn ? change : walked.change;
+    keep(
+      new Map(heldRef.current).set(origin, {
+        change:
+          fromResourceId === undefined ? change : { ...change, fromResourceId },
+        isHandedOn: false,
+      })
+    );
     clearTimeout(timer.current);
     timer.current = setTimeout(handOn, COMMIT_MS);
   };
-  // The program's answer (its new events) replaces what the board held.
+  // The program's answer (its new events) replaces what the board handed on.
   useEffect(() => {
-    if (!handedRef.current) return;
-    handedRef.current = false;
-    heldRef.current = {};
-    setHeld({});
+    if (![...heldRef.current.values()].some((move) => move.isHandedOn)) return;
+    keep(new Map([...heldRef.current].filter(([, move]) => !move.isHandedOn)));
   }, [events]);
   // Hands on what is held when the board goes away.
   useEffect(() => () => handOn(), []);
   const placed = useMemo(
     () =>
       events.map((event) => {
-        const move = held[event.id];
+        const move = held.get(eventPlaceKey(event));
+        if (move === undefined) return event;
         // A move carries the event's new start, end and resource (none in a plan without them).
-        return move === undefined ? event : { ...event, ...move };
+        const { start, end, resourceId } = move.change;
+        return {
+          ...event,
+          start,
+          end,
+          ...(resourceId === undefined ? {} : { resourceId }),
+        };
       }),
     [events, held]
   );
   const shown = useMemo(() => {
     if (!showConflicts) return placed;
-    const clashing = overlappingEvents(placed);
+    const clashing = overlappingPlaces(placed);
     return placed.map((event) =>
-      clashing.has(event.id) ? { ...event, tone: "danger" as const } : event
+      event.isBackground !== true && clashing.has(eventPlaceKey(event))
+        ? { ...event, tone: "danger" as const }
+        : event
     );
   }, [placed, showConflicts]);
   // A range has at least one day.
@@ -222,7 +316,8 @@ const CalendarBoard = ({
   const last = (days.at(-1) as RangeDay).date;
   // "Bugün" changes nothing while today's range is the one shown (qa: no button without effect).
   const isTodayShown =
-    (calendarDays(view, today, today, isOff)[0] as RangeDay).date === first;
+    (calendarDays(view, today, today, isOff, layout)[0] as RangeDay).date ===
+    first;
   const inRange = events.some(
     (event) =>
       event.start.slice(0, 10) <= last && event.end.slice(0, 10) >= first
@@ -235,17 +330,21 @@ const CalendarBoard = ({
       shortcut: "PageDown",
       run: () => onDateChange(shiftRange(view, date, 1)),
     },
-    { shortcut: "D", run: () => onViewChange("day") },
-    { shortcut: "W", run: () => onViewChange("week") },
+    ...(isTimeline ? [] : [{ shortcut: "D", run: () => onViewChange("day") }]),
+    {
+      shortcut: "W",
+      run: () => onViewChange(isTimeline ? "twoWeeks" : "week"),
+    },
     { shortcut: "M", run: () => onViewChange("month") },
   ]);
 
+  const isMonthGrid = view === "month" && !isTimeline;
   const isInCard = useInCard();
   return (
     <div
       className={
         // 4.1: the bar and the calendar are one card on the page; flat inside a card.
-        isInCard ? "hd-calendar-board" : "hd-calendar-board hd-card"
+        `hd-calendar-board${isInCard ? "" : " hd-card"}${isTimeline ? ` hd-calendar-board--${view}` : ""}`
       }
       data-testid={testId}
       onKeyDown={onKeyDown}
@@ -275,17 +374,33 @@ const CalendarBoard = ({
         <h2 className="hd-calendar-board__title" aria-live="polite">
           {rangeTitle(view, date)}
         </h2>
-        <SegmentedControl<CalendarRangeView>
+        <SegmentedControl<CalendarRangeView | TimelineRangeView>
           label={words.view}
           size="sm"
           value={view}
           onChange={onViewChange}
-          options={[
-            { value: "day", label: words.day },
-            { value: "week", label: words.week },
-            { value: "month", label: words.month },
-          ]}
+          options={
+            isTimeline
+              ? [
+                  { value: "twoWeeks", label: words.twoWeeks },
+                  { value: "month", label: words.month },
+                ]
+              : [
+                  { value: "day", label: words.day },
+                  { value: "week", label: words.week },
+                  { value: "month", label: words.month },
+                ]
+          }
         />
+        {newAction !== undefined && (
+          <WriteButton
+            variant={UIVariant.SECONDARY}
+            size={UISize.SMALL}
+            onClick={newAction.onSelect}
+          >
+            {newAction.label}
+          </WriteButton>
+        )}
       </div>
       <div className="hd-calendar-board__body">
         <div className="hd-calendar-board__calendar">
@@ -297,14 +412,16 @@ const CalendarBoard = ({
               label={label}
               days={days}
               events={shown}
-              view={view === "month" ? "month" : "time"}
-              resources={view === "month" ? undefined : resources}
+              view={
+                isTimeline ? "timeline" : view === "month" ? "month" : "time"
+              }
+              resources={isMonthGrid ? undefined : resources}
               bands={bands}
               startTime={startTime}
               endTime={endTime}
               slotMinutes={slotMinutes}
               weekdays={SHORT_DAY_NAMES}
-              selectedDate={view === "month" ? date : undefined}
+              selectedDate={isMonthGrid ? date : undefined}
               {...(onEventChange === undefined ? {} : { onEventChange: hold })}
               onEventOpen={onEventOpen}
               onSlotSelect={onSlotSelect}
@@ -366,5 +483,11 @@ const CalendarBoard = ({
   );
 };
 
-export type { CalendarBoardProps, PoolItem };
-export { CALENDAR_KEYS, CalendarBoard };
+/** Each layout with its own views; the time layout last, so `ComponentProps` reads it. */
+const CalendarBoard = Board as {
+  (props: TimelineBoardProps): ReactElement;
+  (props: CalendarBoardProps): ReactElement;
+};
+
+export type { CalendarBoardProps, PoolItem, TimelineBoardProps };
+export { CALENDAR_KEYS, CalendarBoard, TIMELINE_KEYS };

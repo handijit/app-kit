@@ -54,6 +54,16 @@ const APP_KIT_UI_LABELS: UiLabels = {
     skip: "Turu geç",
     progress: (current, total) => `${String(current)} / ${String(total)}`,
   },
+  // 7.2: the calendar's keys, read before its events, and what a move says.
+  calendar: {
+    instructions:
+      "Oklarla gezinin, Enter ile açın; Ctrl ve oklarla taşıyın, Ctrl, Shift ve yukarı ya da aşağı okla kısaltıp uzatın.",
+    timelineInstructions:
+      "Sağ ve sol okla satırda, yukarı ve aşağı okla satırlar arasında gezinin, Enter ile açın; Ctrl ve oklarla taşıyın, Ctrl, Shift ve sağ ya da sol okla kısaltıp uzatın.",
+    cancelled: "İptal",
+    more: (count) => `+${String(count)} daha`,
+    moved: (title, when) => `${title} taşındı: ${when}`,
+  },
   exportActions: {
     label: "Dışa aktar",
     copy: "Kopyala",

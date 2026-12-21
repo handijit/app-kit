@@ -125,6 +125,7 @@ type FeatureLabels = {
     view: string;
     day: string;
     week: string;
+    twoWeeks: string;
     month: string;
     pool: string;
     poolHint: string;
@@ -330,6 +331,7 @@ const DEFAULT_FEATURE_LABELS: FeatureLabels = {
     view: "Görünüm",
     day: "Gün",
     week: "Hafta",
+    twoWeeks: "2 hafta",
     month: "Ay",
     pool: "Atanmamış işler",
     poolHint: "Bir işi takvimde boş bir yere sürükleyin.",

@@ -1,11 +1,16 @@
 export type {
+  CalendarLayout,
   CalendarRangeView,
+  EventPlace,
   RangeDay,
   TimedEvent,
+  TimelineRangeView,
 } from "./shared/calendar/calendar-range";
 export {
   calendarDays,
+  eventPlaceKey,
   overlappingEvents,
+  overlappingPlaces,
   rangeStart,
   rangeTitle,
   shiftRange,

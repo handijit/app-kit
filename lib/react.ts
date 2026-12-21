@@ -133,10 +133,12 @@ export { Page } from "./react/page/page";
 export type {
   CalendarBoardProps,
   PoolItem,
+  TimelineBoardProps,
 } from "./react/patterns/calendar/calendar-board";
 export {
   CALENDAR_KEYS,
   CalendarBoard,
+  TIMELINE_KEYS,
 } from "./react/patterns/calendar/calendar-board";
 export type {
   ComparisonField,
