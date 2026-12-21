@@ -43,7 +43,7 @@ on top.
 - **Turkish formatting and parsing** of the data contract's scaled integers, days and instants.
 - **Four entries and two stylesheets**; no colour, font or palette of its own: every colour,
   space and type size is a `@handijitcom/ui/design` token, checked on every build.
-- **1,380 tests, 100 % coverage** of statements, branches, functions and lines; every component
+- **1,540 tests, 100 % coverage** of statements, branches, functions and lines; every component
   scanned by axe in its states and both themes.
 
 ## Table of contents
@@ -74,8 +74,8 @@ evergreen browser.
 | --------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `@handijitcom/app-kit`            | main, the data process, a page | `@handijitcom/data` ^2, `@handijitcom/date` ^1, `@handijitcom/decimal` ^1, `@handijitcom/tr` ^1.1, `@handijitcom/tr-codes` ^1 |
 | `@handijitcom/app-kit/main`       | Electron's main process        | `@handijitcom/date` ^1 (the tray is a port: `createTray` of `@handijitcom/electron/main`)                                     |
-| `@handijitcom/app-kit/react`      | the renderer                   | the pure entry's, and `react` ^19, `@handijitcom/ui` ^3.20 (with its peers), `react-bootstrap-icons` ≥ 1.11                   |
-| `@handijitcom/app-kit/records`    | the renderer                   | the react entry's, and `@handijitcom/engine-kit` ^2 (its record types and the pure `recordImportFields`)                      |
+| `@handijitcom/app-kit/react`      | the renderer                   | the pure entry's, and `react` ^19, `@handijitcom/ui` ^4.16 (with its peers), `react-bootstrap-icons` ≥ 1.11                   |
+| `@handijitcom/app-kit/records`    | the renderer                   | the react entry's, and `@handijitcom/engine-kit` ^2.1 (its record types and the pure `recordImportFields`)                    |
 | `@handijitcom/app-kit/styles.css` | the renderer                   | `@handijitcom/ui/tokens.css` and `@handijitcom/ui/styles.css` before it                                                       |
 
 `engine-kit`, `ui`, `react` and `react-bootstrap-icons` are optional peers: main and the data
@@ -329,6 +329,9 @@ the document packages' (`doc-template`, `print`), not this one's.
 | `createDiagnostics(input)`, `redact(text)`                                                                          | The diagnostics bundle's text, with e-mail addresses, phone numbers, IBANs, identity numbers, keys, tokens and home folders blacked out.                                                                                                                                                                                             |
 | `DEFAULT_LABELS`, `mergeLabels(overrides?)`                                                                         | Every word the kit shows (Turkish), and a program's overrides.                                                                                                                                                                                                                                                                       |
 | `whatsAppNumber(phone)`, `whatsAppLinks(number, text)`, `WHATSAPP_TEXT_MAX` (7.1)                                   | A Turkish mobile phone as WhatsApp's number ("0532 123 45 67" → "905321234567"; a landline or a foreign number → null) and the two links of a chat with a ready text: the application's `whatsapp://send` and `https://wa.me/`; a ready text is at most 4,000 characters.                                                            |
+| `fillMessage(text, values)`, `messageMoment(instant)`, `COMMON_MESSAGE_MARKS`, `MessageTextDefinition` (7.2)        | A ready text with its marks filled ("Sayın {müşteri}"); a mark without a value is left out, never printed; the marks every text has.                                                                                                                                                                                                 |
+| `paymentBalance(total, lines, changeMethods?)` (7.2)                                                                | What several payments cover: paid, remaining, the change given back (out of cash only) and what is over.                                                                                                                                                                                                                             |
+| `overlappingPlaces(events)`, `eventPlaceKey(place)` (7.2)                                                           | The clashes by event AND resource: an event on two vehicles is marked only where it clashes. `calendarDays`, `shiftRange` and `rangeTitle` take `twoWeeks` and the timeline's `month`.                                                                                                                                               |
 
 ### React (`@handijitcom/app-kit/react`)
 
@@ -342,6 +345,9 @@ the document packages' (`doc-template`, `print`), not this one's.
 | `GuidedTour`, `GuidedTourRunner`, `TourOffer`, `tourSteps` (4.4)                                                                                                                                                                                   | Guided tours (TASARIM §11): steps of ui's `Tour` (with a `TourMotion` loop) that open their own screens (4.5: `open` clicks to a record's page, e.g. a list's first row); `ProgramFrame`'s `tours` are listed in Yardım and the first start offers the general one.                                                                                                                                               |
 | `ContentCard`, `TableCard`, `CardScope`, `useInCard` (4.1)                                                                                                                                                                                         | A page's card and a table with its toolbar and totals as one card (R2, R3); flat inside a card. `CardScope` marks a container that draws a card itself.                                                                                                                                                                                                                                                           |
 | `useAccountStatus`, `AccountState`, `StatementTable`, `CollectDialog`, `CustomerSideCard` (4.2), `formatBalance` (4.3)                                                                                                                             | The cari kart (UX.md item 8): the account state for a record's status ("X TL borçlu", "X TL alacaklı", "Hesabı kapalı"; never a signed balance, "Kalan borç" column), the statement card with its visible Yazdır and Excel and linked documents, "Tahsil et" (amount; Nakit, Kart, Havale), the customer beside a record of theirs. Amounts in kuruş.                                                             |
+| `PaymentLines`, `DebtorsTable` (7.2)                                                                                                                                                                                                               | A document paid in several ways (a row each, the bank of a transfer, "Ödeme ekle" with what remains, the change); Borçlular with the days late, rows to tick for one job. `CollectDialog` takes `banks` and the engine's own ways to pay (`methods`).                                                                                                                                                             |
+| `DuplicateNotice`, `SignatureField`, `WholeNumberInput`, `Reference`, `useOpen` (7.2)                                                                                                                                                              | "Bu bilgilerle bir kayıt var"; a signature as a PNG data URL; a whole number with its unit; another record named on a screen, opening its page (`onOpen={open("party", id)}`).                                                                                                                                                                                                                                    |
+| `tourTargets` (7.2)                                                                                                                                                                                                                                | The elements a guided tour points at, found by what the user sees (a menu item, an action, a tab, a list's first row).                                                                                                                                                                                                                                                                                            |
 | `StartChecklist`, `HelpPanel`, `searchHelp`, `ContextualTip`, `WhatsNew`, `shouldShowWhatsNew` (1.8)                                                                                                                                               | First run and help (TASARIM §11).                                                                                                                                                                                                                                                                                                                                                                                 |
 | `ShellBar`, `useInShell` (2.0)                                                                                                                                                                                                                     | `ShellBar` (`title`, `crumb: { back, current }`, `actions`) fills the shell's top bar from a page.                                                                                                                                                                                                                                                                                                                |
 | `PhotoDropZone`, `PHOTO_TAGS`, `PhotoItem` (6.0)                                                                                                                                                                                                   | One drop zone for photos: several at once, thumbnails, an optional tag chip each; `onChange` gets the list with `data:` URLs.                                                                                                                                                                                                                                                                                     |
@@ -366,13 +372,20 @@ A desktop program's frame and the hooks its screens use under it; the only React
 `@handijitcom/electron`, `@handijitcom/license` and `@handijitcom/program-identity`, so
 `/react` and `/records` install without them (a domain's screens, a web panel).
 
-| Name                                                                          | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ProgramFrame`                                                                | The update gate and banner, the license's gate and strip (`LicenseGate`, `LicenseBanner`), the read-only mode of the writes, the shell with the program logo, the menu, Yardım, the theme followed from main.                                                                                                                                                                                                                                                       |
-| `BackupSettings`                                                              | Ayarlar > Yedekleme, the same in every program.                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `LicenseSettingsSection`, `LICENSE_SECTION` (7.0)                             | Ayarlar > Lisans, the same in every program (`@handijitcom/license`'s `LicenseSettings`), as the section `LICENSE_SECTION` of `SettingsPage`.                                                                                                                                                                                                                                                                                                                       |
-| `useLoad`, `LOAD_FAILED`, `useSeen`, `useProgramClient`, `useDocumentActions` | The program hooks under `ProgramFrame`.                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `WhatsAppDialog`, `WHATSAPP_DIALOG_TEXTS` (7.1)                               | "WhatsApp'ı metinle aç", one standard in every program (ORTAK §13: the program sends nothing): the ready texts that fit (a choice for two or more), the person's mobile phone, the message to change; "WhatsApp'ı aç" opens the chat with it (`client.whatsapp.open`), "Metni kopyala" puts it on the clipboard; without a mobile phone only the copy works and the passive button says why. `onOpened` and `onCopied` tell the screen (a reminder marked invited). |
+| Name                                                                                        | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ProgramFrame`                                                                              | The update gate and banner, the license's gate and strip (`LicenseGate`, `LicenseBanner`), the read-only mode of the writes, the shell with the program logo, the menu, Yardım, the theme followed from main.                                                                                                                                                                                                                                                       |
+| `BackupSettings`                                                                            | Ayarlar > Yedekleme, the same in every program.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `LicenseSettingsSection`, `LICENSE_SECTION` (7.0)                                           | Ayarlar > Lisans, the same in every program (`@handijitcom/license`'s `LicenseSettings`), as the section `LICENSE_SECTION` of `SettingsPage`.                                                                                                                                                                                                                                                                                                                       |
+| `useLoad`, `LOAD_FAILED`, `useSeen`, `useProgramClient`, `useDocumentActions`               | The program hooks under `ProgramFrame`.                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `WhatsAppDialog`, `WHATSAPP_DIALOG_TEXTS` (7.1)                                             | "WhatsApp'ı metinle aç", one standard in every program (ORTAK §13: the program sends nothing): the ready texts that fit (a choice for two or more), the person's mobile phone, the message to change; "WhatsApp'ı aç" opens the chat with it (`client.whatsapp.open`), "Metni kopyala" puts it on the clipboard; without a mobile phone only the copy works and the passive button says why. `onOpened` and `onCopied` tell the screen (a reminder marked invited). |
+| `EngineProvider`, `useEngine<Profile>()` (7.2)                                              | What an engine's screens reach: `call`, `term`, `lower`, `has(module)`, `recordOf`, and the printouts.                                                                                                                                                                                                                                                                                                                                                              |
+| `PrintoutProvider`, `usePrintouts()` (7.2)                                                  | `print`, `printAll`, `printMerged`, `show`, `excel`, `saveFile` over main's output channels; failures are said.                                                                                                                                                                                                                                                                                                                                                     |
+| `ProgramSearch`, `ProgramRecordDialog`, `loadTiles`, `createHelpScreenOf`, `sayError` (7.2) | Ctrl+K over `shell.search` and `shell.scan.route`; a record's dialog from its definition; Bugün's reads; the help topic of a screen out of the menu; a failure in the user's words.                                                                                                                                                                                                                                                                                 |
+| `MessageDialog`, `MessageButton`, `PhoneWithMessage` (7.2)                                  | The program's ready texts filled for a record, in `WhatsAppDialog`; the ways to it from a row.                                                                                                                                                                                                                                                                                                                                                                      |
+| `useCompanySettings`, `useMessageTextSettings`, `useSettingsForm` (7.2)                     | Ayarlar's Firma and Mesaj metinleri, and the form behind any settings section, to spread into a `SettingsPage` section.                                                                                                                                                                                                                                                                                                                                             |
+| `RecordListSettings`, `SampleSettings`, `ImportSettings`, `ImportPage` (7.2)                | A short record list as a section, Örnek veri, İçe aktarma and its page.                                                                                                                                                                                                                                                                                                                                                                                             |
+| `FirstStart` (7.2)                                                                          | `ProgramFrame`'s `firstRun`: the setup choice, the company's name, sample or empty.                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Main (`@handijitcom/app-kit/main`)
 
@@ -482,6 +495,101 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
   fault board in front of its data channels. The e2e sets one with `await setProgramTestFault(app,
 "order:list", "fail")` (the screen's error state) or `"hang"` (its loading state), photographs
   it, then clears it with `null`. A production build never creates the board.
+
+### An engine's screens and start (7.2)
+
+The parts every engine needs once, over engine-kit 2.1's operation channels (`SETTINGS_CHANNELS`,
+`COMPANY_CHANNELS`, `SEARCH_CHANNELS`, `SAMPLE_CHANNELS`…). An engine gives its profile, words and
+records; a channel or a sentence of its own goes in `channels` and `texts`.
+
+```tsx
+// page
+<ProgramFrame<Route>
+  {...frame}
+  search={
+    <ProgramSearch<Route>
+      routeOf={routeOfHit}
+      kindLabels={{ vehicle: "Araç" }}
+    />
+  }
+  helpScreenOf={createHelpScreenOf(menu)}
+  firstRun={(done) => (
+    <FirstStart
+      name={name}
+      glyph={glyph}
+      objects="müşteriler ve işler"
+      done={done}
+      setup={kind}
+    />
+  )}
+>
+  {(route) => (
+    <EngineProvider profile={profile} terms={terms} records={RECORDS}>
+      {screenOf(route)}
+    </EngineProvider>
+  )}
+</ProgramFrame>;
+
+// Ayarlar
+const company = useCompanySettings();
+const texts = useMessageTextSettings({ texts: MESSAGE_TEXTS });
+<SettingsPage
+  sections={[
+    { id: "company", label: "Firma", ...company },
+    { id: "texts", label: "Mesaj metinleri", ...texts },
+    { id: "sample", label: "Örnek veri", content: <SampleSettings /> },
+  ]}
+  current={current}
+  onSelect={select}
+/>;
+```
+
+```ts
+// main
+startProgram({
+  ...base,
+  license: programLicense(target, { product, version }),
+  ...engineProgramOptions({
+    channels,
+    jobs: JOBS,
+    modules,
+  }),
+  outputs: () => ({ titleOf: (output) => OUTPUT_NAMES[output] }),
+});
+```
+
+- Outputs: main renders an engine's document, writes its tables to Excel and saves the file an
+  operation makes; the page only asks (`usePrintouts()`). A file name is made safe, a cancelled
+  dialog is no error, a write that failed is said.
+- A settings section saves only what changed, over the version it read; a value written elsewhere
+  is refused, the typed one stays and the next Kaydet goes over the new version.
+- `FirstStart` does not repeat what an earlier try finished and marks the first start only when
+  everything was written. A `setup` without `initial` cannot be skipped.
+
+### A plan of resources over days (`CalendarBoard layout="timeline"`, 7.2)
+
+A row per resource (a vehicle, a room), a column per day, over two weeks or a month. The default
+`layout="time"` is the calendar of hours. Load `@handijitcom/ui/calendar.css` with either.
+
+```tsx
+<CalendarBoard
+  layout="timeline"
+  label="Kiralama takvimi"
+  view={view} // "twoWeeks" | "month"
+  onViewChange={setView}
+  date={date}
+  onDateChange={setDate}
+  today={today}
+  resources={vehicles} // `group` puts them under a heading
+  events={rentals} // `isBackground`: a service or a closed season, never a clash
+  onEventChange={move} // `fromResourceId`: which of the event's rows moved
+  onSlotSelect={startRental}
+  newAction={{ label: "Yeni kiralama", onSelect: startEmptyRental }}
+/>
+```
+
+An empty day is chosen with the pointer only; the keyboard's way to a new event is `newAction`,
+so give both.
 
 ### The shell of an engine
 
@@ -700,14 +808,15 @@ expect(findShortcutConflicts(MAP, "mac")).toEqual([]);
 Measured by `npm run size` on the unminified ESM build (the program's bundler minifies and leaves
 out what a program does not draw):
 
-| File                | Gzip     | Budget  |
-| ------------------- | -------- | ------- |
-| `build/index.mjs`   | 20.18 kB | 22.5 kB |
-| `build/main.mjs`    | 4.49 kB  | 5.0 kB  |
-| `build/react.mjs`   | 58.56 kB | 64.0 kB |
-| `build/records.mjs` | 30.99 kB | 33.5 kB |
-| `build/styles.css`  | 9.02 kB  | 9.9 kB  |
-| `build/records.css` | 0.97 kB  | 1.05 kB |
+| File                      | Gzip     | Budget  |
+| ------------------------- | -------- | ------- |
+| `build/index.mjs`         | 25.69 kB | 28.3 kB |
+| `build/main.mjs`          | 4.49 kB  | 5.0 kB  |
+| `build/react.mjs`         | 71.32 kB | 78.5 kB |
+| `build/records.mjs`       | 33.28 kB | 36.6 kB |
+| `build/program-react.mjs` | 17.34 kB | 19.1 kB |
+| `build/styles.css`        | 11.41 kB | 12.6 kB |
+| `build/records.css`       | 1.02 kB  | 1.05 kB |
 
 | Entry      | ESM                 | CommonJS            | Types                                        |
 | ---------- | ------------------- | ------------------- | -------------------------------------------- |

@@ -87,9 +87,9 @@ node cjs.cjs
 "$SMOKE_INSTALL" "$ROOT" @handijitcom/electron @handijitcom/license \
   @handijitcom/program-identity @handijitcom/api-client
 cat > program-react.mjs <<'JS'
-import { BackupSettings, LicenseSettingsSection, ProgramFrame, useLoad } from "@handijitcom/app-kit/program-react";
+import { BackupSettings, EngineProvider, FirstStart, LicenseSettingsSection, ProgramFrame, useLoad } from "@handijitcom/app-kit/program-react";
 
-if ([BackupSettings, LicenseSettingsSection, ProgramFrame, useLoad].some((f) => typeof f !== "function")) {
+if ([BackupSettings, EngineProvider, FirstStart, LicenseSettingsSection, ProgramFrame, useLoad].some((f) => typeof f !== "function")) {
   throw new Error("ESM: the program-react entry is broken");
 }
 console.log("@handijitcom/app-kit/program-react: ESM OK");

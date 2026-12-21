@@ -6,6 +6,44 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.2.0] - 2026-12-22
+
+The parts every engine needs once, moved out of the service engine (ORTAK-KATMAN §2.2), and the
+calendar's timeline. Peers: `@handijitcom/engine-kit` `^2.1.0` (its operation channels; now needed
+by `/program-react`), `@handijitcom/ui` `^4.16.0`.
+
+### Added
+
+- `/program-react`: `EngineProvider`, `useEngine`; `PrintoutProvider`, `usePrintouts`;
+  `ProgramSearch`; `ProgramRecordDialog`; `loadTiles`; `createHelpScreenOf`; `sayError`;
+  `MessageDialog`, `MessageButton`, `PhoneWithMessage`; `useSettingsForm`, `useCompanySettings`,
+  `useMessageTextSettings`, `RecordListSettings`, `SampleSettings`, `ImportSettings`, `ImportPage`;
+  `FirstStart` with the setup choice. `ProgramFrame` takes `labels`.
+- `/program`: `startProgram`'s `outputs` (a document rendered, tables to Excel, an operation's file
+  saved, a spreadsheet read), `createOutputHandlers`, `createOperationCall`, `createOperationJobs`,
+  `engineProgramOptions`, `programLicense`. The client: `answer`, `outputs`, `transfer`.
+- `/react`: `PaymentLines`, `DebtorsTable`, `DuplicateNotice`, `SignatureField`, `Reference`,
+  `WholeNumberInput`, `tourTargets`, `useOpen`. `CollectDialog` takes `banks` and the engine's own
+  ways to pay. `SettingsGroup`'s `title` may be left out.
+- `CalendarBoard layout="timeline"`: resources over `twoWeeks` or a `month`, grouped rows,
+  background stretches, `newAction`; `TIMELINE_KEYS`. 300 resources with 1,800 events over a month
+  draw in about 33 ms in Chromium.
+- Pure entry: `fillMessage`, `messageMoment`, `COMMON_MESSAGE_MARKS`, `paymentBalance`,
+  `overlappingPlaces`, `eventPlaceKey`.
+- `/records`: `ImportWizard` takes `intro`, drawn above its steps.
+
+### Fixed
+
+- `CalendarBoard`: a move already handed on was sent again with the next one; an event on two
+  resources moved the wrong copy, and both copies were marked when one clashed; a background event
+  counted as a clash; the calendar's own words had no Turkish, so a keyboard move was not announced
+  in it.
+- Moving the service engine's parts here: a sample's or a company's failed read looked like "none";
+  a first start was marked done when writing it failed, and a retry loaded the sample twice; an
+  import read only a workbook's first sheet, even an empty one; a setting written elsewhere was
+  overwritten; an Excel or file save that was refused without a sentence looked cancelled; a text's
+  mark named like an object's own property was filled with code.
+
 ## [7.1.0] - 2026-12-20
 
 ### Added
