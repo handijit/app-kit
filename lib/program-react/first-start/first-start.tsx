@@ -91,6 +91,20 @@ type Answers = {
   readonly isSample: boolean;
 };
 
+/** A choice's name over what it means. */
+const Choice = ({
+  label,
+  children,
+}: {
+  label: string;
+  children: string | undefined;
+}): ReactElement => (
+  <span className="hd-first-run__choice">
+    <strong>{label}</strong>
+    {children !== undefined && <span>{children}</span>}
+  </span>
+);
+
 const Steps = ({
   name,
   glyph,
@@ -205,13 +219,9 @@ const Steps = ({
                             isSelected={chosen.includes(option.value)}
                             onChange={(value) => change({ chosen: [value] })}
                           >
-                            <strong>{option.label}</strong>
-                            {option.description !== undefined && (
-                              <>
-                                <br />
-                                {option.description}
-                              </>
-                            )}
+                            <Choice label={option.label}>
+                              {option.description}
+                            </Choice>
                           </RadioCard>
                         )}
                       </FormGridItem>
@@ -262,9 +272,7 @@ const Steps = ({
                     isSelected={isSample === value}
                     onChange={() => change({ isSample: value })}
                   >
-                    <strong>{label}</strong>
-                    <br />
-                    {hint}
+                    <Choice label={label}>{hint}</Choice>
                   </RadioCard>
                 </FormGridItem>
               ))}

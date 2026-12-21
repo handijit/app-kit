@@ -2,8 +2,8 @@ import { useId } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 type SettingsGroupProps = {
-  /** The group's heading. */
-  title: string;
+  /** The group's heading; none for a section's only group, which the section already names (7.2). */
+  title?: string;
   /** Its rows (`SettingsRow`, `SettingsBlock`). */
   children: ReactNode;
 };
@@ -15,10 +15,15 @@ const SettingsGroup = ({
 }: SettingsGroupProps): ReactElement => {
   const id = useId();
   return (
-    <section className="hd-settings-group" aria-labelledby={id}>
-      <h2 id={id} className="hd-settings-group__title">
-        {title}
-      </h2>
+    <section
+      className="hd-settings-group"
+      {...(title === undefined ? {} : { "aria-labelledby": id })}
+    >
+      {title !== undefined && (
+        <h2 id={id} className="hd-settings-group__title">
+          {title}
+        </h2>
+      )}
       <div className="hd-settings-group__box">{children}</div>
     </section>
   );

@@ -16,7 +16,6 @@ import { sayError } from "../say-error";
 import { useLoad } from "../use-load";
 
 const SAMPLE_TEXTS = Object.freeze({
-  title: "Örnek veri",
   row: "Örnek kayıtlar",
   none: "Örnek kayıt yok.",
   some: (rows: number) =>
@@ -48,7 +47,7 @@ const SampleSettings = ({
   );
   const rows = status.data?.rows ?? 0;
   return (
-    <SettingsGroup title={words.title}>
+    <SettingsGroup>
       <PatternState
         isLoading={status.data === null}
         error={status.error}

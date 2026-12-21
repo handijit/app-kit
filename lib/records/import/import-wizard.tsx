@@ -15,7 +15,7 @@ import {
 } from "@handijitcom/ui";
 import { useAppKit } from "@handijitcom/app-kit/react";
 import { useState } from "react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import type { ImportSheet } from "../client";
 import type {
@@ -37,6 +37,8 @@ type ImportWizardProps = {
   /** The import was written (or undone): the list reads again. */
   onDone: () => void;
   onCancel: () => void;
+  /** Drawn above the steps (7.2: which record is imported). */
+  intro?: ReactNode;
 };
 
 /** How many problem rows the preview lists before "ve N satır daha". */
@@ -89,20 +91,14 @@ const columnLabel = (
   return `${letters} · ${header.trim() === "" ? untitled : header}`;
 };
 
-/**
- * Importing records from a file, as the data contract runs it: main opens the file and reads
- * the sheet, each field finds its column (similar headers already matched, `suggestMapping`), a
- * dry run counts what would be added and changed and lists every problem row, and only a file
- * without problems is written, whole, in one batch that "Geri al" takes back.
- */
-const ImportWizard = ({
+const ImportSteps = ({
   definition,
   terms,
   client,
   pickImport,
   onDone,
   onCancel,
-}: ImportWizardProps): ReactElement => {
+}: Omit<ImportWizardProps, "intro">): ReactElement => {
   const texts = useRecordTexts();
   const words = texts.importing;
   const { locale } = useAppKit();
@@ -324,19 +320,31 @@ const ImportWizard = ({
   };
 
   return (
-    <Page title={words.title(terms.many)}>
-      <Wizard
-        title={words.title(terms.many)}
-        steps={steps}
-        onFinish={finish}
-        onCancel={onCancel}
-        finishLabel={words.commit}
-        canJump
-        testId="record-import"
-      />
-    </Page>
+    <Wizard
+      title={words.title(terms.many)}
+      steps={steps}
+      onFinish={finish}
+      onCancel={onCancel}
+      finishLabel={words.commit}
+      canJump
+      testId="record-import"
+    />
   );
 };
+
+/**
+ * Importing records from a file, as the data contract runs it: main opens the file and reads
+ * the sheet, each field finds its column (similar headers already matched, `suggestMapping`), a
+ * dry run counts what would be added and changed and lists every problem row, and only a file
+ * without problems is written, whole, in one batch that "Geri al" takes back.
+ */
+const ImportWizard = ({ intro, ...props }: ImportWizardProps): ReactElement => (
+  <Page title={useRecordTexts().importing.title(props.terms.many)}>
+    {intro}
+    {/* Another record starts its own import; what `intro` holds keeps the focus. */}
+    <ImportSteps key={props.definition.id} {...props} />
+  </Page>
+);
 
 export type { ImportWizardProps };
 export { importFieldsOf, ImportWizard };

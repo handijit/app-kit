@@ -1152,6 +1152,12 @@ html[data-platform="mac"] .hd-app-shell__brand {
   margin-inline-start: calc(-1 * var(--hd-space-3));
 }
 
+.hd-first-run__choice {
+  display: grid;
+  gap: var(--hd-space-1);
+  min-inline-size: 0;
+}
+
 .hd-first-run__title {
   margin: 0;
   font-family: var(--hd-font-display);

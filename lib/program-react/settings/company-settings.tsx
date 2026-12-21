@@ -47,14 +47,15 @@ const FIELDS: readonly (readonly [CompanyField, 4 | 6 | 12])[] = [
   ["legal_name", 6],
   ["tax_office", 6],
   ["tax_number", 6],
+  // Beside the T.C. number that asks for them.
+  ["first_name", 6],
+  ["last_name", 6],
   ["phone", 6],
   ["email", 6],
   ["address", 12],
   ["district", 4],
   ["city", 4],
   ["postal_code", 4],
-  ["first_name", 6],
-  ["last_name", 6],
 ];
 
 /** The owner's names: only a company identified by its owner's T.C. number (11 digits) has them. */

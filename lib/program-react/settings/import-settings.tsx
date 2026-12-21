@@ -50,7 +50,7 @@ const ImportSettings = ({
 }): ReactElement => {
   const words = withOwnTexts(IMPORT_TEXTS, texts);
   return (
-    <SettingsGroup title={words.title}>
+    <SettingsGroup>
       <SettingsRow label={words.row} hint={words.hint}>
         <WriteButton variant={UIVariant.SECONDARY} onClick={onStart}>
           {words.start}
@@ -110,43 +110,49 @@ const ImportPage = ({
     setRound((value) => value + 1);
     onDone?.();
   };
+  if (current === undefined)
+    return (
+      <Page title={words.title} layout="scroll" testId="import">
+        <PatternState
+          isLoading={load.data === null}
+          error={load.error}
+          onRetry={load.reload}
+          isEmpty
+          empty={{ title: words.none }}
+        >
+          {null}
+        </PatternState>
+      </Page>
+    );
   return (
-    <Page title={words.title} layout="scroll" testId="import">
-      <PatternState
-        isLoading={load.data === null}
-        error={load.error}
-        onRetry={load.reload}
-        isEmpty={current === undefined}
-        empty={{ title: words.none }}
-      >
-        {current !== undefined && kinds.length > 1 && (
-          <ContentCard title={words.what}>
-            <ChipGroup
-              label={words.what}
-              value={current.kind}
-              onChange={(kind) => {
-                if (kind !== null) setChosen(kind);
-              }}
-              options={kinds.map(({ kind, label }) => ({
-                value: kind,
-                label,
-              }))}
-            />
-          </ContentCard>
-        )}
-        {current !== undefined && (
-          <ImportWizard
-            key={`${current.kind}:${String(round)}`}
-            definition={current.definition}
-            terms={recordTerms(current.definition, terms)}
-            client={createRecordClient(current.definition, client.answer)}
-            pickImport={pick}
-            onDone={again}
-            onCancel={again}
-          />
-        )}
-      </PatternState>
-    </Page>
+    <ImportWizard
+      key={round}
+      definition={current.definition}
+      terms={recordTerms(current.definition, terms)}
+      client={createRecordClient(current.definition, client.answer)}
+      pickImport={pick}
+      onDone={again}
+      onCancel={again}
+      {...(kinds.length < 2
+        ? {}
+        : {
+            intro: (
+              <ContentCard title={words.what}>
+                <ChipGroup
+                  label={words.what}
+                  value={current.kind}
+                  onChange={(kind) => {
+                    if (kind !== null) setChosen(kind);
+                  }}
+                  options={kinds.map(({ kind, label }) => ({
+                    value: kind,
+                    label,
+                  }))}
+                />
+              </ContentCard>
+            ),
+          })}
+    />
   );
 };
 

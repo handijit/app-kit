@@ -775,7 +775,10 @@ describe("ImportSettings and ImportPage", () => {
     await press(words.pick);
     expect(screen.getByText("urunler.xlsx · 1 satır")).toBeTruthy();
     // Another kind starts its own import.
-    fireEvent.click(screen.getByRole("radio", { name: "Tedarikçiler" }));
+    const suppliers = screen.getByRole("radio", { name: "Tedarikçiler" });
+    suppliers.focus();
+    fireEvent.click(suppliers);
+    expect(document.activeElement).toBe(suppliers);
     fireEvent.click(screen.getByRole("radio", { name: "Tedarikçiler" }));
     expect(screen.queryByText("urunler.xlsx · 1 satır")).toBeNull();
     await press("Vazgeç");
