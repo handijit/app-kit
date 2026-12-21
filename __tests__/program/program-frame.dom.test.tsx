@@ -57,7 +57,7 @@ import {
   LicenseSettingsSection,
   ProgramFrame,
 } from "../../lib/program-react";
-import { SettingsPage, useReadOnly } from "../../lib/react";
+import { SettingsPage, useAppKit, useReadOnly } from "../../lib/react";
 
 const ReadOnlyProbe = (): ReactElement => {
   const notice = useReadOnly();
@@ -421,5 +421,25 @@ describe("ProgramFrame", () => {
     );
     fireEvent.click(await screen.findByText("Şimdilik geç"));
     await waitFor(() => expect(marked).toEqual(["first-run"]));
+  });
+
+  test("should say the kit's words the program's own way (7.2)", async () => {
+    const Words = (): ReactElement => (
+      <p>{useAppKit().labels.search.placeholder}</p>
+    );
+    render(
+      <ProgramFrame<Route>
+        name="Han Dijit Referans"
+        glyph="bookmarked-page"
+        bridge={bridge()}
+        initial={{ view: "today" }}
+        items={items}
+        settings={{ id: "settings", route: { view: "settings" } }}
+        labels={{ search: { placeholder: "Danışan ara" } }}
+      >
+        {() => <Words />}
+      </ProgramFrame>
+    );
+    await waitFor(() => expect(screen.getByText("Danışan ara")).toBeTruthy());
   });
 });

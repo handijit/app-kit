@@ -83,6 +83,12 @@ const INDEX = [
   "widenTrack",
   "withUserErrors",
   "withoutWriteCommands",
+  "COMMON_MESSAGE_MARKS",
+  "eventPlaceKey",
+  "fillMessage",
+  "messageMoment",
+  "overlappingPlaces",
+  "paymentBalance",
 ] as const;
 
 const MAIN = [
@@ -212,6 +218,15 @@ const REACT = [
   "useReleaseEarlyInput",
   "useShortcuts",
   "useUnsavedWork",
+  "DebtorsTable",
+  "DuplicateNotice",
+  "PaymentLines",
+  "Reference",
+  "SignatureField",
+  "TIMELINE_KEYS",
+  "WholeNumberInput",
+  "tourTargets",
+  "useOpen",
 ] as const;
 
 const PROGRAM_REACT = [
@@ -229,6 +244,32 @@ const PROGRAM_REACT = [
   "useSeen",
   "WHATSAPP_DIALOG_TEXTS",
   "WhatsAppDialog",
+  "COMPANY_SETTINGS_TEXTS",
+  "EngineProvider",
+  "FIRST_START_TEXTS",
+  "FirstStart",
+  "IMPORT_TEXTS",
+  "ImportPage",
+  "ImportSettings",
+  "MESSAGE_TEXT_SETTINGS_TEXTS",
+  "MessageButton",
+  "MessageDialog",
+  "PRINTOUT_TEXTS",
+  "PhoneWithMessage",
+  "PrintoutProvider",
+  "ProgramRecordDialog",
+  "ProgramSearch",
+  "RecordListSettings",
+  "SAMPLE_TEXTS",
+  "SampleSettings",
+  "createHelpScreenOf",
+  "loadTiles",
+  "sayError",
+  "useCompanySettings",
+  "useEngine",
+  "useMessageTextSettings",
+  "usePrintouts",
+  "useSettingsForm",
 ] as const;
 
 const RECORDS = [

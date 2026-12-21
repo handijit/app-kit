@@ -50,11 +50,11 @@ describe("CollectDialog's bank and own ways to pay (7.2)", () => {
       />
     );
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).queryByText("Banka hesabı")).toBeNull();
+    expect(within(dialog).queryByText("Banka")).toBeNull();
     fireEvent.click(within(dialog).getByRole("radio", { name: "Havale" }));
     await pay(dialog);
     expect(
-      within(dialog).getByText("Paranın geldiği banka hesabını seçin.")
+      within(dialog).getByText("Paranın geldiği bankayı seçin.")
     ).toBeTruthy();
     expect(onCollect).not.toHaveBeenCalled();
     expect(await violationsInBothThemes()).toEqual([]);
@@ -89,7 +89,7 @@ describe("CollectDialog's bank and own ways to pay (7.2)", () => {
       />
     );
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).queryByText("Banka hesabı")).toBeNull();
+    expect(within(dialog).queryByText("Banka")).toBeNull();
     await pay(dialog);
     expect(onCollect).toHaveBeenCalledWith({
       amount: 5000,
@@ -199,7 +199,7 @@ describe("PaymentLines", () => {
       amount: 60_000,
       bank: null,
     });
-    choose("2. ödemenin banka hesabı", "Garanti");
+    choose("2. ödemenin bankası", "Garanti");
     expect(onLines.mock.lastCall?.[0][1]).toMatchObject({ bank: "b2" });
     expect(await violationsInBothThemes()).toEqual([]);
     choose("2. ödemenin şekli", "Kart");
@@ -230,7 +230,7 @@ describe("PaymentLines", () => {
     );
     // The only bank is taken.
     expect(
-      screen.getByRole("combobox", { name: /banka hesabı/ }).textContent
+      screen.getByRole("combobox", { name: /ödemenin bankası/ }).textContent
     ).toContain("Ziraat");
   });
 

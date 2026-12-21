@@ -3119,6 +3119,25 @@ button.hd-wizard__step-button {
   gap: var(--hd-space-1) var(--hd-space-3);
 }
 
+/* ------------------------------------------------ A phone and its message (7.2) */
+
+.hd-phone-message {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--hd-space-1);
+}
+
+.hd-phone-message__phone {
+  white-space: nowrap;
+}
+
+/* A settings list longer than it shows (7.2). */
+.hd-record-list__more {
+  margin: var(--hd-space-2) 0 0;
+  color: var(--hd-text-2);
+}
+
 /* ------------------------------------------------ Signature (7.2) */
 
 /* As wide as the paper's signature box; a full-width pad would push the form off the screen. */

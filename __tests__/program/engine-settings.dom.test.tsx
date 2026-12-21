@@ -1,0 +1,801 @@
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { describe, expect, test, vi } from "vitest";
+
+import {
+  ImportPage,
+  ImportSettings,
+  MessageButton,
+  MessageDialog,
+  PhoneWithMessage,
+  RecordListSettings,
+  SAMPLE_TEXTS,
+  SampleSettings,
+  useCompanySettings,
+  useMessageTextSettings,
+  useSettingsForm,
+} from "../../lib/program-react";
+import type {
+  MessageDialogProps,
+  SettingsSectionState,
+} from "../../lib/program-react";
+import { RECORD_TEXTS } from "../../lib/records";
+import { product } from "../records/support/products";
+import { violationsInBothThemes } from "../support/dom";
+import {
+  press,
+  programWith,
+  refusal,
+  renderEngine,
+  renderProgram,
+  type,
+} from "./engine-support";
+
+const settle = async (): Promise<void> => {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+};
+
+const valueOf = (label: string | RegExp): string =>
+  (screen.getByLabelText(label) as HTMLInputElement).value;
+
+/** A section as `SettingsPage` draws it: its content and its save. */
+const Section = ({
+  use,
+}: {
+  use: () => SettingsSectionState;
+}): ReactElement => {
+  const section = use();
+  return (
+    <>
+      {section.content}
+      <output data-testid="state">
+        {section.isSaving ? "saving" : section.isDirty ? "dirty" : "clean"}
+      </output>
+      <button onClick={() => void section.onSave()}>Kaydet</button>
+    </>
+  );
+};
+const state = (): string | null => screen.getByTestId("state").textContent;
+
+const CONFLICT = refusal(
+  "Bu kayıt başka bir yerde değişti.",
+  [],
+  "VERSION_CONFLICT"
+);
+
+describe("useCompanySettings", () => {
+  const COMPANY = {
+    name: "Yılmaz Ltd.",
+    legal_name: null,
+    tax_office: "Kadıköy",
+    tax_number: "1234567890",
+    phone: "+902161234567",
+    email: null,
+    address: null,
+    district: null,
+    city: "İstanbul",
+    postal_code: null,
+    first_name: null,
+    last_name: null,
+    version: 4,
+  };
+  const setup = async (answers: Record<string, unknown>) => {
+    const program = programWith({
+      "core.company.get": COMPANY,
+      "core.company.logo": null,
+      ...answers,
+    });
+    renderProgram(
+      program,
+      <Section use={() => useCompanySettings({ texts: { city: "Şehir" } })} />
+    );
+    await settle();
+    return program;
+  };
+
+  test("should save the details over the version read, empty ones cleared", async () => {
+    const program = await setup({
+      "core.company.save": (input: unknown) => ({
+        ...COMPANY,
+        ...(input as object),
+        version: 5,
+      }),
+    });
+    expect(state()).toBe("clean");
+    expect(valueOf("Şehir")).toBe("İstanbul");
+    expect(await violationsInBothThemes()).toEqual([]);
+    type(/Firma adı/, " Yılmaz Oto ");
+    type("Vergi dairesi", "");
+    expect(state()).toBe("dirty");
+    await press("Kaydet");
+    expect(program.inputs("core.company.save")).toEqual([
+      expect.objectContaining({
+        version: 4,
+        name: "Yılmaz Oto",
+        tax_office: null,
+      }),
+    ]);
+    expect(screen.getByText("Firma bilgileri kaydedildi.")).toBeTruthy();
+    expect(valueOf(/Firma adı/)).toBe("Yılmaz Oto");
+    expect(state()).toBe("clean");
+    await press("Kaydet");
+    expect(program.inputs("core.company.save")[1]).toEqual(
+      expect.objectContaining({ version: 5 })
+    );
+  });
+
+  test("should start empty in a new file and need the name", async () => {
+    const program = await setup({
+      "core.company.get": null,
+      "core.company.save": { ...COMPANY, version: 1 },
+    });
+    await press("Kaydet");
+    expect(screen.getByText("Firma adını yazın.")).toBeTruthy();
+    expect(program.inputs("core.company.save")).toEqual([]);
+    type(/Firma adı/, "Yeni");
+    await press("Kaydet");
+    expect(program.inputs("core.company.save")[0]).not.toHaveProperty(
+      "version"
+    );
+  });
+
+  test("should save the details as they are, and say a fault plainly", async () => {
+    let isBroken = false;
+    await setup({
+      "core.company.save": () => {
+        if (isBroken) throw new Error("ipc");
+        return { ...COMPANY, version: 5 };
+      },
+    });
+    await press("Kaydet");
+    expect(screen.getByText("Firma bilgileri kaydedildi.")).toBeTruthy();
+    isBroken = true;
+    await press("Kaydet");
+    expect(screen.queryByText("ipc")).toBeNull();
+  });
+
+  test("should ask the owner's name of a company with a T.C. number", async () => {
+    await setup({});
+    expect(screen.queryByLabelText("Sahibin adı")).toBeNull();
+    type("Vergi no", "123 456 789 01");
+    expect(screen.getByLabelText("Sahibin adı")).toBeTruthy();
+  });
+
+  test("should put a refusal under its field, a hidden one too", async () => {
+    await setup({
+      "core.company.save": refusal("Bilgiler hatalı.", [
+        { field: "tax_number", message: "Vergi no geçersiz." },
+        { field: "first_name", message: "Ad çok uzun." },
+        { field: "ghost", message: "Yok." },
+      ]),
+    });
+    await press("Kaydet");
+    expect(screen.getByText("Vergi no geçersiz.")).toBeTruthy();
+    expect(screen.getByText("Ad çok uzun.")).toBeTruthy();
+    expect(screen.queryByText("Bilgiler hatalı.")).toBeNull();
+  });
+
+  test("should keep what was typed over another window's change, then save over it", async () => {
+    let version = 4;
+    const program = await setup({
+      "core.company.get": () => ({ ...COMPANY, version }),
+      "core.company.save": (input: unknown) =>
+        (input as { version: number }).version === version
+          ? { ...COMPANY, ...(input as object), version: version + 1 }
+          : CONFLICT,
+    });
+    version = 7;
+    type(/Firma adı/, "Benimki");
+    await press("Kaydet");
+    expect(screen.getByText(CONFLICT.message)).toBeTruthy();
+    expect(valueOf(/Firma adı/)).toBe("Benimki");
+    await press("Kaydet");
+    expect(program.inputs("core.company.save")[1]).toEqual(
+      expect.objectContaining({ version: 7, name: "Benimki" })
+    );
+  });
+
+  test("should keep the version it has when the newer one cannot be read, and say a fault plainly", async () => {
+    let reads = 0;
+    const program = await setup({
+      "core.company.get": () => {
+        reads += 1;
+        if (reads > 1) throw new Error("ipc");
+        return COMPANY;
+      },
+      "core.company.save": (input: unknown) => {
+        if ((input as { name: string }).name === "Bozuk")
+          throw new Error("SQLITE");
+        return CONFLICT;
+      },
+    });
+    type(/Firma adı/, "Benimki");
+    await press("Kaydet");
+    await press("Kaydet");
+    expect(program.inputs("core.company.save")[1]).toEqual(
+      expect.objectContaining({ version: 4 })
+    );
+    type(/Firma adı/, "Bozuk");
+    await press("Kaydet");
+    expect(screen.getByText("İşlem yapılamadı. Yeniden deneyin.")).toBeTruthy();
+    expect(screen.queryByText("SQLITE")).toBeNull();
+  });
+
+  test("should keep what is typed while it saves", async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    await setup({
+      "core.company.save": () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    type(/Firma adı/, "Bir");
+    await press("Kaydet");
+    expect(state()).toBe("saving");
+    type(/Firma adı/, "Bir iki");
+    await act(async () => {
+      answer({ ...COMPANY, name: "Bir", version: 5 });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(valueOf(/Firma adı/)).toBe("Bir iki");
+    expect(state()).toBe("dirty");
+  });
+
+  test("should show no form when the company cannot be read, and try again", async () => {
+    let isBroken = true;
+    await setup({
+      "core.company.get": () => {
+        if (isBroken) throw new Error("disk");
+        return COMPANY;
+      },
+    });
+    expect(screen.queryByLabelText(/Firma adı/)).toBeNull();
+    expect(state()).toBe("clean");
+    isBroken = false;
+    await press("Yeniden dene");
+    expect(valueOf(/Firma adı/)).toBe("Yılmaz Ltd.");
+  });
+});
+
+const TEXTS = [
+  {
+    kind: "ready",
+    label: "Aracınız hazır",
+    setting: "messaging.text.ready",
+    marks: ["plaka"],
+  },
+  {
+    kind: "due",
+    label: "Bakım zamanı",
+    setting: "messaging.text.due",
+    marks: [],
+    rows: 5,
+  },
+] as const;
+
+describe("useMessageTextSettings", () => {
+  const STORED = {
+    "messaging.text.ready": { value: "{plaka} hazır.", version: 2 },
+    "messaging.text.due": { value: null, version: null },
+  };
+  const setup = async (answers: Record<string, unknown>) => {
+    const program = programWith({ "core.settings.get": STORED, ...answers });
+    renderProgram(
+      program,
+      <Section
+        use={() =>
+          useMessageTextSettings({
+            texts: TEXTS,
+            commonMarks: { recipient: "danışan" },
+          })
+        }
+      />
+    );
+    await settle();
+    return program;
+  };
+
+  test("should name the marks of each text and save only the ones that changed", async () => {
+    const program = await setup({ "core.settings.save": 1 });
+    expect(
+      screen.getByText(
+        "{danışan}, {plaka}, {firma} ve {telefon} her mesajda kendi değeriyle yazılır."
+      )
+    ).toBeTruthy();
+    expect(await violationsInBothThemes()).toEqual([]);
+    await press("Kaydet");
+    expect(screen.getByText("Mesaj metni boş kalmaz.")).toBeTruthy();
+    expect(program.inputs("core.settings.save")).toEqual([]);
+    type("Bakım zamanı", " Bakım zamanınız geldi. ");
+    await press("Kaydet");
+    expect(program.inputs("core.settings.save")).toEqual([
+      { key: "messaging.text.due", value: "Bakım zamanınız geldi." },
+    ]);
+    expect(screen.getByText("Kaydedildi.")).toBeTruthy();
+    type("Bakım zamanı", "Bakım zamanı.");
+    await press("Kaydet");
+    expect(program.inputs("core.settings.save")[1]).toEqual({
+      key: "messaging.text.due",
+      value: "Bakım zamanı.",
+      version: 1,
+    });
+  });
+
+  test("should use the engine's own channels and try a failed read again", async () => {
+    let isBroken = true;
+    const program = programWith({
+      "own.get": () => {
+        if (isBroken) throw new Error("disk");
+        return STORED;
+      },
+    });
+    renderProgram(
+      program,
+      <Section
+        use={() =>
+          useMessageTextSettings({ texts: TEXTS, channels: { get: "own.get" } })
+        }
+      />
+    );
+    await settle();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await press("Kaydet");
+    expect(program.inputs("core.settings.save")).toEqual([]);
+    isBroken = false;
+    await press("Yeniden dene");
+    expect(valueOf("Aracınız hazır")).toBe("{plaka} hazır.");
+  });
+});
+
+describe("useSettingsForm", () => {
+  type Hours = { opens: string; closes: string };
+  const Form = (): ReactElement => {
+    const { form, setForm, errors, isDirty, save } = useSettingsForm<Hours>({
+      keys: ["a", "b"],
+      read: (values) => ({
+        opens: String(values["a"]),
+        closes: String(values["b"]),
+      }),
+      write: ({ opens, closes }) => ({ a: opens, b: closes }),
+    });
+    return (
+      <>
+        <input
+          aria-label="Açılış"
+          value={form?.opens ?? ""}
+          onChange={(event) =>
+            setForm({ ...(form as Hours), opens: event.target.value })
+          }
+        />
+        <input
+          aria-label="Kapanış"
+          value={form?.closes ?? ""}
+          onChange={(event) =>
+            setForm({
+              opens: "",
+              ...form,
+              closes: event.target.value,
+            })
+          }
+        />
+        <p data-testid="errors">{JSON.stringify(errors)}</p>
+        <p data-testid="dirty">{String(isDirty)}</p>
+        <button onClick={() => void save()}>Kaydet</button>
+      </>
+    );
+  };
+  const VALUES = {
+    a: { value: "09:00", version: 1 },
+    b: { value: "18:00", version: 1 },
+  };
+
+  test("should not take what is typed before the settings are read", async () => {
+    renderProgram(
+      programWith({ "core.settings.get": () => new Promise(() => undefined) }),
+      <Form />
+    );
+    type("Kapanış", "x");
+    expect(valueOf("Kapanış")).toBe("");
+  });
+
+  test("should write nothing when nothing changed, and say a fault plainly", async () => {
+    const program = programWith({
+      "core.settings.get": VALUES,
+      "core.settings.save": () => {
+        throw new Error("ipc");
+      },
+    });
+    renderProgram(program, <Form />);
+    await settle();
+    await press("Kaydet");
+    expect(program.inputs("core.settings.save")).toEqual([]);
+    type("Açılış", "10:00");
+    await press("Kaydet");
+    expect(screen.getByText("İşlem yapılamadı. Yeniden deneyin.")).toBeTruthy();
+    expect(screen.getByTestId("dirty").textContent).toBe("true");
+  });
+
+  test("should keep the written part and name the refused one", async () => {
+    const program = programWith({
+      "core.settings.get": VALUES,
+      "core.settings.save": (input: unknown) =>
+        (input as { key: string }).key === "a"
+          ? 2
+          : refusal("Hatalı.", [
+              { field: "value.to", message: "Kapanış açılıştan sonra olmalı." },
+              { field: "key", message: "Bilinmiyor." },
+            ]),
+    });
+    renderProgram(program, <Form />);
+    await settle();
+    type("Açılış", "10:00");
+    type("Kapanış", "08:00");
+    await press("Kaydet");
+    expect(screen.getByTestId("errors").textContent).toBe(
+      '{"b.to":"Kapanış açılıştan sonra olmalı."}'
+    );
+    expect(screen.getByTestId("dirty").textContent).toBe("true");
+    await press("Kaydet");
+    expect(
+      program
+        .inputs("core.settings.save")
+        .map((input) => (input as { key: string }).key)
+    ).toEqual(["a", "b", "b"]);
+  });
+
+  test("should not overwrite a value written elsewhere until the user saves again", async () => {
+    let version = 1;
+    const program = programWith({
+      "core.settings.get": () => ({
+        ...VALUES,
+        a: { value: "07:00", version },
+      }),
+      "core.settings.save": (input: unknown) =>
+        (input as { version: number }).version === version
+          ? version + 1
+          : CONFLICT,
+    });
+    renderProgram(program, <Form />);
+    await settle();
+    version = 5;
+    type("Açılış", "10:00");
+    await press("Kaydet");
+    expect(screen.getByText(CONFLICT.message)).toBeTruthy();
+    expect(valueOf("Açılış")).toBe("10:00");
+    await press("Kaydet");
+    expect(program.inputs("core.settings.save")[1]).toEqual({
+      key: "a",
+      value: "10:00",
+      version: 5,
+    });
+    expect(screen.getByTestId("dirty").textContent).toBe("false");
+  });
+
+  test("should keep the version it has when the newer one cannot be read", async () => {
+    let reads = 0;
+    const program = programWith({
+      "core.settings.get": () => {
+        reads += 1;
+        if (reads > 1) throw new Error("ipc");
+        return VALUES;
+      },
+      "core.settings.save": CONFLICT,
+    });
+    renderProgram(program, <Form />);
+    await settle();
+    type("Açılış", "10:00");
+    await press("Kaydet");
+    await press("Kaydet");
+    expect(program.inputs("core.settings.save")[1]).toEqual({
+      key: "a",
+      value: "10:00",
+      version: 1,
+    });
+  });
+});
+
+describe("MessageDialog", () => {
+  const setup = async (
+    answers: Record<string, unknown>,
+    props: Partial<MessageDialogProps> = {}
+  ) => {
+    const onClose = vi.fn();
+    const program = programWith({
+      "core.settings.get": {
+        "messaging.text.ready": {
+          value: "Sayın {müşteri}, {plaka} hazır. {firma} {telefon}",
+        },
+      },
+      "core.company.get": { name: "Yılmaz Oto", phone: "+902161234567" },
+      ...answers,
+    });
+    renderProgram(
+      program,
+      <MessageDialog
+        texts={TEXTS}
+        asks={[{ kind: "ready", values: { plaka: "34 ABC 12" } }]}
+        recipient={{ name: "Ayşe", phone: "+905321234567" }}
+        onClose={onClose}
+        {...props}
+      />
+    );
+    await settle();
+    return { program, onClose };
+  };
+
+  test("should open the program's text filled with the record's and the company's values", async () => {
+    const { program } = await setup({});
+    expect(valueOf("Mesaj")).toMatch(
+      /^Sayın Ayşe, 34 ABC 12 hazır\. Yılmaz Oto .*216.*45.*67$/
+    );
+    expect(program.inputs("core.settings.get")).toEqual([
+      { keys: ["messaging.text.ready", "messaging.text.due"] },
+    ]);
+  });
+
+  test("should do without a company, a stored text or a known kind", async () => {
+    await setup(
+      { "core.company.get": null },
+      {
+        asks: [
+          { kind: "ready", values: { plaka: "1" } },
+          { kind: "due", values: {} },
+          { kind: "other", values: {} },
+        ],
+      }
+    );
+    expect(valueOf("Mesaj")).toContain("Sayın Ayşe, 1 hazır.");
+    fireEvent.click(screen.getByText("Bakım zamanı"));
+    expect(valueOf("Mesaj")).toBe("");
+    expect(screen.getByText("other")).toBeTruthy();
+  });
+
+  test("should read the engine's own channels, and say a failure and close", async () => {
+    const { onClose } = await setup(
+      { "own.settings": refusal("Metinler okunamadı.") },
+      { channels: { settings: "own.settings", company: "own.company" } }
+    );
+    expect(screen.getByText("Metinler okunamadı.")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test("should write from a row without opening the row", () => {
+    const onRow = vi.fn();
+    const onWrite = vi.fn();
+    renderProgram(
+      programWith({}),
+      <table>
+        <tbody>
+          <tr onClick={onRow}>
+            <td>
+              <PhoneWithMessage phone="+905321234567" onWrite={onWrite} />
+              <PhoneWithMessage
+                phone="+905321234567"
+                onWrite={onWrite}
+                label="Hatırlat"
+              />
+              <MessageButton onClick={onWrite} label="Çağır" />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    );
+    for (const name of ["Mesaj yaz", "Hatırlat", "Çağır"])
+      fireEvent.click(screen.getByRole("button", { name }));
+    expect(onWrite).toHaveBeenCalledTimes(3);
+    expect(onRow).not.toHaveBeenCalled();
+    expect(screen.getAllByText(/532/)).toHaveLength(2);
+  });
+});
+
+describe("RecordListSettings", () => {
+  const rows = [product("p1", { name: "Çay" }), product("p2", { name: null })];
+  const setup = async (
+    answers: Record<string, unknown> = {},
+    props: object = {}
+  ) => {
+    const program = programWith({
+      "products:list": { rows, total: 2 },
+      "products:save": (input: unknown) => ({
+        ok: true,
+        row: product("p9", input as object),
+      }),
+      ...answers,
+    });
+    renderEngine(
+      program,
+      <RecordListSettings
+        record="product"
+        label="Ürünler"
+        addLabel="Ürün ekle"
+        columns={[
+          {
+            key: "name",
+            label: "Ad",
+            render: (row) => String(row["name"] ?? "—"),
+          },
+        ]}
+        emptyMessage="Henüz ürün yok."
+        fields={["name"]}
+        {...props}
+      />
+    );
+    await settle();
+    return program;
+  };
+
+  test("should list the rows, open one and add another", async () => {
+    const onChanged = vi.fn();
+    const program = await setup({}, { onChanged, filters: { active: [true] } });
+    expect(program.inputs("products:list")).toEqual([
+      { limit: 200, filters: { active: [true] } },
+    ]);
+    expect(await violationsInBothThemes()).toEqual([]);
+    fireEvent.click(screen.getByText("Çay"));
+    await settle();
+    expect(screen.getByRole("dialog", { name: "Çay" })).toBeTruthy();
+    await press("Vazgeç");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(within(screen.getByRole("table")).getByText("—"));
+    await settle();
+    expect(screen.getByRole("dialog", { name: "Ürünler" })).toBeTruthy();
+    await press("Vazgeç");
+    await press("Ürün ekle");
+    type(/Ürün adı/, "Ayran");
+    await press("Kaydet");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(program.inputs("products:list")).toHaveLength(2);
+  });
+
+  test("should say how many it shows of a longer list", async () => {
+    await setup({ "products:list": { rows, total: 240 } });
+    expect(
+      screen.getByText("240 kayıttan ilk 2 tanesi gösteriliyor.")
+    ).toBeTruthy();
+    await press("Ürün ekle");
+    type(/Ürün adı/, "Ayran");
+    await press("Kaydet");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("should say a failed read instead of an empty list", async () => {
+    await setup({ "products:list": refusal("Liste okunamadı.") });
+    expect(screen.getByText("Liste okunamadı.")).toBeTruthy();
+    expect(screen.queryByText("Henüz ürün yok.")).toBeNull();
+  });
+});
+
+describe("SampleSettings", () => {
+  test("should delete the sample in one step, after asking", async () => {
+    let rows = 12;
+    const onCleared = vi.fn();
+    renderProgram(
+      programWith({
+        "sample.status": () => ({ rows }),
+        "sample.clear": () => {
+          const cleared = rows;
+          rows = 0;
+          return { rows: cleared };
+        },
+      }),
+      <SampleSettings onCleared={onCleared} />
+    );
+    await settle();
+    expect(screen.getByText(SAMPLE_TEXTS.some(12))).toBeTruthy();
+    await press(SAMPLE_TEXTS.clear);
+    expect(screen.getByText(SAMPLE_TEXTS.answer)).toBeTruthy();
+    await press("Vazgeç");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await press(SAMPLE_TEXTS.clear);
+    await press(SAMPLE_TEXTS.clear);
+    expect(screen.getByText("12 örnek kayıt silindi.")).toBeTruthy();
+    expect(screen.getByText(SAMPLE_TEXTS.none)).toBeTruthy();
+    expect(onCleared).toHaveBeenCalledTimes(1);
+  });
+
+  test("should say why the sample was not deleted", async () => {
+    renderProgram(
+      programWith({
+        "sample.status": { rows: 3 },
+        "sample.clear": refusal("Örnek kayıt kullanılıyor."),
+      }),
+      <SampleSettings />
+    );
+    await settle();
+    await press(SAMPLE_TEXTS.clear);
+    await press(SAMPLE_TEXTS.clear);
+    expect(screen.getByText("Örnek kayıt kullanılıyor.")).toBeTruthy();
+    expect(screen.getByText(SAMPLE_TEXTS.some(3))).toBeTruthy();
+  });
+
+  test("should not take a failed read for a program without a sample", async () => {
+    renderProgram(
+      programWith({ "own.status": refusal("Okunamadı.") }),
+      <SampleSettings channels={{ status: "own.status" }} />
+    );
+    await settle();
+    expect(screen.getByText("Okunamadı.")).toBeTruthy();
+    expect(screen.queryByText(SAMPLE_TEXTS.none)).toBeNull();
+  });
+});
+
+describe("ImportSettings and ImportPage", () => {
+  const words = RECORD_TEXTS.importing;
+  const KINDS = [
+    { kind: "product", label: "Ürünler" },
+    { kind: "ghost", label: "Hayalet" },
+    { kind: "party.supplier", label: "Tedarikçiler" },
+  ];
+  const sheet = (name: string, rows: unknown[][]) => ({ name, rows });
+
+  test("should lead to the import", async () => {
+    const onStart = vi.fn();
+    renderProgram(programWith({}), <ImportSettings onStart={onStart} />);
+    await press("İçe aktarmayı başlat");
+    expect(onStart).toHaveBeenCalledTimes(1);
+  });
+
+  test("should offer the kinds the engine has and read the first sheet with rows", async () => {
+    const answers = [
+      { fileName: null, error: null, sheets: [] },
+      { fileName: null, error: "Dosya bozuk.", sheets: [] },
+      { fileName: "bos.xlsx", error: null, sheets: [sheet("Sayfa1", [])] },
+      {
+        fileName: "urunler.xlsx",
+        error: null,
+        sheets: [
+          sheet("Boş", []),
+          sheet("Ürünler", [
+            ["Ürün adı", null, 5],
+            ["Çay", null, 1],
+          ]),
+        ],
+      },
+    ];
+    const onDone = vi.fn();
+    renderEngine(
+      programWith({
+        "transfer.import.kinds": KINDS,
+        "transfer:read-sheet": () => answers.shift(),
+      }),
+      <ImportPage onDone={onDone} />
+    );
+    await settle();
+    expect(screen.queryByText("Hayalet")).toBeNull();
+    await press(words.pick);
+    expect(screen.getByText("Dosya seçilmedi.")).toBeTruthy();
+    await press(words.pick);
+    expect(screen.getByText(/Dosya bozuk\./)).toBeTruthy();
+    await press(words.pick);
+    expect(screen.getByText(/Bu dosyada satır yok/)).toBeTruthy();
+    await press(words.pick);
+    expect(screen.getByText("urunler.xlsx · 1 satır")).toBeTruthy();
+    // Another kind starts its own import.
+    fireEvent.click(screen.getByRole("radio", { name: "Tedarikçiler" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Tedarikçiler" }));
+    expect(screen.queryByText("urunler.xlsx · 1 satır")).toBeNull();
+    await press("Vazgeç");
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  test("should not ask what to import when there is one kind, and say when there is none", async () => {
+    const one = renderEngine(
+      programWith({ "own.kinds": KINDS.slice(0, 1) }),
+      <ImportPage channel="own.kinds" />
+    );
+    await settle();
+    expect(screen.queryByText("Ne aktarılacak?")).toBeNull();
+    await press("Vazgeç");
+    expect(screen.getByRole("button", { name: words.pick })).toBeTruthy();
+    one.unmount();
+    renderEngine(programWith({ "transfer.import.kinds": [] }), <ImportPage />);
+    await settle();
+    expect(
+      screen.getByText("Bu programda dosyadan aktarılacak kayıt yok.")
+    ).toBeTruthy();
+  });
+});

@@ -75,6 +75,7 @@ export {
   useNavigation,
   useOptionalNavigation,
 } from "./react/navigation/navigation";
+export { useOpen } from "./react/navigation/use-open";
 export type {
   ContentCardProps,
   TableCardProps,

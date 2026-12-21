@@ -1,0 +1,95 @@
+import {
+  PatternState,
+  SettingsGroup,
+  SettingsRow,
+  WriteButton,
+} from "@handijitcom/app-kit/react";
+import { SAMPLE_CHANNELS } from "@handijitcom/engine-kit";
+import { ConfirmDialog, toast, UIVariant } from "@handijitcom/ui";
+import { useState } from "react";
+import type { ReactElement } from "react";
+
+import { withOwnTexts } from "../own-texts";
+import type { OwnTexts } from "../own-texts";
+import { useProgramClient } from "../program-context";
+import { sayError } from "../say-error";
+import { useLoad } from "../use-load";
+
+const SAMPLE_TEXTS = Object.freeze({
+  title: "Örnek veri",
+  row: "Örnek kayıtlar",
+  none: "Örnek kayıt yok.",
+  some: (rows: number) =>
+    `${String(rows)} örnek kayıt var; adlarında "(örnek)" yazar.`,
+  clear: "Örnek veriyi sil",
+  nothingToClear: "Silinecek örnek kayıt yok.",
+  question: "Örnek veri silinsin mi?",
+  answer: "Yalnız örnek kayıtlar silinir; sizin girdikleriniz kalır.",
+  cleared: (rows: number) => `${String(rows)} örnek kayıt silindi.`,
+});
+
+/** Ayarlar › Örnek veri (7.2): the sample rows the first start loaded, deleted in one step. */
+const SampleSettings = ({
+  channels,
+  texts,
+  onCleared,
+}: {
+  channels?: Partial<Record<"status" | "clear", string>>;
+  texts?: OwnTexts<typeof SAMPLE_TEXTS>;
+  onCleared?: () => void;
+}): ReactElement => {
+  const client = useProgramClient();
+  const names = { ...SAMPLE_CHANNELS, ...channels };
+  const words = withOwnTexts(SAMPLE_TEXTS, texts);
+  const [isAsking, setAsking] = useState(false);
+  const status = useLoad(
+    () => client.run<{ rows: number }>(names.status),
+    [names.status]
+  );
+  const rows = status.data?.rows ?? 0;
+  return (
+    <SettingsGroup title={words.title}>
+      <PatternState
+        isLoading={status.data === null}
+        error={status.error}
+        onRetry={status.reload}
+        skeletonRows={2}
+      >
+        <SettingsRow
+          label={words.row}
+          hint={rows === 0 ? words.none : words.some(rows)}
+        >
+          <WriteButton
+            variant={UIVariant.SECONDARY}
+            disabled={rows === 0}
+            disabledReason={words.nothingToClear}
+            onClick={() => setAsking(true)}
+          >
+            {words.clear}
+          </WriteButton>
+        </SettingsRow>
+      </PatternState>
+      <ConfirmDialog
+        isOpen={isAsking}
+        title={words.question}
+        description={words.answer}
+        confirmLabel={words.clear}
+        kind="destructive"
+        onClose={() => setAsking(false)}
+        onConfirm={async () => {
+          try {
+            const done = await client.run<{ rows: number }>(names.clear);
+            toast.success(words.cleared(done.rows));
+            onCleared?.();
+          } catch (error) {
+            toast.error(sayError(error));
+          }
+          setAsking(false);
+          status.reload();
+        }}
+      />
+    </SettingsGroup>
+  );
+};
+
+export { SAMPLE_TEXTS, SampleSettings };

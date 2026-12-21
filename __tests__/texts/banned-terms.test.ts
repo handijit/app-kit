@@ -14,8 +14,10 @@ import {
   RETURN_ENTRY_KEYS,
   SALES_KEYS,
   SHELL_KEYS,
+  TIMELINE_KEYS,
   WIZARD_KEYS,
 } from "../../lib/react";
+import * as programReact from "../../lib/program-react";
 
 // A word's sample for a text with a hole: a name, a count, a date.
 const SAMPLES = ["Örnek", 2, 3, 4] as const;
@@ -53,6 +55,7 @@ const KEYS = {
   RETURN_ENTRY_KEYS,
   SALES_KEYS,
   SHELL_KEYS,
+  TIMELINE_KEYS,
   WIZARD_KEYS,
 };
 
@@ -63,6 +66,7 @@ describe("the kit's default texts", () => {
     ["DEFAULT_LABELS", DEFAULT_LABELS],
     ["RECORD_TEXTS", RECORD_TEXTS],
     ["APP_KIT_UI_LABELS", APP_KIT_UI_LABELS],
+    ...Object.entries(programReact).filter(([name]) => name.endsWith("_TEXTS")),
     ...Object.entries(KEYS).map(
       ([name, keys]) =>
         [name, keys.map(({ label, group }) => ({ label, group }))] as const

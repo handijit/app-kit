@@ -1,5 +1,9 @@
 import { createProgramClient } from "@handijitcom/app-kit";
-import type { ProgramBridge, RouteLike } from "@handijitcom/app-kit";
+import type {
+  AppKitLabelOverrides,
+  ProgramBridge,
+  RouteLike,
+} from "@handijitcom/app-kit";
 import { syncTheme } from "@handijitcom/electron/renderer";
 import { UpdateBanner, UpdateGate } from "@handijitcom/electron/update-ui";
 import { ProgramLogo } from "@handijitcom/program-identity/react";
@@ -67,6 +71,8 @@ type ProgramFrameProps<Route extends RouteLike> = {
   tours?: readonly GuidedTour<Route>[];
   /** The tour the first start offers, once (`TOUR_OFFER_SEEN`); default the first of `tours`. */
   offerTour?: string;
+  /** The kit's words the program says its own way (7.2; `AppKitProvider`'s `labels`). */
+  labels?: AppKitLabelOverrides;
   /** Draws the current screen. */
   children: (route: Route) => ReactNode;
 };
@@ -76,7 +82,7 @@ const TOUR_OFFER_SEEN = "tour-offer";
 
 type InnerProps<Route extends RouteLike> = Omit<
   ProgramFrameProps<Route>,
-  "initial" | "firstRun"
+  "initial" | "firstRun" | "labels"
 >;
 
 /** The first start's mark (3.1.1): set when it is done or skipped, so it shows once. */
@@ -194,6 +200,7 @@ const Inner = <Route extends RouteLike>({
  */
 const ProgramFrame = <Route extends RouteLike>({
   initial,
+  labels,
   ...props
 }: ProgramFrameProps<Route>): ReactElement => {
   const client = useMemo(
@@ -203,7 +210,7 @@ const ProgramFrame = <Route extends RouteLike>({
   // The page follows main's theme (light, dark or the system's), Ayarlar and the OS alike.
   useEffect(() => syncTheme(), []);
   return (
-    <AppKitProvider>
+    <AppKitProvider {...(labels === undefined ? {} : { labels })}>
       <UpdateGate productName={props.name}>
         <LicenseGate
           programName={props.name}

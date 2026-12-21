@@ -136,6 +136,12 @@ describe("SignatureField", () => {
     act(() => sign(container.querySelector("canvas") as HTMLCanvasElement));
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  test("should be named by the kit's word and described only when there is something to say", () => {
+    const { container } = renderUi(<SignatureField onChange={vi.fn()} />);
+    expect(screen.getByText("İmza")).toBeTruthy();
+    expect(container.querySelector('[aria-invalid="true"]')).toBeNull();
+  });
 });
 
 describe("tourTargets", () => {
