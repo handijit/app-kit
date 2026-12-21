@@ -86,10 +86,37 @@ export {
   useInCard,
 } from "./react/layout/content-card";
 export type {
+  DebtorRow,
+  DebtorsTableProps,
+} from "./react/account/debtors-table";
+export { DebtorsTable } from "./react/account/debtors-table";
+export type {
+  PaymentLinesProps,
+  PaymentRow,
+} from "./react/account/payment-lines";
+export { PaymentLines } from "./react/account/payment-lines";
+export type {
+  BankOption,
+  PaymentMethod,
+  PaymentMethodOption,
+} from "./react/account/payment-methods";
+export type {
+  DuplicateCandidate,
+  DuplicateNoticeProps,
+} from "./react/duplicates/duplicate-notice";
+export { DuplicateNotice } from "./react/duplicates/duplicate-notice";
+export type { ReferenceProps } from "./react/fields/reference";
+export { Reference } from "./react/fields/reference";
+export type { WholeNumberInputProps } from "./react/fields/whole-number-input";
+export { WholeNumberInput } from "./react/fields/whole-number-input";
+export type { SignatureFieldProps } from "./react/signature/signature-field";
+export { SignatureField } from "./react/signature/signature-field";
+export type { TourTarget } from "./react/onboarding/tour-targets";
+export { tourTargets } from "./react/onboarding/tour-targets";
+export type {
   AccountBalance,
   CollectDialogProps,
   CustomerSideCardProps,
-  PaymentMethod,
   StatementRange,
   StatementRow,
   StatementTableProps,

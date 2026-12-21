@@ -154,6 +154,33 @@ type TemplateLabels = {
     transfer: string;
     amountRequired: string;
     collectFailed: string;
+    /** The bank account a transfer goes to (7.2). */
+    bank: string;
+    bankPlaceholder: string;
+    bankRequired: string;
+    /** A document paid in several ways (7.2): each line by its place, then the balance. */
+    payments: string;
+    paymentMethodOf: (line: number) => string;
+    paymentAmountOf: (line: number) => string;
+    bankOf: (line: number) => string;
+    addPayment: string;
+    removePayment: (line: number) => string;
+    /** Why "Ödeme ekle" waits. */
+    nothingRemains: string;
+    total: string;
+    paid: string;
+    remaining: string;
+    change: string;
+    overpaid: (amount: string) => string;
+    /** Who owes, how much and since when (7.2). */
+    debtors: string;
+    debtorsEmpty: string;
+    oldestDebt: string;
+    dueDate: string;
+    overdue: string;
+    overdueDays: (days: number) => string;
+    selectAll: string;
+    selectRow: (name: string) => string;
     customer: string;
     phone: string;
     goToCustomer: string;
@@ -264,6 +291,30 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     transfer: "Havale",
     amountRequired: "Tahsil edilecek tutarı yazın.",
     collectFailed: "Tahsilat kaydedilemedi",
+    bank: "Banka hesabı",
+    bankPlaceholder: "Banka hesabı seçin",
+    bankRequired: "Paranın geldiği banka hesabını seçin.",
+    payments: "Ödemeler",
+    paymentMethodOf: (line) => `${String(line)}. ödemenin şekli`,
+    paymentAmountOf: (line) => `${String(line)}. ödemenin tutarı`,
+    bankOf: (line) => `${String(line)}. ödemenin banka hesabı`,
+    addPayment: "Ödeme ekle",
+    removePayment: (line) => `${String(line)}. ödemeyi kaldır`,
+    nothingRemains: "Ödenecek tutar kalmadı.",
+    total: "Toplam",
+    paid: "Ödenen",
+    remaining: "Kalan",
+    change: "Para üstü",
+    overpaid: (amount) =>
+      `Ödemeler toplamı ${amount} aşıyor. Tutarı düzeltin; para üstü yalnız nakitten verilir.`,
+    debtors: "Borçlular",
+    debtorsEmpty: "Borcu olan müşteri yok.",
+    oldestDebt: "En eski açık borç",
+    dueDate: "Vade",
+    overdue: "Gecikme",
+    overdueDays: (days) => `${String(days)} gün`,
+    selectAll: "Tümünü seç",
+    selectRow: (name) => `${name} satırını seç`,
     customer: "Müşteri",
     phone: "Telefon",
     goToCustomer: "Müşteriye git",

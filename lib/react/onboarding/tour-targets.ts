@@ -1,0 +1,70 @@
+/**
+ * The targets a program's guided tours point at (TASARIM §11 "Rehber turları"): a step's element
+ * found by what the user reads, never by an internal id.
+ */
+
+/** A tour step's target: the element, or null while it is not on the screen. */
+type TourTarget = () => Element | null;
+
+/** An element's name: its label (an icon button's), else its visible text, spaces folded. */
+const textOf = (element: Element): string =>
+  (element.getAttribute("aria-label") ?? element.textContent)
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** The elements of `selector`, the tour's own card left out. */
+const outsideTour = (selector: string): Element[] =>
+  [...document.querySelectorAll(selector)].filter(
+    (element) => element.closest("[data-ui-tour]") === null
+  );
+
+/** The first element of `selector` whose visible text is `name`. */
+const named =
+  (selector: string, name: string): TourTarget =>
+  () =>
+    outsideTour(selector).find((element) => textOf(element) === name) ?? null;
+
+/** The targets of app-kit's screens. */
+const tourTargets = Object.freeze({
+  /** A menu item by its name. */
+  menu: (name: string): TourTarget => named("nav a, nav button", name),
+  /** A screen's action by its name: in the top bar or on the page (a record's header, a list's ⋯). */
+  action: (name: string): TourTarget =>
+    named(".hd-shell-bar__end button, .hd-tpl button", name),
+  /** A button anywhere on the page by its name. */
+  button: (name: string): TourTarget => named("button", name),
+  /** A tab by its name; the count after it ("Kalemler2") is left out. */
+  tab:
+    (name: string): TourTarget =>
+    () =>
+      outsideTour('[role="tab"]').find((element) => {
+        const text = textOf(element);
+        return text.startsWith(name) && /^\d*$/.test(text.slice(name.length));
+      }) ?? null,
+  /** A list's first row: its first cell, or the record's link in it, opens the record. */
+  firstRow: (): Element | null => {
+    const cell = document.querySelector('tbody tr[data-row-index="0"] td');
+    return cell?.querySelector("button, a") ?? cell;
+  },
+  /** A list's first row, whole: what a step asking for a click on the row points at. */
+  listRow: (): Element | null =>
+    document.querySelector('tbody tr[data-row-index="0"]'),
+  /** A record page's header: its name, its state and its balance. */
+  recordHeader: ".hd-tpl--record > header",
+  /** A record page's next step: the last button of its header ("Tamamla", "Fatura kes" …). */
+  nextStep: (): Element | null =>
+    [...document.querySelectorAll(".hd-tpl--record > header button")].at(-1) ??
+    null,
+  /** A list's search box by its placeholder. */
+  search:
+    (placeholder: string): TourTarget =>
+    () =>
+      outsideTour("input").find(
+        (element) => element.getAttribute("placeholder") === placeholder
+      ) ?? null,
+  /** A column's heading by its name. */
+  column: (name: string): TourTarget => named("th", name),
+});
+
+export type { TourTarget };
+export { tourTargets };

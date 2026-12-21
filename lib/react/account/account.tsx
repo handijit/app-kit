@@ -11,7 +11,6 @@ import {
   MoneyText,
   ReadOnlyValue,
   RecordLink,
-  SegmentedControl,
   StatusBadge,
   UISize,
   UIVariant,
@@ -23,7 +22,14 @@ import type { ReactElement } from "react";
 
 import { ContentCard, TableCard } from "../layout/content-card";
 import { PatternState } from "../patterns/pattern-state";
+import { Choice } from "../fields/choice";
 import { useAppKit } from "../provider/app-kit-provider";
+import { methodsOf } from "./payment-methods";
+import type {
+  BankOption,
+  PaymentMethod,
+  PaymentMethodOption,
+} from "./payment-methods";
 
 /**
  * A customer's account, the cari kart (4.2, UX.md item 8, ux/oto-servis.md §1.2): its state, its
@@ -285,19 +291,24 @@ const StatementTable = ({
   );
 };
 
-type PaymentMethod = "cash" | "card" | "transfer";
-
-type CollectDialogProps = {
+type CollectDialogProps<Method extends string = PaymentMethod> = {
   isOpen: boolean;
   onClose: () => void;
   /** The amount offered (kuruş): the current debt. */
   suggested: number;
-  /** The ways to pay offered; default Nakit, Kart, Havale. */
-  methods?: readonly PaymentMethod[];
+  /** The ways to pay offered, a program's own with its name; default Nakit, Kart, Havale. */
+  methods?: readonly (Method | PaymentMethodOption<Method>)[];
+  /**
+   * The bank accounts a transfer goes to (7.2): asked for when there are two or more, one alone
+   * is taken; without them no bank is asked for.
+   */
+  banks?: readonly BankOption[];
   /** Records the collection; a thrown error is shown in the dialog, which stays open. */
   onCollect: (payment: {
     amount: number;
-    method: PaymentMethod;
+    method: Method;
+    /** The bank account's id, when the way to pay goes to one. */
+    bank?: string;
   }) => void | Promise<void>;
   /** "Tahsil et · Ahmet Kara". */
   title?: string;
@@ -305,36 +316,48 @@ type CollectDialogProps = {
 };
 
 /**
- * "Tahsil et" (UX.md item 8): one 480 dialog, the amount (the debt offered; a part may be paid)
- * and the way to pay. Opened from the customer, the work record and the invoice alike.
+ * "Tahsil et" (UX.md item 8): one 480 dialog, the amount (the debt offered; a part may be paid),
+ * the way to pay and a transfer's bank account. Opened from the customer, the work record and the
+ * invoice alike.
  */
-const CollectDialog = ({
+const CollectDialog = <Method extends string = PaymentMethod>({
   isOpen,
   onClose,
   suggested,
-  methods = ["cash", "card", "transfer"],
+  methods,
+  banks = [],
   onCollect,
   title,
   testId,
-}: CollectDialogProps): ReactElement => {
+}: CollectDialogProps<Method>): ReactElement => {
   const words = useAppKit().labels.templates.account;
+  const options = methodsOf(methods, words);
   const [amount, setAmount] = useState<number | null>(
     suggested > 0 ? suggested : null
   );
-  const [method, setMethod] = useState<PaymentMethod>(
-    methods[0] as PaymentMethod
+  const [method, setMethod] = useState<Method>(
+    (options[0] as (typeof options)[number]).value
   );
+  const [chosenBank, setBank] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [isTouched, setTouched] = useState(false);
   const isMissing = amount === null || amount <= 0;
+  const isToBank =
+    banks.length > 0 &&
+    options.some((option) => option.value === method && option.needsBank);
+  const bank = banks.length === 1 ? (banks[0] as BankOption).id : chosenBank;
   const submit = async (): Promise<void> => {
     setTouched(true);
-    if (isMissing) return;
+    if (isMissing || (isToBank && bank === null)) return;
     setSaving(true);
     setProblem(null);
     try {
-      await onCollect({ amount, method });
+      await onCollect({
+        amount,
+        method,
+        ...(isToBank && bank !== null ? { bank } : {}),
+      });
     } catch (error) {
       setProblem(failureText(words.collectFailed, error));
     } finally {
@@ -369,12 +392,33 @@ const CollectDialog = ({
           />
         )}
       </Field>
-      <SegmentedControl<PaymentMethod>
+      <Choice<Method>
         label={words.method}
         value={method}
         onChange={setMethod}
-        options={methods.map((value) => ({ value, label: words[value] }))}
+        options={options.map(({ value, label }) => ({ value, label }))}
       />
+      {isToBank && banks.length > 1 && (
+        <Field
+          label={words.bank}
+          isRequired
+          error={isTouched && bank === null ? words.bankRequired : undefined}
+        >
+          {(props) => (
+            <Choice
+              {...props}
+              mayBeEmpty
+              label={words.bank}
+              value={bank}
+              onChange={setBank}
+              options={banks.map(({ id, name }) => ({
+                value: id,
+                label: name,
+              }))}
+            />
+          )}
+        </Field>
+      )}
     </FormDialog>
   );
 };
@@ -462,7 +506,6 @@ export type {
   AccountBalance,
   CollectDialogProps,
   CustomerSideCardProps,
-  PaymentMethod,
   StatementRange,
   StatementRow,
   StatementTableProps,

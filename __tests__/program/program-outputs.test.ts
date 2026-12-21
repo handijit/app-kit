@@ -43,8 +43,8 @@ const setup = (
       })
     ),
   };
-  const writeFile = vi.fn(
-    async (_path: string, _bytes: Uint8Array): Promise<void> => undefined
+  const writeFile = vi.fn<(path: string, bytes: Uint8Array) => Promise<void>>(
+    async () => undefined
   );
   const handlers = createOutputHandlers<string>({
     data: { request: request as never },

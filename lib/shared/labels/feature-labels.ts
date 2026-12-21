@@ -116,6 +116,10 @@ type FeatureLabels = {
     optional: string;
   };
   dashboard: { label: string; refresh: string };
+  /** Records that look like the one being written (7.2). */
+  duplicates: { title: string; use: string; useOf: (name: string) => string };
+  /** A signature drawn on the screen (7.2). */
+  signature: { label: string; hint: string; clear: string; undo: string };
   calendar: {
     today: string;
     /** Why "Bugün" waits: today's range is on screen (2.1). */
@@ -323,6 +327,17 @@ const DEFAULT_FEATURE_LABELS: FeatureLabels = {
     optional: "isteğe bağlı",
   },
   dashboard: { label: "Pano", refresh: "Yenile" },
+  duplicates: {
+    title: "Bu bilgilerle bir kayıt var",
+    use: "Bunu kullan",
+    useOf: (name) => `Bunu kullan: ${name}`,
+  },
+  signature: {
+    label: "İmza",
+    hint: "Fare, kalem ya da parmakla imzalayın.",
+    clear: "Temizle",
+    undo: "Geri al",
+  },
   calendar: {
     today: "Bugün",
     todayShown: "Bugün gösteriliyor",

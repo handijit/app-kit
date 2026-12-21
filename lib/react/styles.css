@@ -3046,6 +3046,87 @@ button.hd-wizard__step-button {
   width: 10.5rem;
 }
 
+/* ------------------------------------------------ Payment lines (7.2) */
+
+.hd-payments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-rhythm);
+}
+
+.hd-payments__lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The way, its bank, the amount and "kaldır" on one line of a 640 dialog. */
+.hd-payments__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-payments__method,
+.hd-payments__bank {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.hd-payments__amount {
+  flex: 0 1 11rem;
+}
+
+.hd-payments__detail {
+  flex-basis: 100%;
+}
+
+.hd-payments__add {
+  align-self: flex-start;
+}
+
+.hd-payments__error {
+  margin: 0;
+  color: var(--hd-danger-fg);
+}
+
+/* ------------------------------------------------ Duplicates (7.2) */
+
+.hd-duplicates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-duplicates__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hd-space-2);
+}
+
+.hd-duplicates__name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--hd-space-1) var(--hd-space-3);
+}
+
+/* ------------------------------------------------ Signature (7.2) */
+
+/* As wide as the paper's signature box; a full-width pad would push the form off the screen. */
+.hd-signature {
+  width: 100%;
+  max-width: 30rem;
+}
+
 /* ------------------------------------------------ Company logo (4.4) */
 
 /* Ayarlar › Firma's logo: its label, its preview on white (the paper), its buttons. */
