@@ -123,6 +123,39 @@ describe("Comparison", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
+  test("should draw the pictures alone when no field is compared", async () => {
+    renderComparison({
+      fields: [],
+      media: [
+        {
+          id: "front",
+          label: "Ön",
+          items: [
+            <span key="a">giriş</span>,
+            <span key="b">teslim</span>,
+            <span key="c">ek</span>,
+          ],
+        },
+      ],
+    });
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.getByRole("region", { name: "Cari kart" }).textContent).toBe(
+      "ÖngirişSizin değişikliğinizteslimKayıttakiAyşe, 14:05ek"
+    );
+    // D has no differences to filter, so the key is left alone.
+    expect(
+      fireEvent.keyDown(screen.getByTestId("comparison"), { key: "d" })
+    ).toBe(true);
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("should say it is empty with neither a field nor a picture", () => {
+    renderComparison({ fields: [] });
+    expect(screen.getByText("Kayıt yok").textContent).toBe("Kayıt yok");
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
   test("should document its keys", () => {
     expect(COMPARISON_KEYS.map((key) => [key.id, key.shortcut])).toEqual([
       ["comparison.field", "ArrowDown"],

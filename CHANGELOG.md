@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.2.1] - 2026-12-22
+
+### Fixed
+
+- `Comparison` with no `fields` (pictures only) drew an empty table and the "Yalnız farklar" switch.
+  It draws the pictures alone, named by `label`, each side's `subtitle` under its picture; with
+  neither fields nor pictures it is empty.
+
 ## [7.2.0] - 2026-12-22
 
 The parts every engine needs once, moved out of the service engine (ORTAK-KATMAN §2.2), and the

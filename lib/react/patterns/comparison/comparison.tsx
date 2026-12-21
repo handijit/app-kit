@@ -32,6 +32,7 @@ type ComparisonMedia = {
 type ComparisonProps = {
   /** The comparison's accessible name. */
   label: string;
+  /** The compared fields; empty when only pictures are compared: no table, no "only differences". */
   fields: readonly ComparisonField[];
   sides: readonly ComparisonSide[];
   media?: readonly ComparisonMedia[];
@@ -115,6 +116,7 @@ const Comparison = ({
 }: ComparisonProps): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.comparison;
+  const hasFields = fields.length > 0;
   const [onlyDifferences, setOnlyDifferences] = useState(false);
   const base = useId();
   const tableRef = useRef<HTMLTableElement>(null);
@@ -146,7 +148,11 @@ const Comparison = ({
   };
 
   const onKeyDown = useShortcuts([
-    { shortcut: "D", run: () => setOnlyDifferences((value) => !value) },
+    {
+      shortcut: "D",
+      run: () => setOnlyDifferences((value) => !value),
+      isEnabled: hasFields,
+    },
     { shortcut: "Mod+Enter", run: apply, isEnabled: onResolve !== undefined },
   ]);
 
@@ -181,109 +187,118 @@ const Comparison = ({
       isLoading={isLoading}
       error={error}
       onRetry={onRetry}
-      isEmpty={sides.length === 0}
+      isEmpty={sides.length === 0 || (!hasFields && media.length === 0)}
     >
       <div className="hd-comparison" data-testid={testId} onKeyDown={onKeyDown}>
-        <div className="hd-comparison__bar">
-          <Switch
-            label={`${words.onlyDifferences} (D)`}
-            checked={onlyDifferences}
-            onChange={(event) => {
-              setOnlyDifferences(event.target.checked);
-            }}
-          />
-          {onResolve !== undefined &&
-            sides.map((side) => (
-              <Button
-                key={side.id}
-                variant={UIVariant.GHOST}
-                size={UISize.SMALL}
-                onClick={() => {
-                  setChoices(
-                    Object.fromEntries(
-                      [...differing].map((key) => [key, side.id])
-                    )
-                  );
+        {hasFields && (
+          <>
+            <div className="hd-comparison__bar">
+              <Switch
+                label={`${words.onlyDifferences} (D)`}
+                checked={onlyDifferences}
+                onChange={(event) => {
+                  setOnlyDifferences(event.target.checked);
                 }}
-              >
-                {words.takeAll(side.title)}
-              </Button>
-            ))}
-        </div>
-        <table
-          ref={tableRef}
-          className="hd-comparison__table"
-          aria-label={label}
-        >
-          <thead>
-            <tr>
-              <th scope="col">{words.field}</th>
-              {sides.map((side) => (
-                <th key={side.id} scope="col">
-                  {side.title}
-                  {side.subtitle !== undefined && (
-                    <span className="hd-comparison__subtitle">
-                      {side.subtitle}
-                    </span>
-                  )}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((field) => {
-              const differs = differing.has(field.key);
-              const chosen = choiceOf(field.key);
-              return (
-                <tr
-                  key={field.key}
-                  data-differs={differs || undefined}
-                  tabIndex={differs ? 0 : undefined}
-                  onKeyDown={
-                    differs
-                      ? (event) => onRowKeyDown(event, field.key)
-                      : undefined
-                  }
-                >
-                  <th scope="row">
-                    {field.label}
-                    {differs && (
-                      <span className="hd-comparison__badge">
-                        {words.different}
-                      </span>
-                    )}
-                  </th>
-                  {sides.map((side) => {
-                    const isChosen =
-                      onResolve !== undefined && differs && chosen === side.id;
-                    return (
-                      <td key={side.id} data-chosen={isChosen || undefined}>
-                        {onResolve !== undefined && differs ? (
-                          <label className="hd-comparison__choice">
-                            <input
-                              type="radio"
-                              name={`${base}-${field.key}`}
-                              checked={chosen === side.id}
-                              aria-label={`${field.label}: ${words.take(side.title)}`}
-                              onChange={() => {
-                                choose(field.key, side.id);
-                              }}
-                            />
-                            <span>{side.values[field.key]}</span>
-                          </label>
-                        ) : (
-                          side.values[field.key]
-                        )}
-                      </td>
-                    );
-                  })}
+              />
+              {onResolve !== undefined &&
+                sides.map((side) => (
+                  <Button
+                    key={side.id}
+                    variant={UIVariant.GHOST}
+                    size={UISize.SMALL}
+                    onClick={() => {
+                      setChoices(
+                        Object.fromEntries(
+                          [...differing].map((key) => [key, side.id])
+                        )
+                      );
+                    }}
+                  >
+                    {words.takeAll(side.title)}
+                  </Button>
+                ))}
+            </div>
+            <table
+              ref={tableRef}
+              className="hd-comparison__table"
+              aria-label={label}
+            >
+              <thead>
+                <tr>
+                  <th scope="col">{words.field}</th>
+                  {sides.map((side) => (
+                    <th key={side.id} scope="col">
+                      {side.title}
+                      {side.subtitle !== undefined && (
+                        <span className="hd-comparison__subtitle">
+                          {side.subtitle}
+                        </span>
+                      )}
+                    </th>
+                  ))}
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {shown.map((field) => {
+                  const differs = differing.has(field.key);
+                  const chosen = choiceOf(field.key);
+                  return (
+                    <tr
+                      key={field.key}
+                      data-differs={differs || undefined}
+                      tabIndex={differs ? 0 : undefined}
+                      onKeyDown={
+                        differs
+                          ? (event) => onRowKeyDown(event, field.key)
+                          : undefined
+                      }
+                    >
+                      <th scope="row">
+                        {field.label}
+                        {differs && (
+                          <span className="hd-comparison__badge">
+                            {words.different}
+                          </span>
+                        )}
+                      </th>
+                      {sides.map((side) => {
+                        const isChosen =
+                          onResolve !== undefined &&
+                          differs &&
+                          chosen === side.id;
+                        return (
+                          <td key={side.id} data-chosen={isChosen || undefined}>
+                            {onResolve !== undefined && differs ? (
+                              <label className="hd-comparison__choice">
+                                <input
+                                  type="radio"
+                                  name={`${base}-${field.key}`}
+                                  checked={chosen === side.id}
+                                  aria-label={`${field.label}: ${words.take(side.title)}`}
+                                  onChange={() => {
+                                    choose(field.key, side.id);
+                                  }}
+                                />
+                                <span>{side.values[field.key]}</span>
+                              </label>
+                            ) : (
+                              side.values[field.key]
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </>
+        )}
         {media.length > 0 && (
-          <section className="hd-comparison__media" aria-label={words.media}>
+          <section
+            className="hd-comparison__media"
+            aria-label={hasFields ? words.media : label}
+          >
             {media.map((item) => (
               <figure key={item.id} className="hd-comparison__figure">
                 <figcaption>{item.label}</figcaption>
@@ -293,6 +308,12 @@ const Comparison = ({
                       {picture}
                       <span className="hd-comparison__caption">
                         {sides[index]?.title}
+                        {/* With no table above, the side's subtitle is said here. */}
+                        {!hasFields && sides[index]?.subtitle !== undefined && (
+                          <span className="hd-comparison__subtitle">
+                            {sides[index].subtitle}
+                          </span>
+                        )}
                       </span>
                     </div>
                   ))}
