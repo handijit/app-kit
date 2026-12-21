@@ -48,6 +48,22 @@ const whatsAppSchema = z.object({
   text: z.string().min(1).max(WHATSAPP_TEXT_MAX),
 });
 
+/** An output of a record as main renders or saves it. */
+const outputItemSchema = z.object({
+  output: z.string().min(1),
+  record: z.string().min(1),
+  layout: z.string().min(1).optional(),
+  params: z.record(z.string(), z.unknown()).optional(),
+});
+
+/** The most records merged into one document. */
+const MAX_MERGED = 500;
+
+const savedFileSchema = z.object({
+  fileName: z.string().nullable(),
+  error: z.string().nullable(),
+});
+
 /** What the user has seen and closed, per installation. */
 const seenSchema = z.object({ seen: z.array(z.string()).default([]) });
 
@@ -116,6 +132,52 @@ const PROGRAM_CONTRACT = defineContract({
       output: z.object({
         opened: z.enum(["app", "web"]).nullable(),
         error: z.string().nullable(),
+      }),
+    },
+    // 7.2: a record's outputs rendered by the data process (`outputs.render`, `outputs.merge`,
+    // `outputs.excel`), a file an operation makes, the export and an import's spreadsheet.
+    "outputs:render": {
+      input: z.object({
+        items: z.array(outputItemSchema).min(1).max(MAX_MERGED),
+      }),
+      output: z.object({
+        document: z
+          .object({
+            html: z.string(),
+            title: z.string(),
+            widthMm: z.number(),
+            heightMm: z.number().optional(),
+          })
+          .nullable(),
+        error: z.string().nullable(),
+      }),
+    },
+    "outputs:excel": {
+      input: outputItemSchema.omit({ layout: true }),
+      output: savedFileSchema,
+    },
+    "outputs:save-file": {
+      input: z.object({
+        channel: z.string().min(1).max(200),
+        input: z.unknown(),
+        title: z.string().min(1).max(120).optional(),
+      }),
+      output: savedFileSchema,
+    },
+    "transfer:export-excel": {
+      input: z.object({ kinds: z.array(z.string().min(1)).min(1).optional() }),
+      output: savedFileSchema,
+    },
+    "transfer:read-sheet": {
+      output: savedFileSchema.extend({
+        sheets: z.array(
+          z.object({
+            name: z.string(),
+            rows: z.array(
+              z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))
+            ),
+          })
+        ),
       }),
     },
   },

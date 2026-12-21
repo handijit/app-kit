@@ -38,6 +38,25 @@ export {
   installTestFaults,
   recordOpenedLink,
 } from "./program/program-test-faults";
+export type { EngineStartOptions } from "./program/engine-program-options";
+export { engineProgramOptions } from "./program/engine-program-options";
+export type { OperationCall, OperationData } from "./program/operation-call";
+export { createOperationCall } from "./program/operation-call";
+export type { OperationJob } from "./program/operation-jobs";
+export { createOperationJobs } from "./program/operation-jobs";
+export type { LicenseTarget } from "./program/program-license";
+export { programLicense } from "./program/program-license";
+export type {
+  OutputDialog,
+  OutputHandlersOptions,
+  OutputItem,
+  ProgramOutputs,
+} from "./program/program-outputs";
+export {
+  createOutputHandlers,
+  MAX_IMPORT_ROWS,
+  OUTPUT_ERRORS,
+} from "./program/program-outputs";
 export type { WhatsAppHandlersOptions } from "./program/program-whatsapp";
 export {
   createWhatsAppHandlers,

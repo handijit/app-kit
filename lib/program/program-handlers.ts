@@ -8,17 +8,20 @@ import type {
   backupSettingsSchema,
   PROGRAM_CONTRACT,
 } from "./program-contract";
+import type { OutputChannel } from "./program-outputs";
+import { refusalOf } from "./refusal-of";
 import type { ProgramGuard } from "./program-guard";
 
 /**
- * The channels whose handlers are elsewhere: the documents' (`createDocumentHandlers`) and
- * WhatsApp's (`createWhatsAppHandlers`).
+ * The channels whose handlers are elsewhere: the documents' (`createDocumentHandlers`),
+ * WhatsApp's (`createWhatsAppHandlers`) and the outputs' (`createOutputHandlers`).
  */
 type DocumentChannel =
   | "document:print"
   | "document:save-pdf"
   | "document:preview"
-  | "external:whatsapp";
+  | "external:whatsapp"
+  | OutputChannel;
 
 type BackupSettingsValue = z.infer<typeof backupSettingsSchema>;
 
@@ -66,22 +69,6 @@ type ProgramHandlersOptions<Window> = {
   readonly guard: ProgramGuard;
   readonly dialog: DialogLike<Window>;
   readonly window: () => Window;
-};
-
-/** A data process's refusal as an answer: its code, its sentence and its fields; null for a fault. */
-const refusalOf = (error: unknown) => {
-  if (!(error instanceof Error)) return null;
-  const { code, fields } = error as Error & {
-    code?: unknown;
-    fields?: unknown;
-  };
-  if (typeof code !== "string") return null;
-  return {
-    ok: false as const,
-    code,
-    message: error.message,
-    fields: Array.isArray(fields) ? fields : [],
-  };
 };
 
 const entryOf = ({ fileName, kind, size, createdAt }: BackupEntry) => ({

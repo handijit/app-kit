@@ -1,5 +1,6 @@
 import { join } from "node:path";
 
+import { todayIso } from "@handijitcom/app-kit";
 import { bindSchedulerTray, createScheduler } from "@handijitcom/app-kit/main";
 import type { Job, Scheduler, StoredJob } from "@handijitcom/app-kit/main";
 import { createDataClient, forkDataProcess } from "@handijitcom/data/electron";
@@ -43,6 +44,8 @@ import {
 import { createProgramGuard } from "./program-guard";
 import type { ProgramGuard } from "./program-guard";
 import { createProgramHandlers } from "./program-handlers";
+import { createOutputHandlers } from "./program-outputs";
+import type { ProgramOutputs } from "./program-outputs";
 import { createWhatsAppHandlers } from "./program-whatsapp";
 
 /** Main's contract of a program: the program's channels (the license registers its own). */
@@ -108,6 +111,11 @@ type ProgramOptions = {
   readonly writeChannels: Iterable<string>;
   /** The program's own main-side channels (an engine's printing, files, attachments). */
   readonly extension?: ProgramExtension;
+  /**
+   * What the engine adds to the documents its data process renders (`outputs.render`): an
+   * output's name and a record's photos (7.2).
+   */
+  readonly outputs?: (context: ProgramExtensionContext) => ProgramOutputs;
   /**
    * The license (`createLicense` of `@handijitcom/license/main` for the build target `handijit`,
    * `createLocalLicense` for `test`), for the same product: started once the window is on screen,
@@ -237,6 +245,9 @@ const startProgram = async (
   const { license } = options;
   const guard = createProgramGuard({ license, writes: options.writeChannels });
 
+  // What a page's calls reach: a test build's faults included.
+  const pageData = faults === null ? data : faults.wrap(data);
+  const pageChannels: ReadonlySet<string> = new Set(options.channels);
   const extension = options.extension;
   const contract =
     extension === undefined
@@ -257,43 +268,61 @@ const startProgram = async (
     window: { preload: paths.preload, width: 1280, height: 800, title: name },
     // A printout's preview frames hd-doc:// with the document's own policy (electron 1.7).
     documentPreviews: true,
-    handlers: (started) => ({
-      ...(extension === undefined
-        ? {}
-        : (extension.handlers({
-            data,
-            window: () => started.showWindow(),
-            dialog,
-            folders,
-            guard,
-          }) as object)),
-      ...createDocumentHandlers({
-        createWindow: (title) =>
-          new BrowserWindow({ ...DOCUMENT_WINDOW_OPTIONS, title }) as never,
-        dialog,
+    handlers: (started) => {
+      const reach: ProgramExtensionContext = {
+        data,
         window: () => started.showWindow(),
-        documentsFolder: () => app.getPath("documents"),
-        writeFile: (path, bytes) => writeFile(path, bytes),
-        previewDocument: (html) => started.previewDocument(html),
-      }),
-      // 7.1: WhatsApp with a ready text; a test build records the link and opens nothing.
-      ...createWhatsAppHandlers({
-        hasApp: () => app.getApplicationNameForProtocol("whatsapp://") !== "",
-        open:
-          faults === null ? (url) => shell.openExternal(url) : recordOpenedLink,
-      }),
-      ...createProgramHandlers({
-        data: faults === null ? data : faults.wrap(data),
-        backup: () => ready().backup.service,
-        settings: () => ready().settings,
-        seen: () => ready().seen as never,
-        info: () => ({ name, product, version: app.getVersion() }),
-        channels: new Set(options.channels),
+        dialog,
+        folders,
         guard,
-        dialog,
-        window: () => started.showWindow(),
-      }),
-    }),
+      };
+      return {
+        // 7.2: the outputs, the export and an import's spreadsheet. They come first, so an engine
+        // that brings its own channels of the same names keeps them.
+        ...createOutputHandlers({
+          data: pageData,
+          dialog: dialog as never,
+          window: reach.window,
+          documentsFolder: () => app.getPath("documents"),
+          writeFile: (path, bytes) => writeFile(path, bytes),
+          today: () => todayIso(Date.now(), timeZone),
+          channels: pageChannels,
+          guard,
+          ...(options.outputs === undefined
+            ? {}
+            : { outputs: options.outputs(reach) }),
+        }),
+        ...(extension?.handlers(reach) as object | undefined),
+        ...createDocumentHandlers({
+          createWindow: (title) =>
+            new BrowserWindow({ ...DOCUMENT_WINDOW_OPTIONS, title }) as never,
+          dialog,
+          window: () => started.showWindow(),
+          documentsFolder: () => app.getPath("documents"),
+          writeFile: (path, bytes) => writeFile(path, bytes),
+          previewDocument: (html) => started.previewDocument(html),
+        }),
+        // 7.1: WhatsApp with a ready text; a test build records the link and opens nothing.
+        ...createWhatsAppHandlers({
+          hasApp: () => app.getApplicationNameForProtocol("whatsapp://") !== "",
+          open:
+            faults === null
+              ? (url) => shell.openExternal(url)
+              : recordOpenedLink,
+        }),
+        ...createProgramHandlers({
+          data: pageData,
+          backup: () => ready().backup.service,
+          settings: () => ready().settings,
+          seen: () => ready().seen as never,
+          info: () => ({ name, product, version: app.getVersion() }),
+          channels: pageChannels,
+          guard,
+          dialog,
+          window: () => started.showWindow(),
+        }),
+      };
+    },
     beforeWindow: async (started) => {
       logger = started.logger;
       const [settings, jobs, seen] = await Promise.all([

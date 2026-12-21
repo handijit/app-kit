@@ -3,6 +3,7 @@ import { basename, join } from "node:path";
 import type { Handlers } from "@handijitcom/electron/main";
 import type { z } from "zod";
 
+import { safeFileName } from "./safe-file-name";
 import type {
   documentPdfSchema,
   documentPrintSchema,
@@ -92,19 +93,6 @@ const withPolicy = (html: string): string => {
     : `<!doctype html><html><head>${meta}</head><body>${html}</body></html>`;
 };
 
-/** Characters no file name on Windows or macOS may hold. */
-const FORBIDDEN = '<>:"/\\|?*';
-
-/** A file name the user may keep: no folder, no forbidden character, `.pdf` at the end. */
-const pdfName = (name: string): string => {
-  const base =
-    [...basename(name)]
-      .filter((char) => char.charCodeAt(0) >= 32 && !FORBIDDEN.includes(char))
-      .join("")
-      .trim() || "belge";
-  return /\.pdf$/i.test(base) ? base : `${base}.pdf`;
-};
-
 /** Opens the document in a hidden window that cannot navigate or open another. */
 const openDocument = async (
   createWindow: DocumentHandlersOptions<unknown>["createWindow"],
@@ -188,7 +176,7 @@ const createDocumentHandlers = <Window>({
   }> => {
     const chosen = await dialog.showSaveDialog(window(), {
       title: "PDF olarak kaydedin",
-      defaultPath: join(documentsFolder(), pdfName(fileName)),
+      defaultPath: join(documentsFolder(), safeFileName(fileName, "pdf")),
       filters: [{ name: "PDF", extensions: ["pdf"] }],
     });
     if (chosen.canceled || chosen.filePath === undefined)

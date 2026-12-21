@@ -19,6 +19,11 @@ const PROGRAM_CHANNELS = Object.freeze({
     "document:save-pdf": true,
     "document:preview": true,
     "external:whatsapp": true,
+    "outputs:render": true,
+    "outputs:excel": true,
+    "outputs:save-file": true,
+    "transfer:export-excel": true,
+    "transfer:read-sheet": true,
   } as const),
   events: Object.freeze({}),
 });

@@ -130,6 +130,17 @@ export {
 } from "./shared/table/fit-columns";
 export type { TextOverrides } from "./shared/texts/merge-texts";
 export { fillText, mergeTexts } from "./shared/texts/merge-texts";
+export type { MessageTextDefinition } from "./shared/messages/fill-message";
+export {
+  COMMON_MESSAGE_MARKS,
+  fillMessage,
+  messageMoment,
+} from "./shared/messages/fill-message";
+export type {
+  PaymentBalance,
+  PaymentLine,
+} from "./shared/payments/payment-balance";
+export { paymentBalance } from "./shared/payments/payment-balance";
 export type { ReadOnlyNotice } from "./types/read-only-notice";
 export { PROGRAM_CHANNELS } from "./shared/program-channels";
 export {
@@ -152,7 +163,11 @@ export type {
   ProgramClient,
   ProgramDocument,
   ProgramInfo,
+  ProgramOutputItem,
+  ProgramPrintable,
   ProgramRefusal,
+  ProgramSavedFile,
+  ProgramSheets,
   ProgramWhatsAppAnswer,
 } from "./shared/program-client";
 export {

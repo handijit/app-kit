@@ -1,0 +1,354 @@
+import { describe, expect, test, vi } from "vitest";
+
+import {
+  createOutputHandlers,
+  MAX_IMPORT_ROWS,
+  OUTPUT_ERRORS,
+} from "../../lib/program/program-outputs";
+import type { ProgramOutputs } from "../../lib/program/program-outputs";
+
+const SHEET = {
+  html: "<p>Fatura</p>",
+  paper: "a4",
+  widthMm: 210,
+  heightMm: 297,
+};
+const TABLES = [{ name: "Cariler", columns: [], rows: [] }];
+
+const setup = (
+  answers: Record<string, unknown>,
+  { outputs, blocked }: { outputs?: ProgramOutputs; blocked?: string } = {}
+) => {
+  const request = vi.fn(
+    async (message: { channel?: string; type: string }): Promise<unknown> => {
+      const answer = answers[message.channel ?? message.type];
+      if (answer instanceof Error) throw answer;
+      return answer;
+    }
+  );
+  const dialog = {
+    showSaveDialog: vi.fn(
+      async (
+        _window: string,
+        options: { defaultPath: string }
+      ): Promise<{ canceled: boolean; filePath?: string }> => ({
+        canceled: false,
+        filePath: options.defaultPath,
+      })
+    ),
+    showOpenDialog: vi.fn(
+      async (): Promise<{ canceled: boolean; filePaths: string[] }> => ({
+        canceled: false,
+        filePaths: ["/gelen/liste.xlsx"],
+      })
+    ),
+  };
+  const writeFile = vi.fn(
+    async (_path: string, _bytes: Uint8Array): Promise<void> => undefined
+  );
+  const handlers = createOutputHandlers<string>({
+    data: { request: request as never },
+    dialog,
+    window: () => "window",
+    documentsFolder: () => "/Belgeler",
+    writeFile,
+    today: () => "2026-12-22",
+    channels: new Set(["invoice.xml"]),
+    guard: {
+      check: () =>
+        blocked === undefined
+          ? null
+          : { ok: false, code: "READ_ONLY", message: blocked, fields: [] },
+    } as never,
+    ...(outputs === undefined ? {} : { outputs }),
+  });
+  const run = (channel: keyof typeof handlers, input: unknown = {}) =>
+    (handlers[channel] as (value: unknown) => unknown)(input);
+  return { run, request, dialog, writeFile };
+};
+
+const refusal = (message?: string) => ({
+  ok: false,
+  ...(message === undefined ? {} : { message }),
+});
+
+const thrown = (message: string, code?: string) =>
+  Object.assign(new Error(message), code === undefined ? {} : { code });
+
+describe("outputs:render", () => {
+  test("should render one record at its sheet's size, named by itself", async () => {
+    const { run, request } = setup({
+      "outputs.render": { ok: true, value: { ...SHEET, title: "Etiket" } },
+    });
+    const item = { output: "invoice", record: "r1", layout: "a5" };
+    expect(await run("outputs:render", { items: [item] })).toEqual({
+      document: {
+        html: SHEET.html,
+        title: "Etiket",
+        widthMm: 210,
+        heightMm: 297,
+      },
+      error: null,
+    });
+    expect(request).toHaveBeenCalledWith({
+      type: "op",
+      channel: "outputs.render",
+      input: item,
+      actorId: null,
+    });
+  });
+
+  test("should merge several, each prepared, a roll without a height", async () => {
+    const { run, request } = setup(
+      {
+        "outputs.merge": {
+          ok: true,
+          value: { ...SHEET, paper: "receipt80", widthMm: 80 },
+        },
+      },
+      {
+        outputs: {
+          titleOf: () => "Fiş",
+          prepare: async (item) => ({ ...item, params: { images: [] } }),
+        },
+      }
+    );
+    const items = [
+      { output: "receipt", record: "r1" },
+      { output: "receipt", record: "r2" },
+    ];
+    expect(await run("outputs:render", { items })).toEqual({
+      document: { html: SHEET.html, title: "Fiş", widthMm: 80 },
+      error: null,
+    });
+    expect(request.mock.lastCall?.[0]).toMatchObject({
+      input: {
+        items: items.map((item) => ({ ...item, params: { images: [] } })),
+      },
+    });
+  });
+
+  test("should answer a refusal's sentence, its own when it has none, and pass a fault on", async () => {
+    const items = [{ output: "invoice", record: "r1" }];
+    const answer = async (value: unknown) =>
+      setup({ "outputs.render": value }).run("outputs:render", { items });
+    expect(await answer(refusal("Fatura yok."))).toEqual({
+      document: null,
+      error: "Fatura yok.",
+    });
+    expect(await answer(refusal())).toEqual({
+      document: null,
+      error: OUTPUT_ERRORS.render,
+    });
+    expect(await answer(thrown("Fatura silinmiş.", "NOT_FOUND"))).toEqual({
+      document: null,
+      error: "Fatura silinmiş.",
+    });
+    await expect(answer(thrown("boom"))).rejects.toThrow("boom");
+    expect(await answer({ ok: true, value: SHEET })).toMatchObject({
+      document: { title: "Belge" },
+    });
+  });
+});
+
+describe("outputs:excel", () => {
+  const item = { output: "statement", record: "r1" };
+
+  test("should write the tables as Excel, or as CSV when asked", async () => {
+    const { run, dialog, writeFile } = setup({
+      "outputs.excel": {
+        ok: true,
+        value: { fileName: "ekstre: 2026.xlsx", tables: TABLES },
+      },
+    });
+    expect(await run("outputs:excel", item)).toEqual({
+      fileName: "ekstre 2026.xlsx",
+      error: null,
+    });
+    expect(dialog.showSaveDialog).toHaveBeenLastCalledWith("window", {
+      title: "Excel dosyasını kaydedin",
+      defaultPath: "/Belgeler/ekstre 2026.xlsx",
+      filters: [{ name: "Excel", extensions: ["xlsx"] }],
+    });
+    expect([...(writeFile.mock.lastCall?.[1] ?? [])].slice(0, 2)).toEqual([
+      0x50, 0x4b,
+    ]);
+    await run("outputs:excel", { ...item, params: { format: "csv" } });
+    expect(dialog.showSaveDialog.mock.lastCall?.[1]).toMatchObject({
+      title: "CSV dosyasını kaydedin",
+      filters: [{ name: "CSV", extensions: ["csv"] }],
+    });
+  });
+
+  // Guard: a refusal without a sentence looked like a cancelled dialog.
+  test("should never answer a refusal as a cancel", async () => {
+    const { run, dialog } = setup({ "outputs.excel": refusal() });
+    expect(await run("outputs:excel", item)).toEqual({
+      fileName: null,
+      error: OUTPUT_ERRORS.file,
+    });
+    expect(dialog.showSaveDialog).not.toHaveBeenCalled();
+  });
+
+  test.each([{ canceled: true }, { canceled: false }])(
+    "should answer nothing for a closed dialog %j",
+    async (chosen) => {
+      const { run, dialog, writeFile } = setup({
+        "outputs.excel": {
+          ok: true,
+          value: { fileName: "a.xlsx", tables: TABLES },
+        },
+      });
+      dialog.showSaveDialog.mockResolvedValueOnce(chosen);
+      expect(await run("outputs:excel", item)).toEqual({
+        fileName: null,
+        error: null,
+      });
+      expect(writeFile).not.toHaveBeenCalled();
+    }
+  );
+
+  // Guard: a file open in Excel failed as an unnamed fault.
+  test("should say why the file was not written", async () => {
+    const { run, writeFile } = setup({
+      "outputs.excel": {
+        ok: true,
+        value: { fileName: "a.xlsx", tables: TABLES },
+      },
+    });
+    writeFile.mockRejectedValueOnce(new Error("EBUSY"));
+    expect(await run("outputs:excel", item)).toEqual({
+      fileName: null,
+      error: OUTPUT_ERRORS.write,
+    });
+  });
+});
+
+describe("outputs:save-file", () => {
+  const text = (bytes: Uint8Array | undefined) =>
+    new TextDecoder().decode(bytes);
+
+  test.each([
+    [
+      { fileName: "GIB2026.xml", xml: "<Invoice/>" },
+      "GIB2026.xml",
+      "XML",
+      "<Invoice/>",
+    ],
+    [{ fileName: "GIB2026", xml: "<a/>" }, "GIB2026.xml", "XML", "<a/>"],
+    [{ fileName: "liste", text: "satır" }, "liste.txt", "TXT", "satır"],
+    [{ fileName: "a.PDF", bytes: new Uint8Array([0x25]) }, "a.PDF", "PDF", "%"],
+    [{ fileName: "bos.txt" }, "bos.txt", "TXT", ""],
+  ])(
+    "should save the file %j where the user picks",
+    async (file, name, type, content) => {
+      const { run, dialog, writeFile } = setup({
+        "invoice.xml": { ok: true, value: file },
+      });
+      expect(
+        await run("outputs:save-file", {
+          channel: "invoice.xml",
+          input: { invoice: "f1" },
+        })
+      ).toEqual({ fileName: name, error: null });
+      expect(dialog.showSaveDialog.mock.lastCall?.[1]).toMatchObject({
+        title: "Dosyayı kaydedin",
+        filters: [{ name: type }],
+      });
+      expect(text(writeFile.mock.lastCall?.[1])).toBe(content);
+    }
+  );
+
+  test("should title the dialog as asked and answer the operation's refusal", async () => {
+    const { run, dialog } = setup({
+      "invoice.xml": { ok: true, value: { fileName: "a.xml", xml: "" } },
+    });
+    await run("outputs:save-file", {
+      channel: "invoice.xml",
+      title: "e-Fatura dosyasını kaydedin",
+    });
+    expect(dialog.showSaveDialog.mock.lastCall?.[1]).toMatchObject({
+      title: "e-Fatura dosyasını kaydedin",
+    });
+    expect(
+      await setup({ "invoice.xml": refusal("Vergi no eksik.") }).run(
+        "outputs:save-file",
+        { channel: "invoice.xml" }
+      )
+    ).toEqual({ fileName: null, error: "Vergi no eksik." });
+  });
+
+  test("should reach no channel outside the program's, and no write past the guard", async () => {
+    const outside = setup({});
+    expect(
+      await outside.run("outputs:save-file", { channel: "secret" })
+    ).toEqual({ fileName: null, error: OUTPUT_ERRORS.unknown });
+    const locked = setup({}, { blocked: "Lisans geçerli değil." });
+    expect(
+      await locked.run("outputs:save-file", { channel: "invoice.xml" })
+    ).toEqual({ fileName: null, error: "Lisans geçerli değil." });
+    expect(outside.request).not.toHaveBeenCalled();
+    expect(locked.request).not.toHaveBeenCalled();
+  });
+});
+
+describe("transfer", () => {
+  test("should export every kind or those named, under the day's name", async () => {
+    const { run, request } = setup({
+      "transfer.export.tables": { ok: true, value: TABLES },
+    });
+    expect(await run("transfer:export-excel")).toEqual({
+      fileName: "aktarim-2026-12-22.xlsx",
+      error: null,
+    });
+    expect(request.mock.lastCall?.[0]).toMatchObject({ input: {} });
+    await run("transfer:export-excel", { kinds: ["party"] });
+    expect(request.mock.lastCall?.[0]).toMatchObject({
+      input: { kinds: ["party"] },
+    });
+    expect(
+      await setup({ "transfer.export.tables": refusal() }).run(
+        "transfer:export-excel"
+      )
+    ).toEqual({ fileName: null, error: OUTPUT_ERRORS.file });
+  });
+
+  test("should read the picked spreadsheet's sheets", async () => {
+    const { run, request } = setup({
+      "read-sheet": {
+        ok: true,
+        sheets: [{ name: "Sayfa1", rows: [["Ad", 5, true, null]] }],
+      },
+    });
+    expect(await run("transfer:read-sheet")).toEqual({
+      fileName: "liste.xlsx",
+      sheets: [{ name: "Sayfa1", rows: [["Ad", 5, true, null]] }],
+      error: null,
+    });
+    expect(request).toHaveBeenCalledWith({
+      type: "read-sheet",
+      path: "/gelen/liste.xlsx",
+      maxRows: MAX_IMPORT_ROWS,
+    });
+  });
+
+  test("should answer an unreadable file's sentence and nothing for a closed dialog", async () => {
+    const broken = setup({
+      "read-sheet": { ok: false, message: "Dosya parolalı." },
+    });
+    expect(await broken.run("transfer:read-sheet")).toEqual({
+      fileName: "liste.xlsx",
+      sheets: [],
+      error: "Dosya parolalı.",
+    });
+    broken.dialog.showOpenDialog.mockResolvedValueOnce({
+      canceled: true,
+      filePaths: [],
+    });
+    expect(await broken.run("transfer:read-sheet")).toEqual({
+      fileName: null,
+      sheets: [],
+      error: null,
+    });
+  });
+});

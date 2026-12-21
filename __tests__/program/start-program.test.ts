@@ -1,3 +1,6 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const m = vi.hoisted(() => {
@@ -42,7 +45,7 @@ const m = vi.hoisted(() => {
         ) => listeners.set(name, listener)
       ),
     },
-    dialog: { showOpenDialog: vi.fn() },
+    dialog: { showOpenDialog: vi.fn(), showSaveDialog: vi.fn() },
     utilityProcess: { fork: vi.fn() },
     registry: {
       list: vi.fn((): { id: string; name: string }[] => []),
@@ -327,6 +330,45 @@ describe("startProgram", () => {
     ).toEqual({ ok: true, value: [] });
   });
 
+  test("should answer the outputs itself, with the engine's names and photos, unless the engine brings its own", async () => {
+    const titleOf = vi.fn(() => "Fatura");
+    const outputs = vi.fn(() => ({ titleOf }));
+    await startProgram({ ...OPTIONS, outputs });
+    expect(outputs).toHaveBeenCalledWith(
+      expect.objectContaining({ data: m.data })
+    );
+    m.data.request.mockResolvedValueOnce({
+      ok: true,
+      value: { html: "x", paper: "a4", widthMm: 210, heightMm: 297 },
+    });
+    expect(
+      await handlers()["outputs:render"]?.({
+        items: [{ output: "invoice", record: "r" }],
+      })
+    ).toMatchObject({ document: { title: "Fatura" } });
+    m.data.request.mockResolvedValueOnce({ ok: true, value: [] });
+    m.dialog.showSaveDialog.mockResolvedValueOnce({
+      canceled: false,
+      filePath: join(tmpdir(), "app-kit-yok", "klasor", "a.xlsx"),
+    });
+    // The write reaches the disk: a folder that is not there is the user's sentence.
+    expect(await handlers()["transfer:export-excel"]?.({})).toMatchObject({
+      fileName: null,
+      error: expect.stringContaining("Dosya kaydedilemedi."),
+    });
+    expect(m.dialog.showSaveDialog.mock.lastCall?.[0]).toBe("window");
+
+    const own = vi.fn(() => "own");
+    await startProgram({
+      ...OPTIONS,
+      extension: {
+        contract: { invoke: {}, events: {} },
+        handlers: () => ({ "outputs:excel": own }) as never,
+      },
+    });
+    expect(handlers()["outputs:excel"]?.()).toBe("own");
+  });
+
   test("should wait for the scheduler, the backup and the data process at quit", async () => {
     await startProgram(OPTIONS);
     const preventDefault = vi.fn();
@@ -523,6 +565,13 @@ describe("@handijitcom/app-kit/program", () => {
     expect(Object.keys(api).sort()).toEqual(
       [
         "BACKUP_JOB_ID",
+        "MAX_IMPORT_ROWS",
+        "OUTPUT_ERRORS",
+        "createOperationCall",
+        "createOperationJobs",
+        "createOutputHandlers",
+        "engineProgramOptions",
+        "programLicense",
         "PROGRAM_CONTRACT",
         "PROGRAM_IPC_CONTRACT",
         "backupSettingsSchema",

@@ -40,7 +40,7 @@ const ALLOWED_IMPORTS = {
     // The test faults' key, shared with the test side's `setProgramTestFault` (2.2).
     /^@handijitcom\/app-kit$/,
     /^@handijitcom\/app-kit\/main$/,
-    /^@handijitcom\/data\/(electron|node)$/,
+    /^@handijitcom\/data(\/(electron|node|sheet))?$/,
     /^@handijitcom\/electron(\/main)?$/,
     /^@handijitcom\/engine-kit$/,
     /^@handijitcom\/license(\/main)?$/,
@@ -48,8 +48,11 @@ const ALLOWED_IMPORTS = {
   // 3.0: no Electron, license or program logo (a domain's screens, a web panel).
   react: [...PAGE, ...DATA_CONTRACT],
   // ProgramFrame: the updater's gate, the license's gate and strip, the program's logo.
+  // 7.2: and the engine's frame over the record screens and engine-kit's channels.
   "program-react": [
     ...PAGE,
+    /^@handijitcom\/app-kit\/records$/,
+    /^@handijitcom\/engine-kit$/,
     /^@handijitcom\/app-kit\/react$/,
     /^@handijitcom\/electron\/(renderer|update-ui)$/,
     /^@handijitcom\/program-identity(\/react)?$/,

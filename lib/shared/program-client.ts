@@ -80,6 +80,36 @@ type ProgramWhatsAppAnswer = {
   readonly error: string | null;
 };
 
+/** An output of a record as main renders or saves it (`outputs.render`, `outputs.excel`). */
+type ProgramOutputItem = {
+  readonly output: string;
+  readonly record: string;
+  readonly layout?: string;
+  readonly params?: Readonly<Record<string, unknown>>;
+};
+
+/** A rendered document, ready to show and print; a roll has no height of its own. */
+type ProgramPrintable = {
+  readonly html: string;
+  readonly title: string;
+  readonly widthMm: number;
+  readonly heightMm?: number;
+};
+
+/** A file the user saved: its name (null: cancelled or not written) and why it was not. */
+type ProgramSavedFile = {
+  readonly fileName: string | null;
+  readonly error: string | null;
+};
+
+/** A spreadsheet the user picked, as its cells cross to the page. */
+type ProgramSheets = ProgramSavedFile & {
+  readonly sheets: readonly {
+    readonly name: string;
+    readonly rows: readonly (readonly (string | number | boolean | null)[])[];
+  }[];
+};
+
 /** The page's `window.desktop`, as `@handijitcom/electron`'s preload exposes it. */
 type ProgramBridge = {
   readonly invoke: (channel: string, input?: unknown) => Promise<unknown>;
@@ -94,6 +124,8 @@ type ProgramClient = {
   ) => Promise<ProgramAnswer<T>>;
   /** `call`, its refusal thrown as a `ProgramRefusalError`. */
   readonly run: <T>(channel: string, input?: unknown) => Promise<T>;
+  /** `call`'s answer as the data process gave it, for a record's client (`createRecordClient`). */
+  readonly answer: (channel: string, input?: unknown) => Promise<unknown>;
   /** What this user has seen and closed (a start checklist, a tip, the news of a version). */
   readonly seen: {
     readonly list: () => Promise<readonly string[]>;
@@ -136,6 +168,32 @@ type ProgramClient = {
      */
     readonly preview: (html: string) => Promise<string>;
   };
+  readonly outputs: {
+    /** One output's document, or several merged into one, with its record's photos. */
+    readonly render: (items: readonly ProgramOutputItem[]) => Promise<{
+      readonly document: ProgramPrintable | null;
+      readonly error: string | null;
+    }>;
+    /** An output's tables written to an Excel (or CSV, `params.format`) file. */
+    readonly excel: (
+      item: Omit<ProgramOutputItem, "layout">
+    ) => Promise<ProgramSavedFile>;
+    /** The file an operation makes (an e-invoice's XML), saved where the user picks. */
+    readonly saveFile: (request: {
+      readonly channel: string;
+      readonly input?: unknown;
+      /** The save dialog's title. */
+      readonly title?: string;
+    }) => Promise<ProgramSavedFile>;
+  };
+  readonly transfer: {
+    /** The records' tables in one Excel file, a sheet each; every kind unless named. */
+    readonly exportExcel: (
+      kinds?: readonly string[]
+    ) => Promise<ProgramSavedFile>;
+    /** A spreadsheet the user picks, read for an import's dry run. */
+    readonly readSheet: () => Promise<ProgramSheets>;
+  };
   readonly whatsapp: {
     /**
      * 7.1: the chat of a Turkish mobile phone opened with a ready text, which the user reads and
@@ -171,14 +229,17 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
     (input === undefined
       ? bridge.invoke(channel)
       : bridge.invoke(channel, input)) as Promise<T>;
+  const answer = (channel: string, input?: unknown): Promise<unknown> =>
+    invoke("program:invoke", { channel, input });
   const call = async <T>(channel: string, input?: unknown) =>
-    valueOf<T>(await invoke("program:invoke", { channel, input }));
+    valueOf<T>(await answer(channel, input));
   return {
+    answer,
     call,
     run: async <T>(channel: string, input?: unknown) => {
-      const answer = await call<T>(channel, input);
-      if (isRefusal(answer)) throw new ProgramRefusalError(answer);
-      return answer;
+      const value = await call<T>(channel, input);
+      if (isRefusal(value)) throw new ProgramRefusalError(value);
+      return value;
     },
     seen: {
       list: () => invoke("program:seen"),
@@ -200,6 +261,16 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
       preview: async (html) =>
         (await invoke<{ url: string }>("document:preview", { html })).url,
     },
+    outputs: {
+      render: (items) => invoke("outputs:render", { items }),
+      excel: (item) => invoke("outputs:excel", item),
+      saveFile: (request) => invoke("outputs:save-file", request),
+    },
+    transfer: {
+      exportExcel: (kinds) =>
+        invoke("transfer:export-excel", kinds === undefined ? {} : { kinds }),
+      readSheet: () => invoke("transfer:read-sheet"),
+    },
     whatsapp: {
       open: (message) => invoke("external:whatsapp", message),
     },
@@ -215,6 +286,10 @@ export type {
   ProgramBridge,
   ProgramClient,
   ProgramInfo,
+  ProgramOutputItem,
+  ProgramPrintable,
+  ProgramSavedFile,
+  ProgramSheets,
   ProgramWhatsAppAnswer,
 };
 export {

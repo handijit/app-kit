@@ -24,6 +24,13 @@ describe("createProgramClient", () => {
     await client.backups.saveSettings({ autoEnabled: false });
     await client.backups.chooseFolder();
     await client.whatsapp.open({ phone: "05321234567", text: "Hazır." });
+    const item = { output: "invoice", record: "r" };
+    await client.outputs.render([item]);
+    await client.outputs.excel(item);
+    await client.outputs.saveFile({ channel: "invoice.xml" });
+    await client.transfer.exportExcel();
+    await client.transfer.exportExcel(["party"]);
+    await client.transfer.readSheet();
     expect(invoke.mock.calls).toEqual([
       ["program:invoke", { channel: "records:list", input: { limit: 5 } }],
       ["program:info"],
@@ -35,10 +42,23 @@ describe("createProgramClient", () => {
       ["backup:save-settings", { autoEnabled: false }],
       ["backup:choose-folder"],
       ["external:whatsapp", { phone: "05321234567", text: "Hazır." }],
+      ["outputs:render", { items: [item] }],
+      ["outputs:excel", item],
+      ["outputs:save-file", { channel: "invoice.xml" }],
+      ["transfer:export-excel", {}],
+      ["transfer:export-excel", { kinds: ["party"] }],
+      ["transfer:read-sheet"],
     ]);
     for (const channel of new Set(invoke.mock.calls.map(([name]) => name)))
       expect(Object.keys(PROGRAM_CHANNELS.invoke)).toContain(channel);
   });
+});
+
+test("createProgramClient.answer should give the data process's answer untouched", async () => {
+  const client = createProgramClient({
+    invoke: async () => ({ ok: true, row: { id: "r" } }),
+  });
+  expect(await client.answer("a")).toEqual({ ok: true, row: { id: "r" } });
 });
 
 describe("createProgramClient.call", () => {

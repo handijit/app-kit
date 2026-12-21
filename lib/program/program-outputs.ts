@@ -1,0 +1,285 @@
+import { basename, extname, join } from "node:path";
+
+import { wireCell } from "@handijitcom/data";
+import type { ReadResult } from "@handijitcom/data";
+import { exportTables } from "@handijitcom/data/sheet";
+import type { Handlers } from "@handijitcom/electron/main";
+
+import type { PROGRAM_CONTRACT } from "./program-contract";
+import type { ProgramGuard } from "./program-guard";
+import { refusalOf } from "./refusal-of";
+import { safeFileName } from "./safe-file-name";
+
+/** The channels these handlers answer. */
+type OutputChannel =
+  | "outputs:render"
+  | "outputs:excel"
+  | "outputs:save-file"
+  | "transfer:export-excel"
+  | "transfer:read-sheet";
+
+/** An output of a record, as the page asks for it. */
+type OutputItem = {
+  readonly output: string;
+  readonly record: string;
+  readonly layout?: string | undefined;
+  readonly params?: Readonly<Record<string, unknown>> | undefined;
+};
+
+/** What an engine adds to the outputs its data process renders. */
+type ProgramOutputs = {
+  /** An output's name for people ("Fatura"), when its document names none itself. */
+  readonly titleOf?: (output: string) => string | undefined;
+  /**
+   * What main adds to an item before it is rendered: a record's photos, read where the files
+   * are (`params.images`). Default: the item as it is.
+   */
+  readonly prepare?: (item: OutputItem) => Promise<OutputItem>;
+};
+
+/** The part of Electron's `dialog` the outputs use. */
+type OutputDialog<Window> = {
+  readonly showOpenDialog: (
+    window: Window,
+    options: {
+      title: string;
+      filters: { name: string; extensions: string[] }[];
+      properties: "openFile"[];
+    }
+  ) => Promise<{ canceled: boolean; filePaths: string[] }>;
+  readonly showSaveDialog: (
+    window: Window,
+    options: {
+      title: string;
+      defaultPath: string;
+      filters: { name: string; extensions: string[] }[];
+    }
+  ) => Promise<{ canceled: boolean; filePath?: string }>;
+};
+
+type OutputHandlersOptions<Window> = {
+  readonly data: { readonly request: <T>(request: never) => Promise<T> };
+  readonly dialog: OutputDialog<Window>;
+  /** The program's window, the dialogs' parent. */
+  readonly window: () => Window;
+  /** The user's Documents folder, where a save dialog opens. */
+  readonly documentsFolder: () => string;
+  readonly writeFile: (path: string, bytes: Uint8Array) => Promise<void>;
+  /** The company's day (`YYYY-MM-DD`), for the export's file name. */
+  readonly today: () => string;
+  /** The data process's channels a page may call. */
+  readonly channels: ReadonlySet<string>;
+  readonly guard: ProgramGuard;
+  readonly outputs?: ProgramOutputs;
+};
+
+/** A printable document as the data process renders it (`outputs.render`, `outputs.merge`). */
+type Printed = {
+  readonly html: string;
+  readonly title?: string;
+  readonly paper: string;
+  readonly widthMm: number;
+  readonly heightMm: number;
+};
+
+/** A file an operation makes: its name and its content, one of three. */
+type MadeFile = {
+  readonly fileName: string;
+  readonly xml?: string;
+  readonly text?: string;
+  readonly bytes?: Uint8Array;
+};
+
+type Answer<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly message?: string };
+
+type Saved = { fileName: string | null; error: string | null };
+
+/** The most rows of a spreadsheet an import's dry run reads. */
+const MAX_IMPORT_ROWS = 50_000;
+
+const OUTPUT_ERRORS = Object.freeze({
+  render: "Belge hazırlanamadı. Yeniden deneyin.",
+  file: "Dosya hazırlanamadı. Yeniden deneyin.",
+  write:
+    "Dosya kaydedilemedi. Aynı adlı dosya açıksa kapatın, klasöre yazılabildiğini ve diskte yer olduğunu kontrol edip yeniden deneyin.",
+  unknown: "Bu işlem bu programda yok.",
+});
+
+const CANCELLED: Saved = Object.freeze({ fileName: null, error: null });
+const refused = (error: string): Saved => ({ fileName: null, error });
+
+/** A file's bytes: the operation's own, else its text (an XML names itself). */
+const bytesOf = (file: MadeFile): Uint8Array =>
+  file.bytes ?? new TextEncoder().encode(file.xml ?? file.text ?? "");
+
+/**
+ * Main's output channels every program gets (7.2): a document the data process renders (one
+ * record, or several merged into one) handed to the page as printable HTML (`DocumentPreview`
+ * shows, prints and saves it as a PDF; a roll has no height of its own), an output's tables
+ * written as Excel or CSV, the file an operation makes (an e-invoice's XML), the records' export
+ * and the spreadsheet of an import's dry run. Files are chosen in the system's dialogs; their
+ * paths stay in main. A refusal of the data process, and a file that could not be written, come
+ * back as their sentence (`error`); only a cancelled dialog answers nothing.
+ */
+const createOutputHandlers = <Window>({
+  data,
+  dialog,
+  window,
+  documentsFolder,
+  writeFile,
+  today,
+  channels,
+  guard,
+  outputs = {},
+}: OutputHandlersOptions<Window>): Pick<
+  Handlers<typeof PROGRAM_CONTRACT>,
+  OutputChannel
+> => {
+  const op = async <T>(
+    channel: string,
+    input: unknown,
+    fallback: string
+  ): Promise<{ readonly value: T } | { readonly error: string }> => {
+    const request = { type: "op", channel, input, actorId: null };
+    const answer = await data
+      .request<Answer<T>>(request as never)
+      .catch((error: unknown): Answer<T> => {
+        const refusal = refusalOf(error);
+        if (refusal === null) throw error;
+        return refusal;
+      });
+    return answer.ok
+      ? { value: answer.value }
+      : { error: answer.message ?? fallback };
+  };
+  const save = async (
+    title: string,
+    fileName: string,
+    filter: { name: string; extension: string },
+    bytes: () => Uint8Array
+  ): Promise<Saved> => {
+    const chosen = await dialog.showSaveDialog(window(), {
+      title,
+      defaultPath: join(
+        documentsFolder(),
+        safeFileName(fileName, filter.extension)
+      ),
+      filters: [{ name: filter.name, extensions: [filter.extension] }],
+    });
+    if (chosen.canceled || chosen.filePath === undefined) return CANCELLED;
+    try {
+      await writeFile(chosen.filePath, bytes());
+    } catch {
+      return refused(OUTPUT_ERRORS.write);
+    }
+    return { fileName: basename(chosen.filePath), error: null };
+  };
+  const prepare = (item: OutputItem): Promise<OutputItem> =>
+    outputs.prepare?.(item) ?? Promise.resolve(item);
+  return {
+    "outputs:render": async ({ items }) => {
+      const [first] = items as [OutputItem];
+      const ready = await Promise.all(items.map(prepare));
+      const printed = await op<Printed>(
+        ready.length === 1 ? "outputs.render" : "outputs.merge",
+        ready.length === 1 ? ready[0] : { items: ready },
+        OUTPUT_ERRORS.render
+      );
+      if ("error" in printed) return { document: null, error: printed.error };
+      const { html, title, paper, widthMm, heightMm } = printed.value;
+      return {
+        document: {
+          html,
+          title: title ?? outputs.titleOf?.(first.output) ?? "Belge",
+          widthMm,
+          ...(paper.startsWith("receipt") ? {} : { heightMm }),
+        },
+        error: null,
+      };
+    },
+    "outputs:excel": async (item) => {
+      const file = await op<{ fileName: string; tables: unknown[] }>(
+        "outputs.excel",
+        item,
+        OUTPUT_ERRORS.file
+      );
+      if ("error" in file) return refused(file.error);
+      // A report may be asked for as CSV (`params.format`); every other output is Excel.
+      const isCsv = item.params?.["format"] === "csv";
+      const format = isCsv ? "csv" : "xlsx";
+      return save(
+        isCsv ? "CSV dosyasını kaydedin" : "Excel dosyasını kaydedin",
+        file.value.fileName,
+        { name: isCsv ? "CSV" : "Excel", extension: format },
+        () => exportTables(file.value.tables as never, format)
+      );
+    },
+    "outputs:save-file": async ({ channel, input, title }) => {
+      if (!channels.has(channel)) return refused(OUTPUT_ERRORS.unknown);
+      const blocked = guard.check(channel);
+      if (blocked !== null) return refused(blocked.message);
+      const file = await op<MadeFile>(channel, input, OUTPUT_ERRORS.file);
+      if ("error" in file) return refused(file.error);
+      const extension =
+        extname(file.value.fileName).slice(1).toLowerCase() ||
+        (file.value.xml === undefined ? "txt" : "xml");
+      return save(
+        title ?? "Dosyayı kaydedin",
+        file.value.fileName,
+        { name: extension.toUpperCase(), extension },
+        () => bytesOf(file.value)
+      );
+    },
+    "transfer:export-excel": async ({ kinds }) => {
+      const tables = await op<unknown[]>(
+        "transfer.export.tables",
+        kinds === undefined ? {} : { kinds },
+        OUTPUT_ERRORS.file
+      );
+      if ("error" in tables) return refused(tables.error);
+      return save(
+        "Excel dosyasını kaydedin",
+        `aktarim-${today()}`,
+        { name: "Excel", extension: "xlsx" },
+        () => exportTables(tables.value as never, "xlsx")
+      );
+    },
+    "transfer:read-sheet": async () => {
+      const chosen = await dialog.showOpenDialog(window(), {
+        title: "İçe aktarılacak dosyayı seçin",
+        filters: [
+          {
+            name: "Excel ya da CSV",
+            extensions: ["xlsx", "xls", "csv", "txt"],
+          },
+        ],
+        properties: ["openFile"],
+      });
+      const path = chosen.canceled ? undefined : chosen.filePaths[0];
+      if (path === undefined) return { ...CANCELLED, sheets: [] };
+      const request = { type: "read-sheet", path, maxRows: MAX_IMPORT_ROWS };
+      const read = await data.request<ReadResult>(request as never);
+      return {
+        fileName: basename(path),
+        sheets: read.ok
+          ? read.sheets.map((sheet) => ({
+              name: sheet.name,
+              rows: sheet.rows.map((cells) => cells.map(wireCell)),
+            }))
+          : [],
+        error: read.ok ? null : read.message,
+      };
+    },
+  };
+};
+
+export type {
+  OutputChannel,
+  OutputDialog,
+  OutputHandlersOptions,
+  OutputItem,
+  ProgramOutputs,
+};
+export { createOutputHandlers, MAX_IMPORT_ROWS, OUTPUT_ERRORS };
