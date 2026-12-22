@@ -44,7 +44,7 @@ type RecordFieldProps = {
   resolve: (text: TextRef) => string;
   /** A `ref` field's display text for its current value ("Ankara Şubesi"). */
   display?: string;
-  /** A `ref-list` field's display texts of its current ids, by id (`useRefLabels`). */
+  /** The display texts of a `ref-list`'s ids or a `rows` field's references, by id (`useRefLabels`). */
   displays?: Readonly<Record<string, string>>;
   /** The choices of a `ref` field. */
   options?: RefOptions;
@@ -297,6 +297,8 @@ const controlOf = (
           control={control}
           isChecked={props.error !== undefined}
           isReadOnly={isReadOnly}
+          names={props.displays}
+          options={props.options}
           cell={controlOf}
         />
       );

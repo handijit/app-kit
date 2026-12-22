@@ -143,7 +143,8 @@ const rowsCellText = (
   column: FieldDef,
   value: unknown,
   yes: string,
-  label: (text: TextRef) => string
+  label: (text: TextRef) => string,
+  names: Readonly<Record<string, string>>
 ): string => {
   if (column.kind === "boolean") return value === true ? yes : "";
   if (isEmpty(value)) return "";
@@ -158,6 +159,8 @@ const rowsCellText = (
       column.options.find((option) => option.value === value)?.label ??
         String(value)
     );
+  // A reference by its name; one not read yet is blank, never its id.
+  if (column.kind === "ref") return names[value as string] ?? "";
   return String(value);
 };
 
@@ -170,7 +173,8 @@ const rowsText = (
   field: RowsField,
   rows: readonly unknown[],
   yes: string,
-  label: (text: TextRef) => string
+  label: (text: TextRef) => string,
+  names: Readonly<Record<string, string>> = {}
 ): string => {
   const columns = Object.entries(field.columns);
   return rows
@@ -181,7 +185,8 @@ const rowsText = (
             column as FieldDef,
             (row as RowsRow | null)?.[name],
             yes,
-            label
+            label,
+            names
           )
         )
         .reduce(
@@ -271,7 +276,7 @@ const displayValue = (
   texts: RecordTexts["values"],
   /** A label as shown: its term, or the text (`RecordTerms.label`). */
   label: (text: TextRef) => string,
-  /** The `ref` field's display text, from the row (`<field>__display`). */
+  /** The `ref` field's display text, from the row (`<field>__display`); a `rows` field's names by id. */
   display?: unknown
 ): string => {
   if (isEmpty(value)) return texts.empty;
@@ -311,7 +316,13 @@ const displayValue = (
         : listOf(value).map(String).join(", ");
     case "rows":
       return Array.isArray(value)
-        ? rowsText(field, value, texts.yes, label)
+        ? rowsText(
+            field,
+            value,
+            texts.yes,
+            label,
+            display as Record<string, string> | undefined
+          )
         : String(value);
     case "phone":
       return formatPhone(String(value)) ?? String(value);

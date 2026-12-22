@@ -18,6 +18,7 @@ import {
   valuesOf,
 } from "../../lib/records/fields/values";
 import type { RowsField } from "../../lib/records/fields/values";
+import { shownRefs } from "../../lib/records/list/use-ref-labels";
 
 const V = RECORD_TEXTS.validation;
 const label = (text: string | { term: string }): string =>
@@ -220,5 +221,34 @@ describe("ref-list and rows values", () => {
       );
     expect(fromWallInput("2026-12-13T09:30:15")).toBe("2026-12-13T09:30");
     expect(fromWallInput("")).toBeNull();
+  });
+
+  test("a rows field's references read by name in a list, blank until known", () => {
+    const PARTS = {
+      kind: "rows",
+      label: "Parçalar",
+      columns: {
+        part: { kind: "ref", label: "Parça", record: "part", display: "name" },
+        count: { kind: "integer", label: "Adet" },
+      },
+    } as unknown as FieldDef;
+    const row = {
+      parts: [
+        { part: "p1", count: 2 },
+        { part: "p2", count: 1 },
+      ],
+      tags: ["t1"],
+    };
+    const names = shownRefs(
+      (key, held) =>
+        key === "parts.part" && held[key] === "p1" ? "Boya" : undefined,
+      "parts",
+      PARTS,
+      row
+    );
+    expect(names).toEqual({ p1: "Boya" });
+    expect(show(PARTS, row.parts, names)).toBe("Boya | 2;  | 1");
+    expect(shownRefs(() => undefined, "parts", PARTS, {})).toEqual({});
+    expect(shownRefs(() => "Acil", "tags", TAGS, row)).toBe("Acil");
   });
 });

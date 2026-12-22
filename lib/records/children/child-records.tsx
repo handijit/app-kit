@@ -12,7 +12,7 @@ import type {
 } from "../definition";
 import { displayValue } from "../fields/values";
 import { useRecordList } from "../list/use-record-list";
-import { useRefLabels } from "../list/use-ref-labels";
+import { shownRefs, useRefLabels } from "../list/use-ref-labels";
 import type { RefLabels } from "../list/use-ref-labels";
 import type { RecordTerms } from "../terms";
 import { useRecordTexts } from "../texts";
@@ -111,7 +111,7 @@ const ChildList = ({
                 row[key],
                 texts.values,
                 terms.label,
-                refDisplay(key, row)
+                shownRefs(refDisplay, key, field, row)
               ),
           };
         }),

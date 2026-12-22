@@ -293,4 +293,44 @@ describe("RecordFormDialog", () => {
     expect(screen.getAllByText("Rize Çay A.Ş.").length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain("s9");
   });
+
+  test("a rows field's reference column: picked by name, its id never shown", async () => {
+    const definition = {
+      ...PRODUCT,
+      fields: {
+        name: PRODUCT.fields.name,
+        parts: {
+          kind: "rows" as const,
+          label: "Parçalar",
+          columns: {
+            part: {
+              kind: "ref" as const,
+              label: "Parça",
+              record: "supplier",
+              display: "name",
+            },
+            count: { kind: "integer" as const, label: "Adet" },
+          },
+        },
+      },
+    } as unknown as typeof PRODUCT;
+    const refLabels = vi.fn(async () => new Map([["p1", "Boya 6.0"]]));
+    const options = vi.fn(async () => [{ value: "p2", label: "Oksidan" }]);
+    render(
+      dialog({
+        definition,
+        terms: recordTerms(definition, term),
+        fields: ["name", "parts"],
+        initial: { parts: [{ part: "p1", count: 2 }] },
+        options,
+        refLabels,
+      })
+    );
+    await flush();
+    await flush();
+    expect(refLabels).toHaveBeenCalledWith("supplier", ["p1"]);
+    expect(options).toHaveBeenCalledWith("supplier", "");
+    expect(screen.getAllByText("Boya 6.0").length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain("p1");
+  });
 });

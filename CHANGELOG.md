@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.4.0] - 2026-12-22
+
+### Added
+
+- `RecordForm`, `RecordFormDialog`, `RecordScreen`: a `rows` field's `ref` column (engine-kit 2.3) is a
+  picker with main's search, its record's name in the list and the form, never its id. The peer
+  range stays: a definition with such a column needs that engine-kit anyway.
+
 ## [7.3.0] - 2026-12-22
 
 ### Added

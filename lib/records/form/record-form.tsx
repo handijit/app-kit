@@ -339,7 +339,7 @@ const RecordForm = ({
             source[key],
             texts.values,
             terms.label,
-            displayOf(source, key)
+            displayOf(source, key) ?? refNames.displays(key)
           ),
         ])
       ),
@@ -480,9 +480,7 @@ const RecordForm = ({
               onChange={(value) => change(key, value)}
               error={problems[key]}
               display={refNames.display(key)}
-              displays={
-                field.kind === "ref-list" ? refNames.displays(key) : undefined
-              }
+              displays={refNames.displays(key)}
               resolve={terms.label}
               options={options}
               isReadOnly={locked || field.readOnly === true}

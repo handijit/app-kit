@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 
 import type { RecordRow } from "../client";
-import type { RecordDefinition } from "../definition";
-import { useRefLabels } from "../list/use-ref-labels";
+import type { FieldDef, RecordDefinition } from "../definition";
+import { rowsNamesOf, useRefLabels } from "../list/use-ref-labels";
 import type { RefDisplay, RefLabels } from "../list/use-ref-labels";
 
 /**
@@ -12,8 +12,10 @@ import type { RefDisplay, RefLabels } from "../list/use-ref-labels";
 const namesOf = (
   refDisplay: RefDisplay,
   key: string,
+  field: FieldDef | undefined,
   row: Readonly<Record<string, unknown>>
 ): Record<string, string> => {
+  if (field?.kind === "rows") return rowsNamesOf(refDisplay, key, field, row);
   const ids = Array.isArray(row[key]) ? (row[key] as unknown[]) : [];
   return Object.fromEntries(
     ids.flatMap((id) => {
@@ -26,7 +28,7 @@ const namesOf = (
 type FormRefNames = {
   /** A `ref` field's name: the row's, else the form's current value's (a preset one too). */
   display: (key: string) => string | undefined;
-  /** A `ref-list` field's names by id, from the row and the form's current value. */
+  /** A `ref-list` field's names by id, or those of a `rows` field's references, from the row and the form's current value. */
   displays: (key: string) => Record<string, string>;
 };
 
@@ -51,8 +53,8 @@ const useFormRefNames = (
     display: (key) =>
       (row === null ? undefined : named(key, row)) ?? named(key, values),
     displays: (key) => ({
-      ...(row === null ? {} : namesOf(named, key, row)),
-      ...namesOf(named, key, values),
+      ...(row === null ? {} : namesOf(named, key, definition.fields[key], row)),
+      ...namesOf(named, key, definition.fields[key], values),
     }),
   };
 };

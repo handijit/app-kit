@@ -50,7 +50,7 @@ import { BulkBar } from "./list/bulk-bar";
 import { RecordFilters } from "./list/record-filters";
 import { useRecordList } from "./list/use-record-list";
 import type { DeletedView } from "./list/use-record-list";
-import { useRefLabels } from "./list/use-ref-labels";
+import { shownRefs, useRefLabels } from "./list/use-ref-labels";
 import type { RefLabels } from "./list/use-ref-labels";
 import { recordTerms } from "./terms";
 import type { TermLookup } from "./terms";
@@ -297,7 +297,7 @@ const RecordScreenContent = ({
               row[key],
               texts.values,
               terms.label,
-              refDisplay(key, row)
+              shownRefs(refDisplay, key, field, row)
             ),
         };
       }),

@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { PlusLg, Trash } from "react-bootstrap-icons";
 
+import type { RefOptions } from "../client";
 import type { FieldDef, TextRef } from "../definition";
 import { useRecordTexts } from "../texts";
 import { emptyRow, MAX_ROWS, rowsProblems } from "./values";
@@ -25,6 +26,9 @@ type CellControl = (
     onChange: (value: unknown) => void;
     resolve: (text: TextRef) => string;
     isReadOnly: boolean;
+    /** A reference cell's name and its choices. */
+    display?: string;
+    options?: RefOptions;
   },
   control: FieldChildProps
 ) => ReactNode;
@@ -43,6 +47,10 @@ type RowsEditorProps = {
   /** Whether the cells' problems are shown: the form has found the field wrong. */
   isChecked: boolean;
   isReadOnly: boolean;
+  /** The names of the rows' references by id. */
+  names?: Readonly<Record<string, string>>;
+  /** The choices of a reference column. */
+  options?: RefOptions;
   cell: CellControl;
 };
 
@@ -78,6 +86,8 @@ const RowsEditor = ({
   control,
   isChecked,
   isReadOnly,
+  names = {},
+  options,
   cell,
 }: RowsEditorProps): ReactElement => {
   const texts = useRecordTexts();
@@ -206,6 +216,8 @@ const RowsEditor = ({
                           onChange: onCell,
                           resolve,
                           isReadOnly,
+                          display: names[row[column] as string],
+                          options,
                         },
                         cellControl
                       )

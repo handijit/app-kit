@@ -279,9 +279,7 @@ const RecordFormDialog = ({
                 onChange={(value) => change(key, value)}
                 error={problems[key]}
                 display={refNames.display(key)}
-                displays={
-                  field.kind === "ref-list" ? refNames.displays(key) : undefined
-                }
+                displays={refNames.displays(key)}
                 resolve={terms.label}
                 options={options}
                 isReadOnly={field.readOnly === true}
