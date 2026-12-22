@@ -136,10 +136,14 @@ const sameValue = (a: unknown, b: unknown): boolean =>
     b !== null &&
     JSON.stringify(a) === JSON.stringify(b));
 
+/** A text emptied by hand is as empty as one never written. */
+const filled = (value: unknown): unknown =>
+  value === "" || value === undefined ? null : value;
+
 /** Whether two forms hold the same values (a scaled integer, a text, a boolean, a list or null). */
 const sameValues = (a: FormValues, b: FormValues): boolean =>
   Object.keys({ ...a, ...b }).every((key) =>
-    sameValue(a[key] ?? null, b[key] ?? null)
+    sameValue(filled(a[key]), filled(b[key]))
   );
 
 /** A new row of a `rows` field: every column empty, a boolean false. */

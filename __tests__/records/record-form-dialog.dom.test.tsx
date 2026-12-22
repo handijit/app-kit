@@ -272,6 +272,17 @@ describe("RecordFormDialog", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  test("closes at once when what was typed is deleted again", async () => {
+    const onClose = vi.fn();
+    render(dialog({ onClose, fields: ["name"], initial: {} }));
+    const [name] = screen.getAllByRole("textbox") as [HTMLElement];
+    fireEvent.change(name, { target: { value: "Çay" } });
+    fireEvent.change(name, { target: { value: "" } });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   test("an edited record keeps the fields it does not show and draws a read-only one as text", async () => {
     const products = createProducts();
     const row = product("p9", {

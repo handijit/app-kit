@@ -23,6 +23,7 @@ All notable changes to this package are documented here. The format follows
   ✕ and the window's close ask before they drop it. A value put back, a default and data that arrives
   before anything is answered do not count, nor does a form being saved. `isDirty` stays for what the
   form does not show; a dialog that gave none, or named only some of its fields, lost the rest.
+- `RecordFormDialog`, `RecordForm`: a new record's text written and deleted again still asked.
 - `FirstStart`: the window's close asks when the company's name was typed; `FirstRun` takes `isDirty`.
 
 ## [8.4.0] - 2026-12-22
