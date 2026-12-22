@@ -16,7 +16,7 @@ import {
 } from "@handijitcom/ui";
 import type { DataTableColumn, StatusTone } from "@handijitcom/ui";
 import { useState } from "react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { ContentCard, TableCard } from "../layout/content-card";
 import { WriteButton } from "../read-only/write-button";
@@ -181,8 +181,13 @@ type StatementTableProps = {
   error?: string | null;
   onRetry?: () => void;
   emptyText?: string;
+  /** What the range adds up to, under the rows ("Dönem sonu 1.200,00 TL borçlu"). */
+  footer?: ReactNode;
   testId?: string;
 };
+
+/** Past this many rows only those in sight are drawn: a year of a busy account is thousands. */
+const VIRTUAL_FROM = 200;
 
 /**
  * The account statement (UX.md item 8, "Hesap" tab): one row per movement (date, document, debit,
@@ -201,6 +206,7 @@ const StatementTable = ({
   error = null,
   onRetry,
   emptyText,
+  footer,
   testId,
 }: StatementTableProps): ReactElement => {
   const words = useAppKit().labels.templates.account;
@@ -249,6 +255,7 @@ const StatementTable = ({
     <TableCard
       title={title ?? words.statement}
       testId={testId}
+      {...(footer === undefined ? {} : { footer })}
       toolbar={
         <>
           <span className="hd-statement__range">
@@ -299,6 +306,7 @@ const StatementTable = ({
           columns={columns}
           rows={rows}
           getRowKey={(row) => row.id}
+          isVirtualized={rows.length > VIRTUAL_FROM}
           onRowActivate={(row) => row.document.onOpen?.()}
           emptyMessage={emptyText ?? words.statementEmpty}
         />

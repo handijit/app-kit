@@ -159,6 +159,7 @@ describe("StatementTable", () => {
           onRangeChange={vi.fn()}
           onPrint={vi.fn()}
           currency="USD"
+          footer="Dönem sonu 1.200,00 USD borçlu"
           testId="statement"
         />
       </main>
@@ -170,7 +171,25 @@ describe("StatementTable", () => {
     expect(text).toContain("894,00 USD");
     expect(text).toContain("194,00 USD");
     expect(text).toContain("1.394,00 USD borçlu");
+    expect(text).toContain("Dönem sonu 1.200,00 USD borçlu");
     expect(text).not.toContain("TL");
+  });
+
+  test("a year of a busy account draws the rows in sight only", () => {
+    renderUi(
+      <main>
+        <StatementTable
+          rows={Array.from({ length: 1000 }, (_, index) => ({
+            ...ROWS(vi.fn())[1]!,
+            id: String(index),
+          }))}
+          range={{ from: "2026-11-01", to: "2026-12-15" }}
+          onRangeChange={vi.fn()}
+          onPrint={vi.fn()}
+        />
+      </main>
+    );
+    expect(screen.getAllByText("IE000038").length).toBeLessThan(300);
   });
 
   test("one card: the range, a visible Yazdır and Excel, rows whose documents are links", () => {

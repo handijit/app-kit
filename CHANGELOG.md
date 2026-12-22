@@ -6,6 +6,12 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.8.0] - 2026-12-22
+
+### Added
+
+- `StatementTable` takes `footer`, what the range adds up to, and past 200 rows draws only those in sight.
+
 ## [7.7.0] - 2026-12-22
 
 ### Added
