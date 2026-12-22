@@ -501,6 +501,9 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
 - Program hooks under `ProgramFrame`: `useLoad`,
   `useSeen` (what the user closed, kept by main), `useProgramClient`; the client's `run` throws
   `ProgramRefusalError` (`code`, `fields`, `details`) and `fieldError(error, field)` reads a field's sentence.
+- A scale on a serial port: `startProgram({ serialPort: true })` gives the extension `context.serialPort`
+  (electron's `SerialPortAccess`: `ask`, `choose`, `chosen`, `forget`), the one port its user chose; no
+  other device. Off by default, and then it is null.
 - An engine's own main-side channels (outputs, attachments, file dialogs): `startProgram({ extension:
 { contract, handlers: ({ data, window, dialog, folders, guard }) => handlers } })` and
   `exposeProgramBridge({ invoke: { "outputs:print": true } })`; a writing channel is named in
@@ -951,7 +954,7 @@ afterwards it works offline, and a license that is not in force leaves it read-o
   (`programSchemeOf`, electron's `programScheme`), brings the window to the front and refreshes the
   licence on `signed-in`, `subscribed`, `transfer`, `addon` or `open` (`PROGRAM_LINK_EVENTS`); the
   sign-in's done page returns there. The build registers the scheme (electron 1.12's
-  `createBuilderConfig`): a program rebuilds with `@handijitcom/electron` ≥ 1.12.
+  `createBuilderConfig`): a program rebuilds with `@handijitcom/electron` ≥ 2.3.
 - **"Abone ol" the whole trial.** `TrialNotice` keeps it while a purchase is awaited.
 - **Photos.** `PhotoDropZone` (`photos`, `onChange`, `tags` = `PHOTO_TAGS`): one drop zone,
   several photos at once, thumbnails, an optional tag chip each (Ön, Arka, Sol, Sağ, İç, Hasar).

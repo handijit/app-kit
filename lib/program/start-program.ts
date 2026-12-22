@@ -19,7 +19,12 @@ import {
   startApp,
 } from "@handijitcom/electron/main";
 import type { Contract } from "@handijitcom/electron";
-import type { AppContext, Handlers, Logger } from "@handijitcom/electron/main";
+import type {
+  AppContext,
+  Handlers,
+  Logger,
+  SerialPortAccess,
+} from "@handijitcom/electron/main";
 import { COMPANY_CHANNELS } from "@handijitcom/engine-kit";
 import { registerLicenseIpc } from "@handijitcom/license/main";
 import type { License } from "@handijitcom/license/main";
@@ -84,6 +89,8 @@ type ProgramExtensionContext = {
    * user is past the recovery code. Absent in a program whose data is not encrypted.
    */
   readonly dataKey?: () => Promise<DataKey>;
+  /** The program's one serial port (7.14, `serialPort`); null in a program that asked for none. */
+  readonly serialPort: SerialPortAccess | null;
 };
 
 /**
@@ -162,6 +169,12 @@ type ProgramOptions = {
    * the recovery code: `setup` and the jobs run then. `databaseFile`: the data host's file name.
    */
   readonly encryption?: { readonly databaseFile: string };
+  /**
+   * The page may use one serial port, the one its user chose (7.14: a shop's scale); no other
+   * device. The choice is made over the extension's own channels (`context.serialPort`). Default:
+   * no device at all.
+   */
+  readonly serialPort?: boolean;
   /** The first company's name, when the installation has none. Default "Firmam". */
   readonly firstCompanyName?: string;
   /** The company's time zone, for the scheduler. Default `Europe/Istanbul`. */
@@ -324,6 +337,7 @@ const startProgram = async (
     window: { preload: paths.preload, width: 1280, height: 800, title: name },
     // A printout's preview frames hd-doc:// with the document's own policy (electron 1.7).
     documentPreviews: true,
+    serialPort: options.serialPort === true,
     handlers: (started) => {
       const reach: ProgramExtensionContext = {
         data,
@@ -331,6 +345,7 @@ const startProgram = async (
         dialog,
         folders,
         guard,
+        serialPort: started.serialPort,
         ...(encryption === null ? {} : { dataKey: encryption.key }),
       };
       return {

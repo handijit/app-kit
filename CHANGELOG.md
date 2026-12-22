@@ -6,6 +6,17 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.14.0] - 2026-12-22
+
+### Added
+
+- `startProgram({ serialPort })` and the extension's `context.serialPort`: the one serial port a
+  program's user chose (a shop's scale), passed through from `@handijitcom/electron` 2.3. Off by default.
+
+### Changed
+
+- The peer `@handijitcom/electron` is ^2.3.0.
+
 ## [7.13.0] - 2026-12-22
 
 ### Added

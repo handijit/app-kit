@@ -159,6 +159,7 @@ vi.mock("@handijitcom/electron/main", () => ({
       const context = {
         logger: { warn: vi.fn(), error: vi.fn() },
         policy: {},
+        serialPort: "port",
         showWindow: vi.fn(() => "window"),
         previewDocument: vi.fn((html: string) => `hd-doc://preview/${html}`),
       };
@@ -668,8 +669,12 @@ describe("startProgram's extension", () => {
         events: Record<string, unknown>;
       };
       documentPreviews: boolean;
+      serialPort: boolean;
     };
     expect(options.documentPreviews).toBe(true);
+    // No device unless the program asks for its one port; what startApp gives reaches the extension.
+    expect(options.serialPort).toBe(false);
+    expect(seen[0]).toMatchObject({ serialPort: "port" });
     // No program scheme: nothing on handijit.com sends the browser back to a program.
     expect(options).not.toHaveProperty("deepLink");
     expect(Object.keys(options.contract.invoke)).toContain("outputs:print");
@@ -694,6 +699,14 @@ describe("startProgram's extension", () => {
       throw new LicenseError("READ_ONLY", "Lisans geçerli değil.");
     });
     expect(guard.check("outputs:print")).toMatchObject({ code: "READ_ONLY" });
+  });
+});
+
+test("startProgram asks for the serial port only when the program does", async () => {
+  const { startApp } = await import("@handijitcom/electron/main");
+  await startProgram({ ...OPTIONS, serialPort: true });
+  expect(vi.mocked(startApp).mock.lastCall?.[0]).toMatchObject({
+    serialPort: true,
   });
 });
 
