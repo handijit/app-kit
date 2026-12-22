@@ -151,6 +151,27 @@
   background: var(--hd-bg-inset);
 }
 
+.hd-record-import__alike {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+}
+
+.hd-record-import__alike .hd-record-import__heading {
+  margin: 0;
+}
+
+/* A column: the bar's full basis is its width in a list's head, and would be its height here. */
+.hd-record-import__alike .hd-record-bulk {
+  flex-basis: auto;
+}
+
+/* Its sticky header stays under the wizard's own footer. */
+.hd-record-import__table {
+  display: flex;
+  isolation: isolate;
+}
+
 .hd-record-import__heading {
   margin: 0 0 var(--hd-space-2);
   color: var(--hd-text);
@@ -190,6 +211,34 @@
   border: 1px solid var(--hd-border);
   border-radius: var(--hd-radius-sm);
   font-size: var(--hd-type-small-size);
+}
+
+/* Cells keep a width they can be read in; a table wider than its form slides in its own box. The
+   padding keeps a control's focus ring inside it. */
+.hd-record-rows__scroll {
+  overflow-x: auto;
+  padding-block: 3px;
+}
+
+.hd-record-rows__table [data-kind] {
+  min-width: 10rem;
+}
+
+.hd-record-rows__table :is([data-kind="date"], [data-kind="time-of-day"]) {
+  min-width: 8rem;
+}
+
+.hd-record-rows__table [data-kind="instant"],
+.hd-record-rows__table [data-kind="wall-time"] {
+  min-width: 14rem;
+}
+
+.hd-record-rows__table :is([data-kind="number"], [data-kind="integer"]) {
+  min-width: 6rem;
+}
+
+.hd-record-rows__table [data-kind="boolean"] {
+  min-width: 4rem;
 }
 
 .hd-record-rows__table {

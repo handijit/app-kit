@@ -170,13 +170,36 @@ type RecordTexts = {
     missing: (fields: string) => string;
     previewStep: string;
     previewDescription: string;
-    summary: (create: string, update: string) => string;
+    /** 8.6: `skip`: the rows left out, when there are any. */
+    summary: (create: string, update: string, skip?: string) => string;
+    /** 8.6: the rows like a record of the program, like an earlier row, and with a record's key. */
+    stored: (count: string) => string;
+    repeated: (count: string) => string;
+    updated: (count: string) => string;
+    alike: string;
+    alikeHint: string;
+    alikeActions: string;
+    marked: (count: string) => string;
+    /** What the marked rows are told to do, and what a row will do. */
+    give: Readonly<Record<"skip" | "new" | "update", string>>;
+    will: Readonly<Record<"skip" | "new" | "update", string>>;
+    rowColumn: string;
+    inFile: string;
+    inProgram: string;
+    outcome: string;
+    /** "Ali Demir · aynı: Telefon, Ad". */
+    like: (name: string, fields: string) => string;
+    someRecord: string;
+    fileRow: (row: string) => string;
+    moreAlike: (count: string) => string;
+    keyed: string;
+    unchanged: string;
     errors: (count: string) => string;
     errorRow: (row: string, field: string | null, message: string) => string;
     moreErrors: (count: string) => string;
     hasErrors: (count: string) => string;
     commit: string;
-    done: (create: string, update: string) => string;
+    done: (create: string, update: string, skip?: string) => string;
     undo: string;
     undone: (count: string) => string;
     undoSkipped: (count: string) => string;
@@ -358,8 +381,30 @@ const RECORD_TEXTS: RecordTexts = {
     previewStep: "Ön izleme",
     previewDescription:
       "Henüz hiçbir şey yazılmadı. Sayıları denetleyin, sonra içe aktarın.",
-    summary: (create, update) =>
-      `${create} yeni kayıt eklenecek, ${update} kayıt güncellenecek.`,
+    summary: (create, update, skip) =>
+      skip === undefined
+        ? `${create} yeni kayıt eklenecek, ${update} kayıt güncellenecek.`
+        : `${create} yeni kayıt eklenecek, ${update} kayıt güncellenecek, ${skip} satır atlanacak.`,
+    stored: (count) => `${count} satır zaten var`,
+    repeated: (count) => `${count} satır dosyada tekrar ediyor`,
+    updated: (count) => `${count} satır var olan kaydı günceller`,
+    alike: "Var olan ve tekrar eden satırlar",
+    alikeHint:
+      "Zaten var olanlar atlanır. Başka türlü istediğiniz satırları işaretleyip ne olacağını seçin. Güncellemede dosyadaki sütunlar kaydın üzerine yazılır; boş hücre o alanı boşaltır.",
+    alikeActions: "İşaretli satırlar",
+    marked: (count) => `${count} satır işaretli`,
+    give: { skip: "Atla", new: "Yine de ekle", update: "Güncelle" },
+    will: { skip: "Atlanacak", new: "Eklenecek", update: "Güncellenecek" },
+    rowColumn: "Satır",
+    inFile: "Dosyadaki",
+    inProgram: "Benzediği kayıt",
+    outcome: "Yapılacak",
+    like: (name, fields) => `${name} · aynı: ${fields}`,
+    someRecord: "Programdaki bir kayıt",
+    fileRow: (row) => `Dosyanın ${row}. satırı`,
+    moreAlike: (count) => `ve ${count} kayıt daha`,
+    keyed: "Programdaki kaydı günceller",
+    unchanged: "Aynısı programda var, değişiklik yok",
     errors: (count) => `${count} satırda sorun var`,
     errorRow: (row, field, message) =>
       field === null
@@ -369,8 +414,10 @@ const RECORD_TEXTS: RecordTexts = {
     hasErrors: (count) =>
       `Dosyada ${count} hatalı satır var; hiçbir kayıt yazılmadı. Dosyayı düzeltip yeniden seçin.`,
     commit: "İçe aktar",
-    done: (create, update) =>
-      `İçe aktarıldı: ${create} yeni, ${update} güncellenen kayıt`,
+    done: (create, update, skip) =>
+      skip === undefined
+        ? `İçe aktarıldı: ${create} yeni, ${update} güncellenen kayıt`
+        : `İçe aktarıldı: ${create} yeni, ${update} güncellenen kayıt; ${skip} satır atlandı`,
     undo: "Geri al",
     undone: (count) => `İçe aktarma geri alındı: ${count} kayıt`,
     undoSkipped: (count) =>

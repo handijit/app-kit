@@ -50,6 +50,29 @@ const mainOver = (client: RecordClient): RecordInvoke => {
 };
 
 describe("createRecordClient", () => {
+  test("should throw a refusal where the answer has no place for one", async () => {
+    const refusal = { ok: false, code: "INVALID", message: "Okunamadı." };
+    const client = createRecordClient(PRODUCT, async () => refusal);
+    for (const ask of [
+      () => client.list({}),
+      () => client.export({}),
+      () => client.importPreview({ fileName: "a", rows: [], mapping: {} }),
+      () => client.importUndo(1),
+      () => client.print({ kind: "list" }),
+    ])
+      await expect(ask()).rejects.toMatchObject({
+        name: "RecordRefusal",
+        code: "INVALID",
+        message: "Okunamadı.",
+        fields: [],
+      });
+    expect(
+      await createRecordClient(PRODUCT, async () => null).list({})
+    ).toBeNull();
+    // A card and a save answer it: their screens read it.
+    expect(await client.get("p1")).toBe(refusal);
+  });
+
   test("should invoke each action's channel with its input as it is", async () => {
     const invoke = vi.fn<RecordInvoke>(async (channel) => ({ channel }));
     const client = createRecordClient(PRODUCT, invoke);

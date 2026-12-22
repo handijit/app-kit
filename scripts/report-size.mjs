@@ -20,7 +20,8 @@ const BUDGETS = {
   // 7.2: the timeline, payment lines, debtors, signature and tour targets (71.32 kB measured).
   "build/react.mjs": 82_000,
   // 7.2: the import wizard's own steps (33.28 kB measured).
-  "build/records.mjs": 36_600,
+  // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
+  "build/records.mjs": 42_400,
   // 3.0: a program's frame and hooks, out of /react.
   // 7.1: WhatsAppDialog and its sentences (6.92 kB measured).
   // 7.2: the engine provider, printouts, messages, settings and the first start (17.34 kB measured).
@@ -31,7 +32,8 @@ const BUDGETS = {
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).
   // 7.2: the payment lines, the signature and the month timeline (11.41 kB measured).
   "build/styles.css": 12_800,
-  "build/records.css": 1_100,
+  // 8.6: the import's table and the rows editor's own scroll (1.40 kB measured).
+  "build/records.css": 1_550,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),

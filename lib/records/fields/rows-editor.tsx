@@ -145,106 +145,108 @@ const RowsEditor = ({
       className="hd-record-rows"
       data-testid={`field-${name}`}
     >
-      <table
-        className="hd-record-rows__table"
-        aria-label={label}
-        aria-describedby={control["aria-describedby"]}
-      >
-        <thead>
-          <tr>
-            {columns.map(([column, def]) => (
-              <th key={column} scope="col">
-                {resolve(def.label)}
-                {def.required === true && (
-                  <span className="hd-record-rows__required">
-                    {" "}
-                    {words.required}
-                  </span>
-                )}
-              </th>
-            ))}
-            {!isReadOnly && (
-              <th scope="col">
-                <span className="hd-visually-hidden">{words.rowActions}</span>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={fitted.list[index]}>
-              {columns.map(([column, def]) => {
-                const cellName = `${name}.${String(index)}.${column}`;
-                const problem = problems.get(`${index}:${column}`);
-                const errorId = `${cellId(index, column)}-error`;
-                const cellLabel = words.cellLabel(
-                  index + 1,
-                  resolve(def.label)
-                );
-                const cellControl = {
-                  id: cellId(index, column),
-                  "aria-label": cellLabel,
-                  "aria-invalid": problem !== undefined,
-                  "aria-describedby":
-                    problem === undefined ? undefined : errorId,
-                  required: def.required === true,
-                };
-                const onCell = (next: unknown): void =>
-                  setCell(index, column, next);
-                return (
-                  <td key={column}>
-                    {def.kind === "boolean" ? (
-                      <Checkbox
-                        {...cellControl}
-                        label={
-                          <span className="hd-visually-hidden">
-                            {cellLabel}
-                          </span>
-                        }
-                        checked={row[column] === true}
-                        disabled={isReadOnly}
-                        onChange={(event) => onCell(event.target.checked)}
-                        data-testid={`field-${cellName}`}
-                      />
-                    ) : (
-                      cell(
-                        {
-                          name: cellName,
-                          field: def as FieldDef,
-                          label: cellLabel,
-                          value: row[column] ?? null,
-                          onChange: onCell,
-                          resolve,
-                          isReadOnly,
-                          display: names[row[column] as string],
-                          options,
-                        },
-                        cellControl
-                      )
-                    )}
-                    {problem !== undefined && (
-                      <p id={errorId} className="hd-record-rows__error">
-                        {problem}
-                      </p>
-                    )}
-                  </td>
-                );
-              })}
+      <div className="hd-record-rows__scroll">
+        <table
+          className="hd-record-rows__table"
+          aria-label={label}
+          aria-describedby={control["aria-describedby"]}
+        >
+          <thead>
+            <tr>
+              {columns.map(([column, def]) => (
+                <th key={column} scope="col" data-kind={def.kind}>
+                  {resolve(def.label)}
+                  {def.required === true && (
+                    <span className="hd-record-rows__required">
+                      {" "}
+                      {words.required}
+                    </span>
+                  )}
+                </th>
+              ))}
               {!isReadOnly && (
-                <td>
-                  <IconButton
-                    type="button"
-                    icon={<Trash aria-hidden="true" />}
-                    label={words.removeRow(index + 1)}
-                    size="sm"
-                    onClick={() => remove(index)}
-                  />
-                </td>
+                <th scope="col">
+                  <span className="hd-visually-hidden">{words.rowActions}</span>
+                </th>
               )}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={fitted.list[index]}>
+                {columns.map(([column, def]) => {
+                  const cellName = `${name}.${String(index)}.${column}`;
+                  const problem = problems.get(`${index}:${column}`);
+                  const errorId = `${cellId(index, column)}-error`;
+                  const cellLabel = words.cellLabel(
+                    index + 1,
+                    resolve(def.label)
+                  );
+                  const cellControl = {
+                    id: cellId(index, column),
+                    "aria-label": cellLabel,
+                    "aria-invalid": problem !== undefined,
+                    "aria-describedby":
+                      problem === undefined ? undefined : errorId,
+                    required: def.required === true,
+                  };
+                  const onCell = (next: unknown): void =>
+                    setCell(index, column, next);
+                  return (
+                    <td key={column}>
+                      {def.kind === "boolean" ? (
+                        <Checkbox
+                          {...cellControl}
+                          label={
+                            <span className="hd-visually-hidden">
+                              {cellLabel}
+                            </span>
+                          }
+                          checked={row[column] === true}
+                          disabled={isReadOnly}
+                          onChange={(event) => onCell(event.target.checked)}
+                          data-testid={`field-${cellName}`}
+                        />
+                      ) : (
+                        cell(
+                          {
+                            name: cellName,
+                            field: def as FieldDef,
+                            label: cellLabel,
+                            value: row[column] ?? null,
+                            onChange: onCell,
+                            resolve,
+                            isReadOnly,
+                            display: names[row[column] as string],
+                            options,
+                          },
+                          cellControl
+                        )
+                      )}
+                      {problem !== undefined && (
+                        <p id={errorId} className="hd-record-rows__error">
+                          {problem}
+                        </p>
+                      )}
+                    </td>
+                  );
+                })}
+                {!isReadOnly && (
+                  <td>
+                    <IconButton
+                      type="button"
+                      icon={<Trash aria-hidden="true" />}
+                      label={words.removeRow(index + 1)}
+                      size="sm"
+                      onClick={() => remove(index)}
+                    />
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {!isReadOnly && (
         <Button
           ref={addRef}

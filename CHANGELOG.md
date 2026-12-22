@@ -6,6 +6,31 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.6.0] - 2026-12-22
+
+Needs engine-kit ^2.15.2.
+
+### Added
+
+- The import's preview shows the rows the program already has ("12 satır zaten var"), the rows that
+  repeat an earlier row of the file and the records a key would change: what each row is like and
+  what happens to it. What the program already has is left out by default; the marked rows, one or
+  all, are left out, added anyway or written on the record they are like. The counts are the dry
+  run's own with those choices, and the result says how many rows were added, changed and left out.
+  A customer file imported a second time doubled every customer without a word.
+- `RECORD_TEXTS.importing`: the words of it; `summary` and `done` take the count left out.
+
+### Fixed
+
+- A form with a `rows` table opened 480px wide and its cells shrank until nothing could be read: it is
+  640px now, each column keeps a width of its kind, and a table that is still wider slides in its own
+  box. `RecordListSettings` gets it with nothing to pass.
+- `RecordFormDialog` without `fields` left out a required `rows` field, so the record could not be
+  saved and nothing said why: it is asked.
+- A dry run main refused (`{ ok: false, message }`) was read as a report and the whole window went
+  white: its sentence is the step's problem now. `createRecordClient` throws such a refusal
+  (`RecordRefusal`) for a list, an export, a dry run, an undo and a print.
+
 ## [8.5.0] - 2026-12-22
 
 Needs engine-kit ^2.14.0.

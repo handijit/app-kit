@@ -412,6 +412,36 @@ describe("RecordFormDialog", () => {
     expect(document.body.textContent).not.toContain("s9");
   });
 
+  test("8.6: a form with a table is wide, and asks a required one without being told", () => {
+    const lines = (isRequired: boolean) => ({
+      kind: "rows" as const,
+      label: "Satırlar",
+      ...(isRequired ? { required: true } : {}),
+      columns: { hour: { kind: "time-of-day" as const, label: "Saat" } },
+    });
+    const definition = {
+      ...PRODUCT,
+      fields: {
+        name: PRODUCT.fields.name,
+        needed: lines(true),
+        spare: lines(false),
+      },
+    } as unknown as typeof PRODUCT;
+    const shown = { definition, terms: recordTerms(definition, term) };
+    const { rerender } = render(dialog({ ...shown, fields: undefined }));
+    expect(screen.getByTestId("d").className).toContain("modal--standard");
+    expect(screen.getByTestId("field-needed")).toBeTruthy();
+    expect(screen.queryByTestId("field-spare")).toBeNull();
+    // A column keeps a width its kind can be read in (records.css).
+    expect(
+      screen
+        .getByRole("columnheader", { name: "Saat" })
+        .getAttribute("data-kind")
+    ).toBe("time-of-day");
+    rerender(dialog({ ...shown, fields: ["name"] }));
+    expect(screen.getByTestId("d").className).toContain("modal--compact");
+  });
+
   test("a rows field's reference column: picked by name, its id never shown", async () => {
     const definition = {
       ...PRODUCT,

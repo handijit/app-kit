@@ -82,12 +82,12 @@ class RecordRefusal extends Error {
   constructor(refusal: {
     code: string;
     message: string;
-    fields: readonly { field: string; message: string }[];
+    fields?: readonly { field: string; message: string }[];
   }) {
     super(refusal.message);
     this.name = "RecordRefusal";
     this.code = refusal.code;
-    this.fields = refusal.fields;
+    this.fields = refusal.fields ?? [];
   }
 }
 
@@ -95,6 +95,12 @@ class RecordRefusal extends Error {
 const rowOf = (answer: RecordAnswer): RecordRow => {
   if (answer.ok) return answer.row as RecordRow;
   throw new RecordRefusal(answer);
+};
+
+/** An answer that is not a refusal, or the refusal thrown (8.6). */
+const answered = <T>(answer: T): T => {
+  if ((answer as { ok?: unknown } | null)?.ok !== false) return answer;
+  throw new RecordRefusal(answer as never);
 };
 
 /** Whether a failure is main's refusal with this code (`VERSION_CONFLICT`). */
@@ -120,6 +126,15 @@ const METHODS = {
   print: "print",
 } as const;
 
+/** The actions whose answer has no refusal in its type: one that comes is thrown. */
+const PLAIN_ACTIONS: ReadonlySet<string> = new Set([
+  "list",
+  "export",
+  "import-preview",
+  "import-undo",
+  "print",
+]);
+
 /**
  * A failure as it crossed IPC, in its shape (`{ name, code, message, fields, details }`): a
  * `ServiceError`, also one sent as plain data, rebuilt with its name and code. Anything else is
@@ -136,7 +151,8 @@ const failureOf = (cause: unknown): unknown =>
  * A record's client over its channels (ORTAK §10: `<channel>:list`, `get`, `save`, `remove`,
  * `restore` and what the definition declares), what `RecordScreen` takes: each method invokes
  * its channel with the input as it is. A refusal comes back as the channel answers it
- * (`{ ok: false, … }`); a thrown failure rejects as a `ServiceError`. An action the record does
+ * (`{ ok: false, … }`), thrown as a `RecordRefusal` by a list, an export, a dry run, an undo and a
+ * print, whose answers have no place for one (8.6); a thrown failure rejects as a `ServiceError`. An action the record does
  * not declare (an import, a bulk update) rejects as `UNKNOWN_METHOD` with nothing sent.
  */
 const createRecordClient = <F extends FieldMap = FieldMap>(
@@ -159,7 +175,8 @@ const createRecordClient = <F extends FieldMap = FieldMap>(
           }
         );
       try {
-        return (await invoke(channel, input)) as never;
+        const answer = await invoke(channel, input);
+        return (PLAIN_ACTIONS.has(action) ? answered(answer) : answer) as never;
       } catch (cause) {
         throw failureOf(cause);
       }
@@ -180,4 +197,4 @@ export type {
   RefOption,
   RefOptions,
 };
-export { createRecordClient, isRefusal, RecordRefusal, rowOf };
+export { answered, createRecordClient, isRefusal, RecordRefusal, rowOf };

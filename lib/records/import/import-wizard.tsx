@@ -23,10 +23,13 @@ import type {
   AnyRecordDefinition,
   RecordDefinition,
   RecordImportReport,
+  RecordImportRequest,
 } from "../definition";
 import type { RecordTerms } from "../terms";
-import { RecordRefusal } from "../client";
+import { answered, RecordRefusal } from "../client";
 import { useRecordTexts } from "../texts";
+import { alikeRows, choicesOf, ImportAlike } from "./import-alike";
+import type { AlikeAction, AlikeRow } from "./import-alike";
 
 /** 7.3: how an import ended: its rows were written, or taken back with "Geri al". */
 type ImportWizardOutcome = "imported" | "undone";
@@ -145,6 +148,12 @@ const ImportSteps = ({
   const mapping =
     mappings[definition.id] ?? suggestMapping(file?.headers ?? [], fields);
   const [preview, setPreview] = useState<RecordImportReport | null>(null);
+  /** 8.6: the rows like a record or another row, as the first dry run found them. */
+  const [alike, setAlike] = useState<readonly AlikeRow[]>([]);
+  const [actions, setActions] = useState<ReadonlyMap<number, AlikeAction>>(
+    new Map()
+  );
+  const [isCounting, setCounting] = useState(false);
   const [step, setStep] = useState({ record: definition.id, index: 0 });
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -172,12 +181,68 @@ const ImportSteps = ({
 
   const sheets = book?.sheets ?? [];
 
-  const request = (sheet: ImportSheet) => ({
-    fileName: sheet.fileName,
-    rows: sheet.rows,
-    mapping,
-    firstRow: sheet.firstRow,
-  });
+  const request = (
+    sheet: ImportSheet,
+    rows: readonly AlikeRow[] = [],
+    given: ReadonlyMap<number, AlikeAction> = new Map()
+  ): RecordImportRequest => {
+    const choices = choicesOf(rows, given);
+    return {
+      fileName: sheet.fileName,
+      rows: sheet.rows,
+      mapping,
+      ...(sheet.firstRow === undefined ? {} : { firstRow: sheet.firstRow }),
+      ...(choices.length === 0 ? {} : { choices }),
+    };
+  };
+
+  /** A dry run; main's refusal of it is the step's problem, whoever made the client. */
+  const dryRun = async (
+    input: RecordImportRequest
+  ): Promise<RecordImportReport> => answered(await client.importPreview(input));
+
+  /** The dry run, then once more with what is left out by itself: the counts are the commit's. */
+  const check = async (sheet: ImportSheet): Promise<void> => {
+    const report = await dryRun(request(sheet));
+    const rows = alikeRows(report);
+    const usual = request(sheet, rows);
+    setAlike(rows);
+    setActions(new Map());
+    setPreview(usual.choices === undefined ? report : await dryRun(usual));
+  };
+
+  const change = (next: ReadonlyMap<number, AlikeAction>): void => {
+    setCounting(true);
+    dryRun(request(file as ImportSheet, alike, next))
+      .then((report) => {
+        setActions(next);
+        setPreview(report);
+      })
+      .catch((cause: unknown) => {
+        toast.error(failureText(words.failed, cause));
+      })
+      .finally(() => setCounting(false));
+  };
+
+  /** What the file calls a row: its title, else its first filled cell. */
+  const nameOf = (row: number): string => {
+    const { rows, firstRow = 2 } = file as ImportSheet;
+    const cells = rows[row - firstRow] as (typeof rows)[number];
+    const title = mapping[definition.title];
+    const shown = [
+      typeof title === "number" ? cells[title] : null,
+      ...cells,
+    ].find(
+      (cell) =>
+        cell !== null && cell !== undefined && String(cell).trim() !== ""
+    );
+    return shownCell(String(shown ?? "").trim());
+  };
+  const labelOf = (field: string): string =>
+    fields.find(({ key }) => key === field)?.label ?? field;
+  /** The rows left out, when there are any. */
+  const left = ({ skipCount = 0 }: RecordImportReport): string | undefined =>
+    skipCount === 0 ? undefined : count(skipCount);
 
   const missing = (): string[] =>
     fields
@@ -287,7 +352,7 @@ const ImportSteps = ({
       validate: async () => {
         const absent = missing();
         if (absent.length > 0) return words.missing(absent.join(", "));
-        setPreview(await client.importPreview(request(file as ImportSheet)));
+        await check(file as ImportSheet);
         return null;
       },
     },
@@ -303,7 +368,8 @@ const ImportSteps = ({
             <p className="hd-record-import__summary">
               {words.summary(
                 count(report.createCount),
-                count(report.updateCount)
+                count(report.updateCount),
+                left(report)
               )}
             </p>
             {report.errorCount > 0 && (
@@ -323,9 +389,7 @@ const ImportSteps = ({
                           count(problem.row),
                           problem.field === null
                             ? null
-                            : (fields.find(
-                                (field) => field.key === problem.field
-                              )?.label ?? problem.field),
+                            : labelOf(problem.field),
                           problem.message
                         )}
                       </li>
@@ -340,6 +404,16 @@ const ImportSteps = ({
                 )}
               </section>
             )}
+            {alike.length > 0 && (
+              <ImportAlike
+                rows={alike}
+                actions={actions}
+                labelOf={labelOf}
+                nameOf={nameOf}
+                onChange={change}
+                isBusy={isCounting}
+              />
+            )}
           </div>
         );
       },
@@ -351,7 +425,9 @@ const ImportSteps = ({
   ];
 
   const finish = async (): Promise<void> => {
-    const result = await client.importCommit(request(file as ImportSheet));
+    const result = await client.importCommit(
+      request(file as ImportSheet, alike, actions)
+    );
     if (!result.ok) {
       if (result.report !== undefined) setPreview(result.report);
       throw new RecordRefusal(result);
@@ -359,7 +435,8 @@ const ImportSteps = ({
     toast.success(
       words.done(
         count(result.report.createCount),
-        count(result.report.updateCount)
+        count(result.report.updateCount),
+        left(result.report)
       ),
       {
         duration: 0,
@@ -413,7 +490,8 @@ const ImportSteps = ({
 /**
  * Importing records from a file, as the data contract runs it: main opens the file and reads
  * the sheet, each field finds its column (similar headers already matched, `suggestMapping`), a
- * dry run counts what would be added and changed and lists every problem row, and only a file
+ * dry run counts what would be added and changed, lists every problem row and shows the rows the
+ * program already has, which are left out unless the user says otherwise (8.6), and only a file
  * without problems is written, whole, in one batch that "Geri al" takes back.
  */
 const ImportWizard = ({ intro, ...props }: ImportWizardProps): ReactElement => {

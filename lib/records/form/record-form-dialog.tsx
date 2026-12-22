@@ -64,7 +64,8 @@ type RecordFormDialogProps = {
   row: RecordRow | null;
   /**
    * The fields the dialog asks, in order (TASARIM §4: up to seven; more is a page or a wizard).
-   * Default: every field the user writes (not `readOnly`, not `rows`).
+   * Default: every field the user writes (not `readOnly`; a `rows` one only when it is
+   * required, 8.6).
    */
   fields?: readonly string[];
   /** A new record's starting values (a date of today, the record it belongs to). */
@@ -78,7 +79,8 @@ type RecordFormDialogProps = {
   /** The primary button ("Ekle", "Kaydet"). */
   submitLabel: string;
   /**
-   * The dialog's width. Default from its fields (480px up to four, 640px above); pass it only with a
+   * The dialog's width. Default from its fields (480px up to four, 640px above or, 8.6, with a
+   * `rows` table among them); pass it only with a
    * reason written beside it (TASARIM §4): a program's own editor that needs the room.
    */
   size?: ComponentProps<typeof WriteFormDialog>["size"];
@@ -142,7 +144,11 @@ const RecordFormDialog = ({
   const keys =
     fields ??
     Object.entries(definition.fields)
-      .filter(([, field]) => field.readOnly !== true && field.kind !== "rows")
+      .filter(
+        ([, field]) =>
+          field.readOnly !== true &&
+          (field.kind !== "rows" || field.required === true)
+      )
       .map(([key]) => key);
   const opened: FormValues =
     row === null
@@ -165,11 +171,13 @@ const RecordFormDialog = ({
   // The width is of every field the dialog may ask: it does not change under the person's hands.
   const width =
     size ??
-    (keys.some((key) => fieldOf(key).visibleWhen !== undefined)
-      ? keys.length > COMPACT_FIELDS
-        ? "standard"
-        : "compact"
-      : undefined);
+    (keys.some((key) => fieldOf(key).kind === "rows")
+      ? "standard"
+      : keys.some((key) => fieldOf(key).visibleWhen !== undefined)
+        ? keys.length > COMPACT_FIELDS
+          ? "standard"
+          : "compact"
+        : undefined);
   const labelOf = (key: string): string => terms.label(fieldOf(key).label);
 
   const close = (): void => {
