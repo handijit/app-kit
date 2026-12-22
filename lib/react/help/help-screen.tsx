@@ -53,6 +53,7 @@ const HelpScreen = ({
       actions={
         onStartTour === undefined ? undefined : (
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
             onClick={onStartTour}

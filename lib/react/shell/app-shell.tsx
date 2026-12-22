@@ -409,6 +409,7 @@ const AppShell = <Route extends RouteLike>({
           <div className="hd-app-shell__actions">
             {onOpenCommands !== undefined && (
               <Button
+                type="button"
                 variant={UIVariant.SECONDARY}
                 size={UISize.SMALL}
                 onClick={onOpenCommands}

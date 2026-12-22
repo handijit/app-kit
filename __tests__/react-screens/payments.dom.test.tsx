@@ -397,4 +397,30 @@ describe("DuplicateNotice", () => {
     rerender(<DuplicateNotice candidates={[]} onOpen={onOpen} />);
     expect(screen.queryByText("Bu bilgilerle bir kayıt var")).toBeNull();
   });
+
+  // 7.15: taking the found record must not send the form it stands in (a merge cannot be undone).
+  test("should take the found record without sending the form around it", () => {
+    const onUse = vi.fn();
+    const onSubmit = vi.fn();
+    renderUi(
+      <form
+        aria-label="Kayıt"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      >
+        <DuplicateNotice
+          candidates={[{ id: "c1", label: "Ayşe Yılmaz" }]}
+          onOpen={vi.fn()}
+          onUse={onUse}
+        />
+      </form>
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Bunu kullan: Ayşe Yılmaz" })
+    );
+    expect(onUse).toHaveBeenCalledWith("c1");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });

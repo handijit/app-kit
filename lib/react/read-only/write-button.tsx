@@ -26,12 +26,18 @@ const WriteButton = ({
 }: WriteButtonProps): ReactElement => {
   const readOnly = useReadOnly();
   if (readOnly === null || !isWrite)
-    return <Button ref={ref} disabled={disabled} {...props} />;
+    return <Button type="button" ref={ref} disabled={disabled} {...props} />;
   return (
     <Tooltip content={readOnly.tooltip}>
       {/* A disabled button takes no pointer: the wrapper receives the hover for the tooltip. */}
       <span className="hd-write-button" data-read-only="">
-        <Button ref={ref} {...props} disabled disabledReason={undefined} />
+        <Button
+          type="button"
+          ref={ref}
+          {...props}
+          disabled
+          disabledReason={undefined}
+        />
       </span>
     </Tooltip>
   );

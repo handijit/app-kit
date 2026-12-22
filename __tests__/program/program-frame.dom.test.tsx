@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -53,9 +54,11 @@ vi.mock("@handijitcom/license/react", () => ({
 }));
 
 import {
+  BackupSettings,
   LICENSE_SECTION,
   LicenseSettingsSection,
   ProgramFrame,
+  useLoad,
 } from "../../lib/program-react";
 import { SettingsPage, useAppKit, useReadOnly } from "../../lib/react";
 import type { ProgramShortcut } from "../../lib/react";
@@ -191,6 +194,64 @@ describe("ProgramFrame", () => {
       )
     ).toThrow(/ProgramFrame: shortcuts that clash: .*shell\.search, find/);
     quiet.mockRestore();
+  });
+
+  // 7.15: the restore's own screen tells the others that they hold old data, on view or not.
+  test("should read a list again when a restore ends after its screen was left", async () => {
+    mocks.state.value = { status: "active" };
+    let name = "Old row";
+    let finish = (): void => undefined;
+    const desktop = {
+      invoke: vi.fn(async (channel: string) => {
+        if (channel === "backup:restore")
+          return new Promise((done) => {
+            finish = () => {
+              name = "Restored row";
+              done({ restored: true });
+            };
+          });
+        if (channel === "backup:list")
+          return [{ fileName: "a.zip", kind: "manual", size: 1, createdAt: 1 }];
+        if (channel === "backup:settings")
+          return { autoEnabled: true, keepAuto: 14, extraFolder: null };
+        return channel === "program:seen" ? [] : undefined;
+      }),
+    };
+    const Orders = (): ReactElement => (
+      <p>{useLoad(async () => name, ["orders"]).data}</p>
+    );
+    render(
+      <ProgramFrame<Route>
+        name="P"
+        glyph="bookmarked-page"
+        bridge={desktop}
+        initial={{ view: "today" }}
+        items={items}
+      >
+        {(route) =>
+          route.view === "orders" ? (
+            <Orders />
+          ) : (
+            <BackupSettings bridge={desktop} />
+          )
+        }
+      </ProgramFrame>
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Geri yükle" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Geri yükle",
+      })
+    );
+    await waitFor(() =>
+      expect(desktop.invoke).toHaveBeenCalledWith("backup:restore", {
+        fileName: "a.zip",
+      })
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Siparişler" }));
+    expect(await screen.findByText("Old row")).toBeTruthy();
+    await act(async () => finish());
+    expect(await screen.findByText("Restored row")).toBeTruthy();
   });
 
   // 4.4 (TASARIM §11 "Rehber turları"): Yardım lists the tours; the first start offers one.

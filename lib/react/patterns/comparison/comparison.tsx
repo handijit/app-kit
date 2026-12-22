@@ -203,6 +203,7 @@ const Comparison = ({
               {onResolve !== undefined &&
                 sides.map((side) => (
                   <Button
+                    type="button"
                     key={side.id}
                     variant={UIVariant.GHOST}
                     size={UISize.SMALL}
@@ -325,6 +326,7 @@ const Comparison = ({
         {onResolve !== undefined && (
           <div className="hd-comparison__footer">
             <Button
+              type="button"
               variant={UIVariant.PRIMARY}
               size={UISize.SMALL}
               onClick={apply}

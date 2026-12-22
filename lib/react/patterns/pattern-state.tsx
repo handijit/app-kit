@@ -55,6 +55,7 @@ const PatternState = ({
         <p>{error === "" ? words.failed : error}</p>
         {retry !== undefined && (
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
             onClick={retry}

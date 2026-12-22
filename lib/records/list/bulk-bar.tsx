@@ -89,7 +89,11 @@ const BulkBar = ({
         <Menu
           label={words.update}
           trigger={
-            <WriteButton variant={UIVariant.SECONDARY} size={UISize.SMALL}>
+            <WriteButton
+              type="button"
+              variant={UIVariant.SECONDARY}
+              size={UISize.SMALL}
+            >
               {words.update}
             </WriteButton>
           }
@@ -107,6 +111,7 @@ const BulkBar = ({
       )}
       {onPrint !== undefined && !isTrash && (
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.SMALL}
           onClick={onPrint}
@@ -116,6 +121,7 @@ const BulkBar = ({
       )}
       {onRemove !== undefined && !isTrash && (
         <WriteButton
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.SMALL}
           onClick={onRemove}
@@ -125,6 +131,7 @@ const BulkBar = ({
       )}
       {isTrash && onRestore !== undefined && (
         <WriteButton
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.SMALL}
           onClick={onRestore}
@@ -132,7 +139,12 @@ const BulkBar = ({
           {texts.form.restore}
         </WriteButton>
       )}
-      <Button variant={UIVariant.GHOST} size={UISize.SMALL} onClick={onClear}>
+      <Button
+        type="button"
+        variant={UIVariant.GHOST}
+        size={UISize.SMALL}
+        onClick={onClear}
+      >
         {words.clear}
       </Button>
       <Modal
@@ -142,6 +154,7 @@ const BulkBar = ({
         footer={
           <>
             <Button
+              type="button"
               variant={UIVariant.GHOST}
               size={UISize.SMALL}
               onClick={() => setEditing(null)}
@@ -149,6 +162,7 @@ const BulkBar = ({
               {words.cancel}
             </Button>
             <WriteButton
+              type="button"
               variant={UIVariant.PRIMARY}
               size={UISize.SMALL}
               disabled={isBusy}

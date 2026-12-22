@@ -369,6 +369,7 @@ const SalesRegister = ({
           >
             {payments.map((payment) => (
               <WriteButton
+                type="button"
                 key={payment.id}
                 variant={UIVariant.PRIMARY}
                 disabled={payment.isDisabled === true || lines.length === 0}
@@ -386,6 +387,7 @@ const SalesRegister = ({
           {actions}
           {onClear !== undefined && (
             <Button
+              type="button"
               variant={UIVariant.GHOST}
               size={UISize.SMALL}
               disabled={lines.length === 0}

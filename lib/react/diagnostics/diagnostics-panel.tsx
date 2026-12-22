@@ -52,6 +52,7 @@ const DiagnosticsPanel = ({
         </div>
       </div>
       <Button
+        type="button"
         variant={UIVariant.SECONDARY}
         size={UISize.SMALL}
         disabled={isBusy}

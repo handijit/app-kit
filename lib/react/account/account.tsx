@@ -282,6 +282,7 @@ const StatementTable = ({
             />
           </span>
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             onClick={() => onPrint(range)}
@@ -290,6 +291,7 @@ const StatementTable = ({
           </Button>
           {onExport !== undefined && (
             <Button
+              type="button"
               variant={UIVariant.SECONDARY}
               size={UISize.MEDIUM}
               onClick={() => onExport(range)}
@@ -506,6 +508,7 @@ const CustomerSideCard = ({
       ))}
       <span className="hd-account__actions">
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.MEDIUM}
           onClick={onOpen}
@@ -514,6 +517,7 @@ const CustomerSideCard = ({
         </Button>
         {onCollect !== undefined && balance.balance > 0 && (
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             onClick={onCollect}

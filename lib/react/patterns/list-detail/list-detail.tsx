@@ -92,6 +92,7 @@ const ListDetail = <Row,>({
             {actions}
             {onCreate !== undefined && (
               <WriteButton
+                type="button"
                 variant={UIVariant.PRIMARY}
                 size={UISize.SMALL}
                 onClick={onCreate}

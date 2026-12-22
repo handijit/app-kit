@@ -123,6 +123,7 @@ const ChildList = ({
       {onCreate !== undefined && (
         <div className="hd-record-children__actions">
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
             onClick={onCreate}

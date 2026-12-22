@@ -104,6 +104,7 @@ const DamagedData = ({
               </span>
             </span>
             <Button
+              type="button"
               size={UISize.SMALL}
               // The newest one is the way on for almost everyone.
               variant={index === 0 ? UIVariant.PRIMARY : UIVariant.SECONDARY}
@@ -135,6 +136,7 @@ const DamagedData = ({
       </section>
       <div className="hd-app-key__actions">
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.MEDIUM}
           disabled={isBusy}
@@ -143,6 +145,7 @@ const DamagedData = ({
           {texts.startOver}
         </Button>
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.MEDIUM}
           disabled={isBusy}
@@ -154,6 +157,7 @@ const DamagedData = ({
           {texts.retry}
         </Button>
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.MEDIUM}
           disabled={isBusy}

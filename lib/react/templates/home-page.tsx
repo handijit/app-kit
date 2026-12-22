@@ -125,6 +125,7 @@ const HomePage = ({
   const isInShell = useInShell();
   const primary = (
     <WriteButton
+      type="button"
       variant={UIVariant.PRIMARY}
       size={UISize.MEDIUM}
       isWrite={isWriteAction(primaryAction)}
@@ -176,6 +177,7 @@ const HomePage = ({
               </h2>
               {onShowAll !== undefined && rows.length > 0 && (
                 <Button
+                  type="button"
                   variant={UIVariant.GHOST}
                   size={UISize.SMALL}
                   endIcon={<ChevronRight aria-hidden="true" />}
@@ -234,6 +236,7 @@ const HomePage = ({
                     </span>
                     {item.action === undefined ? (
                       <Button
+                        type="button"
                         variant={UIVariant.SECONDARY}
                         size={UISize.SMALL}
                         className="hd-home__action"
@@ -243,6 +246,7 @@ const HomePage = ({
                       </Button>
                     ) : (
                       <WriteButton
+                        type="button"
                         variant={UIVariant.SECONDARY}
                         size={UISize.SMALL}
                         isWrite={item.action.isWrite === true}

@@ -210,6 +210,7 @@ const WhatsAppDialog = ({
         </FormGridItem>
         <FormGridItem span={12}>
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
             onClick={() => void copy()}

@@ -112,6 +112,7 @@ const Failed = ({
       ) : (
         <div className="hd-app-key__actions">
           <Button
+            type="button"
             size={UISize.MEDIUM}
             isLoading={isWorking}
             onClick={() => void again()}

@@ -31,6 +31,7 @@ const WhatsNew = ({
       testId={testId}
       footer={
         <Button
+          type="button"
           variant={UIVariant.PRIMARY}
           size={UISize.MEDIUM}
           onClick={onClose}

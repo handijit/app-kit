@@ -132,6 +132,7 @@ const BackupSettings = ({
       align: "end",
       render: (entry) => (
         <Button
+          type="button"
           size={UISize.SMALL}
           variant={UIVariant.SECONDARY}
           onClick={() => setRestoring(entry)}
@@ -184,6 +185,7 @@ const BackupSettings = ({
       />
       <div className="hd-app-backup__actions">
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           isLoading={isWorking}
           onClick={() =>
@@ -200,6 +202,7 @@ const BackupSettings = ({
           Şimdi yedek al
         </Button>
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           onClick={() =>
             void run(
@@ -211,6 +214,7 @@ const BackupSettings = ({
           İkinci klasörü seç
         </Button>
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           isLoading={restore.isWorking}
           onClick={() => {

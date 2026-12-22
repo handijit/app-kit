@@ -77,6 +77,7 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
       <TableCard
         toolbar={
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             onClick={() => setDialog({ row: null })}
           >

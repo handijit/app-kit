@@ -53,6 +53,7 @@ const DuplicateNotice = ({
             </span>
             {onUse !== undefined && (
               <Button
+                type="button"
                 variant={UIVariant.SECONDARY}
                 size={UISize.SMALL}
                 aria-label={words.useOf(label)}

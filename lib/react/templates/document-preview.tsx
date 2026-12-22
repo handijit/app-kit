@@ -161,6 +161,7 @@ const DocumentPreview = ({
       footer={
         <>
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             onClick={onClose}
@@ -168,6 +169,7 @@ const DocumentPreview = ({
             {words.close}
           </Button>
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             startIcon={<FileEarmarkPdf aria-hidden="true" />}
@@ -177,6 +179,7 @@ const DocumentPreview = ({
             {words.savePdf}
           </Button>
           <Button
+            type="button"
             ref={printRef}
             variant={UIVariant.PRIMARY}
             size={UISize.MEDIUM}
@@ -190,11 +193,7 @@ const DocumentPreview = ({
       }
     >
       <div className="hd-document-preview">
-        {problem !== null && (
-          <div role="alert">
-            <Alert tone="danger">{problem}</Alert>
-          </div>
-        )}
+        {problem !== null && <Alert tone="danger">{problem}</Alert>}
         {loadPreview === undefined ? (
           <iframe
             className="hd-document-preview__frame"

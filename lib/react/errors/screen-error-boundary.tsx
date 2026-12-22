@@ -51,7 +51,7 @@ class ScreenErrorBoundary extends Component<ScreenErrorBoundaryProps, State> {
         title={words.screenTitle}
         description={words.screenDescription}
         action={
-          <Button variant={UIVariant.PRIMARY} onClick={reload}>
+          <Button type="button" variant={UIVariant.PRIMARY} onClick={reload}>
             {words.reload}
           </Button>
         }

@@ -149,6 +149,7 @@ const TrashScreen = ({
       }
       actions={
         <WriteButton
+          type="button"
           variant={UIVariant.PRIMARY}
           size={UISize.SMALL}
           disabled={chosen.length === 0 || isRestoring}

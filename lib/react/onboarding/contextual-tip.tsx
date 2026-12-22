@@ -35,6 +35,7 @@ const ContextualTip = ({
       <div className="hd-tip__body">{children}</div>
       <div className="hd-tip__actions">
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.SMALL}
           onClick={onDismiss}
@@ -43,6 +44,7 @@ const ContextualTip = ({
         </Button>
         {action !== undefined && (
           <Button
+            type="button"
             variant={UIVariant.GHOST}
             size={UISize.SMALL}
             onClick={action.onClick}

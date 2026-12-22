@@ -102,6 +102,7 @@ const StartChecklist = ({
             </span>
             {!item.isDone && (
               <Button
+                type="button"
                 variant={UIVariant.SECONDARY}
                 size={UISize.SMALL}
                 onClick={item.onSelect}

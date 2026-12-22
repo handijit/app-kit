@@ -73,6 +73,7 @@ const CompanyLogoField = ({
       </span>
       <span className="hd-logo-field__actions">
         <WriteButton
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.MEDIUM}
           isLoading={isWorking}
@@ -83,6 +84,7 @@ const CompanyLogoField = ({
         </WriteButton>
         {value !== null && (
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             disabled={isWorking}

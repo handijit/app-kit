@@ -173,6 +173,7 @@ const HelpPanel = <Route,>({
       ) : (
         <article className="hd-help-panel__article">
           <Button
+            type="button"
             variant={UIVariant.GHOST}
             size={UISize.SMALL}
             startIcon={<ArrowLeft aria-hidden="true" />}
@@ -183,6 +184,7 @@ const HelpPanel = <Route,>({
           <div className="hd-help-panel__body">{open.body}</div>
           {open.route !== undefined && onNavigate !== undefined && (
             <Button
+              type="button"
               variant={UIVariant.SECONDARY}
               size={UISize.MEDIUM}
               onClick={() => {

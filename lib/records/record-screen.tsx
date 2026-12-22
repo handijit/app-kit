@@ -558,6 +558,7 @@ const RecordScreenContent = ({
       description: words.noMatchDescription,
       action: (
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.SMALL}
           onClick={list.clearFilters}
@@ -574,6 +575,7 @@ const RecordScreenContent = ({
         <span className="hd-record-screen__empty-actions">
           {canStart && (
             <WriteButton
+              type="button"
               variant={UIVariant.PRIMARY}
               size={UISize.SMALL}
               onClick={startNew}
@@ -583,6 +585,7 @@ const RecordScreenContent = ({
           )}
           {canImport && (
             <WriteButton
+              type="button"
               variant={UIVariant.SECONDARY}
               size={UISize.SMALL}
               onClick={() => setImporting(true)}
@@ -771,7 +774,11 @@ const RecordScreenContent = ({
               <Menu
                 label={texts.print.menu}
                 trigger={
-                  <Button variant={UIVariant.SECONDARY} size={UISize.SMALL}>
+                  <Button
+                    type="button"
+                    variant={UIVariant.SECONDARY}
+                    size={UISize.SMALL}
+                  >
                     {texts.print.menu}
                   </Button>
                 }
@@ -782,7 +789,11 @@ const RecordScreenContent = ({
               <Menu
                 label={texts.exporting.menu}
                 trigger={
-                  <Button variant={UIVariant.SECONDARY} size={UISize.SMALL}>
+                  <Button
+                    type="button"
+                    variant={UIVariant.SECONDARY}
+                    size={UISize.SMALL}
+                  >
                     {texts.exporting.menu}
                   </Button>
                 }
@@ -802,6 +813,7 @@ const RecordScreenContent = ({
             )}
             {canImport && (
               <WriteButton
+                type="button"
                 variant={UIVariant.SECONDARY}
                 size={UISize.SMALL}
                 onClick={() => setImporting(true)}
@@ -811,6 +823,7 @@ const RecordScreenContent = ({
             )}
             {!isTrash && canStart && (
               <WriteButton
+                type="button"
                 // One primary on a screen (TASARIM §6): with a form beside the list it is Kaydet.
                 variant={hasForm ? UIVariant.SECONDARY : UIVariant.PRIMARY}
                 size={UISize.SMALL}

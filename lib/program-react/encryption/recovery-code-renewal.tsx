@@ -46,6 +46,7 @@ const RecoveryCodeRenewal = ({
       {isDone && <Alert tone="success">{texts.renewed}</Alert>}
       <div className="hd-app-backup__actions">
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.MEDIUM}
           isLoading={isWorking}

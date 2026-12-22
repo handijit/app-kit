@@ -52,6 +52,7 @@ const FirstRun = ({
         <p className="hd-first-run__description">{words.description}</p>
         {onSkip !== undefined && (
           <Button
+            type="button"
             variant={UIVariant.GHOST}
             size={UISize.SMALL}
             className="hd-first-run__skip"

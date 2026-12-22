@@ -268,6 +268,7 @@ const ReturnEntry = ({
               {problem !== null && <Alert tone="danger">{problem}</Alert>}
               <footer className="hd-return__footer">
                 <Button
+                  type="button"
                   variant={UIVariant.GHOST}
                   size={UISize.SMALL}
                   disabled={index <= 0}
@@ -276,6 +277,7 @@ const ReturnEntry = ({
                   {words.previous}
                 </Button>
                 <Button
+                  type="button"
                   variant={UIVariant.GHOST}
                   size={UISize.SMALL}
                   disabled={index >= items.length - 1}
@@ -286,6 +288,7 @@ const ReturnEntry = ({
                 <span className="hd-return__spacer" />
                 {onSkip !== undefined && (
                   <Button
+                    type="button"
                     variant={UIVariant.SECONDARY}
                     size={UISize.SMALL}
                     onClick={skip}
@@ -294,6 +297,7 @@ const ReturnEntry = ({
                   </Button>
                 )}
                 <WriteButton
+                  type="button"
                   variant={UIVariant.PRIMARY}
                   size={UISize.SMALL}
                   disabled={isSaving}

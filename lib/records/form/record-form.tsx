@@ -438,11 +438,7 @@ const RecordForm = ({
         }}
         onDiscard={draft.discard}
       />
-      {formProblem !== null && (
-        <div role="alert">
-          <Alert tone="danger">{formProblem}</Alert>
-        </div>
-      )}
+      {formProblem !== null && <Alert tone="danger">{formProblem}</Alert>}
       {!locked &&
         Object.entries(definition.fields).some(
           ([key, field]) =>

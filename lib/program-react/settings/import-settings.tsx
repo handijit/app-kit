@@ -58,7 +58,11 @@ const ImportSettings = ({
   return (
     <SettingsGroup>
       <SettingsRow label={words.row} hint={words.hint}>
-        <WriteButton variant={UIVariant.SECONDARY} onClick={onStart}>
+        <WriteButton
+          type="button"
+          variant={UIVariant.SECONDARY}
+          onClick={onStart}
+        >
           {words.start}
         </WriteButton>
       </SettingsRow>

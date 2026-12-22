@@ -166,6 +166,7 @@ const PaymentLines = <Method extends string = PaymentMethod>({
         </ul>
       )}
       <Button
+        type="button"
         variant={UIVariant.SECONDARY}
         size={UISize.MEDIUM}
         className="hd-payments__add"

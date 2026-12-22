@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.15.0] - 2026-12-22
+
+### Fixed
+
+- "Bunu kullan" of `DuplicateNotice` sent the form it stands in: the form was saved, or a merge of two cards
+  that cannot be undone began, while the user only took the card already kept.
+- No button of the kit sends a form by itself any more: each says its type, and lint
+  (`handijit/button-has-type`, `@handijitcom/config` 1.6) refuses one that does not.
+- A refusal in a record's form and in the print preview is read once by a screen reader, not twice.
+
+### Changed
+
+- `WriteButton` without a `type` is a plain button; one that sends its form says `type="submit"`.
+
 ## [7.14.0] - 2026-12-22
 
 ### Added

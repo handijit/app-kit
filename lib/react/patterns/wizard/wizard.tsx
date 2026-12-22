@@ -205,6 +205,7 @@ const Wizard = ({
   const cancelButton =
     onCancel === undefined ? undefined : (
       <Button
+        type="button"
         variant={UIVariant.SECONDARY}
         size={UISize.MEDIUM}
         onClick={cancel}
@@ -327,6 +328,7 @@ const Wizard = ({
               {!isInShell && cancelButton}
               {index > 0 && (
                 <Button
+                  type="button"
                   variant={UIVariant.SECONDARY}
                   size={UISize.MEDIUM}
                   onClick={() => {
@@ -341,6 +343,7 @@ const Wizard = ({
               {nextStep === undefined ? "" : words.nextStep(nextStep.label)}
             </span>
             <WriteButton
+              type="button"
               variant={UIVariant.PRIMARY}
               size={UISize.MEDIUM}
               isWrite={isLast && isWrite}

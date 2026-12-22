@@ -99,6 +99,7 @@ const RecoveryCodeSteps = ({
         )}
         <div className="hd-app-key__actions">
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             isLoading={isWorking}
@@ -115,7 +116,7 @@ const RecoveryCodeSteps = ({
           >
             {texts.print}
           </Button>
-          <Button size={UISize.MEDIUM} onClick={() => go(true)}>
+          <Button type="button" size={UISize.MEDIUM} onClick={() => go(true)}>
             {texts.taken}
           </Button>
         </div>

@@ -52,6 +52,7 @@ const ExportSettings = ({
     <SettingsGroup>
       <SettingsRow label={words.row} hint={words.hint}>
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           isLoading={isBusy}
           // The operating system's save dialog answers the click.

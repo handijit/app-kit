@@ -217,6 +217,7 @@ const DocumentEditor = <Line,>({
               title: words.lines,
               action: addButton ? (
                 <WriteButton
+                  type="button"
                   variant={UIVariant.PRIMARY}
                   size={UISize.SMALL}
                   onClick={onAddLine}
@@ -228,6 +229,7 @@ const DocumentEditor = <Line,>({
           />
           {addButton && lines.length > 0 && (
             <WriteButton
+              type="button"
               variant={UIVariant.GHOST}
               size={UISize.SMALL}
               onClick={onAddLine}
@@ -281,6 +283,7 @@ const DocumentEditor = <Line,>({
               (isFinal && action.isWrite !== false);
             return action.isWrite === false ? (
               <Button
+                type="button"
                 key={action.id}
                 variant={variant}
                 size={UISize.SMALL}
@@ -291,6 +294,7 @@ const DocumentEditor = <Line,>({
               </Button>
             ) : (
               <WriteButton
+                type="button"
                 key={action.id}
                 variant={variant}
                 size={UISize.SMALL}

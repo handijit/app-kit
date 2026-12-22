@@ -179,6 +179,7 @@ const CompaniesSettings = ({
           <p className="hd-companies__description">{words.description}</p>
         </div>
         <Button
+          type="button"
           variant={UIVariant.PRIMARY}
           size={UISize.SMALL}
           disabled={createBlockedReason !== undefined}
@@ -217,6 +218,7 @@ const CompaniesSettings = ({
                 <div className="hd-companies__actions">
                   {!isCurrent && !isArchived && (
                     <Button
+                      type="button"
                       variant={UIVariant.SECONDARY}
                       size={UISize.SMALL}
                       onClick={() => {
@@ -229,6 +231,7 @@ const CompaniesSettings = ({
                     </Button>
                   )}
                   <Button
+                    type="button"
                     variant={UIVariant.GHOST}
                     size={UISize.SMALL}
                     onClick={() => {
@@ -239,6 +242,7 @@ const CompaniesSettings = ({
                   </Button>
                   {isArchived ? (
                     <Button
+                      type="button"
                       variant={UIVariant.GHOST}
                       size={UISize.SMALL}
                       onClick={() => void onUnarchive(company.id)}
@@ -247,6 +251,7 @@ const CompaniesSettings = ({
                     </Button>
                   ) : (
                     <Button
+                      type="button"
                       variant={UIVariant.GHOST}
                       size={UISize.SMALL}
                       disabled={isCurrent}

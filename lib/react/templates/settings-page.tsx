@@ -203,6 +203,7 @@ const SettingsPage = <Id extends string>({
             {section.onSave !== undefined && (
               <footer className="hd-settings-page__save">
                 <WriteButton
+                  type="button"
                   isWrite={section.isWrite !== false}
                   // One primary per view (TASARIM §6): with several saving sections on the page,
                   // only a section with changes offers its Kaydet as the primary.

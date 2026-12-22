@@ -351,6 +351,7 @@ const Board = ({
     >
       <div className="hd-calendar-board__bar">
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.SMALL}
           onClick={() => onDateChange(today)}
@@ -394,6 +395,7 @@ const Board = ({
         />
         {newAction !== undefined && (
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
             onClick={newAction.onSelect}

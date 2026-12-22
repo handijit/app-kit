@@ -59,6 +59,7 @@ const SampleSettings = ({
           hint={rows === 0 ? words.none : words.some(rows)}
         >
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             disabled={rows === 0}
             disabledReason={words.nothingToClear}

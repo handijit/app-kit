@@ -125,6 +125,7 @@ const ListPage = ({
   const primary =
     primaryAction === undefined ? null : (
       <WriteButton
+        type="button"
         variant={UIVariant.PRIMARY}
         size={UISize.MEDIUM}
         isWrite={isWriteAction(primaryAction)}
@@ -139,6 +140,7 @@ const ListPage = ({
         title={words.filteredEmpty}
         action={
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             onClick={onClearFilter}
@@ -155,6 +157,7 @@ const ListPage = ({
           empty.action === undefined ? undefined : (
             // The page keeps one primary (its "Yeni …"); the empty state's way on is secondary.
             <WriteButton
+              type="button"
               variant={UIVariant.SECONDARY}
               size={UISize.MEDIUM}
               isWrite={isWriteAction(empty.action)}
@@ -215,6 +218,7 @@ const ListPage = ({
             <div className="hd-list__tools">
               {onOpenFilter !== undefined && (
                 <Button
+                  type="button"
                   variant={UIVariant.SECONDARY}
                   size={UISize.MEDIUM}
                   startIcon={<Funnel aria-hidden="true" />}
@@ -225,6 +229,7 @@ const ListPage = ({
               )}
               {visibleActions.map((item) => (
                 <Button
+                  type="button"
                   key={item.id}
                   variant={UIVariant.SECONDARY}
                   size={UISize.MEDIUM}
