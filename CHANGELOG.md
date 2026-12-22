@@ -6,6 +6,12 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.12.2] - 2026-12-23
+
+### Fixed
+
+- `CalendarBoard` without a pool runs to the edge of its card: the gap of the pool's column was kept.
+
 ## [8.12.1] - 2026-12-23
 
 ### Fixed

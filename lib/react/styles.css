@@ -1464,9 +1464,14 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 
 .hd-calendar-board__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--hd-space-4);
   min-height: 0;
+}
+
+/* The second column only beside a pool: its gap alone would leave the calendar short of the edge. */
+.hd-calendar-board__body:has(> .hd-calendar-board__pool) {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .hd-calendar-board__calendar {

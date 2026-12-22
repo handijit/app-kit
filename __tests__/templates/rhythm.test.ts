@@ -118,3 +118,10 @@ describe("a sticky save on its pane's edge (7.0.1)", () => {
     );
   });
 });
+
+test("a calendar without a pool keeps no column, and no gap, for one", () => {
+  expect(ruleOf(".hd-calendar-board__body")).not.toMatch(/\bauto\b/u);
+  expect(
+    ruleOf(".hd-calendar-board__body:has(> .hd-calendar-board__pool)")
+  ).toMatch(/minmax\(0, 1fr\) auto/u);
+});
