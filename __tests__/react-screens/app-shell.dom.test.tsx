@@ -102,6 +102,8 @@ afterEach(() => {
 describe("AppShell", () => {
   test("should draw the brand, the visible sections and the current section's title", () => {
     renderUi(shell({ brand: { name: "Stok Takip", mark: <svg /> } }));
+    // The sidebar cuts a long name; its tooltip has the whole.
+    expect(screen.getByTitle("Stok Takip").textContent).toBe("Stok Takip");
     const brand = document.querySelector(".hd-app-shell__brand") as Element;
     expect(brand.textContent).toBe("Stok Takip");
     expect(

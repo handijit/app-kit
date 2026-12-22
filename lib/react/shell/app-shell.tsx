@@ -354,7 +354,10 @@ const AppShell = <Route extends RouteLike>({
               </span>
             )}
             <span className="hd-app-shell__names">
-              <span className="hd-app-shell__name">{brand.name}</span>
+              {/* A name longer than the sidebar is cut: its whole is the tooltip. */}
+              <span className="hd-app-shell__name" title={brand.name}>
+                {brand.name}
+              </span>
               {brand.company !== undefined && (
                 <span className="hd-app-shell__company">{brand.company}</span>
               )}

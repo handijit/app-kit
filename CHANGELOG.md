@@ -6,6 +6,16 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.15.3] - 2026-12-22
+
+### Fixed
+
+- The notices stand above a `Wizard`'s buttons: one with "Geri al" lay over "İleri" and took its press.
+- The sentence of a failed check leaves the `Wizard` as soon as the step is answered (a value typed, a
+  file or a choice picked); it stayed until the next "İleri".
+- The program's name in the sidebar has a tooltip: a long one is cut.
+- Escape goes to the open dialog, drawer or wizard before a notice. Requires `@handijitcom/ui` ^4.18.6.
+
 ## [7.15.2] - 2026-12-22
 
 ### Fixed

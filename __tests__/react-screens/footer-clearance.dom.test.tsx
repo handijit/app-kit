@@ -15,6 +15,7 @@ import {
   DocumentEditor,
   Page,
   useFooterClearance,
+  Wizard,
 } from "../../lib/react";
 import type { AppShellProps, ShellNavGroup } from "../../lib/react";
 import {
@@ -112,6 +113,21 @@ describe("useFooterClearance", () => {
     expect(hub().style.getPropertyValue("--ui-toast-inset-start")).toBe(
       "var(--app-sidebar-width, 0px)"
     );
+  });
+
+  test("should stand the notices above a wizard's İleri", async () => {
+    spyBoxes();
+    setBox("hd-wizard__footer", BAR);
+    renderUi(
+      shell(
+        <Wizard
+          title="Yeni kayıt"
+          steps={[{ id: "one", label: "Dosya", render: () => <p>Dosya</p> }]}
+          onFinish={vi.fn()}
+        />
+      )
+    );
+    await waitFor(() => expect(bottomOf()).toBe("60px"));
   });
 
   test("should add the program's own bottom inset to the footer's room", async () => {

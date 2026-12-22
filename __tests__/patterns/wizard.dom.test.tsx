@@ -358,4 +358,46 @@ describe("long step names (2.4.2)", () => {
         )
       ).toBe(true);
   });
+
+  test("should take the sentence of a failed check away once the step is answered", async () => {
+    renderWizard({
+      testId: "wizard",
+      steps: [
+        {
+          id: "file",
+          label: "Dosya",
+          render: () => (
+            <>
+              <p>Dosyayı seçin</p>
+              <input aria-label="Yol" />
+              <button type="button">Dosya seç</button>
+            </>
+          ),
+          validate: () => "Önce dosyayı seçin.",
+        },
+        ...STEPS.slice(1),
+      ],
+    });
+    const fail = async (): Promise<void> => {
+      fireEvent.click(screen.getByRole("button", { name: "İleri" }));
+      await settle();
+      expect(screen.getByText("Önce dosyayı seçin.").tagName).not.toBe("");
+    };
+    const isSaid = (): boolean =>
+      screen.queryByText("Önce dosyayı seçin.") !== null;
+    await fail();
+    // A press on nothing answers nothing.
+    fireEvent.click(screen.getByText("Dosyayı seçin"));
+    expect(isSaid()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Dosya seç" }));
+    expect(isSaid()).toBe(false);
+    await fail();
+    fireEvent.input(screen.getByRole("textbox", { name: "Yol" }), {
+      target: { value: "a" },
+    });
+    expect(isSaid()).toBe(false);
+    // Nothing is said: another answer changes nothing.
+    fireEvent.click(screen.getByRole("button", { name: "Dosya seç" }));
+    expect(isSaid()).toBe(false);
+  });
 });

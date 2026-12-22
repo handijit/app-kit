@@ -23,6 +23,7 @@ import { useShortcuts } from "../../keymap/use-shortcuts";
 import { hasOpenDialog } from "../../platform/has-open-dialog";
 import { useReadOnly } from "../../read-only/read-only-provider";
 import { WriteButton } from "../../read-only/write-button";
+import { useFooterClearance } from "../../shell/footer-clearance";
 import { ShellBar, useInShell } from "../../shell/shell-bar";
 import { useAppKit } from "../../provider/app-kit-provider";
 import {
@@ -101,6 +102,10 @@ const WIZARD_KEYS: readonly KeyBinding[] = [
   },
 ];
 
+/** What answers a step by a press, not by typing: its button, choice, option or file. */
+const ANSWERS =
+  "button, a, select, [role=option], [role=radio], [role=checkbox], [role=switch]";
+
 /**
  * The `sihirbaz` pattern: the steps as numbered boxes above a card with one step's fields at a
  * time, a check before every next step and the finish. Enter in a one-line field and ⌘↵ anywhere
@@ -132,6 +137,7 @@ const Wizard = ({
   const [isBusy, setBusy] = useState(false);
   const [isAsking, setAsking] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const footerRef = useFooterClearance<HTMLElement>();
   const headingId = useId();
   const readOnly = useReadOnly() !== null;
   const step = steps[index];
@@ -165,6 +171,10 @@ const Wizard = ({
 
   // The steps can be walked and read while the program is read-only; only the finish writes.
   const isLocked = readOnly && isWrite && isLast;
+  // What the sentence named may be put right: it goes, and the next İleri checks again.
+  const onAnswer = (): void => {
+    if (problem !== null && !isBusy) setProblem(null);
+  };
   const forward = (): void => {
     if (step === undefined || isBusy || isLocked) return;
     setBusy(true);
@@ -310,7 +320,14 @@ const Wizard = ({
               <p className="hd-wizard__description">{step.description}</p>
             )}
           </header>
-          <div ref={bodyRef} className="hd-wizard__fields">
+          <div
+            ref={bodyRef}
+            className="hd-wizard__fields"
+            onInput={onAnswer}
+            onClick={({ target }) => {
+              if ((target as Element).closest(ANSWERS) !== null) onAnswer();
+            }}
+          >
             <CardScope>{step?.render()}</CardScope>
           </div>
           {problem !== null && (
@@ -323,7 +340,7 @@ const Wizard = ({
             next step's name in the middle, İleri at the right. A click while a step is checked is
             ignored; the primary shows it waits.
           */}
-          <footer className="hd-wizard__footer">
+          <footer ref={footerRef} className="hd-wizard__footer">
             <span className="hd-wizard__start">
               {!isInShell && cancelButton}
               {index > 0 && (
