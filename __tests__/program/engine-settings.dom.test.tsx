@@ -689,6 +689,8 @@ describe("SampleSettings", () => {
     );
     await settle();
     expect(screen.getByText(SAMPLE_TEXTS.some(12))).toBeTruthy();
+    // What every program can keep: no promise about the records' names.
+    expect(SAMPLE_TEXTS.some(12)).not.toContain("(örnek)");
     await press(SAMPLE_TEXTS.clear);
     expect(screen.getByText(SAMPLE_TEXTS.answer)).toBeTruthy();
     await press("Vazgeç");

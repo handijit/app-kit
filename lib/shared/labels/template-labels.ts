@@ -69,6 +69,8 @@ type TemplateLabels = {
     back: string;
     /** The button that opens the screen a topic explains. */
     openScreen: string;
+    /** The heading of the program's own keyboard shortcuts. */
+    shortcuts: string;
   };
   checklist: {
     title: (steps: number) => string;
@@ -223,6 +225,7 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     empty: "Aradığınız konu bulunamadı; başka bir sözcük deneyin.",
     back: "Konulara dön",
     openScreen: "Bu ekrana git",
+    shortcuts: "Bu programın kısayolları",
   },
   checklist: {
     title: (steps) =>

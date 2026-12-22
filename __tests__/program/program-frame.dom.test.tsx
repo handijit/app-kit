@@ -58,6 +58,7 @@ import {
   ProgramFrame,
 } from "../../lib/program-react";
 import { SettingsPage, useAppKit, useReadOnly } from "../../lib/react";
+import type { ProgramShortcut } from "../../lib/react";
 
 const ReadOnlyProbe = (): ReactElement => {
   const notice = useReadOnly();
@@ -134,6 +135,62 @@ describe("ProgramFrame", () => {
     await waitFor(() =>
       expect(screen.getByTestId("screen").textContent).toBe("orders")
     );
+  });
+
+  test("should run the program's own keys on every screen and list them in Yardım", async () => {
+    const sell = vi.fn();
+    const frame = (shortcuts: readonly ProgramShortcut[]): ReactElement => (
+      <ProgramFrame<Route>
+        name="Han Dijit Referans"
+        glyph="bookmarked-page"
+        bridge={bridge()}
+        initial={{ view: "today" }}
+        items={items}
+        help={[
+          { id: "a", title: "Sipariş açmak", summary: "Dört adım.", body: "" },
+        ]}
+        shortcuts={shortcuts}
+      >
+        {() => <input aria-label="Ad" data-testid="screen" />}
+      </ProgramFrame>
+    );
+    const { unmount } = render(
+      frame([
+        { id: "sell", shortcut: "F9", label: "Yeni satış", run: sell },
+        { id: "plain", shortcut: "n", label: "Yeni not", run: sell },
+      ])
+    );
+    const field = await screen.findByTestId("screen");
+    // A function key works in a field, a plain key is typed there; a held key is one press.
+    fireEvent.keyDown(field, { key: "F9" });
+    fireEvent.keyDown(field, { key: "F9", repeat: true });
+    fireEvent.keyDown(field, { key: "n" });
+    expect(sell).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document.body, { key: "n" });
+    expect(sell).toHaveBeenCalledTimes(2);
+    // Yardım lists them and finds them; behind the open panel they do nothing.
+    fireEvent.click(screen.getAllByText("Yardım")[0] as HTMLElement);
+    const search = await screen.findByPlaceholderText(
+      "Ne yapmak istiyorsunuz?"
+    );
+    expect(screen.getByText("Bu programın kısayolları")).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: "F9" });
+    expect(sell).toHaveBeenCalledTimes(2);
+    fireEvent.change(search, { target: { value: "SATIŞ" } });
+    expect(screen.getByText("Yeni satış")).toBeTruthy();
+    expect(screen.queryByText("Yeni not")).toBeNull();
+    expect(screen.queryByText("Sipariş açmak")).toBeNull();
+    fireEvent.change(search, { target: { value: "sipariş" } });
+    expect(screen.queryByText("Yeni satış")).toBeNull();
+    unmount();
+    // A key of the shell is refused where the program's first test sees it.
+    const quiet = vi.spyOn(console, "error").mockReturnValue(undefined);
+    expect(() =>
+      render(
+        frame([{ id: "find", shortcut: "Mod+K", label: "Bul", run: sell }])
+      )
+    ).toThrow(/ProgramFrame: shortcuts that clash: .*shell\.search, find/);
+    quiet.mockRestore();
   });
 
   // 4.4 (TASARIM §11 "Rehber turları"): Yardım lists the tours; the first start offers one.

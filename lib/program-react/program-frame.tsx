@@ -24,13 +24,17 @@ import {
   HelpPanel,
   TourOffer,
   NavigationProvider,
+  programShortcutConflicts,
   ReadOnlyProvider,
+  useAppKit,
   useNavigation,
+  useProgramShortcuts,
 } from "@handijitcom/app-kit/react";
 import type {
   AppShellProps,
   GuidedTour,
   HelpArticle,
+  ProgramShortcut,
 } from "@handijitcom/app-kit/react";
 import { EncryptionGate, EncryptionBanner } from "./encryption/encryption-gate";
 import type { BACKUP_TEXTS } from "./backup/backup-texts";
@@ -57,6 +61,13 @@ type ProgramFrameProps<Route extends RouteLike> = {
   items: NonNullable<AppShellProps<Route>["items"]>;
   /** The Ayarlar item. */
   settings?: AppShellProps<Route>["settings"];
+  /**
+   * The program's own keys, on every screen ("F9": Yeni satış): they work in a text field when they
+   * are a function key or have Ctrl, ⌘ or Alt, never behind an open dialog, and Yardım lists them. One
+   * that takes a key of the shell or of the system, or two on one key, is a `TypeError`
+   * (`programShortcutConflicts`).
+   */
+  shortcuts?: readonly ProgramShortcut[];
   /** The global search in the top bar. */
   search?: ReactNode;
   /** The help panel's articles (TASARIM section 11); none: no Yardım. */
@@ -139,6 +150,7 @@ const Inner = <Route extends RouteLike>({
   glyph,
   items,
   settings,
+  shortcuts = [],
   search,
   help,
   helpScreenOf,
@@ -153,6 +165,8 @@ const Inner = <Route extends RouteLike>({
   const offer = useSeen(TOUR_OFFER_SEEN);
   const offered = tours.find((tour) => tour.id === (offerTour ?? tours[0]?.id));
   const helpScreen = helpScreenOf?.(navigation.route);
+  const { labels } = useAppKit();
+  useProgramShortcuts(shortcuts);
   return (
     <ReadOnlyProvider notice={readOnlyNoticeOf(license)}>
       <AppShell<Route>
@@ -197,6 +211,10 @@ const Inner = <Route extends RouteLike>({
           onClose={() => setHelpOpen(false)}
           topics={help}
           tours={tours}
+          shortcuts={shortcuts.map((shortcut) => ({
+            group: labels.templates.help.shortcuts,
+            ...shortcut,
+          }))}
           onStartTour={(id) => {
             setHelpOpen(false);
             setTourId(id);
@@ -235,6 +253,15 @@ const ProgramFrame = <Route extends RouteLike>({
       withOwnTexts(ENCRYPTION_TEXTS, { ...backupTexts, ...encryption?.texts }),
     [backupTexts, encryption?.texts]
   );
+  // Before anything loads, so the program's first run or test meets it.
+  const conflicts = useMemo(
+    () => programShortcutConflicts(props.shortcuts ?? []),
+    [props.shortcuts]
+  );
+  if (conflicts.length > 0)
+    throw new TypeError(
+      `ProgramFrame: shortcuts that clash: ${conflicts.join("; ")}`
+    );
   const logo = (
     <ProgramLogo glyph={props.glyph} size={56} label={`${props.name} logosu`} />
   );

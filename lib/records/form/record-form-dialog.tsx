@@ -3,7 +3,7 @@ import { WriteFormDialog } from "@handijitcom/app-kit/react";
 import { FormGrid, FormGridItem, toast } from "@handijitcom/ui";
 import type { FormGridSpan } from "@handijitcom/ui";
 import { useState } from "react";
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { isRefusal, rowOf } from "../client";
 import type { RecordRow, RefOptions } from "../client";
@@ -76,6 +76,11 @@ type RecordFormDialogProps = {
   footerNote?: ReactNode;
   /** The primary button ("Ekle", "Kaydet"). */
   submitLabel: string;
+  /**
+   * The dialog's width. Default from its fields (480px up to four, 640px above); pass it only with a
+   * reason written beside it (TASARIM §4): a program's own editor that needs the room.
+   */
+  size?: ComponentProps<typeof WriteFormDialog>["size"];
   /** The grid span of some fields, instead of the one their kind takes. */
   spans?: Readonly<Record<string, FormGridSpan>>;
   /** The choices of `ref` fields. */
@@ -119,6 +124,7 @@ const RecordFormDialog = ({
   description,
   footerNote,
   submitLabel,
+  size,
   spans = {},
   options,
   renderField = {},
@@ -190,7 +196,8 @@ const RecordFormDialog = ({
     return { fields: found, rest };
   };
 
-  const submit = (): void => {
+  /** The save as a promise, so ui's `FormDialog` moves the focus to a field main refused too. */
+  const submit = (): void | Promise<void> => {
     const checked: Record<string, string> = {};
     for (const key of keys) {
       const field = fieldOf(key);
@@ -229,7 +236,7 @@ const RecordFormDialog = ({
     setSaving(true);
     setProblems({});
     setFormProblem(null);
-    client
+    return client
       .save({
         ...valuesToSave(definition, values),
         ...(isNew ? {} : { id: row.id, version: row.version }),
@@ -264,6 +271,7 @@ const RecordFormDialog = ({
       isSubmitting={isSaving}
       isDirty={!sameValues(values, opened)}
       error={formProblem ?? undefined}
+      size={size}
       testId={testId}
     >
       <FormGrid>

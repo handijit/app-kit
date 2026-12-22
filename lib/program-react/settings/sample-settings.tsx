@@ -19,7 +19,7 @@ const SAMPLE_TEXTS = Object.freeze({
   row: "Örnek kayıtlar",
   none: "Örnek kayıt yok.",
   some: (rows: number) =>
-    `${String(rows)} örnek kayıt var; adlarında "(örnek)" yazar.`,
+    `${String(rows)} örnek kayıt var. Kendi kayıtlarınızdan ayrı tutulur, tek seferde silinir.`,
   clear: "Örnek veriyi sil",
   nothingToClear: "Silinecek örnek kayıt yok.",
   question: "Örnek veri silinsin mi?",

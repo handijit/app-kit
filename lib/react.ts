@@ -60,7 +60,11 @@ export { HelpScreen } from "./react/help/help-screen";
 export type { KeyboardMapProps } from "./react/keymap/keyboard-map";
 export { KeyboardMap } from "./react/keymap/keyboard-map";
 export type { ShortcutAction } from "./react/keymap/use-shortcuts";
-export { currentPlatform, useShortcuts } from "./react/keymap/use-shortcuts";
+export {
+  currentPlatform,
+  useProgramShortcuts,
+  useShortcuts,
+} from "./react/keymap/use-shortcuts";
 export type {
   CreateNavigationOptions,
   LeaveGuard,
@@ -281,6 +285,8 @@ export type {
 } from "./react/shell/app-shell";
 export { AppShell } from "./react/shell/app-shell";
 export { SHELL_KEYS } from "./react/shell/shell-keys";
+export type { ProgramShortcut } from "./react/shell/program-shortcuts";
+export { programShortcutConflicts } from "./react/shell/program-shortcuts";
 export { useFooterClearance } from "./react/shell/footer-clearance";
 export type {
   Column,

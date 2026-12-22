@@ -3168,6 +3168,11 @@ button.hd-wizard__step-button {
   gap: var(--hd-space-2) var(--hd-space-3);
 }
 
+.hd-account__amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .hd-account__part {
   color: var(--hd-text-2);
 }

@@ -1,6 +1,6 @@
 import { matchesShortcut, platformOf } from "@handijitcom/app-kit";
 import type { Shortcut, WindowPlatform } from "@handijitcom/app-kit";
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { isTypingTarget } from "../early-input/early-input";
@@ -26,6 +26,25 @@ const worksInFields = (shortcut: Shortcut): boolean =>
   /(^|\+)(Mod|Ctrl|Control|Alt|Option|Meta|Cmd)\+/i.test(shortcut) ||
   /(^|\+)(F\d{1,2}|Escape)$/.test(shortcut);
 
+/** Runs the first action the key is the shortcut of, and takes the key; else leaves it alone. */
+const takeShortcut = (
+  event: KeyboardEvent,
+  actions: readonly ShortcutAction[]
+): void => {
+  if (event.defaultPrevented || hasOpenDialog()) return;
+  const platform = currentPlatform();
+  const inField = isTypingTarget(event.target);
+  for (const action of actions) {
+    if (action.isEnabled === false) continue;
+    if (inField && !(action.inFields ?? worksInFields(action.shortcut)))
+      continue;
+    if (!matchesShortcut(event, action.shortcut, platform)) continue;
+    event.preventDefault();
+    action.run();
+    return;
+  }
+};
+
 /**
  * A pattern's shortcuts as one `onKeyDown` handler for its root: the first action whose
  * shortcut matches runs and the key goes no further. A key another handler took, a key while a
@@ -40,21 +59,27 @@ const useShortcuts = (
     latest.current = actions;
   });
   return useCallback((event: ReactKeyboardEvent): void => {
-    if (event.defaultPrevented || hasOpenDialog()) return;
-    const platform = currentPlatform();
-    const inField = isTypingTarget(event.target);
-    for (const action of latest.current) {
-      if (action.isEnabled === false) continue;
-      if (inField && !(action.inFields ?? worksInFields(action.shortcut)))
-        continue;
-      if (!matchesShortcut(event.nativeEvent, action.shortcut, platform))
-        continue;
-      event.preventDefault();
-      action.run();
-      return;
-    }
+    takeShortcut(event.nativeEvent, latest.current);
+  }, []);
+};
+
+/**
+ * The program's shortcuts, on every screen: one listener on the window, so a screen's own handler
+ * takes its key first. A key held down runs once.
+ */
+const useProgramShortcuts = (actions: readonly ShortcutAction[]): void => {
+  const latest = useRef(actions);
+  useLayoutEffect(() => {
+    latest.current = actions;
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (!event.repeat) takeShortcut(event, latest.current);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 };
 
 export type { ShortcutAction };
-export { currentPlatform, useShortcuts };
+export { currentPlatform, useProgramShortcuts, useShortcuts };

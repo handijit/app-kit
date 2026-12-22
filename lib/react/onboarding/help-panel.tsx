@@ -6,10 +6,13 @@ import {
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
+import type { KeyBinding } from "@handijitcom/app-kit";
+import { foldTurkish } from "@handijitcom/tr";
 import { useId, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { ArrowLeft, Search } from "react-bootstrap-icons";
 
+import { KeyboardMap } from "../keymap/keyboard-map";
 import { useAppKit } from "../provider/app-kit-provider";
 import { searchHelp } from "./help-search";
 import type { HelpArticle } from "./help-search";
@@ -30,6 +33,8 @@ type HelpPanelProps<Route> = {
    */
   tours?: readonly { id: string; title: string; summary?: string }[];
   onStartTour?: (id: string) => void;
+  /** The keyboard shortcuts, listed after the topics and searched with them. */
+  shortcuts?: readonly KeyBinding[];
   testId?: string;
 };
 
@@ -47,6 +52,7 @@ const HelpPanel = <Route,>({
   support,
   tours = [],
   onStartTour,
+  shortcuts = [],
   testId,
 }: HelpPanelProps<Route>): ReactElement => {
   const { labels } = useAppKit();
@@ -65,6 +71,10 @@ const HelpPanel = <Route,>({
         )
       : [];
   const rest = hits.filter((topic) => !here.includes(topic));
+  const folded = foldTurkish(query.trim());
+  const keys = shortcuts.filter(({ label }) =>
+    foldTurkish(label).includes(folded)
+  );
 
   const list = (
     heading: string,
@@ -145,12 +155,15 @@ const HelpPanel = <Route,>({
               </ul>
             </section>
           )}
-          {hits.length === 0 ? (
+          {hits.length === 0 && keys.length === 0 ? (
             <EmptyState title={words.empty} size="sm" />
           ) : (
             <>
               {list(words.related, here)}
               {list(words.allTopics, rest)}
+              {keys.length > 0 && (
+                <KeyboardMap bindings={keys} isSearchable={false} />
+              )}
             </>
           )}
           {support !== undefined && (

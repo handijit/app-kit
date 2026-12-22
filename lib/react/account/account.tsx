@@ -1,13 +1,12 @@
-import { DEFAULT_LABELS, failureText } from "@handijitcom/app-kit";
+import { DEFAULT_LABELS, failureText, formatMoney } from "@handijitcom/app-kit";
+import { asKurus } from "@handijitcom/decimal";
 import {
   Button,
   DataTable,
   DateField,
   Field,
   formatDate,
-  formatMoney,
   MoneyInput,
-  MoneyText,
   ReadOnlyValue,
   RecordLink,
   StatusBadge,
@@ -47,6 +46,8 @@ type AccountBalance = {
   dueDate?: string | null;
   /** Today (ISO day), to judge a due date. */
   today: string;
+  /** The account's currency code; default "TRY". The amounts are in its minor unit. */
+  currency?: string;
   /** The debt's split ("Atölyede devam eden işler", "Teslim edilmiş"). */
   parts?: readonly { label: string; amount: number }[];
 };
@@ -57,36 +58,44 @@ type AccountWords = ReturnType<
   typeof useAppKit
 >["labels"]["templates"]["account"];
 
+/** The lira, the currency of an account that names none. */
+const LIRA = "TRY";
+
+/** An amount of the account in its currency. */
+const moneyOf = (amount: number, currency = LIRA): string =>
+  formatMoney(asKurus(amount), currency);
+
 /**
  * A balance in words (TASARIM §9 "Bakiye borç mu?"): "1.200,00 TL borçlu",
- * "50,00 TL alacaklı" or "—"; never a signed amount.
+ * "50,00 USD alacaklı" or "—"; never a signed amount. `currency` is the account's code, default the lira.
  */
 const formatBalance = (
   kurus: number,
   words: Pick<AccountWords, "owes" | "inCredit" | "settled"> = DEFAULT_LABELS
-    .templates.account
+    .templates.account,
+  currency: string = LIRA
 ): string => {
-  if (kurus > 0) return words.owes(formatMoney(kurus));
-  if (kurus < 0) return words.inCredit(formatMoney(-kurus));
+  if (kurus > 0) return words.owes(moneyOf(kurus, currency));
+  if (kurus < 0) return words.inCredit(moneyOf(-kurus, currency));
   return words.settled;
 };
 
 const statusOf = (
-  { balance, dueDate, today }: AccountBalance,
+  { balance, dueDate, today, currency }: AccountBalance,
   words: AccountWords
 ): AccountStatus => {
   if (balance > 0) {
     const isOverdue =
       dueDate !== undefined && dueDate !== null && dueDate < today;
     return {
-      label: formatBalance(balance, words),
+      label: formatBalance(balance, words, currency),
       tone: isOverdue ? "danger" : "warning",
       isOverdue,
     };
   }
   if (balance < 0) {
     return {
-      label: formatBalance(balance, words),
+      label: formatBalance(balance, words, currency),
       tone: "info",
       isOverdue: false,
     };
@@ -130,7 +139,10 @@ const AccountState = ({
         )}
       {(balance.parts ?? []).map((part) => (
         <span key={part.label} className="hd-account__part">
-          {part.label}: <MoneyText kurus={part.amount} />
+          {part.label}:{" "}
+          <span className="hd-account__amount" data-qa-kind="money">
+            {moneyOf(part.amount, balance.currency)}
+          </span>
         </span>
       ))}
     </span>
@@ -162,6 +174,8 @@ type StatementTableProps = {
   onPrint: (range: StatementRange) => void;
   /** "Excel'e aktar", for the chosen range. */
   onExport?: (range: StatementRange) => void;
+  /** The account's currency code; default "TRY". The rows' amounts are in its minor unit. */
+  currency?: string;
   title?: string;
   isLoading?: boolean;
   error?: string | null;
@@ -181,6 +195,7 @@ const StatementTable = ({
   onRangeChange,
   onPrint,
   onExport,
+  currency = LIRA,
   title,
   isLoading = false,
   error = null,
@@ -213,13 +228,13 @@ const StatementTable = ({
       key: "debit",
       label: words.debit,
       isMoney: true,
-      render: (row) => (row.debit === 0 ? "" : formatMoney(row.debit)),
+      render: (row) => (row.debit === 0 ? "" : moneyOf(row.debit, currency)),
     },
     {
       key: "credit",
       label: words.credit,
       isMoney: true,
-      render: (row) => (row.credit === 0 ? "" : formatMoney(row.credit)),
+      render: (row) => (row.credit === 0 ? "" : moneyOf(row.credit, currency)),
     },
     {
       key: "balance",
@@ -227,7 +242,7 @@ const StatementTable = ({
       // Words, not a bare amount ("1.200,00 TL borçlu"): numeric for its place, not money.
       isNumeric: true,
       isAlwaysVisible: true,
-      render: (row) => formatBalance(row.balance, words),
+      render: (row) => formatBalance(row.balance, words, currency),
     },
   ];
   return (
@@ -469,7 +484,7 @@ const CustomerSideCard = ({
         label={words.currentDebt}
         value={
           <span className="hd-account__debt" data-tone={status.tone}>
-            {formatBalance(balance.balance, words)}
+            {formatBalance(balance.balance, words, balance.currency)}
           </span>
         }
       />

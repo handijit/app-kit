@@ -9,6 +9,7 @@ import {
   KANBAN_KEYS,
   RETURN_ENTRY_KEYS,
   SALES_KEYS,
+  programShortcutConflicts,
   SHELL_KEYS,
   WIZARD_KEYS,
 } from "../../lib/react";
@@ -46,4 +47,35 @@ describe("SHELL_KEYS", () => {
       ).toEqual([]);
     }
   );
+});
+
+describe("programShortcutConflicts", () => {
+  const key = (id: string, shortcut: string) => ({ id, shortcut, label: id });
+
+  test("should pass the keys a program takes for its work", () => {
+    expect(
+      programShortcutConflicts(
+        ["F2", "F3", "F4", "F9"].map((name) => key(name, name))
+      )
+    ).toEqual([]);
+  });
+
+  test.each([
+    ["the global search", "Mod+K", "shell.search"],
+    ["the palette", "Mod+Shift+P", "shell.commands"],
+    ["Back", "Alt+ArrowLeft", "shell.back"],
+    ["the help", "F1", "shell.help"],
+    ["a section", "Mod+7", "shell.section.7"],
+    ["what every text field keeps", "Mod+C", "Kopyala"],
+  ])("should refuse %s", (_, shortcut, holder) => {
+    expect(programShortcutConflicts([key("own", shortcut)]).join()).toContain(
+      holder
+    );
+  });
+
+  test("should refuse two of its own on one key", () => {
+    expect(programShortcutConflicts([key("a", "F9"), key("b", "F9")])).toEqual([
+      "F9: a, b",
+    ]);
+  });
 });

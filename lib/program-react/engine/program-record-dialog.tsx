@@ -26,6 +26,7 @@ type ProgramRecordDialogProps = Pick<
   | "title"
   | "description"
   | "footerNote"
+  | "size"
   | "spans"
   | "renderField"
   | "refDisplay"

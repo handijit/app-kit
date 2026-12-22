@@ -135,10 +135,44 @@ describe("formatBalance (TASARIM §9: is bakiye debt?)", () => {
     expect(formatBalance(120000)).toBe("1.200,00 TL borçlu");
     expect(formatBalance(-5000)).toBe("50,00 TL alacaklı");
     expect(formatBalance(0)).toBe("—");
+    // An account in another currency says which.
+    expect(formatBalance(120000, undefined, "USD")).toBe("1.200,00 USD borçlu");
   });
 });
 
 describe("StatementTable", () => {
+  test("an account in dollars says so in its state, its split and every row", () => {
+    renderUi(
+      <main>
+        <AccountState
+          testId="state"
+          balance={{
+            balance: 120000,
+            today: TODAY,
+            currency: "USD",
+            parts: [{ label: "Teslim edilmiş", amount: 100000 }],
+          }}
+        />
+        <StatementTable
+          rows={ROWS(vi.fn())}
+          range={{ from: "2026-11-01", to: "2026-12-15" }}
+          onRangeChange={vi.fn()}
+          onPrint={vi.fn()}
+          currency="USD"
+          testId="statement"
+        />
+      </main>
+    );
+    expect(screen.getByTestId("state").textContent).toBe(
+      "1.200,00 USD borçluTeslim edilmiş: 1.000,00 USD"
+    );
+    const text = screen.getByTestId("statement").textContent;
+    expect(text).toContain("894,00 USD");
+    expect(text).toContain("194,00 USD");
+    expect(text).toContain("1.394,00 USD borçlu");
+    expect(text).not.toContain("TL");
+  });
+
   test("one card: the range, a visible Yazdır and Excel, rows whose documents are links", () => {
     const open = vi.fn();
     const print = vi.fn();

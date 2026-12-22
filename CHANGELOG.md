@@ -6,6 +6,27 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.7.0] - 2026-12-22
+
+### Added
+
+- `ProgramFrame`'s `shortcuts` (`ProgramShortcut`): the program's own keys on every screen (F2, F3, F9). A
+  function key or one with Ctrl, ⌘ or Alt also works in a text field, a plain key only outside one; none
+  works behind an open dialog, a held key runs once, and a screen that takes the key itself comes first.
+  Yardım lists and finds them (`HelpPanel`'s `shortcuts`, the label `templates.help.shortcuts`).
+- `programShortcutConflicts`: a key that the shell (Ctrl+K, F1, Ctrl+1…9), the system or another of the
+  program's shortcuts has, on any system. `ProgramFrame` throws on one. `useProgramShortcuts`.
+- `currency` on `StatementTable`, `AccountBalance` (`AccountState`, `useAccountStatus`,
+  `CustomerSideCard`) and `formatBalance` (its third argument): an account in dollars reads "1.200,00 USD
+  borçlu". Default the lira, as before.
+- `RecordFormDialog` and `ProgramRecordDialog` take `size`.
+
+### Fixed
+
+- `RecordFormDialog`: when main refuses the save with a field's error, the focus goes to that field.
+- `SampleSettings` no longer says that every sample record has "(örnek)" in its name; not every engine
+  writes it.
+
 ## [7.6.0] - 2026-12-22
 
 ### Added

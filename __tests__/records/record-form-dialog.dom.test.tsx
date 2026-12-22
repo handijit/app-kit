@@ -1,5 +1,12 @@
 import { ToastHub } from "@handijitcom/ui";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -45,6 +52,9 @@ describe("RecordFormDialog", () => {
 
     expect(screen.getByTestId("d").className).toContain("modal--compact");
     rerender(dialog({ fields: ["name", "code", "price", "shelf", "phone"] }));
+    expect(screen.getByTestId("d").className).toContain("modal--standard");
+    // A program's own editor may need the room its number of fields does not say.
+    rerender(dialog({ size: "standard" }));
     expect(screen.getByTestId("d").className).toContain("modal--standard");
   });
 
@@ -119,6 +129,10 @@ describe("RecordFormDialog", () => {
         .getAllByRole("alert")
         .some((alert) => alert.textContent.includes("Kaydedilemedi"))
     ).toBe(true);
+    // The person was on "Kaydet"; the field main refused has the focus now.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByLabelText("Ürün kodu"))
+    );
   });
 
   test("a rule of a field shown goes under it, of a field not shown into the sentence", async () => {
