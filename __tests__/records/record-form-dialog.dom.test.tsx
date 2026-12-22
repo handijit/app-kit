@@ -11,8 +11,17 @@ import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import { AppKitProvider } from "../../lib/react";
-import { RecordFormDialog, recordTerms, spanOf } from "../../lib/records";
-import type { RecordFormDialogProps, RecordRow } from "../../lib/records";
+import {
+  RecordForm,
+  RecordFormDialog,
+  recordTerms,
+  spanOf,
+} from "../../lib/records";
+import type {
+  AnyRecordDefinition,
+  RecordFormDialogProps,
+  RecordRow,
+} from "../../lib/records";
 import { createProducts, PRODUCT, product, term } from "./support/products";
 
 /* 1.10: a definition-driven form dialog (TASARIM §4), held to the 480/640 rule. */
@@ -99,6 +108,90 @@ describe("RecordFormDialog", () => {
     expect(name.getAttribute("aria-invalid")).not.toBe("true");
     fireEvent.change(screen.getByLabelText("Ürün kodu"), {
       target: { value: "U9" },
+    });
+  });
+
+  describe("a field that belongs to one answer of another", () => {
+    const definition = {
+      ...PRODUCT,
+      rules: undefined,
+      fields: {
+        name: PRODUCT.fields.name,
+        abroad: { kind: "boolean", label: "Yurt dışında" },
+        country: {
+          kind: "text",
+          label: "Ülke",
+          required: true,
+          visibleWhen: { field: "abroad", is: true },
+        },
+      },
+    } as unknown as AnyRecordDefinition;
+    const fields = ["name", "abroad", "country"];
+
+    test("is asked, and required, only while it has it; what was typed before is not saved", async () => {
+      const products = createProducts();
+      render(dialog({ definition, fields, client: products.client }));
+      expect(screen.queryByLabelText(/Ülke/)).toBeNull();
+      expect(screen.getByTestId("d").className).toContain("modal--compact");
+      fireEvent.change(screen.getByLabelText(/Ürün adı/), {
+        target: { value: "Ayran" },
+      });
+      fireEvent.click(screen.getByRole("switch", { name: "Yurt dışında" }));
+      const country = screen.getByLabelText(/Ülke/);
+      expect(screen.getAllByText("(zorunlu)")).toHaveLength(2);
+      fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
+      await flush();
+      expect(country.getAttribute("aria-invalid")).toBe("true");
+      fireEvent.change(country, { target: { value: "Almanya" } });
+      fireEvent.click(screen.getByRole("switch", { name: "Yurt dışında" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
+      await flush();
+      expect(products.calls.save).toHaveBeenCalledWith({
+        name: "Ayran",
+        abroad: false,
+        country: null,
+      });
+    });
+
+    test("keeps the wide dialog's width when it is hidden", () => {
+      render(
+        dialog({
+          definition: {
+            ...definition,
+            fields: { ...PRODUCT.fields, ...definition.fields },
+          } as unknown as AnyRecordDefinition,
+          fields: ["name", "code", "price", "abroad", "country"],
+        })
+      );
+      expect(screen.getByTestId("d").className).toContain("modal--standard");
+    });
+
+    test("in the record's page form too", async () => {
+      const products = createProducts();
+      render(
+        <AppKitProvider>
+          <RecordForm
+            definition={definition}
+            terms={TERMS}
+            client={products.client}
+            row={null}
+            onSaved={vi.fn()}
+          />
+        </AppKitProvider>
+      );
+      expect(screen.queryByLabelText(/Ülke/)).toBeNull();
+      fireEvent.change(screen.getByLabelText(/Ürün adı/), {
+        target: { value: "Ayran" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+      await flush();
+      expect(products.calls.save).toHaveBeenCalledWith({
+        name: "Ayran",
+        abroad: false,
+        country: null,
+      });
+      fireEvent.click(screen.getByRole("switch", { name: "Yurt dışında" }));
+      expect(screen.getByLabelText(/Ülke/)).toBeTruthy();
     });
   });
 

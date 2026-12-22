@@ -67,7 +67,10 @@ describe("one rhythm between blocks (4.1)", () => {
   });
 
   test("the list's search keeps its place at the row's end and room for its hint", () => {
-    expect(ruleOf(".hd-list__search")).toMatch(/margin-inline-start:\s*auto/u);
+    // Guard: at 1280 the "…" button wrapped to a line by itself under the tabs.
+    expect(ruleOf(".hd-list__find")).toMatch(/margin-inline-start:\s*auto/u);
+    expect(ruleOf(".hd-list__find")).not.toMatch(/flex-wrap/u);
+    expect(ruleOf(".hd-list__tools")).toMatch(/flex-shrink:\s*0/u);
     expect(ruleOf(".hd-list__search")).toMatch(/min-width:\s*260px/u);
   });
 

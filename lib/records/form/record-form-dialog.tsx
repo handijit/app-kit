@@ -18,6 +18,7 @@ import type { FieldRenderer } from "../fields/record-field";
 import {
   fieldProblem,
   initialValues,
+  isAsked,
   sameValues,
   valuesOf,
   valuesToSave,
@@ -99,6 +100,9 @@ type RecordFormDialogProps = {
   testId?: string;
 };
 
+/** The most fields of the 480px dialog (TASARIM §4). */
+const COMPACT_FIELDS = 4;
+
 const ownDisplay: RefDisplay = (key, row) => {
   const given = row[`${key}__display`];
   return typeof given === "string" ? given : undefined;
@@ -157,6 +161,15 @@ const RecordFormDialog = ({
   const [isSaving, setSaving] = useState(false);
 
   const fieldOf = (key: string): FieldDef => definition.fields[key] as FieldDef;
+  const shown = keys.filter((key) => isAsked(fieldOf(key), values));
+  // The width is of every field the dialog may ask: it does not change under the person's hands.
+  const width =
+    size ??
+    (keys.some((key) => fieldOf(key).visibleWhen !== undefined)
+      ? keys.length > COMPACT_FIELDS
+        ? "standard"
+        : "compact"
+      : undefined);
   const labelOf = (key: string): string => terms.label(fieldOf(key).label);
 
   const close = (): void => {
@@ -191,7 +204,7 @@ const RecordFormDialog = ({
     const found: Record<string, string> = {};
     const rest: string[] = [];
     for (const issue of issues)
-      if (keys.includes(issue.field)) found[issue.field] ??= issue.message;
+      if (shown.includes(issue.field)) found[issue.field] ??= issue.message;
       else rest.push(issue.message);
     return { fields: found, rest };
   };
@@ -199,7 +212,7 @@ const RecordFormDialog = ({
   /** The save as a promise, so ui's `FormDialog` moves the focus to a field main refused too. */
   const submit = (): void | Promise<void> => {
     const checked: Record<string, string> = {};
-    for (const key of keys) {
+    for (const key of shown) {
       const field = fieldOf(key);
       if (field.readOnly === true) continue;
       const problem = fieldProblem(
@@ -271,11 +284,11 @@ const RecordFormDialog = ({
       isSubmitting={isSaving}
       isDirty={!sameValues(values, opened)}
       error={formProblem ?? undefined}
-      size={size}
+      size={width}
       testId={testId}
     >
       <FormGrid>
-        {keys.map((key) => {
+        {shown.map((key) => {
           const field = fieldOf(key);
           return (
             <FormGridItem key={key} span={spans[key] ?? spanOf(field)}>

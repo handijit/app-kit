@@ -6,6 +6,25 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.12.0] - 2026-12-22
+
+### Added
+
+- `RecordForm` and `RecordFormDialog` ask a field with engine-kit 2.8's `visibleWhen` only while the answer it
+  belongs to is chosen: required, with its mark, only then, and emptied by a save that hides it, whatever
+  was typed before.
+
+### Changed
+
+- A closed account's balance reads "–", as every other empty value does; it was "—".
+
+### Fixed
+
+- The open sections of Ayarlar (the company, its logo, the program's settings, its lists) and every
+  `useLoad` read again after a backup is restored; they kept the replaced file's values, and a save would have
+  written them over the restored ones.
+- `ListPage`: the filter and the "…" button stay beside the search; at 1280 they fell to a line of their own.
+
 ## [7.11.0] - 2026-12-22
 
 ### Added

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import type { ProgramClient } from "@handijitcom/app-kit";
@@ -13,6 +13,20 @@ type ProgramState = {
 
 const ProgramStateContext = createContext<ProgramState | null>(null);
 
+/** A restore changes everything a screen has read, without a write of its own to tell it. */
+type RestoreState = {
+  /** How many restores there were; a load reads again when it grows. */
+  readonly round: number;
+  /** Says that another file is in place. */
+  readonly restored: () => void;
+};
+
+/** Without a program's frame (a part shown alone) there is nobody to tell. */
+const RestoreContext = createContext<RestoreState>({
+  round: 0,
+  restored: () => undefined,
+});
+
 /** Loads the seen marks once. */
 const ProgramStateProvider = ({
   client,
@@ -25,6 +39,11 @@ const ProgramStateProvider = ({
   useEffect(() => {
     client.seen.list().then(setSeen, () => setSeen([]));
   }, [client]);
+  const [round, setRound] = useState(0);
+  const restore = useMemo(
+    () => ({ round, restored: () => setRound((value) => value + 1) }),
+    [round]
+  );
   const value: ProgramState = {
     client,
     seen,
@@ -32,7 +51,9 @@ const ProgramStateProvider = ({
   };
   return (
     <ProgramStateContext.Provider value={value}>
-      {children}
+      <RestoreContext.Provider value={restore}>
+        {children}
+      </RestoreContext.Provider>
     </ProgramStateContext.Provider>
   );
 };
@@ -66,4 +87,10 @@ const useSeen = (
 };
 
 export type { ProgramState };
-export { ProgramStateProvider, useProgramClient, useProgramState, useSeen };
+export {
+  ProgramStateProvider,
+  RestoreContext,
+  useProgramClient,
+  useProgramState,
+  useSeen,
+};

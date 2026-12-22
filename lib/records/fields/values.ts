@@ -75,6 +75,27 @@ const isEmpty = (value: unknown): boolean =>
   (typeof value === "string" && value.trim() === "") ||
   (Array.isArray(value) && value.length === 0);
 
+/** A field's value when it has none. */
+const emptyOf = (field: FieldDef): false | null | never[] =>
+  field.kind === "boolean" ? false : isListKind(field) ? [] : null;
+
+/**
+ * Whether the form asks a field now: always, or while the field its `visibleWhen` names has one of
+ * its values. engine-kit 2.8's `isFieldVisible`, written here so a page need not carry engine-kit
+ * (a test holds the two the same).
+ */
+const isAsked = (
+  { visibleWhen }: Pick<FieldDef, "visibleWhen">,
+  values: FormValues
+): boolean => {
+  if (visibleWhen === undefined) return true;
+  const value = values[visibleWhen.field] ?? null;
+  const { is } = visibleWhen;
+  return typeof is === "boolean"
+    ? (value ?? false) === is
+    : (typeof is === "string" ? [is] : is).includes(value as string);
+};
+
 /**
  * The values a new record's form opens with: each field's default, a boolean false, a list
  * field the empty list, else empty.
@@ -83,8 +104,7 @@ const initialValues = (definition: AnyRecordDefinition): FormValues =>
   Object.fromEntries(
     Object.entries(definition.fields).map(([key, field]) => [
       key,
-      field.default ??
-        (field.kind === "boolean" ? false : isListKind(field) ? [] : null),
+      field.default ?? emptyOf(field),
     ])
   );
 
@@ -478,7 +498,8 @@ const valuesToSave = (
   const saved: FormValues = {};
   for (const [key, field] of Object.entries(definition.fields)) {
     if (field.readOnly === true) continue;
-    const value = values[key];
+    // A field that is not asked keeps nothing, also what was typed before it was hidden.
+    const value = isAsked(field, values) ? values[key] : emptyOf(field);
     if (field.kind === "ref-list") {
       saved[key] = [...new Set(listOf(value))];
       continue;
@@ -512,6 +533,7 @@ export {
   fromLocalInput,
   fromWallInput,
   initialValues,
+  isAsked,
   isEmpty,
   isPercent,
   MAX_ROWS,

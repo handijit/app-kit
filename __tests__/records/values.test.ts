@@ -1,3 +1,4 @@
+import { isFieldVisible } from "@handijitcom/engine-kit";
 import { describe, expect, test } from "vitest";
 
 import { findShortcutConflicts } from "../../lib/index";
@@ -17,6 +18,7 @@ import {
   formatNumber,
   fromLocalInput,
   initialValues,
+  isAsked,
   isEmpty,
   sameValues,
   toLocalInput,
@@ -29,6 +31,15 @@ const V = RECORD_TEXTS.validation;
 const terms = recordTerms(PRODUCT, term);
 const show = (key: keyof typeof F, value: unknown, display?: unknown): string =>
   displayValue(F[key], value, RECORD_TEXTS.values, terms.label, display);
+
+test("isAsked answers as engine-kit's isFieldVisible does", () => {
+  for (const is of [true, false, "a", ["a", "b"]])
+    for (const x of [undefined, null, true, false, "a", "b", "c"]) {
+      const field = { visibleWhen: { field: "x", is } };
+      expect(isAsked(field, { x })).toBe(isFieldVisible(field, { x }));
+    }
+  expect(isAsked({}, {})).toBe(isFieldVisible({}, {}));
+});
 
 describe("recordTerms", () => {
   test("should read the record's names from the sector's terms", () => {

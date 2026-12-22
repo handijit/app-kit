@@ -2296,16 +2296,27 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 /*
  * 4.1: the search keeps its place at the row's right end, also when many tabs push it to a line
- * of its own, and is wide enough for its hint ("İş emri no, plaka, müşteri ya da araç").
+ * of its own; the filter and the "…" beside it go with it, never to a line by themselves.
  */
+.hd-list__find {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--hd-space-3);
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+/* Wide enough for its hint ("İş emri no, plaka, müşteri ya da araç"). */
 .hd-list__search {
   flex: 0 1 320px;
+  width: 320px;
   min-width: 260px;
-  margin-inline-start: auto;
 }
 
 .hd-list__tools {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--hd-space-2);
 }

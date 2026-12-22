@@ -1,5 +1,7 @@
 import { ProgramRefusalError } from "@handijitcom/app-kit";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+
+import { RestoreContext } from "./program-context";
 
 /** A screen's data as `useLoad` gives it. */
 type Load<T> = {
@@ -21,7 +23,7 @@ const LOAD_FAILED = "Bilgiler okunamadı. Yeniden deneyin.";
 /**
  * Loads a screen's data: the value, the sentence the user reads (a refusal's own, else a general
  * one, never a technical text) and a way to try again. `keys` name what the load reads; a change
- * loads again and the last value stays on screen meanwhile.
+ * loads again and the last value stays on screen meanwhile. A restore of a backup loads again too.
  */
 const useLoad = <T>(
   load: () => Promise<T>,
@@ -29,7 +31,8 @@ const useLoad = <T>(
 ): Load<T> => {
   const [round, setRound] = useState(0);
   const [result, setResult] = useState<Result<T> | null>(null);
-  const key = JSON.stringify([...keys, round]);
+  const { round: restores } = useContext(RestoreContext);
+  const key = JSON.stringify([...keys, round, restores]);
   useEffect(() => {
     let isCurrent = true;
     load().then(

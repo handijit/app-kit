@@ -48,6 +48,7 @@ const programWith = (answers: Answers) => {
     return answerOf(answers, operation.channel, operation.input);
   });
   return {
+    bridge: { invoke },
     client: createProgramClient({ invoke }),
     /** The inputs a channel was called with. */
     inputs: (channel: string) =>

@@ -131,7 +131,7 @@ type TemplateLabels = {
     owes: (amount: string) => string;
     /** "50,00 TL alacaklı". */
     inCredit: (amount: string) => string;
-    /** A closed account's balance in a cell or value: "—". */
+    /** A closed account's balance in a cell or value: "–", as every empty value reads. */
     settled: string;
     closed: string;
     /** "vadesi 10.12.2026" (overdue or not, the colour tells). */
@@ -271,7 +271,7 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
   account: {
     owes: (amount) => `${amount} borçlu`,
     inCredit: (amount) => `${amount} alacaklı`,
-    settled: "—",
+    settled: "–",
     closed: "Hesabı kapalı",
     due: (date) => `vadesi ${date}`,
     currentDebt: "Güncel borç",

@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import {
+  BackupSettings,
   EXPORT_TEXTS,
   ExportSettings,
   ImportPage,
@@ -62,6 +63,14 @@ const Section = ({
 };
 const state = (): string | null => screen.getByTestId("state").textContent;
 
+const BACKUPS = {
+  autoEnabled: true,
+  keepAuto: 14,
+  extraFolder: null,
+  lastAutoAt: null,
+  extraFolderError: null,
+};
+
 const CONFLICT = refusal(
   "Bu kayıt başka bir yerde değişti.",
   [],
@@ -97,6 +106,42 @@ describe("useCompanySettings", () => {
     await settle();
     return program;
   };
+
+  // Guard: the sections of an open Ayarlar kept the replaced file's values after a restore.
+  test("should show the restored file's details, and drop what was typed over the old ones", async () => {
+    let isRestored = false;
+    const of = (name: string) => ({ ...COMPANY, name });
+    const program = programWith({
+      "core.company.get": () => of(isRestored ? "Eski Ltd." : "Yeni Ltd."),
+      "core.company.logo": () =>
+        isRestored ? "data:image/png;base64,AAAA" : null,
+      "backup:settings": BACKUPS,
+      "backup:list": [
+        { fileName: "a.zip", kind: "manual", size: 10, createdAt: 0 },
+      ],
+      "backup:restore": () => {
+        isRestored = true;
+        return { restored: true };
+      },
+    });
+    renderProgram(
+      program,
+      <>
+        <Section use={() => useCompanySettings()} />
+        <BackupSettings bridge={program.bridge} />
+      </>
+    );
+    await settle();
+    expect(valueOf(/Firma adı/)).toBe("Yeni Ltd.");
+    expect(screen.queryByRole("img")).toBeNull();
+    type(/Firma adı/, "Yazılan");
+    await press("Geri yükle");
+    await press("Geri yükle");
+    await settle();
+    expect(valueOf(/Firma adı/)).toBe("Eski Ltd.");
+    expect(state()).toBe("clean");
+    expect(screen.getByRole("img")).toBeTruthy();
+  });
 
   test("should save the details over the version read, empty ones cleared", async () => {
     const program = await setup({

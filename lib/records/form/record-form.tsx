@@ -27,6 +27,7 @@ import {
   displayValue,
   fieldProblem,
   initialValues,
+  isAsked,
   sameValues,
   valuesOf,
   valuesToSave,
@@ -164,7 +165,7 @@ const RecordForm = ({
   const check = (next: FormValues): { fields: Problems; form: string[] } => {
     const fields: Problems = {};
     for (const [key, field] of Object.entries(definition.fields)) {
-      if (field.readOnly === true) continue;
+      if (field.readOnly === true || !isAsked(field, next)) continue;
       const problem = fieldProblem(
         field,
         labelOf(key),
@@ -462,32 +463,34 @@ const RecordForm = ({
           </Text>
         )}
       <div className="hd-record-form__fields">
-        {Object.entries(definition.fields).map(([key, field]) => (
-          <div
-            key={key}
-            className={
-              (field.kind === "text" && field.multiline === true) ||
-              field.kind === "rows"
-                ? "hd-record-form__field hd-record-form__field--wide"
-                : "hd-record-form__field"
-            }
-          >
-            <RecordField
-              name={key}
-              field={field}
-              label={labelOf(key)}
-              value={values[key]}
-              onChange={(value) => change(key, value)}
-              error={problems[key]}
-              display={refNames.display(key)}
-              displays={refNames.displays(key)}
-              resolve={terms.label}
-              options={options}
-              isReadOnly={locked || field.readOnly === true}
-              render={renderField[key]}
-            />
-          </div>
-        ))}
+        {Object.entries(definition.fields)
+          .filter(([, field]) => isAsked(field, values))
+          .map(([key, field]) => (
+            <div
+              key={key}
+              className={
+                (field.kind === "text" && field.multiline === true) ||
+                field.kind === "rows"
+                  ? "hd-record-form__field hd-record-form__field--wide"
+                  : "hd-record-form__field"
+              }
+            >
+              <RecordField
+                name={key}
+                field={field}
+                label={labelOf(key)}
+                value={values[key]}
+                onChange={(value) => change(key, value)}
+                error={problems[key]}
+                display={refNames.display(key)}
+                displays={refNames.displays(key)}
+                resolve={terms.label}
+                options={options}
+                isReadOnly={locked || field.readOnly === true}
+                render={renderField[key]}
+              />
+            </div>
+          ))}
       </div>
       {!locked && (
         <div className="hd-record-form__footer">

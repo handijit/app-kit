@@ -20,6 +20,7 @@ import type { ReactElement } from "react";
 
 import { EncryptionContext } from "../encryption/encryption-context";
 import { RecoveryCodeRenewal } from "../encryption/recovery-code-renewal";
+import { RestoreContext } from "../program-context";
 import { ProgramNoticesContext } from "../program-notices";
 import { sayError } from "../say-error";
 import { BACKUP_KIND_LABELS, backupDates, backupSize } from "./backup-entry";
@@ -46,12 +47,14 @@ const BackupSettings = ({
   const [isWorking, setWorking] = useState(false);
   const [restoring, setRestoring] = useState<ProgramBackupEntry | null>(null);
   const encryption = useContext(EncryptionContext);
+  const { restored: tell } = useContext(RestoreContext);
   const { texts } = useContext(ProgramNoticesContext);
   const [warnings, setWarnings] = useState<readonly string[]>([]);
   const restore = useRestore({
     client,
     texts,
     onRestored: async (restored) => {
+      tell();
       // Said first: the restore is done, whatever the list answers.
       if (restored.missing.length === 0 || restored.isFromElsewhere)
         setNotice(

@@ -67,7 +67,7 @@ const moneyOf = (amount: number, currency = LIRA): string =>
 
 /**
  * A balance in words (TASARIM §9 "Bakiye borç mu?"): "1.200,00 TL borçlu",
- * "50,00 USD alacaklı" or "—"; never a signed amount. `currency` is the account's code, default the lira.
+ * "50,00 USD alacaklı" or "–"; never a signed amount. `currency` is the account's code, default the lira.
  */
 const formatBalance = (
   kurus: number,

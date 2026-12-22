@@ -1,9 +1,9 @@
 import { Skeleton } from "@handijitcom/ui";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
 import { CompanyLogoField } from "@handijitcom/app-kit/react";
-import { useProgramClient } from "./program-context";
+import { RestoreContext, useProgramClient } from "./program-context";
 
 /**
  * engine-kit 1.10's company logo channels (`LOGO_CHANNELS.logo`, `.saveLogo`), named here: a
@@ -21,6 +21,7 @@ const LOGO_CHANNELS = Object.freeze({
  */
 const CompanyLogoSettings = ({ testId }: { testId?: string }): ReactElement => {
   const client = useProgramClient();
+  const { round } = useContext(RestoreContext);
   const [logo, setLogo] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let isCurrent = true;
@@ -33,7 +34,7 @@ const CompanyLogoSettings = ({ testId }: { testId?: string }): ReactElement => {
     return () => {
       isCurrent = false;
     };
-  }, [client]);
+  }, [client, round]);
   if (logo === undefined) return <Skeleton height={40} />;
   return (
     <CompanyLogoField

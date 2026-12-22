@@ -134,7 +134,7 @@ describe("formatBalance (TASARIM §9: is bakiye debt?)", () => {
   test("says borçlu, alacaklı or —, never a signed amount", () => {
     expect(formatBalance(120000)).toBe("1.200,00 TL borçlu");
     expect(formatBalance(-5000)).toBe("50,00 TL alacaklı");
-    expect(formatBalance(0)).toBe("—");
+    expect(formatBalance(0)).toBe("–");
     // An account in another currency says which.
     expect(formatBalance(120000, undefined, "USD")).toBe("1.200,00 USD borçlu");
   });

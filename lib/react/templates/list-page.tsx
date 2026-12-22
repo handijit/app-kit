@@ -192,55 +192,57 @@ const ListPage = ({
             controls={listId}
           />
         )}
-        <div className="hd-list__search">
-          <label htmlFor={searchId} className="hd-visually-hidden">
-            {search.placeholder}
-          </label>
-          <Input
-            id={searchId}
-            type="search"
-            value={search.value}
-            placeholder={search.placeholder}
-            prefix={<Search aria-hidden="true" />}
-            onChange={(event) => search.onChange(event.target.value)}
-          />
-        </div>
-        <div className="hd-list__tools">
-          {onOpenFilter !== undefined && (
-            <Button
-              variant={UIVariant.SECONDARY}
-              size={UISize.MEDIUM}
-              startIcon={<Funnel aria-hidden="true" />}
-              onClick={onOpenFilter}
-            >
-              {words.filter}
-            </Button>
-          )}
-          {visibleActions.map((item) => (
-            <Button
-              key={item.id}
-              variant={UIVariant.SECONDARY}
-              size={UISize.MEDIUM}
-              disabled={item.isDisabled}
-              onClick={item.onSelect}
-            >
-              {item.label}
-            </Button>
-          ))}
-          {menuActions.length > 0 && (
-            <Menu
-              label={words.more}
-              align="end"
-              items={menuActions}
-              trigger={
-                <IconButton
-                  icon={<ThreeDots aria-hidden="true" />}
-                  label={words.more}
-                  variant="secondary"
-                />
-              }
+        <div className="hd-list__find">
+          <div className="hd-list__search">
+            <label htmlFor={searchId} className="hd-visually-hidden">
+              {search.placeholder}
+            </label>
+            <Input
+              id={searchId}
+              type="search"
+              value={search.value}
+              placeholder={search.placeholder}
+              prefix={<Search aria-hidden="true" />}
+              onChange={(event) => search.onChange(event.target.value)}
             />
-          )}
+          </div>
+          <div className="hd-list__tools">
+            {onOpenFilter !== undefined && (
+              <Button
+                variant={UIVariant.SECONDARY}
+                size={UISize.MEDIUM}
+                startIcon={<Funnel aria-hidden="true" />}
+                onClick={onOpenFilter}
+              >
+                {words.filter}
+              </Button>
+            )}
+            {visibleActions.map((item) => (
+              <Button
+                key={item.id}
+                variant={UIVariant.SECONDARY}
+                size={UISize.MEDIUM}
+                disabled={item.isDisabled}
+                onClick={item.onSelect}
+              >
+                {item.label}
+              </Button>
+            ))}
+            {menuActions.length > 0 && (
+              <Menu
+                label={words.more}
+                align="end"
+                items={menuActions}
+                trigger={
+                  <IconButton
+                    icon={<ThreeDots aria-hidden="true" />}
+                    label={words.more}
+                    variant="secondary"
+                  />
+                }
+              />
+            )}
+          </div>
         </div>
       </div>
       {/*
