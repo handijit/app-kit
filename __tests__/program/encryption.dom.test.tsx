@@ -614,6 +614,7 @@ describe("BackupSettings of an encrypted program", () => {
     type(T.checkLabel, "FFFFGGGG");
     await press(T.checkConfirm);
     expect(await screen.findByText(T.renewed)).toBeTruthy();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    // The dialog leaves a moment after the notice comes.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });
