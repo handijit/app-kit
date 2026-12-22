@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { AppShell, NavigationProvider } from "../../lib/react";
 import {
   BulkBar,
   createDraftStore,
@@ -218,6 +219,28 @@ describe("RecordFilters", () => {
 });
 
 describe("ImportWizard", () => {
+  test("should name the job once, in the top bar, inside a shell", async () => {
+    render(
+      <Ui>
+        <NavigationProvider initial={{ view: "import" }}>
+          <AppShell brand={{ name: "Stok Takip" }} groups={[]}>
+            <ImportWizard
+              definition={PRODUCT}
+              terms={terms}
+              client={createProducts().client}
+              pickImport={createFiles().pickImport}
+              onDone={vi.fn()}
+              onCancel={vi.fn()}
+            />
+          </AppShell>
+        </NavigationProvider>
+      </Ui>
+    );
+    await flush();
+    expect(screen.getAllByText(T.importing.title("Ürünler"))).toHaveLength(1);
+    expect(screen.getAllByText(T.importing.fileDescription)).toHaveLength(1);
+  });
+
   test("should walk the file, the columns and the preview, and give up on Vazgeç", async () => {
     const products = createProducts();
     const files = createFiles();

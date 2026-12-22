@@ -233,8 +233,8 @@ const RECORD_TEXTS: RecordTexts = {
     save: "Kaydet",
     saveAndNew: "Kaydet ve yeni",
     cancel: "Vazgeç",
-    saved: (title) => `Kaydedildi: ${title}`,
-    created: (title) => `Eklendi: ${title}`,
+    saved: (title) => (title === "" ? "Kaydedildi." : `Kaydedildi: ${title}`),
+    created: (title) => (title === "" ? "Eklendi." : `Eklendi: ${title}`),
     saveFailed: "Kaydedilemedi",
     invalid: (count) =>
       count === 1

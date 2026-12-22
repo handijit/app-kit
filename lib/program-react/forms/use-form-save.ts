@@ -1,0 +1,70 @@
+import { fieldError, ProgramRefusalError } from "@handijitcom/app-kit";
+import { useState } from "react";
+
+import { sayError } from "../say-error";
+
+/** What is plainly missing before anything is asked. */
+type FieldProblem = { readonly field: string; readonly message: string };
+
+type FormSave = {
+  readonly isSaving: boolean;
+  /** A refusal none of the drawn fields says; for the dialog's `error`. */
+  readonly error: string | null;
+  /** The refusal's code ("CONFLICT": the dialog may offer to go past it). */
+  readonly code: string | null;
+  readonly fieldError: (field: string) => string | undefined;
+  /** Saves and answers whether it was saved; with problems it only shows them. */
+  readonly run: (
+    work: () => Promise<unknown>,
+    problems?: readonly FieldProblem[]
+  ) => Promise<boolean>;
+};
+
+/**
+ * A form's save outside a record's dialog (8.3): busy while it runs; a refusal is said on its
+ * field (`fields`, those the form draws) or else over the buttons. What is plainly missing is said
+ * the same way (`run`'s `problems`), so the save button stays open and a click shows what to fill.
+ */
+const useFormSave = (fields: readonly string[] = []): FormSave => {
+  const [isSaving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
+  const refusal = failure instanceof ProgramRefusalError ? failure : null;
+  const isOnField =
+    refusal?.fields.some((issue) => fields.includes(issue.field)) === true;
+  return {
+    isSaving,
+    error: failure === null || isOnField ? null : sayError(failure),
+    code: refusal?.code ?? null,
+    fieldError: (field) =>
+      failure === null ? undefined : fieldError(failure, field),
+    run: async (work, problems = []) => {
+      const [first] = problems;
+      if (first !== undefined) {
+        setFailure(
+          new ProgramRefusalError({
+            ok: false,
+            code: "INVALID",
+            // Said over the buttons when the form does not draw the field.
+            message: first.message,
+            fields: [...problems],
+          })
+        );
+        return false;
+      }
+      setSaving(true);
+      setFailure(null);
+      try {
+        await work();
+        return true;
+      } catch (error) {
+        setFailure(error);
+        return false;
+      } finally {
+        setSaving(false);
+      }
+    },
+  };
+};
+
+export type { FieldProblem, FormSave };
+export { useFormSave };

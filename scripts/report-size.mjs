@@ -18,20 +18,20 @@ const BUDGETS = {
   // 4.4: the logo field and its preparation, the guided tours (64.58 kB measured).
   // 6.0: the shell's Back, the Enter rule, the photo drop zone (66.60 kB measured).
   // 7.2: the timeline, payment lines, debtors, signature and tour targets (71.32 kB measured).
-  "build/react.mjs": 78_500,
+  "build/react.mjs": 80_000,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   "build/records.mjs": 36_600,
   // 3.0: a program's frame and hooks, out of /react.
   // 7.1: WhatsAppDialog and its sentences (6.92 kB measured).
   // 7.2: the engine provider, printouts, messages, settings and the first start (17.34 kB measured).
   // 7.7: the program's own shortcuts in the frame (25.02 kB measured).
-  "build/program-react.mjs": 26_500,
+  "build/program-react.mjs": 30_000,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).
   // 7.2: the payment lines, the signature and the month timeline (11.41 kB measured).
-  "build/styles.css": 12_600,
-  "build/records.css": 1_050,
+  "build/styles.css": 12_800,
+  "build/records.css": 1_100,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),

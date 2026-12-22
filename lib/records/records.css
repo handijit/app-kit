@@ -115,6 +115,11 @@
 
 /* --------------------------------------------------------------- Import */
 
+.hd-record-import-page {
+  display: grid;
+  gap: var(--app-rhythm);
+}
+
 .hd-record-import {
   display: flex;
   flex-direction: column;

@@ -6,6 +6,32 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.3.0] - 2026-12-22
+
+### Added
+
+- `useOpeningHours`: the "Çalışma saatleri" section of a calendar's "Kurallar" (the week and the closed
+  days) over the `calendar.hours.*` and `calendar.closedDays.*` channels; `useNumberSettings`: a section
+  of whole numbers, percentages and money, each with its limits.
+- `useFormSave`: a form's save outside a record's dialog, its refusal on the field or over the buttons;
+  `ReasonDialog`: the dialog of an act that asks only why.
+
+### Fixed
+
+- `Wizard isDirty`: the menu, Back, a shortcut and the palette dropped what was entered without a word;
+  they and the window's close now ask, as Vazgeç and Escape do. `onFinish` and `onCancel` leave without
+  a question.
+- `tourTargets.action` finds a `Page`'s own actions.
+- `formatMoney` and `formatPrice` write fine gold as "12,345 g has", not by its code "HAS-G"; the lira
+  and the currencies are as before. Asks for `@handijitcom/tr-codes` 1.4.
+- `fillMessage`: an empty mark takes the comma that divided it from the text along, at the start, in
+  the middle, at the end and in a row; a message no longer ends with "Demir Market,". The text's own
+  punctuation stays.
+- The import wizard said a step's description twice and, inside `AppShell`, its title twice.
+- `AppShell`: a program's name that does not fit the sidebar's line stands on up to two lines instead of being cut, on macOS under the window's buttons.
+- A record without a title is saved with "Kaydedildi." and "Eklendi.", without a colon left alone.
+- Örnek veri writes its counts with a thousands separator ("2.238").
+
 ## [8.2.0] - 2026-12-22
 
 ### Added

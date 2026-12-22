@@ -1,9 +1,15 @@
 import { readFileSync } from "node:fs";
 
 import { act, fireEvent, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
-import { Wizard, WIZARD_KEYS } from "../../lib/react";
+import {
+  NavigationProvider,
+  useNavigation,
+  Wizard,
+  WIZARD_KEYS,
+} from "../../lib/react";
 import type { WizardProps, WizardStep } from "../../lib/react";
 import { violationsInBothThemes } from "../support/dom";
 import { renderPattern } from "./support";
@@ -323,6 +329,69 @@ describe("Wizard", () => {
       screen.getByRole("button", { name: "Kaydetmeden devam et" })
     );
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  test("should ask before the menu or Back drops entered data (8.3), not at its own ends", async () => {
+    const saving = vi.fn<() => Promise<void>>();
+    const Screens = (): ReactElement => {
+      const { route, navigate, back } = useNavigation();
+      if (route.view !== "wizard")
+        return (
+          <button onClick={() => navigate({ view: "wizard" })}>Başla</button>
+        );
+      return (
+        <>
+          <button onClick={() => navigate({ view: "menu" })}>Menü</button>
+          <Wizard
+            title="Yeni kayıt"
+            testId="wizard"
+            steps={STEPS.slice(0, 1)}
+            isDirty
+            onCancel={back}
+            onFinish={async () => {
+              await saving();
+              back();
+            }}
+          />
+        </>
+      );
+    };
+    renderPattern(
+      <NavigationProvider initial={{ view: "home" }}>
+        <Screens />
+      </NavigationProvider>
+    );
+    const click = (name: string): void => {
+      fireEvent.click(screen.getByRole("button", { name }));
+    };
+    const question = (): HTMLElement | null =>
+      screen.queryByRole("dialog", { name: "Kaydedilmemiş değişiklikler var" });
+    const isOpen = (): boolean => screen.queryByTestId("wizard") !== null;
+    click("Başla");
+    click("Menü");
+    const asked = question() as HTMLElement;
+    fireEvent.click(within(asked).getByRole("button", { name: "Vazgeç" }));
+    expect(isOpen()).toBe(true);
+    // A finish that was refused leaves the work, and the question, in place.
+    saving.mockRejectedValueOnce(new Error("Numara kullanılıyor."));
+    click("Bitir");
+    await settle();
+    await settle();
+    click("Menü");
+    expect(question()).not.toBeNull();
+    click("Kaydetmeden devam et");
+    expect(isOpen()).toBe(false);
+    // Its own ends do not ask a second time.
+    click("Başla");
+    press("Escape");
+    click("Kaydetmeden devam et");
+    expect(isOpen()).toBe(false);
+    expect(question()).toBeNull();
+    click("Başla");
+    click("Bitir");
+    await settle();
+    await settle();
+    expect(isOpen()).toBe(false);
   });
 });
 

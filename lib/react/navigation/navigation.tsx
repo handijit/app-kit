@@ -214,8 +214,10 @@ const useLeaveGuard = (isDirty: boolean): LeaveGuard => {
  */
 const useOptionalLeaveGuard = (
   isDirty: boolean
-): Pick<LeaveGuard, "isAsking" | "release"> &
-  Partial<Pick<LeaveGuard, "proceed" | "stay">> => {
+): Pick<LeaveGuard, "isAsking" | "release"> & {
+  /** Takes `release` back: what was to leave did not. */
+  hold: () => void;
+} & Partial<Pick<LeaveGuard, "proceed" | "stay">> => {
   // The session's exits (a change of user, closing the window) ask before dropping it too.
   useUnsavedWork(isDirty);
   const navigation = useOptionalNavigation() as InternalNavigation | null;
@@ -231,11 +233,15 @@ const useOptionalLeaveGuard = (
   const release = useCallback(() => {
     released.current = true;
   }, []);
+  const hold = useCallback(() => {
+    released.current = false;
+  }, []);
   return {
     isAsking: navigation?.pendingBlocker === blocker,
     proceed: navigation?.proceed,
     stay: navigation?.stay,
     release,
+    hold,
   };
 };
 

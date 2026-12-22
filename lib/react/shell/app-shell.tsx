@@ -24,7 +24,7 @@ import type {
   ToastInset,
   ToastPlacement,
 } from "@handijitcom/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { ChevronLeft, QuestionCircle } from "react-bootstrap-icons";
 
@@ -149,6 +149,55 @@ const matches = (event: KeyboardEvent, shortcut: ShellShortcut): boolean =>
   (event.metaKey || event.ctrlKey) === (shortcut.mod === true) &&
   event.shiftKey === (shortcut.shift === true) &&
   event.altKey === (shortcut.alt === true);
+
+/**
+ * The sidebar's top row. A name that does not fit its line is never cut (8.3): it is drawn a little
+ * smaller on up to two lines, on macOS under the window's buttons with the row's whole width.
+ */
+const Brand = ({
+  name,
+  company,
+  logo,
+  mark,
+}: AppShellProps<RouteLike>["brand"]): ReactElement => {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const measure = (): void => {
+      const row = rowRef.current;
+      const text = nameRef.current;
+      if (row === null || text === null) return;
+      row.removeAttribute("data-long");
+      row.toggleAttribute("data-long", text.scrollWidth > text.clientWidth);
+    };
+    measure();
+    // The name's own font may come after the first paint, and is wider than the one before it.
+    void document.fonts?.ready.then(measure);
+  }, [name]);
+  return (
+    <div ref={rowRef} className="hd-app-shell__brand">
+      {logo === undefined ? (
+        mark !== undefined && (
+          <span className="hd-app-shell__mark" aria-hidden="true">
+            {mark}
+          </span>
+        )
+      ) : (
+        <span className="hd-app-shell__logo" aria-hidden="true">
+          {logo}
+        </span>
+      )}
+      <span className="hd-app-shell__names">
+        <span ref={nameRef} className="hd-app-shell__name">
+          {name}
+        </span>
+        {company !== undefined && (
+          <span className="hd-app-shell__company">{company}</span>
+        )}
+      </span>
+    </div>
+  );
+};
 
 const DIGIT = /^[1-9]$/;
 
@@ -340,30 +389,7 @@ const AppShell = <Route extends RouteLike>({
     <>
       <UiAppShell
         className="hd-app-shell"
-        brand={
-          <div className="hd-app-shell__brand">
-            {brand.logo === undefined ? (
-              brand.mark !== undefined && (
-                <span className="hd-app-shell__mark" aria-hidden="true">
-                  {brand.mark}
-                </span>
-              )
-            ) : (
-              <span className="hd-app-shell__logo" aria-hidden="true">
-                {brand.logo}
-              </span>
-            )}
-            <span className="hd-app-shell__names">
-              {/* A name longer than the sidebar is cut: its whole is the tooltip. */}
-              <span className="hd-app-shell__name" title={brand.name}>
-                {brand.name}
-              </span>
-              {brand.company !== undefined && (
-                <span className="hd-app-shell__company">{brand.company}</span>
-              )}
-            </span>
-          </div>
-        }
+        brand={<Brand {...brand} />}
         navigation={
           <AppShellNav label={labels.shell.navigation} sections={sections} />
         }

@@ -240,6 +240,13 @@ const REACT = [
 ] as const;
 
 const PROGRAM_REACT = [
+  "OPENING_HOURS_CHANNELS",
+  "OPENING_HOURS_TEXTS",
+  "REASON_DIALOG_TEXTS",
+  "ReasonDialog",
+  "useFormSave",
+  "useNumberSettings",
+  "useOpeningHours",
   "BACKUP_TEXTS",
   "BackupSettings",
   "ENCRYPTION_TEXTS",

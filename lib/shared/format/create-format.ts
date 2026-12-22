@@ -9,7 +9,7 @@ import type {
   Rate6,
 } from "@handijitcom/decimal";
 import { formatLira } from "@handijitcom/tr";
-import { minorUnitOf } from "@handijitcom/tr-codes";
+import { currencyLabelOf, minorUnitOf } from "@handijitcom/tr-codes";
 
 import { DEFAULT_TIME_ZONE, daysUntil, zonedDay } from "./calendar";
 import { scaledText, separatorsOf, signed } from "./number-text";
@@ -77,7 +77,7 @@ type Format = {
   ) => string;
   /** An amount in its currency's minor unit, without the currency: 123456 → "1.234,56". */
   formatKurus: (amount: Kurus | null | undefined, currency?: string) => string;
-  /** An amount with its currency: "1.234,56 TL" (`@handijitcom/tr`), "50,00 USD", "12,345 HAS-G". */
+  /** An amount with its currency: "1.234,56 TL" (`@handijitcom/tr`), "50,00 USD", "12,345 g has". */
   formatMoney: (amount: Kurus | null | undefined, currency?: string) => string;
   /** A `Price4` with 2 to 4 decimals: "12,3456", "12,30"; with a currency "12,30 TL". */
   formatPrice: (price: Price4 | null | undefined, currency?: string) => string;
@@ -220,7 +220,7 @@ const createFormat = ({
     const number = text(value, scale, minDecimals, maxDecimals);
     if (currency === BASE_CURRENCY && isTurkish && liraSign)
       return `${number.isNegative ? separators.minus : ""}₺${number.digits}`;
-    const label = currency === BASE_CURRENCY && isTurkish ? "TL" : currency;
+    const label = isTurkish ? currencyLabelOf(currency) : currency;
     return `${signed(number, separators)} ${label}`;
   };
   const percentText = (value: number, scale: number): string => {

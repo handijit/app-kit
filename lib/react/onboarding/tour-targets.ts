@@ -28,9 +28,12 @@ const named =
 const tourTargets = Object.freeze({
   /** A menu item by its name. */
   menu: (name: string): TourTarget => named("nav a, nav button", name),
-  /** A screen's action by its name: in the top bar or on the page (a record's header, a list's ⋯). */
+  /** A screen's action by its name: in the top bar or on the page (its own actions, a record's header, a list's ⋯). */
   action: (name: string): TourTarget =>
-    named(".hd-shell-bar__end button, .hd-tpl button", name),
+    named(
+      ".hd-shell-bar__end button, .hd-page__actions button, .hd-tpl button",
+      name
+    ),
   /** A button anywhere on the page by its name. */
   button: (name: string): TourTarget => named("button", name),
   /** A tab by its name; the count after it ("Kalemler2") is left out. */

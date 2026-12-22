@@ -351,6 +351,9 @@ describe("RECORD_TEXTS", () => {
     expect(L.form.newTitle("ürün")).toBe("Yeni ürün");
     expect(L.form.saved("Çay")).toBe("Kaydedildi: Çay");
     expect(L.form.created("Çay")).toBe("Eklendi: Çay");
+    // Guard: a record without a title was "Eklendi: " with nothing after the colon.
+    expect(L.form.saved("")).toBe("Kaydedildi.");
+    expect(L.form.created("")).toBe("Eklendi.");
     expect(L.form.invalid(1)).toMatch(/^Bir alanı/);
     expect(L.form.invalid(3)).toMatch(/^3 alanı/);
     expect(V.required("Ad")).toBe("Ad boş bırakılamaz; bir değer yazın.");

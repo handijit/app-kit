@@ -24,9 +24,38 @@ const COMMON_MESSAGE_MARKS = Object.freeze({
   phone: "telefon",
 } as const);
 
+/** Stands where a mark had no value until its line is tidied. */
+const EMPTY = "\u0000";
+/** Marks without a value beside each other, with the spaces and the commas around them. */
+const EMPTY_RUN = /(,)?\s*\0(?:[\s,]*\0)*\s*(,)?\s*/g;
+
 /**
- * A ready text's marks filled ({müşteri}, {plaka} …): a mark without a value reads as empty, and
- * each line is tidied (spaces collapsed, none before a full stop or a comma, none at its ends);
+ * Takes the empty marks out of a line with the commas that only divided them from the rest
+ * ("A, {yok}" reads "A", "A, {yok}, B" reads "A, B"). A comma that belongs to the words around
+ * stays: "Merhaba {yok}," reads "Merhaba,".
+ */
+const withoutEmpty = (line: string): string =>
+  line.replace(
+    EMPTY_RUN,
+    (
+      run: string,
+      _before: string | undefined,
+      after: string | undefined,
+      at: number
+    ) => {
+      const left = line.slice(0, at).trimEnd();
+      const right = line.slice(at + run.length);
+      const space = /\s/.test(run) ? " " : "";
+      if (left === "" || left.endsWith("(")) return "";
+      if (right === "" || /^[.!?;:)]/.test(right)) return after ?? "";
+      if (/[.!?;:]$/.test(left)) return space;
+      return run.includes(",") ? `,${space}` : space;
+    }
+  );
+
+/**
+ * A ready text's marks filled ({müşteri}, {plaka} …): a mark without a value reads as empty with
+ * the comma that divided it, and each line is tidied (spaces collapsed, none before a full stop or a comma, none at its ends);
  * the lines stay, so a list of lines reads as a list. A mark is written `{name}`, its name in the
  * program's words.
  */
@@ -35,12 +64,13 @@ const fillMessage = (
   values: Readonly<Record<string, string | null | undefined>>
 ): string =>
   text
-    .replace(/\{([^{}\n]+)\}/g, (_mark, key: string) =>
-      Object.hasOwn(values, key) ? (values[key] ?? "") : ""
-    )
+    .replace(/\{([^{}\n]+)\}/g, (_mark, key: string) => {
+      const value = Object.hasOwn(values, key) ? (values[key] ?? "") : "";
+      return value.trim() === "" ? EMPTY : value;
+    })
     .split("\n")
     .map((line) =>
-      line
+      withoutEmpty(line)
         .replace(/[ \t]+/g, " ")
         .replace(/ ([.,;:!?])/g, "$1")
         .trim()

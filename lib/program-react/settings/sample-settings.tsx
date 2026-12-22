@@ -19,12 +19,13 @@ const SAMPLE_TEXTS = Object.freeze({
   row: "Örnek kayıtlar",
   none: "Örnek kayıt yok.",
   some: (rows: number) =>
-    `${String(rows)} örnek kayıt var. Kendi kayıtlarınızdan ayrı tutulur, tek seferde silinir.`,
+    `${rows.toLocaleString("tr-TR")} örnek kayıt var. Kendi kayıtlarınızdan ayrı tutulur, tek seferde silinir.`,
   clear: "Örnek veriyi sil",
   nothingToClear: "Silinecek örnek kayıt yok.",
   question: "Örnek veri silinsin mi?",
   answer: "Yalnız örnek kayıtlar silinir; sizin girdikleriniz kalır.",
-  cleared: (rows: number) => `${String(rows)} örnek kayıt silindi.`,
+  cleared: (rows: number) =>
+    `${rows.toLocaleString("tr-TR")} örnek kayıt silindi.`,
 });
 
 /** Ayarlar › Örnek veri (7.2): the sample rows the first start loaded, deleted in one step. */

@@ -3,7 +3,6 @@ import type { KeyBinding } from "@handijitcom/app-kit";
 import {
   Alert,
   Button,
-  ConfirmDialog,
   focusFirstInvalid,
   isMainActionKey,
   UISize,
@@ -30,6 +29,9 @@ import {
   isDevelopment,
   useSettingsSection,
 } from "../../templates/settings-section-context";
+import type { LeaveGuard } from "../../navigation/navigation";
+import { useOptionalLeaveGuard } from "../../navigation/navigation";
+import { UnsavedQuestion } from "../../unsaved-work/leave-question";
 import { PatternState } from "../pattern-state";
 
 /** A step of a wizard. */
@@ -65,8 +67,10 @@ type WizardProps = {
   error?: string | null;
   onRetry?: () => void;
   /**
-   * Something was entered (1.8): leaving (Vazgeç, Escape) asks first with the kit's
-   * `unsavedWork` question (TASARIM §3).
+   * Something was entered (1.8): every way out asks first with the kit's `unsavedWork` question
+   * (TASARIM §3): Vazgeç, Escape and, since 8.3, the menu, Back, a shortcut, the palette and the
+   * window's own close. `onFinish` and `onCancel` move on without a question; a finish that only
+   * opens another step of the job (a payment's dialog) sets this false once that has saved.
    */
   isDirty?: boolean;
   /**
@@ -136,6 +140,9 @@ const Wizard = ({
   const [problem, setProblem] = useState<string | null>(null);
   const [isBusy, setBusy] = useState(false);
   const [isAsking, setAsking] = useState(false);
+  // Asked only inside a provider, which has `proceed` and `stay`.
+  const guard = useOptionalLeaveGuard(isDirty) as LeaveGuard &
+    ReturnType<typeof useOptionalLeaveGuard>;
   const bodyRef = useRef<HTMLDivElement>(null);
   const footerRef = useFooterClearance<HTMLElement>();
   const headingId = useId();
@@ -192,12 +199,15 @@ const Wizard = ({
           go(index + 1);
           return;
         }
+        guard.release();
         await onFinish();
       })
       .catch((cause: unknown) => {
         setProblem(failureText(title, cause));
       })
       .finally(() => {
+        // Still here: a refused finish, or one that goes on in a dialog. Leaving asks again.
+        guard.hold();
         setBusy(false);
       });
   };
@@ -207,9 +217,15 @@ const Wizard = ({
     go(index - 1);
   };
 
+  const leave = (): void => {
+    setAsking(false);
+    guard.release();
+    onCancel?.();
+    guard.hold();
+  };
   const cancel = (): void => {
     if (isDirty) setAsking(true);
-    else onCancel?.();
+    else leave();
   };
 
   const cancelButton =
@@ -372,19 +388,12 @@ const Wizard = ({
           </footer>
         </section>
       </div>
-      <ConfirmDialog
-        isOpen={isAsking}
-        onClose={() => setAsking(false)}
-        onConfirm={() => {
-          setAsking(false);
-          onCancel?.();
-        }}
-        variant="warning"
-        title={labels.unsavedWork.title}
-        description={labels.unsavedWork.description}
-        confirmLabel={labels.unsavedWork.confirm}
-        cancelLabel={labels.unsavedWork.cancel}
-      />
+      {isAsking && (
+        <UnsavedQuestion onStay={() => setAsking(false)} onLeave={leave} />
+      )}
+      {guard.isAsking && (
+        <UnsavedQuestion onStay={guard.stay} onLeave={guard.proceed} />
+      )}
     </PatternState>
   );
 };

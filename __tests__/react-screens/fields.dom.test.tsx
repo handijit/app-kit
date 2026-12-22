@@ -148,6 +148,7 @@ describe("tourTargets", () => {
   const PAGE = `
     <nav><a>Müşteriler</a><button aria-label="Ayarlar">x</button></nav>
     <div class="hd-shell-bar__end"><button>Yeni  iş</button></div>
+    <div class="hd-page__actions"><button>Müsaitlik sor</button></div>
     <div class="hd-tpl hd-tpl--record">
       <header id="header"><button>Yazdır</button><button id="next">Tamamla</button></header>
       <button role="tab" id="tab">Kalemler (açık)2</button>
@@ -164,6 +165,7 @@ describe("tourTargets", () => {
     expect(tourTargets.menu("Müşteriler")()?.tagName).toBe("A");
     expect(tourTargets.menu("Ayarlar")()?.tagName).toBe("BUTTON");
     expect(tourTargets.action("Yeni iş")()).not.toBeNull();
+    expect(tourTargets.action("Müsaitlik sor")()).not.toBeNull();
     expect(id(tourTargets.button("Tamamla")())).toBe("next");
     expect(tourTargets.button("İleri")()).toBeNull();
     // Guard: a name with a bracket was read as a pattern and threw or missed.

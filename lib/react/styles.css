@@ -56,13 +56,25 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 /* 2.0 (canvas): the program's name Archivo 17/700, the company under it. */
 .hd-app-shell__name {
-  overflow: hidden;
   color: var(--hd-text);
   font-family: var(--hd-font-display);
   font-size: 17px;
   font-weight: var(--hd-font-weight-bold);
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 8.3: a name that does not fit its line (`Brand` measures it). */
+.hd-app-shell__brand[data-long] .hd-app-shell__name {
+  font-size: 15px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* The traffic lights would take two fifths of its width: it stands under them. */
+html[data-platform="mac"] .hd-app-shell__brand[data-long] {
+  padding-block: 40px var(--hd-space-3);
+  padding-inline-start: 0;
 }
 
 .hd-app-shell__company {

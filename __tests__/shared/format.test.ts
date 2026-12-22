@@ -118,7 +118,8 @@ describe("formatMoney", () => {
     expect(formatMoney(asKurus(-5000), "EUR")).toBe("-50,00 EUR");
     expect(formatMoney(asKurus(3750), "JPY")).toBe("3.750 JPY");
     expect(formatMoney(asKurus(12_345), "KWD")).toBe("12,345 KWD");
-    expect(formatMoney(asKurus(12_345), "HAS-G")).toBe("12,345 HAS-G");
+    expect(formatMoney(asKurus(12_345), "HAS-G")).toBe("12,345 g has");
+    expect(formatPrice(asPrice4(123_456), "HAS-G")).toBe("12,3456 g has");
   });
 
   test("should show the empty mark for null and undefined", () => {

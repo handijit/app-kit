@@ -57,7 +57,30 @@ export {
   MessageDialog,
   PhoneWithMessage,
 } from "./program-react/messages/messages";
+export type { ReasonDialogProps } from "./program-react/forms/reason-dialog";
+export {
+  REASON_DIALOG_TEXTS,
+  ReasonDialog,
+} from "./program-react/forms/reason-dialog";
+export type {
+  FieldProblem,
+  FormSave,
+} from "./program-react/forms/use-form-save";
+export { useFormSave } from "./program-react/forms/use-form-save";
 export { sayError } from "./program-react/say-error";
+export type { NumberSetting } from "./program-react/settings/number-settings";
+export { useNumberSettings } from "./program-react/settings/number-settings";
+export type {
+  ClosedDay,
+  DayHours,
+  OpeningHours,
+  OpeningHoursOptions,
+} from "./program-react/settings/opening-hours";
+export {
+  OPENING_HOURS_CHANNELS,
+  OPENING_HOURS_TEXTS,
+  useOpeningHours,
+} from "./program-react/settings/opening-hours";
 export {
   COMPANY_SETTINGS_TEXTS,
   useCompanySettings,

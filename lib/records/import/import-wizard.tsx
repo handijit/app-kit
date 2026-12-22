@@ -1,5 +1,5 @@
 import { failureText } from "@handijitcom/app-kit";
-import { Page, Wizard } from "@handijitcom/app-kit/react";
+import { Page, useInShell, Wizard } from "@handijitcom/app-kit/react";
 import type { WizardStep } from "@handijitcom/app-kit/react";
 import { suggestMapping } from "@handijitcom/data";
 import type { ImportField } from "@handijitcom/data";
@@ -173,7 +173,6 @@ const ImportSteps = ({
       description: words.fileDescription,
       render: () => (
         <div className="hd-record-import">
-          <p className="hd-record-import__text">{words.fileDescription}</p>
           {/* The operating system's file dialog answers the click (ui's FileUpload marks its
               picker the same): @handijitcom/qa's "button without effect" rule skips it. */}
           <Button
@@ -220,7 +219,6 @@ const ImportSteps = ({
       description: words.mappingDescription,
       render: () => (
         <div className="hd-record-import">
-          <p className="hd-record-import__text">{words.mappingDescription}</p>
           <div className="hd-record-import__mapping">
             {fields.map((field) => {
               const column = mapping[field.key] ?? null;
@@ -279,7 +277,6 @@ const ImportSteps = ({
         const report = preview as RecordImportReport;
         return (
           <div className="hd-record-import">
-            <p className="hd-record-import__text">{words.previewDescription}</p>
             <p className="hd-record-import__summary">
               {words.summary(
                 count(report.createCount),
@@ -386,13 +383,22 @@ const ImportSteps = ({
  * dry run counts what would be added and changed and lists every problem row, and only a file
  * without problems is written, whole, in one batch that "Geri al" takes back.
  */
-const ImportWizard = ({ intro, ...props }: ImportWizardProps): ReactElement => (
-  <Page title={useRecordTexts().importing.title(props.terms.many)}>
-    {intro}
-    {/* Another record starts its own import; what `intro` holds keeps the focus. */}
-    <ImportSteps key={props.definition.id} {...props} />
-  </Page>
-);
+const ImportWizard = ({ intro, ...props }: ImportWizardProps): ReactElement => {
+  const title = useRecordTexts().importing.title(props.terms.many);
+  const content = (
+    <>
+      {intro}
+      {/* Another record starts its own import; what `intro` holds keeps the focus. */}
+      <ImportSteps key={props.definition.id} {...props} />
+    </>
+  );
+  // Inside `AppShell` the wizard names the job in the top bar: the page does not say it again.
+  return useInShell() ? (
+    <div className="hd-record-import-page">{content}</div>
+  ) : (
+    <Page title={title}>{content}</Page>
+  );
+};
 
 export type { ImportWizardOutcome, ImportWizardProps };
 export { importFieldsOf, ImportWizard };

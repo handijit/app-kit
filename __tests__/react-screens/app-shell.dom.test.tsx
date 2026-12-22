@@ -102,8 +102,6 @@ afterEach(() => {
 describe("AppShell", () => {
   test("should draw the brand, the visible sections and the current section's title", () => {
     renderUi(shell({ brand: { name: "Stok Takip", mark: <svg /> } }));
-    // The sidebar cuts a long name; its tooltip has the whole.
-    expect(screen.getByTitle("Stok Takip").textContent).toBe("Stok Takip");
     const brand = document.querySelector(".hd-app-shell__brand") as Element;
     expect(brand.textContent).toBe("Stok Takip");
     expect(
@@ -125,6 +123,43 @@ describe("AppShell", () => {
     expect(link("Stok").getAttribute("data-tour")).toBeNull();
     // 2.0 (the approved canvas): the top bar names no section; the page's own title does.
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+
+  test("should mark a name that does not fit its line, again once the fonts are there", async () => {
+    const width = vi
+      .spyOn(Element.prototype, "scrollWidth", "get")
+      .mockReturnValue(0);
+    let ready = (): void => undefined;
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: { ready: new Promise<void>((resolve) => (ready = resolve)) },
+    });
+    const isLong = (): boolean | undefined =>
+      document.querySelector(".hd-app-shell__brand")?.hasAttribute("data-long");
+    const { unmount } = renderUi(
+      shell({ brand: { name: "Veteriner Kliniği" } })
+    );
+    expect(isLong()).toBe(false);
+    width.mockReturnValue(200);
+    await act(async () => {
+      ready();
+      await Promise.resolve();
+    });
+    expect(isLong()).toBe(true);
+    // Fonts that come after the shell is gone change nothing.
+    let late = (): void => undefined;
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: { ready: new Promise<void>((resolve) => (late = resolve)) },
+    });
+    unmount();
+    const second = renderUi(shell({ brand: { name: "Oto Servis" } }));
+    second.unmount();
+    late();
+    await Promise.resolve();
+    expect(isLong()).toBeUndefined();
+    Reflect.deleteProperty(document, "fonts");
+    width.mockRestore();
   });
 
   test("should draw the logo in the mark's place when the brand has one", () => {
