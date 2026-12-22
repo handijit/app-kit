@@ -172,7 +172,7 @@ const RecordFormDialog = ({
   const width =
     size ??
     (keys.some((key) => fieldOf(key).kind === "rows")
-      ? "standard"
+      ? "document"
       : keys.some((key) => fieldOf(key).visibleWhen !== undefined)
         ? keys.length > COMPACT_FIELDS
           ? "standard"

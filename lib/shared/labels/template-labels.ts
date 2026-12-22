@@ -288,7 +288,7 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     statementEmpty: "Bu tarih aralığında hareket yok.",
     collect: "Tahsil et",
     amount: "Tutar",
-    method: "Ödeme şekli",
+    method: "Ödeme türü",
     cash: "Nakit",
     card: "Kart",
     transfer: "Havale",

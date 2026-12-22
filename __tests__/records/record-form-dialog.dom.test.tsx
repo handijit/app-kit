@@ -429,7 +429,7 @@ describe("RecordFormDialog", () => {
     } as unknown as typeof PRODUCT;
     const shown = { definition, terms: recordTerms(definition, term) };
     const { rerender } = render(dialog({ ...shown, fields: undefined }));
-    expect(screen.getByTestId("d").className).toContain("modal--standard");
+    expect(screen.getByTestId("d").className).toContain("modal--document");
     expect(screen.getByTestId("field-needed")).toBeTruthy();
     expect(screen.queryByTestId("field-spare")).toBeNull();
     // A column keeps a width its kind can be read in (records.css).

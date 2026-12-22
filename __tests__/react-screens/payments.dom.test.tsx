@@ -136,7 +136,7 @@ describe("CollectDialog's bank and own ways to pay (7.2)", () => {
       bank: "b1",
     });
     fireEvent.click(
-      within(dialog).getByRole("combobox", { name: /Ödeme şekli/ })
+      within(dialog).getByRole("combobox", { name: /Ödeme türü/ })
     );
     expect(screen.getByRole("option", { name: "Takas" })).toBeTruthy();
   });

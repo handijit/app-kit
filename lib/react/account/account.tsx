@@ -418,12 +418,17 @@ const CollectDialog = <Method extends string = PaymentMethod>({
           />
         )}
       </Field>
-      <Choice<Method>
-        label={words.method}
-        value={method}
-        onChange={setMethod}
-        options={options.map(({ value, label }) => ({ value, label }))}
-      />
+      <Field label={words.method}>
+        {(props) => (
+          <Choice<Method>
+            {...props}
+            label={words.method}
+            value={method}
+            onChange={setMethod}
+            options={options.map(({ value, label }) => ({ value, label }))}
+          />
+        )}
+      </Field>
       {isToBank && banks.length > 1 && (
         <Field
           label={words.bank}
@@ -433,7 +438,6 @@ const CollectDialog = <Method extends string = PaymentMethod>({
           {(props) => (
             <Choice
               {...props}
-              mayBeEmpty
               label={words.bank}
               value={bank}
               onChange={setBank}

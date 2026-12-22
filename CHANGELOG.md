@@ -6,6 +6,21 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.6.1] - 2026-12-22
+
+Needs ui ^4.20.0.
+
+### Changed
+
+- A form with a `rows` table opens in ui's `document` width (1040px).
+- `CollectDialog` asks how it is paid under a label ("Ödeme türü"), as separate buttons: the unlabelled
+  segments were stretched over the dialog, and the chosen one was hard to tell.
+
+### Fixed
+
+- A table's footer keeps its count ("22 kayıt") on one line; totals that do not fit beside it go
+  under it.
+
 ## [8.6.0] - 2026-12-22
 
 Needs engine-kit ^2.15.2.

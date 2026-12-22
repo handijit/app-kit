@@ -513,13 +513,19 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  gap: var(--hd-space-4);
+  flex-wrap: wrap;
+  gap: var(--hd-space-1) var(--hd-space-4);
   min-height: 32px;
-  padding: 0 var(--hd-space-3);
+  padding: var(--hd-space-1) var(--hd-space-3);
   border-top: 1px solid var(--hd-border);
   color: var(--hd-text-2);
   font-size: var(--hd-type-caption-size);
   font-variant-numeric: tabular-nums;
+}
+
+/* The count stays on one line; totals that do not fit beside it go under it. */
+.hd-table__footer > :first-child {
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- Global search */
