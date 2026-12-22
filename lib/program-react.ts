@@ -25,6 +25,8 @@ export {
   EngineProvider,
   useEngine,
 } from "./program-react/engine/engine-provider";
+export type { DayStartProps } from "./program-react/engine/day-start";
+export { DayStart } from "./program-react/engine/day-start";
 export type { HelpMenuItem } from "./program-react/engine/help-screen-of";
 export { createHelpScreenOf } from "./program-react/engine/help-screen-of";
 export type { TileData, TileSources } from "./program-react/engine/load-tiles";

@@ -49,6 +49,7 @@ export type {
   ScaledFormatOptions,
   TimeZoneOptions,
 } from "./shared/format/create-format";
+export { isDevelopment } from "./shared/platform/is-development";
 export { createFormat } from "./shared/format/create-format";
 export {
   formatBytes,

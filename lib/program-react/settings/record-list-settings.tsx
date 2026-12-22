@@ -26,7 +26,7 @@ type ListedRow = Readonly<Record<string, unknown>> & { readonly id: string };
 
 type RecordListSettingsProps<Row extends ListedRow> = Pick<
   ProgramRecordDialogProps,
-  "fields" | "initial" | "spans" | "renderField"
+  "fields" | "omitted" | "initial" | "spans" | "renderField"
 > & {
   /** The record: its definition's id or its channels' base (`workorder.type`). */
   record: string;

@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import {
+  DayStart,
   PRINTOUT_TEXTS,
   PrintoutProvider,
   ProgramRecordDialog,
@@ -11,7 +12,7 @@ import {
   usePrintouts,
 } from "../../lib/program-react";
 import type { Engine, Printouts } from "../../lib/program-react";
-import { useNavigation, useOpen } from "../../lib/react";
+import { ReadOnlyProvider, useNavigation, useOpen } from "../../lib/react";
 import { product } from "../records/support/products";
 import { violationsInBothThemes } from "../support/dom";
 import {
@@ -50,6 +51,49 @@ const laidOut = (title: string) => ({
   html: `<p>${title}</p>`,
   title,
   widthMm: 80,
+});
+
+describe("DayStart", () => {
+  const day = (
+    <DayStart channel="shell.day.start">
+      <p>Bugün</p>
+    </DayStart>
+  );
+
+  test("should write the day before the first screen is drawn", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    const program = programWith({
+      "shell.day.start": () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
+    renderEngine(program, day);
+    expect(screen.getByRole("status").textContent).toBe("Gün hazırlanıyor…");
+    expect(screen.queryByText("Bugün")).toBeNull();
+    await act(async () => finish(undefined));
+    await screen.findByText("Bugün");
+    expect(program.inputs("shell.day.start")).toEqual([{}]);
+  });
+
+  test("should open the screens although the day could not be prepared", async () => {
+    renderEngine(programWith({ "shell.day.start": refusal("Olmadı.") }), day);
+    await screen.findByText("Bugün");
+  });
+
+  test("should write nothing in a read-only program", async () => {
+    const program = programWith({});
+    renderEngine(
+      program,
+      <ReadOnlyProvider
+        notice={{ message: "Lisans geçerli değil.", tooltip: "Lisans yok" }}
+      >
+        {day}
+      </ReadOnlyProvider>
+    );
+    await screen.findByText("Bugün");
+    expect(program.inputs("shell.day.start")).toEqual([]);
+  });
 });
 
 describe("EngineProvider", () => {

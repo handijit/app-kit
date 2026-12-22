@@ -22,6 +22,7 @@ const UNREAD = "Adı okunamadı";
 type ProgramRecordDialogProps = Pick<
   RecordFormDialogProps,
   | "fields"
+  | "omitted"
   | "initial"
   | "title"
   | "description"

@@ -1,4 +1,4 @@
-import { failureText } from "@handijitcom/app-kit";
+import { failureText, isDevelopment } from "@handijitcom/app-kit";
 import type { KeyBinding } from "@handijitcom/app-kit";
 import {
   Alert,
@@ -25,10 +25,7 @@ import { WriteButton } from "../../read-only/write-button";
 import { useFooterClearance } from "../../shell/footer-clearance";
 import { ShellBar, useInShell } from "../../shell/shell-bar";
 import { useAppKit } from "../../provider/app-kit-provider";
-import {
-  isDevelopment,
-  useSettingsSection,
-} from "../../templates/settings-section-context";
+import { useSettingsSection } from "../../templates/settings-section-context";
 import type { LeaveGuard } from "../../navigation/navigation";
 import { useOptionalLeaveGuard } from "../../navigation/navigation";
 import { UnsavedQuestion } from "../../unsaved-work/leave-question";

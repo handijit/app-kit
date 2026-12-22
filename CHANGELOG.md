@@ -6,6 +6,17 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.7.0] - 2026-12-22
+
+### Added
+
+- `isDevelopment()`: whether the page is a development build.
+- `DayStart` (`/program-react`): what a new day brings is written before the first screen reads it. The
+  scheduler ran it beside the first screen, which showed yesterday's numbers until it was opened again.
+- The record dialog says on a development build's console which optional `rows` fields it leaves out:
+  a price list opened without its prices. Name the field in `fields`, or in the new
+  `omitted` when another screen writes it. Nothing changes in a built program.
+
 ## [8.6.1] - 2026-12-22
 
 Needs ui ^4.20.0.

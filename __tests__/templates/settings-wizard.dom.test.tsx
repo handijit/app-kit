@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { SettingsPage, Wizard } from "../../lib/react";
-import { isDevelopment } from "../../lib/react/templates/settings-section-context";
+import { isDevelopment } from "../../lib/index";
 import { renderUi } from "../react-screens/ui";
 
 const steps = [

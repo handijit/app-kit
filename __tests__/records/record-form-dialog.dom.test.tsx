@@ -428,7 +428,19 @@ describe("RecordFormDialog", () => {
       },
     } as unknown as typeof PRODUCT;
     const shown = { definition, terms: recordTerms(definition, term) };
-    const { rerender } = render(dialog({ ...shown, fields: undefined }));
+    const said = vi.spyOn(console, "error").mockReturnValue();
+    const { rerender } = render(
+      dialog({ ...shown, fields: undefined, omitted: ["spare"] })
+    );
+    expect(said).not.toHaveBeenCalled();
+    // 8.7: what is left out without a word is told to the author, once.
+    rerender(dialog({ ...shown, fields: undefined }));
+    rerender(dialog({ ...shown, fields: undefined, omitted: ["spare"] }));
+    rerender(dialog({ ...shown, fields: undefined }));
+    expect(said).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("product.spare")
+    );
+    said.mockRestore();
     expect(screen.getByTestId("d").className).toContain("modal--document");
     expect(screen.getByTestId("field-needed")).toBeTruthy();
     expect(screen.queryByTestId("field-spare")).toBeNull();

@@ -2971,6 +2971,19 @@ button.hd-wizard__step-button {
 }
 
 /* The screens in front of an encrypted program (7.5): one card in the middle, as the license's. */
+/* The day's work before the first screen: said only when the wait is one. */
+.hd-day-start {
+  margin: 0;
+  color: var(--hd-text-2);
+  animation: hd-day-start 0s 0.5s both;
+}
+
+@keyframes hd-day-start {
+  from {
+    visibility: hidden;
+  }
+}
+
 .hd-app-key {
   position: fixed;
   inset: 0;

@@ -1,8 +1,8 @@
-import { failureText } from "@handijitcom/app-kit";
+import { failureText, isDevelopment } from "@handijitcom/app-kit";
 import { WriteFormDialog } from "@handijitcom/app-kit/react";
 import { FormGrid, FormGridItem, toast } from "@handijitcom/ui";
 import type { FormGridSpan } from "@handijitcom/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { isRefusal, rowOf } from "../client";
@@ -68,6 +68,11 @@ type RecordFormDialogProps = {
    * required, 8.6).
    */
   fields?: readonly string[];
+  /**
+   * 8.7: the optional `rows` fields the dialog leaves out on purpose, written on a screen of their
+   * own. One left out without `fields` or this is told on the console of a development build.
+   */
+  omitted?: readonly string[];
   /** A new record's starting values (a date of today, the record it belongs to). */
   initial?: Readonly<Record<string, unknown>>;
   /** The dialog's title: what it makes or changes ("Parça ya da işçilik ekle"). */
@@ -102,6 +107,9 @@ type RecordFormDialogProps = {
   testId?: string;
 };
 
+/** The lists left out without a word, each said once. */
+const told = new Set<string>();
+
 /** The most fields of the 480px dialog (TASARIM §4). */
 const COMPACT_FIELDS = 4;
 
@@ -125,6 +133,7 @@ const RecordFormDialog = ({
   client,
   row,
   fields,
+  omitted,
   initial,
   title,
   description,
@@ -150,6 +159,27 @@ const RecordFormDialog = ({
           (field.kind !== "rows" || field.required === true)
       )
       .map(([key]) => key);
+  const forgotten =
+    fields === undefined
+      ? Object.entries(definition.fields)
+          .filter(
+            ([key, field]) =>
+              field.kind === "rows" &&
+              field.readOnly !== true &&
+              field.required !== true &&
+              omitted?.includes(key) !== true
+          )
+          .map(([key]) => `${definition.id}.${key}`)
+          .join(", ")
+      : "";
+  useEffect(() => {
+    if (forgotten === "" || told.has(forgotten) || !isDevelopment()) return;
+    told.add(forgotten);
+    // eslint-disable-next-line no-console -- told to the engine's author; the person's form goes on
+    console.error(
+      `app-kit: the record dialog does not ask ${forgotten}; name it in \`fields\`, or in \`omitted\` when another screen writes it.`
+    );
+  }, [forgotten]);
   const opened: FormValues =
     row === null
       ? { ...initialValues(definition), ...initial }
