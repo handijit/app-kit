@@ -145,6 +145,57 @@ describe("WriteFormDialog follows what was entered (8.4.1)", () => {
     expect(hasUnsavedWork()).toBe(false);
   });
 
+  // Guard: F8 opened the payment window and Vazgeç asked about changes nobody had made (8.12.1).
+  test.each(["keydown", "click"])(
+    "should not take the %s that opened it for an answer",
+    async (type) => {
+      const Opener = (): ReactElement => {
+        const [isOpen, setOpen] = useState(false);
+        const [lines, setLines] = useState<readonly string[]>([]);
+        useEffect(() => {
+          const open = (): void => flushSync(() => setOpen(true));
+          // Before the document hears it: the form is there while the event is still on its way.
+          window.addEventListener(type, open, { capture: true, once: true });
+          return () => window.removeEventListener(type, open, true);
+        }, []);
+        useEffect(() => {
+          if (!isOpen) return undefined;
+          const timer = setTimeout(() => setLines(["Nakit", "Kart"]), 20);
+          return () => clearTimeout(timer);
+        }, [isOpen]);
+        return (
+          <>
+            <button type="button">Öde</button>
+            {dialog(
+              <ul>
+                {lines.map((line) => (
+                  <li key={line}>
+                    <Named initial={line} />
+                  </li>
+                ))}
+              </ul>,
+              { isOpen }
+            )}
+          </>
+        );
+      };
+      render(<Opener />);
+      const opener = screen.getByRole("button", { name: "Öde" });
+      const event =
+        type === "click"
+          ? new MouseEvent(type, { bubbles: true })
+          : new KeyboardEvent(type, { bubbles: true, key: "F8" });
+      // The test environment's events count whole milliseconds.
+      await settle();
+      fireEvent(opener, event);
+      await settle(60);
+      expect(screen.getAllByLabelText("Ad")).toHaveLength(2);
+      expect(hasUnsavedWork()).toBe(false);
+      fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+      expect(onClose).toHaveBeenCalledOnce();
+    }
+  );
+
   test("should count a tick, a chip, a choice from a list and a day typed by half", async () => {
     const Many = (): ReactElement => {
       const [isOn, setOn] = useState(false);

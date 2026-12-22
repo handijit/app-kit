@@ -69,6 +69,11 @@ const useTyped = (
     // a person added and then chosen).
     let isAwaited = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // By an event's own clock, which is not the page's everywhere.
+    const { timeStamp: openedAt } = new Event("open");
+    /** The key or press that opened the form is still on its way when the form starts to listen. */
+    const isOpener = ({ target, timeStamp }: Event): boolean =>
+      timeStamp < openedAt && !form.contains(target as Node);
 
     const update = (): void => {
       const now = read(form, host);
@@ -141,14 +146,19 @@ const useTyped = (
       isGiven = true;
       answer(target as Element);
     };
+    const heard =
+      <E extends Event>(listener: (event: E) => void) =>
+      (event: E): void => {
+        if (!isOpener(event)) listener(event);
+      };
     const listeners = [
       ["focusin", onBefore],
-      ["pointerdown", onPointerDown],
-      ["keydown", onKeyDown],
-      ["click", onClick],
-      ["input", onValue],
-      ["change", onValue],
-      ["drop", onDrop],
+      ["pointerdown", heard(onPointerDown)],
+      ["keydown", heard(onKeyDown)],
+      ["click", heard(onClick)],
+      ["input", heard(onValue)],
+      ["change", heard(onValue)],
+      ["drop", heard(onDrop)],
     ] as const;
     // On the document: a list that opens from a field may be drawn outside the form.
     for (const [type, listener] of listeners)

@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.12.1] - 2026-12-23
+
+### Fixed
+
+- A form opened by a shortcut or a press no longer takes that same event for an answer: Vazgeç asked
+  about changes nobody had made once the form's data arrived.
+
 ## [8.12.0] - 2026-12-23
 
 ### Added
