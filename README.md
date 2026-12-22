@@ -668,6 +668,9 @@ so give both.
 A plan of hours that has no use for a view leaves it out (8.1): `views={["week"]}` draws no picker
 and binds no key of the others; list its keys with `calendarKeys(["week"])`.
 
+A month whose days open something of the program's own takes `onDayOpen` (8.10): a day pressed goes
+there, `onDateChange` is only the month turned, and today is the one day marked.
+
 ### A screen that keeps a draft (8.4)
 
 `<LeaveQuestion isDirty={isDirty} />` anywhere in the screen asks before the menu, Back, a shortcut, the

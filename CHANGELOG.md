@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.10.0] - 2026-12-23
+
+### Added
+
+- `CalendarBoard` `onDayOpen`: a day pressed opens something of the program's own (the list of what
+  falls due on it). `onDateChange` is then the arrows', "Bugün"s and the keys' alone, the month marks
+  today instead of `date`, and a month turned by the keys keeps the focus on one of its days.
+
 ## [8.9.0] - 2026-12-22
 
 ### Added

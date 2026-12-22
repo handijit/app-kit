@@ -268,6 +268,54 @@ describe("CalendarBoard", () => {
     expect(title()).toBe("10 Aralık 2026");
   });
 
+  test("should open a day of the program's own and mark today, not the day the month is held by", async () => {
+    const onDay = vi.fn();
+    const onDate = vi.fn();
+    const onView = vi.fn();
+    renderPattern(
+      <Plan
+        view="month"
+        views={["month"]}
+        today="2026-12-23"
+        date="2026-12-23"
+        onDayOpen={onDay}
+        onDate={onDate}
+        onView={onView}
+      />
+    );
+    const marked = (): (string | null)[] =>
+      within(root())
+        .getAllByRole("button", { pressed: true })
+        .map((day) => day.getAttribute("aria-label"));
+    expect(marked()).toEqual(["Çarşamba 23 Aralık"]);
+    // Another month's day on view opens its own as well; the month and the view stay.
+    for (const name of ["Perşembe 10 Aralık", "Pazartesi 30 Kasım"])
+      fireEvent.click(screen.getByRole("button", { name }));
+    expect(onDay.mock.calls).toEqual([["2026-12-10"], ["2026-11-30"]]);
+    expect(onDate).not.toHaveBeenCalled();
+    expect(onView).not.toHaveBeenCalled();
+    expect(title()).toBe("Aralık 2026");
+    expect(await violationsInBothThemes()).toEqual([]);
+
+    // The keys turn the month from the day in focus: a day of the new one takes it.
+    const day = screen.getByRole("button", { name: "Perşembe 10 Aralık" });
+    day.focus();
+    fireEvent.keyDown(day, { key: "PageDown" });
+    expect(title()).toBe("Ocak 2027");
+    expect(onDate).toHaveBeenLastCalledWith("2027-01-01");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(
+      "Cuma 1 Ocak"
+    );
+    expect(within(root()).queryByRole("button", { pressed: true })).toBeNull();
+    // A day both months show keeps the focus it has.
+    const shared = screen.getByRole("button", { name: "Perşembe 31 Aralık" });
+    shared.focus();
+    fireEvent.keyDown(shared, { key: "PageUp" });
+    expect(title()).toBe("Aralık 2026");
+    expect(document.activeElement).toBe(shared);
+    expect(marked()).toEqual(["Çarşamba 23 Aralık"]);
+  });
+
   test("should pass the calendar's own events on", () => {
     const onEventOpen = vi.fn();
     const onSlotSelect = vi.fn();

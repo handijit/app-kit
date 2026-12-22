@@ -88,6 +88,12 @@ type CalendarBoardProps = BoardProps & {
    * left out does nothing; list the keys with `calendarKeys(views)`.
    */
   views?: readonly CalendarRangeView[];
+  /**
+   * A day pressed opens something of the program's own (8.10): its list, its record. `onDateChange`
+   * is then the arrows', "Bugün"s and the keys' alone, the view stays, and the month marks today
+   * instead of `date`, which nobody chose.
+   */
+  onDayOpen?: (day: string) => void;
   /** Columns per resource under every day (a technician, a lift, a classroom). */
   resources?: readonly CalendarResource[];
   /** Named stretches of the day ("Sabah", "Öğle", "Akşam"). */
@@ -224,6 +230,7 @@ const Board = ({
   onEventChange,
   onEventOpen,
   onSlotSelect,
+  onDayOpen,
   newAction,
   pool = [],
   onPoolDrop,
@@ -348,25 +355,44 @@ const Board = ({
   const isTodayShown =
     (calendarDays(view, today, today, isOff, layout)[0] as RangeDay).date ===
     first;
+  const isMonthGrid = view === "month" && !isTimeline;
+  // A month whose days open something marks today alone, and only in its own month.
+  const markedToday = isTodayShown ? today : undefined;
+  const marked = onDayOpen === undefined ? date : markedToday;
+  // The keys turn the month from a day of it; when that day goes, the month's first takes the focus.
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const isTurnedInside = useRef(false);
+  const turnTo = (next: string): void => {
+    isTurnedInside.current =
+      calendarRef.current?.contains(document.activeElement) === true;
+    onDateChange(next);
+  };
+  const landing = days.find(({ isOutside }) => !isOutside)?.label;
+  const isLanding = isMonthGrid && onDayOpen !== undefined;
+  useEffect(() => {
+    const calendar = calendarRef.current;
+    if (!isTurnedInside.current) return;
+    isTurnedInside.current = false;
+    if (isLanding && calendar?.contains(document.activeElement) === false)
+      calendar
+        .querySelector<HTMLElement>(`button[aria-label="${String(landing)}"]`)
+        ?.focus();
+  }, [first, isLanding, landing]);
   const inRange = events.some(
     (event) =>
       event.start.slice(0, 10) <= last && event.end.slice(0, 10) >= first
   );
 
   const onKeyDown = useShortcuts([
-    { shortcut: "T", run: () => onDateChange(today) },
-    { shortcut: "PageUp", run: () => onDateChange(shiftRange(view, date, -1)) },
-    {
-      shortcut: "PageDown",
-      run: () => onDateChange(shiftRange(view, date, 1)),
-    },
+    { shortcut: "T", run: () => turnTo(today) },
+    { shortcut: "PageUp", run: () => turnTo(shiftRange(view, date, -1)) },
+    { shortcut: "PageDown", run: () => turnTo(shiftRange(view, date, 1)) },
     ...offered.map((each) => ({
       shortcut: VIEW_SHORTCUTS[each],
       run: () => onViewChange(each),
     })),
   ]);
 
-  const isMonthGrid = view === "month" && !isTimeline;
   const isInCard = useInCard();
   return (
     <div
@@ -427,7 +453,7 @@ const Board = ({
         )}
       </div>
       <div className="hd-calendar-board__body">
-        <div className="hd-calendar-board__calendar">
+        <div ref={calendarRef} className="hd-calendar-board__calendar">
           <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
             {!inRange && (
               <p className="hd-calendar-board__empty">{words.empty}</p>
@@ -445,11 +471,15 @@ const Board = ({
               endTime={endTime}
               slotMinutes={slotMinutes}
               weekdays={SHORT_DAY_NAMES}
-              selectedDate={isMonthGrid ? date : undefined}
+              selectedDate={isMonthGrid ? marked : undefined}
               {...(onEventChange === undefined ? {} : { onEventChange: hold })}
               onEventOpen={onEventOpen}
               onSlotSelect={onSlotSelect}
               onDaySelect={(day) => {
+                if (onDayOpen !== undefined) {
+                  onDayOpen(day);
+                  return;
+                }
                 onDateChange(day);
                 // The closest view offered; a month alone only marks the day.
                 const [closest] = offered;
