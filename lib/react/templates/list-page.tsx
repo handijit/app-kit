@@ -19,7 +19,7 @@ import { PatternState } from "../patterns/pattern-state";
 import { ShellBar, useInShell } from "../shell/shell-bar";
 import { useAppKit } from "../provider/app-kit-provider";
 import { WriteButton } from "../read-only/write-button";
-import { isWriteAction } from "../read-only/write-lock";
+import { isWriteAction, useWriteLock } from "../read-only/write-lock";
 import { TemplateHeader } from "./template-header";
 
 /** An action with its label. */
@@ -63,9 +63,10 @@ type ListPageProps = {
   onOpenFilter?: () => void;
   /**
    * The ⋯ menu ("Silinenleri göster", export). A print action ("… yazdır", "PDF") stands beside
-   * it as a visible button instead (ui's `isPrintAction`).
+   * it as a visible button instead (ui's `isPrintAction`). One marked `isWrite`, and a destructive
+   * one, is greyed with the reason while the program is read-only.
    */
-  moreActions?: readonly MenuItem[];
+  moreActions?: readonly (MenuItem & { isWrite?: boolean })[];
   /** The table (ui's `DataTable`); a row click opens the record page. */
   children: ReactNode;
   isLoading?: boolean;
@@ -108,9 +109,11 @@ const ListPage = ({
 }: ListPageProps): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.templates.list;
+  const lock = useWriteLock();
   // 4.1: print is never only behind ⋯; it stands beside it as a button.
-  const { visible: visibleActions, menu: menuActions } =
-    splitActions(moreActions);
+  const { visible: visibleActions, menu: menuActions } = splitActions(
+    moreActions.map(lock)
+  );
   const listId = useId();
   const isInShell = useInShell();
   const searchId = useId();

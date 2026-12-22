@@ -368,6 +368,26 @@ describe("what stays open while the program is read-only", () => {
     expect(isOff(item("Listeden kaldır"))).toBe(false);
   });
 
+  test("a list's menu locks its writes and leaves the rest open", () => {
+    show(
+      <ListPage
+        title="Kasa ve banka"
+        search={{ value: "", onChange: vi.fn(), placeholder: "Ara" }}
+        moreActions={[
+          { id: "move", label: "Virman", onSelect: run, isWrite: true },
+          { id: "old", label: "Geçmiş gün sonları", onSelect: run },
+        ]}
+        empty={{ title: "Kasa yok" }}
+      >
+        {null}
+      </ListPage>
+    );
+    fireEvent.click(button(/işlemler/));
+    const item = (name: string) => screen.getByRole("menuitem", { name });
+    expect(isOff(item("Virman"))).toBe(true);
+    expect(isOff(item("Geçmiş gün sonları"))).toBe(false);
+  });
+
   test("a wizard's steps can be read; only its finish is locked, by the keys too", async () => {
     show(wizard());
     const next = async (): Promise<void> => {

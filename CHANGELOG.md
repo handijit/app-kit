@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.11.0] - 2026-12-22
+
+### Added
+
+- `ListPage`'s `moreActions` take `isWrite`: a write in a list's menu is greyed with the reason while the program is
+  read-only, as in a record's.
+
 ## [7.10.0] - 2026-12-22
 
 ### Added
