@@ -1,7 +1,13 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { AppShell, NavigationProvider } from "../../lib/react";
+import {
+  AppShell,
+  hasUnsavedWork,
+  NavigationProvider,
+  useNavigation,
+} from "../../lib/react";
 import {
   BulkBar,
   createDraftStore,
@@ -218,6 +224,122 @@ describe("RecordFilters", () => {
   });
 });
 
+/** The wizard as a screen of a program: the menu beside it, and the import's end moves away. */
+const ImportScreen = ({ product = PRODUCT }: { product?: typeof PRODUCT }) => {
+  const { navigate, back, route } = useNavigation<{ view: string }>();
+  const [{ client, pickImport }] = useState(() => ({
+    client: createProducts().client,
+    pickImport: createFiles().pickImport,
+  }));
+  return (
+    <main>
+      <button onClick={() => navigate({ view: "menu" })}>Menü</button>
+      <button onClick={back}>Önceki ekran</button>
+      <p>{route.view}</p>
+      {route.view === "import" && (
+        <ImportWizard
+          definition={product}
+          terms={terms}
+          client={client}
+          pickImport={pickImport}
+          onDone={() => navigate({ view: "done" })}
+          onCancel={() => navigate({ view: "list" })}
+        />
+      )}
+    </main>
+  );
+};
+
+describe("ImportWizard: the ways out", () => {
+  const open = async () => {
+    const view = render(
+      <Ui>
+        <NavigationProvider initial={{ view: "import" }}>
+          <ImportScreen />
+        </NavigationProvider>
+      </Ui>
+    );
+    await flush();
+    return view;
+  };
+  const press = async (name: string): Promise<void> => {
+    fireEvent.click(screen.getByRole("button", { name }));
+    await flush();
+  };
+  const isAsking = (): boolean =>
+    screen.queryByRole("button", { name: "Kaydetmeden devam et" }) !== null;
+
+  // Guard: the menu, Back and the window's close dropped the file and its columns without a word.
+  test("should ask before the file and its columns are dropped, and keep both on Vazgeç", async () => {
+    await open();
+    expect(hasUnsavedWork()).toBe(false);
+    await press(T.importing.pick);
+    expect(hasUnsavedWork()).toBe(true);
+    await press("İleri");
+    const column = () => screen.getAllByRole("combobox")[0] as HTMLElement;
+    fireEvent.click(column());
+    fireEvent.click(screen.getByRole("option", { name: T.importing.unused }));
+    await press("Menü");
+    expect(isAsking()).toBe(true);
+    screen.getByText("import");
+    const [stay] = screen
+      .getAllByRole("button", { name: "Vazgeç" })
+      .slice(-1) as [HTMLElement];
+    fireEvent.click(stay);
+    await flush();
+    expect(isAsking()).toBe(false);
+    expect(column().textContent).toContain(T.importing.unused);
+    await press("Menü");
+    await press("Kaydetmeden devam et");
+    screen.getByText("menu");
+    expect(hasUnsavedWork()).toBe(false);
+  });
+
+  test("should ask nothing once the import is written, nor before a file is chosen", async () => {
+    await open();
+    await press(T.importing.pick);
+    await press("İleri");
+    await press("İleri");
+    await press(T.importing.commit);
+    expect(isAsking()).toBe(false);
+    screen.getByText("done");
+    expect(hasUnsavedWork()).toBe(false);
+  });
+
+  test("should leave at once while no file is chosen", async () => {
+    await open();
+    await press("Menü");
+    screen.getByText("menu");
+  });
+
+  test("should keep the file and each record's own columns over a change of the record", async () => {
+    const other = { ...PRODUCT, id: "other-product" };
+    const at = (product: typeof PRODUCT) => (
+      <Ui>
+        <NavigationProvider initial={{ view: "import" }}>
+          <ImportScreen product={product} />
+        </NavigationProvider>
+      </Ui>
+    );
+    const view = render(at(PRODUCT));
+    await press(T.importing.pick);
+    await press("İleri");
+    const column = () => screen.getAllByRole("combobox")[0] as HTMLElement;
+    const before = column().textContent;
+    fireEvent.click(column());
+    fireEvent.click(screen.getByRole("option", { name: T.importing.unused }));
+    view.rerender(at(other));
+    await flush();
+    // The other one opens at its first step, the file still chosen, its columns matched anew.
+    await press("İleri");
+    expect(column().textContent).toBe(before);
+    view.rerender(at(PRODUCT));
+    await flush();
+    await press("İleri");
+    expect(column().textContent).toContain(T.importing.unused);
+  });
+});
+
 describe("ImportWizard", () => {
   test("should name the job once, in the top bar, inside a shell", async () => {
     render(
@@ -282,6 +404,8 @@ describe("ImportWizard", () => {
     fireEvent.click(screen.getByRole("button", { name: T.importing.commit }));
     await flush();
     expect(onDone).toHaveBeenCalledTimes(1);
+    // The host kept it: a new import begins, with nothing to lose.
+    expect(screen.getByRole("button", { name: T.importing.pick })).toBeTruthy();
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
     });

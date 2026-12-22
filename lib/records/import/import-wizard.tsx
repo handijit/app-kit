@@ -44,6 +44,9 @@ type ImportWizardProps = {
   intro?: ReactNode;
 };
 
+/** Field key → the index of its column; null: not imported. */
+type Mapping = Record<string, number | null>;
+
 /** How many problem rows the preview lists before "ve N satır daha". */
 const SHOWN_ERRORS = 50;
 
@@ -124,8 +127,14 @@ const ImportSteps = ({
   const [book, setBook] = useState<ImportSheet | null>(null);
   const [sheetIndex, setSheetIndex] = useState(0);
   const [file, setFile] = useState<ImportSheet | null>(null);
-  const [mapping, setMapping] = useState<Record<string, number | null>>({});
+  // Kept by record: a look at another one ("Ne aktarılacak?") does not undo what was matched.
+  const [mappings, setMappings] = useState<Readonly<Record<string, Mapping>>>(
+    {}
+  );
+  const mapping =
+    mappings[definition.id] ?? suggestMapping(file?.headers ?? [], fields);
   const [preview, setPreview] = useState<RecordImportReport | null>(null);
+  const [step, setStep] = useState({ record: definition.id, index: 0 });
   const [problem, setProblem] = useState<string | null>(null);
 
   /** The chosen sheet becomes the file's own; its columns are matched anew. */
@@ -134,7 +143,7 @@ const ImportSteps = ({
     setSheetIndex(index);
     setFile(sheet);
     setPreview(null);
-    setMapping(suggestMapping(sheet.headers, fields));
+    setMappings({});
   };
 
   const pick = (): void => {
@@ -248,9 +257,12 @@ const ImportSteps = ({
                       value={column === null ? "" : String(column)}
                       onChange={(next) => {
                         setPreview(null);
-                        setMapping((before) => ({
+                        setMappings((before) => ({
                           ...before,
-                          [field.key]: next === "" ? null : Number(next),
+                          [definition.id]: {
+                            ...mapping,
+                            [field.key]: next === "" ? null : Number(next),
+                          },
                         }));
                       }}
                     />
@@ -361,13 +373,23 @@ const ImportSteps = ({
         },
       }
     );
+    // Nothing is left to lose: a host that keeps the wizard gets a new one.
+    setBook(null);
+    setFile(null);
+    setPreview(null);
+    setStep({ record: definition.id, index: 0 });
     onDone("imported");
   };
 
   return (
     <Wizard
+      // Another record starts at the first step, with the file already chosen.
+      key={definition.id}
       title={words.title(terms.many)}
       steps={steps}
+      stepIndex={step.record === definition.id ? step.index : 0}
+      onStepChange={(index) => setStep({ record: definition.id, index })}
+      isDirty={file !== null}
       onFinish={finish}
       onCancel={onCancel}
       finishLabel={words.commit}
@@ -388,8 +410,7 @@ const ImportWizard = ({ intro, ...props }: ImportWizardProps): ReactElement => {
   const content = (
     <>
       {intro}
-      {/* Another record starts its own import; what `intro` holds keeps the focus. */}
-      <ImportSteps key={props.definition.id} {...props} />
+      <ImportSteps {...props} />
     </>
   );
   // Inside `AppShell` the wizard names the job in the top bar: the page does not say it again.

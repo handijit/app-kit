@@ -533,8 +533,9 @@ const RecordScreenContent = ({
           terms={terms}
           client={client}
           pickImport={pickImport as NonNullable<RecordFiles["pickImport"]>}
-          onDone={() => {
-            setImporting(false);
+          onDone={(outcome) => {
+            // An earlier import taken back does not close the one under way.
+            if (outcome === "imported") setImporting(false);
             list.reload();
           }}
           onCancel={() => setImporting(false)}

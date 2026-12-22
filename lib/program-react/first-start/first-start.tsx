@@ -175,6 +175,7 @@ const Steps = ({
           }
         : {})}
       onFinish={() => finish(answers)}
+      isDirty={company.trim() !== ""}
       steps={[
         ...(setup === undefined
           ? []

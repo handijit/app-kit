@@ -871,14 +871,16 @@ describe("ImportSettings and ImportPage", () => {
     expect(screen.getByText(/Bu dosyada satır yok/)).toBeTruthy();
     await press(words.pick);
     expect(screen.getByText("urunler.xlsx · 1 satır")).toBeTruthy();
-    // Another kind starts its own import.
+    // Another kind takes the file already chosen, from the first step.
     const suppliers = screen.getByRole("radio", { name: "Tedarikçiler" });
     suppliers.focus();
     fireEvent.click(suppliers);
     expect(document.activeElement).toBe(suppliers);
     fireEvent.click(screen.getByRole("radio", { name: "Tedarikçiler" }));
-    expect(screen.queryByText("urunler.xlsx · 1 satır")).toBeNull();
+    expect(screen.getByText("urunler.xlsx · 1 satır")).toBeTruthy();
     await press("Vazgeç");
+    expect(onDone).not.toHaveBeenCalled();
+    await press("Kaydetmeden devam et");
     expect(onDone.mock.calls).toEqual([["cancelled"]]);
   });
 

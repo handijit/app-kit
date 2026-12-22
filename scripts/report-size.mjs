@@ -18,7 +18,7 @@ const BUDGETS = {
   // 4.4: the logo field and its preparation, the guided tours (64.58 kB measured).
   // 6.0: the shell's Back, the Enter rule, the photo drop zone (66.60 kB measured).
   // 7.2: the timeline, payment lines, debtors, signature and tour targets (71.32 kB measured).
-  "build/react.mjs": 80_000,
+  "build/react.mjs": 82_000,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   "build/records.mjs": 36_600,
   // 3.0: a program's frame and hooks, out of /react.

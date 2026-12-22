@@ -21,6 +21,8 @@ type FirstRunProps = {
   onSkip?: () => void;
   stepIndex?: number;
   onStepChange?: (index: number) => void;
+  /** Something was typed: the window's close asks first (`Wizard`'s own). */
+  isDirty?: boolean;
 };
 
 /**
@@ -35,6 +37,7 @@ const FirstRun = ({
   onSkip,
   stepIndex,
   onStepChange,
+  isDirty,
 }: FirstRunProps): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.firstRun;
@@ -68,6 +71,7 @@ const FirstRun = ({
         stepIndex={stepIndex}
         onStepChange={onStepChange}
         onFinish={onFinish}
+        isDirty={isDirty}
       />
     </main>
   );

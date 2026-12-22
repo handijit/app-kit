@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { ReactElement } from "react";
 
+import { hasUnsavedWork } from "@handijitcom/app-kit/react";
 import { FirstStart } from "../../lib/program-react";
 import type { FirstStartSetup } from "../../lib/program-react";
 import {
@@ -81,7 +82,9 @@ describe("FirstStart", () => {
     expect(screen.getByLabelText("Firma adı").getAttribute("placeholder")).toBe(
       "Firmam"
     );
+    expect(hasUnsavedWork()).toBe(false);
     type("Firma adı", " Ayşe Kuaför ");
+    expect(hasUnsavedWork()).toBe(true);
     await next();
     expect(
       screen.getByText(/Örnek müşteriler ve randevular eklenir\./)

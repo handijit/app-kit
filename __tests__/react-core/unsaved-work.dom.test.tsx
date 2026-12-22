@@ -21,6 +21,7 @@ import {
   useLossQuestion,
   useNavigation,
   useUnsavedWork,
+  WriteFormDialog,
 } from "../../lib/react";
 import { violationsInBothThemes } from "../support/dom";
 import { Main } from "./support";
@@ -106,6 +107,32 @@ describe("useUnsavedWork", () => {
 
   test("should not count a clean screen", () => {
     render(<Work isDirty={false} />);
+    expect(hasUnsavedWork()).toBe(false);
+  });
+});
+
+describe("WriteFormDialog", () => {
+  // Guard: the window closed over a half-filled dialog without a word.
+  test("should count what was typed into it while it is open", () => {
+    const at = (isOpen: boolean, isDirty?: boolean) => (
+      <AppKitProvider>
+        <WriteFormDialog
+          isOpen={isOpen}
+          onClose={vi.fn()}
+          title="Ödeme"
+          submitLabel="Kaydet"
+          onSubmit={vi.fn()}
+          isDirty={isDirty}
+        >
+          <input aria-label="Tutar" />
+        </WriteFormDialog>
+      </AppKitProvider>
+    );
+    const view = render(at(true));
+    expect(hasUnsavedWork()).toBe(false);
+    view.rerender(at(true, true));
+    expect(hasUnsavedWork()).toBe(true);
+    view.rerender(at(false, true));
     expect(hasUnsavedWork()).toBe(false);
   });
 });

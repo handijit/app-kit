@@ -6,6 +6,25 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.4.1] - 2026-12-22
+
+### Added
+
+- `WriteFormDialog isWrite={false}`: a dialog that writes nothing (what to print, a form to pick) works
+  while the program is read-only. No form of a program needs ui's own `FormDialog`.
+
+### Fixed
+
+- `ImportWizard` dropped the chosen file and its matched columns without a word on every way out (the
+  menu, Back, a shortcut, the window's close, Vazgeç); it asks first now, and not once the import is
+  written. Another record chosen in `intro` keeps the file, and each record keeps its own columns.
+- `RecordScreen`: "Geri al" of an earlier import closed the import under way.
+- `WriteFormDialog` (so every record's dialog) follows what the person entered by itself: Vazgeç, Escape,
+  ✕ and the window's close ask before they drop it. A value put back, a default and data that arrives
+  before anything is answered do not count, nor does a form being saved. `isDirty` stays for what the
+  form does not show; a dialog that gave none, or named only some of its fields, lost the rest.
+- `FirstStart`: the window's close asks when the company's name was typed; `FirstRun` takes `isDirty`.
+
 ## [8.4.0] - 2026-12-22
 
 ### Added

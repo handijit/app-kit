@@ -832,10 +832,21 @@ describe("RecordScreen: print, export, import", () => {
     expect(screen.getByText(T.importing.done("2", "0"))).toBeTruthy();
     // Back on the list, which shows the new rows.
     expect(await screen.findByText("2 / 5 kayıt")).toBeTruthy();
+    // Taking it back leaves another import under way alone.
+    fireEvent.click(screen.getByRole("button", { name: T.importing.action }));
+    fireEvent.click(screen.getByRole("button", { name: T.importing.pick }));
+    await flush();
     fireEvent.click(toastButton(T.importing.undo));
     await flush();
     expect(products.calls.importUndo).toHaveBeenCalledWith(7);
     expect(screen.getByText(T.importing.undone("2"))).toBeTruthy();
+    expect(screen.getByText(/^urunler\.xlsx · /)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: DEFAULT_LABELS.wizard.cancel })
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: DEFAULT_LABELS.unsavedWork.confirm })
+    );
     expect(await screen.findByText("2 / 3 kayıt")).toBeTruthy();
   });
 
@@ -875,6 +886,9 @@ describe("RecordScreen: print, export, import", () => {
     expect(products.calls.importCommit).not.toHaveBeenCalled();
     fireEvent.click(
       screen.getByRole("button", { name: DEFAULT_LABELS.wizard.cancel })
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: DEFAULT_LABELS.unsavedWork.confirm })
     );
     expect(await cellOf("Ayran")).toBeTruthy();
   });
