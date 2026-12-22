@@ -106,14 +106,21 @@ const ImportPage = ({
       toast.info(words.cancelled);
       return null;
     }
-    // A workbook may open with an empty sheet: the first one with rows is read.
-    const rows = sheets.find((sheet) => sheet.rows.length > 0)?.rows;
-    if (rows === undefined) throw new Error(words.emptyFile);
-    const [header = [], ...records] = rows;
+    // A workbook may open with an empty sheet: only those with rows can be read.
+    const filled = sheets
+      .filter((sheet) => sheet.rows.length > 0)
+      .map(({ name, rows: [header = [], ...rows] }) => ({
+        name,
+        headers: header.map((cell) => (cell === null ? "" : String(cell))),
+        rows,
+      }));
+    const [first] = filled;
+    if (first === undefined) throw new Error(words.emptyFile);
     return {
       fileName,
-      headers: header.map((cell) => (cell === null ? "" : String(cell))),
-      rows: records,
+      headers: first.headers,
+      rows: first.rows,
+      ...(filled.length < 2 ? {} : { sheets: filled }),
     };
   };
   const end = (outcome: ImportOutcome): void => {

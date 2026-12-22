@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 
 import { DataError } from "@handijitcom/data";
+import type { DataKey } from "@handijitcom/data";
 import type { BackupEntry, BackupService } from "@handijitcom/data/node";
 import type { Handlers } from "@handijitcom/electron/main";
 import type { z } from "zod";
@@ -10,6 +11,7 @@ import type {
   backupSettingsSchema,
   PROGRAM_CONTRACT,
 } from "./program-contract";
+import type { ProgramEncryption } from "./program-encryption";
 import type { EncryptionChannel } from "./program-opening";
 import type { OutputChannel } from "./program-outputs";
 import { refusalOf } from "./refusal-of";
@@ -80,10 +82,20 @@ type ProgramHandlersOptions<Window> = {
   readonly onRestored?: () => Promise<void>;
   /**
    * An encrypted program (7.5): a restore says when who was destroyed since is not known.
-   * `isSound`: whether the data being replaced can be read.
+   * `isSound`: whether the data being replaced can be read. `lost`: the way back where the file is
+   * damaged and this computer has no key (7.10).
    */
-  readonly encryption?: { readonly isSound: () => Promise<boolean> };
+  readonly encryption?: {
+    readonly isSound: () => Promise<boolean>;
+    readonly lost?: Pick<
+      ProgramEncryption,
+      "isKeyMissing" | "adopt" | "startOver"
+    >;
+  };
 };
+
+/** `FIRST_RUN_SEEN` of `/program-react`: the mark that the first start's screen was passed. */
+const FIRST_RUN_MARK = "first-run";
 
 const entryOf = ({
   fileName,
@@ -130,6 +142,19 @@ const createProgramHandlers = <Window>({
 > => {
   /** The backup whose recovery code is asked for: its path stays in main. */
   let asked: string | null = null;
+  const keyless = () => {
+    const lost = encryption?.lost;
+    return lost?.isKeyMissing() === true ? lost : null;
+  };
+  /** Empty data is a first start again: the company's name, which documents carry, is asked. */
+  const empty = async (): Promise<void> => {
+    await backup().reset();
+    await seen().set({
+      seen: seen()
+        .get()
+        .seen.filter((mark) => mark !== FIRST_RUN_MARK),
+    });
+  };
   /** Where the sound backups are: one may be in the second folder only. */
   const sound = new Map<string, string>();
   const pathOf = (fileName: string): string => {
@@ -187,9 +212,14 @@ const createProgramHandlers = <Window>({
       }
     },
     "backup:start-over": async () => {
+      const lost = keyless();
+      if (lost !== null) {
+        await lost.startOver(empty);
+        return { started: true };
+      }
       if (!(await isDamaged())) return { started: false };
       try {
-        await backup().reset();
+        await empty();
       } catch (error) {
         return { started: false, refusal: refusalOrThrow(error) };
       }
@@ -208,11 +238,16 @@ const createProgramHandlers = <Window>({
       } else path = pathOf(fileName);
       if (path === null) return { restored: false };
       const code = recoveryCode === undefined ? {} : { recoveryCode };
-      const isSound = await encryption?.isSound();
+      const lost = keyless();
+      // Without a key the data process still waits to be opened: it is asked nothing.
+      const isSound = lost === null ? await encryption?.isSound() : false;
       let missing: readonly string[];
       try {
         // Read before the restore: its own safety copy may push an old backup out of the folder.
-        ({ missing } = await backup().inspect(path, code));
+        const found = await backup().inspect(path, code);
+        ({ missing } = found);
+        // Its code brought the key: this computer's from now on, so the restore can write.
+        await lost?.adopt(found.dataKey as DataKey);
         await backup().restore(path, code);
       } catch (error) {
         const refusal = refusalOrThrow(error);

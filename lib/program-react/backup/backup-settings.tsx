@@ -22,7 +22,7 @@ import { EncryptionContext } from "../encryption/encryption-context";
 import { RecoveryCodeRenewal } from "../encryption/recovery-code-renewal";
 import { ProgramNoticesContext } from "../program-notices";
 import { sayError } from "../say-error";
-import { BACKUP_KIND_LABELS, backupDate, backupSize } from "./backup-entry";
+import { BACKUP_KIND_LABELS, backupDates, backupSize } from "./backup-entry";
 import { RestoreDialogs, restoreWarnings, useRestore } from "./restore";
 
 /**
@@ -110,7 +110,7 @@ const BackupSettings = ({
       key: "createdAt",
       label: "Tarih",
       isAlwaysVisible: true,
-      render: backupDate,
+      render: backupDates(entries),
     },
     {
       key: "kind",

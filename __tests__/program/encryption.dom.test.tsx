@@ -307,6 +307,70 @@ describe("the screens of an encrypted program", () => {
     expect(screen.queryByText(T.backupNote)).toBeNull();
   });
 
+  test("should ask a backup's code where the computer has no key, and check them all once it has one (7.10)", async () => {
+    const LOST = {
+      status: "failed",
+      reason: "damaged",
+      message: "Dosya bozuk.",
+      isKeyMissing: true,
+    };
+    const refused = (code: string, message: string) => ({
+      restored: false,
+      refusal: { code, message },
+    });
+    const NEEDED = refused("RECOVERY_CODE_NEEDED", "Kod.");
+    const BROKEN = refused("DAMAGED_BACKUP", "Yedek bozuk.");
+    const minute = Date.UTC(2026, 11, 22, 9, 5);
+    const calls = show({
+      "encryption:state": [
+        LOST,
+        new Error("x"),
+        { ...LOST, isKeyMissing: undefined },
+      ],
+      "backup:sound": [
+        [
+          { ...ENTRY, fileName: "b.zip", createdAt: minute + 41_000 },
+          { ...ENTRY, fileName: "a.zip", createdAt: minute + 7000 },
+          { ...ENTRY, fileName: "c.zip", createdAt: minute - 60_000 },
+        ],
+        [{ ...ENTRY, fileName: "a.zip", createdAt: minute + 7000 }],
+      ],
+      "backup:restore": [NEEDED, BROKEN, NEEDED, BROKEN],
+    });
+    const list = await screen.findByRole("list", { name: T.keylessTitle });
+    expect(screen.getByText(T.keylessNote)).toBeTruthy();
+    // Two of one minute are told apart by their seconds; the third needs none.
+    const rows = within(list).getAllByRole("listitem");
+    expect(
+      rows.map((row) => /\d\d:\d\d(:\d\d)?/.exec(row.textContent)?.[1])
+    ).toEqual([":41", ":07", undefined]);
+    // The first look at where things stand gets no answer: the screen stays as it is.
+    for (let round = 0; round < 2; round += 1) {
+      const back = within(rows[0] as HTMLElement).getByRole("button", {
+        name: /:41$/,
+      });
+      await waitFor(() => expect(back).toHaveProperty("disabled", false));
+      fireEvent.click(back);
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText(T.codeLabel), {
+        target: { value: CODE },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: T.restoreBackup })
+      );
+      expect(await within(dialog).findByText("Yedek bozuk.")).toBeTruthy();
+      fireEvent.click(within(dialog).getByRole("button", { name: T.cancel }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+    // The code was right: from now on only the backups read whole are offered.
+    const sound = await screen.findByRole("list", { name: T.soundTitle });
+    await waitFor(() =>
+      expect(within(sound).getAllByRole("listitem")).toHaveLength(1)
+    );
+    expect(screen.queryByText(T.keylessNote)).toBeNull();
+    expect(calls).toContainEqual(["backup:restore", { fileName: "b.zip" }]);
+  });
+
   test("should start over with empty data only after a plain warning", async () => {
     const calls = show(
       {

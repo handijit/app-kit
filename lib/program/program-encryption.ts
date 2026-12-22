@@ -1,7 +1,10 @@
 import { existsSync, statSync } from "node:fs";
 import { totalmem } from "node:os";
 
+import { DataError } from "@handijitcom/data";
 import {
+  createDataKey,
+  isCorruption,
   readRecoveryEnvelope,
   renewRecoveryCode,
   resolveDataKey,
@@ -63,6 +66,16 @@ const isReadable = (dataFile: string): boolean => {
   }
 };
 
+/** Whether the file has lost the envelope a code opens: only a backup brings the records back. */
+const hasLostItsKey = (dataFile: string): boolean => {
+  try {
+    readRecoveryEnvelope(dataFile);
+    return false;
+  } catch (error) {
+    return isCorruption(error);
+  }
+};
+
 const codeOf = (error: unknown): unknown =>
   (error as { code?: unknown } | null)?.code;
 
@@ -84,6 +97,19 @@ type ProgramEncryptionOptions = {
 type ProgramEncryption = {
   /** The key once the user is past the first screens; waits until then. */
   readonly key: () => Promise<DataKey>;
+  /**
+   * `key` for the backup service: null, not a wait, while the file is damaged and this computer
+   * has no key, so that a backup can be opened with its own code.
+   */
+  readonly backupKey: () => Promise<DataKey | null>;
+  readonly isKeyMissing: () => boolean;
+  /** Keeps the key a backup's code gave as this computer's; the damaged file stays unopened. */
+  readonly adopt: (dataKey: DataKey) => Promise<void>;
+  /**
+   * Empty data where there is no key: a new one, whose code is shown first. `empty` then puts the
+   * damaged file aside; until the code is on paper nothing changes.
+   */
+  readonly startOver: (empty: () => Promise<unknown>) => Promise<void>;
   /** Finds the key and opens the data; the window is up already (the key store may ask). */
   readonly start: () => Promise<void>;
   /** Whether the data was opened. */
@@ -107,6 +133,7 @@ const createProgramEncryption = ({
 }: ProgramEncryptionOptions): ProgramEncryption => {
   let dataKey: DataKey | null = null;
   let isOpen = false;
+  let isKeyMissing = false;
   const waiting: ((key: DataKey) => void)[] = [];
   /** A code on the screen, and what keeps it once the user has it on paper. */
   let shown: { code: string; keep: () => Promise<void> } | null = null;
@@ -142,9 +169,19 @@ const createProgramEncryption = ({
   };
 
   const find = async (): Promise<ProgramEncryptionState> => {
+    isKeyMissing = false;
     try {
       const found = await resolveDataKey({ vault, dataFile });
       if (found.status === "needs-code") {
+        if (hasLostItsKey(dataFile)) {
+          isKeyMissing = true;
+          return {
+            status: "failed",
+            reason: "damaged",
+            message: OPENING_ERRORS.damaged,
+            isKeyMissing,
+          };
+        }
         recover = found.recover;
         return { status: "needs-code" };
       }
@@ -188,11 +225,61 @@ const createProgramEncryption = ({
     return run;
   };
 
+  const key = (): Promise<DataKey> =>
+    dataKey === null
+      ? new Promise((resolve) => waiting.push(resolve))
+      : Promise.resolve(dataKey);
+  /** Keeps a key where there was none, and tries the file with it. */
+  const keep = async (
+    found: DataKey,
+    then: () => Promise<ProgramEncryptionState>
+  ): Promise<void> => {
+    await storeDataKey({ vault, dataKey: found });
+    isKeyMissing = false;
+    await settle(then());
+  };
+
   return {
-    key: () =>
-      dataKey === null
-        ? new Promise((resolve) => waiting.push(resolve))
-        : Promise.resolve(dataKey),
+    key,
+    backupKey: () => (isKeyMissing ? Promise.resolve(null) : key()),
+    isKeyMissing: () => isKeyMissing,
+    adopt: (found) =>
+      serial(async () => {
+        try {
+          await keep(found, () => use(found));
+        } catch (error) {
+          onError(error);
+          throw new DataError(
+            ENCRYPTION_ERRORS.keyStore,
+            "ENCRYPTION_KEY_NOT_STORED"
+          );
+        }
+      }),
+    startOver: (empty) =>
+      serial(async () => {
+        const created = createDataKey();
+        const over = async (): Promise<ProgramEncryptionState> => {
+          const first = await use(created.dataKey);
+          if (first.status === "ready") return first;
+          try {
+            await empty();
+          } catch (error) {
+            onError(error);
+            return first;
+          }
+          return use(created.dataKey);
+        };
+        shown = {
+          code: created.recoveryCode,
+          keep: () => keep(created.dataKey, over),
+        };
+        await settle(
+          Promise.resolve({
+            status: "new-code",
+            recoveryCode: created.recoveryCode,
+          })
+        );
+      }),
     start: async () => {
       begin();
       await state;

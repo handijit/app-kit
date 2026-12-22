@@ -15,7 +15,30 @@ const backupSize = (bytes: number): string =>
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${(bytes / (1024 * 1024)).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} MB`;
 
-const backupDate = ({ createdAt }: ProgramBackupEntry): string =>
+const minuteOf = ({ createdAt }: ProgramBackupEntry): string =>
   formatDateTime(new Date(createdAt).toISOString());
 
-export { BACKUP_KIND_LABELS, backupDate, backupSize };
+/**
+ * When each backup of a list was taken: to the minute, and to the second where two of them share
+ * one, or nobody could tell which is which.
+ */
+const backupDates = (
+  entries: readonly ProgramBackupEntry[]
+): ((entry: ProgramBackupEntry) => string) => {
+  const seen = new Set<string>();
+  const shared = new Set<string>();
+  for (const entry of entries) {
+    const minute = minuteOf(entry);
+    if (seen.has(minute)) shared.add(minute);
+    seen.add(minute);
+  }
+  return (entry) => {
+    const minute = minuteOf(entry);
+    const seconds = new Date(entry.createdAt).getSeconds();
+    return shared.has(minute)
+      ? `${minute}:${String(seconds).padStart(2, "0")}`
+      : minute;
+  };
+};
+
+export { BACKUP_KIND_LABELS, backupDates, backupSize };

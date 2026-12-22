@@ -132,6 +132,8 @@ type ProgramEncryptionState =
       readonly status: "failed";
       readonly reason: "key-store" | "memory" | "damaged" | "other";
       readonly message: string;
+      /** 7.10: the file is damaged and this computer has no key: a backup asks for its code. */
+      readonly isKeyMissing?: true;
     };
 
 /** An action on the key: why it was refused (null: it was not) and where things stand now. */

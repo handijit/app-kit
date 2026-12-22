@@ -42,6 +42,19 @@ type ImportSheet = {
   rows: readonly (readonly WireCell[])[];
   /** The sheet's row number of the first data row. Default 2. */
   firstRow?: number;
+  /**
+   * 7.10: every sheet with rows of a workbook that has more than one, in its order; the user picks
+   * which one is read. The one whose headers fit the record best is offered first.
+   */
+  sheets?: readonly ImportSheetPart[];
+};
+
+/** One sheet of a workbook. */
+type ImportSheetPart = {
+  name: string;
+  headers: readonly string[];
+  rows: readonly (readonly WireCell[])[];
+  firstRow?: number;
 };
 
 /**
@@ -160,6 +173,7 @@ const createRecordClient = <F extends FieldMap = FieldMap>(
 
 export type {
   ImportSheet,
+  ImportSheetPart,
   RecordFiles,
   RecordInvoke,
   RecordRow,

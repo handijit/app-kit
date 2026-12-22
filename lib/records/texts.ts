@@ -158,6 +158,8 @@ type RecordTexts = {
     fileDescription: string;
     pick: string;
     picked: (fileName: string, rows: string) => string;
+    sheet: string;
+    sheetHint: (count: string) => string;
     noFile: string;
     mappingStep: string;
     mappingDescription: string;
@@ -341,6 +343,9 @@ const RECORD_TEXTS: RecordTexts = {
       "Excel (.xlsx) ya da CSV dosyası seçin. İlk satır sütun başlıkları olmalı.",
     pick: "Dosya seç",
     picked: (fileName, rows) => `${fileName} · ${rows} satır`,
+    sheet: "Sayfa",
+    sheetHint: (count) =>
+      `Dosyada ${count} dolu sayfa var. Aktarılacak kayıtların olduğu sayfayı seçin.`,
     noFile: "Devam etmek için bir dosya seçin.",
     mappingStep: "Sütunlar",
     mappingDescription:

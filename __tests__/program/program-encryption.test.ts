@@ -167,7 +167,9 @@ describe("createProgramEncryption", () => {
         return dataKey;
       },
     });
-    vi.mocked(dataNode.readRecoveryEnvelope).mockReturnValueOnce(recovery);
+    vi.mocked(dataNode.readRecoveryEnvelope)
+      .mockReturnValueOnce(recovery)
+      .mockReturnValueOnce(recovery);
     const program = setup({ vault });
     await program.encryption.start();
     expect(await program.state()).toEqual({ status: "needs-code" });
@@ -184,12 +186,114 @@ describe("createProgramEncryption", () => {
   });
 
   test("should say that a damaged file is not the code's fault", async () => {
+    const { encryption } = await started();
+    const { recovery } = await encryption.key();
     writeFileSync(join(folder, "veri.db"), "x");
+    // Sound at the start, gone when the code is tried.
+    vi.mocked(dataNode.readRecoveryEnvelope).mockReturnValueOnce(recovery);
     const program = setup();
     await program.encryption.start();
     expect(await program.unlock("ABCD")).toEqual({
       error: ENCRYPTION_ERRORS.unreadable,
       state: { status: "needs-code" },
+    });
+  });
+
+  describe("a damaged file on a computer without its key", () => {
+    const corrupt = () => new DataError("m", "DATA_CORRUPT");
+    const LOST = {
+      status: "failed",
+      reason: "damaged",
+      message: ENCRYPTION_ERRORS.damaged,
+      isKeyMissing: true,
+    };
+    const lost = async (options: Parameters<typeof setup>[0] = {}) => {
+      writeFileSync(join(folder, "veri.db"), "x");
+      const program = setup(options);
+      await program.encryption.start();
+      return program;
+    };
+
+    // Guard: the code was asked for, and no code could open anything: a dead end beside sound
+    // backups.
+    test("should lead to the backups, not to a code that opens nothing", async () => {
+      const program = await lost();
+      expect(await program.state()).toEqual(LOST);
+      expect(program.encryption.isKeyMissing()).toBe(true);
+      expect(await program.encryption.backupKey()).toBeNull();
+      expect(await program.retry()).toEqual(LOST);
+      expect(program.open).not.toHaveBeenCalled();
+    });
+
+    test("should keep the key a backup's code gave, and open what was restored", async () => {
+      const open = vi
+        .fn(async () => undefined)
+        .mockRejectedValueOnce(corrupt());
+      const program = await lost({ open });
+      const { dataKey } = dataNode.createDataKey();
+      program.vault.set.mockRejectedValueOnce(new Error("locked"));
+      await expect(program.encryption.adopt(dataKey)).rejects.toMatchObject({
+        message: ENCRYPTION_ERRORS.keyStore,
+      });
+      expect(program.encryption.isKeyMissing()).toBe(true);
+      await program.encryption.adopt(dataKey);
+      expect(program.encryption.isKeyMissing()).toBe(false);
+      expect(await program.encryption.backupKey()).toBe(dataKey);
+      const state = await program.state();
+      expect(state).toMatchObject({ status: "failed", reason: "damaged" });
+      expect(state).not.toHaveProperty("isKeyMissing");
+      expect(await program.retry()).toMatchObject({ status: "ready" });
+    });
+
+    test("should start over only once the new code is on paper", async () => {
+      const open = vi
+        .fn(async () => undefined)
+        .mockRejectedValueOnce(corrupt());
+      const program = await lost({ open });
+      const empty = vi.fn(async () => undefined);
+      await program.encryption.startOver(empty);
+      const state = await program.retry();
+      expect(state).toMatchObject({ status: "new-code" });
+      expect(empty).not.toHaveBeenCalled();
+      expect(program.vault.set).not.toHaveBeenCalled();
+      const { recoveryCode } = state as { recoveryCode: string };
+      expect(await program.confirm(recoveryCode.slice(-9))).toEqual({
+        error: null,
+        state: { status: "ready", isMemoryLow: false },
+      });
+      expect(empty).toHaveBeenCalledTimes(1);
+      expect(program.encryption.isOpen()).toBe(true);
+    });
+
+    test("should stay on the damaged screen when the file cannot be put aside", async () => {
+      const open = vi
+        .fn(async () => undefined)
+        .mockRejectedValueOnce(corrupt());
+      const program = await lost({ open });
+      await program.encryption.startOver(() =>
+        Promise.reject(new DataError("m", "READ_ONLY"))
+      );
+      const { recoveryCode } = (await program.state()) as {
+        recoveryCode: string;
+      };
+      expect(await program.confirm(recoveryCode.slice(-9))).toMatchObject({
+        error: null,
+        state: { status: "failed", reason: "damaged" },
+      });
+      // The key is this computer's now: from here on it is a damaged file like any other.
+      expect(program.encryption.isKeyMissing()).toBe(false);
+    });
+
+    test("should empty nothing when the file opens after all", async () => {
+      const program = await lost();
+      const empty = vi.fn(async () => undefined);
+      await program.encryption.startOver(empty);
+      const { recoveryCode } = (await program.state()) as {
+        recoveryCode: string;
+      };
+      await program.confirm(recoveryCode.slice(-9));
+      expect(await program.state()).toMatchObject({ status: "ready" });
+      expect(empty).not.toHaveBeenCalled();
     });
   });
 

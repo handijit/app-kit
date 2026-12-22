@@ -28,7 +28,7 @@ const setup = (
     canceled: false,
     filePaths: ["/x/y.zip"],
   },
-  encryption?: { isSound: () => Promise<boolean> },
+  encryption?: Parameters<typeof createProgramHandlers>[0]["encryption"],
   more: {
     isDamaged?: () => Promise<boolean>;
     onRestored?: () => Promise<void>;
@@ -40,7 +40,11 @@ const setup = (
     list: vi.fn(async () => [ENTRY]),
     listSound: vi.fn(async () => [ENTRY]),
     create: vi.fn(async (): Promise<object> => ENTRY),
-    inspect: vi.fn(async () => ({ missing: [] as string[] })),
+    inspect: vi.fn(
+      async (): Promise<{ missing: string[]; dataKey?: string }> => ({
+        missing: [],
+      })
+    ),
     reset: vi.fn(async () => undefined),
     restore: vi.fn<(...args: unknown[]) => Promise<unknown>>(
       async () => undefined
@@ -294,8 +298,16 @@ describe("createProgramHandlers", () => {
     const damaged = setup(undefined, undefined, {
       isDamaged: async () => true,
     });
+    const mark = (key: string) =>
+      damaged.handlers["program:mark-seen"]({ key }, damaged.event);
+    await mark("tour");
+    await mark("first-run");
     expect(await start(damaged)).toEqual({ started: true });
     expect(damaged.backup.reset).toHaveBeenCalledTimes(1);
+    // Guard: the program opened with a company named "Firmam", which its documents then carried.
+    expect(
+      await damaged.handlers["program:seen"](undefined as never, damaged.event)
+    ).toEqual(["tour"]);
     damaged.backup.reset.mockRejectedValueOnce(
       new DataError("Klasöre yazılamıyor.", "READ_ONLY")
     );
@@ -303,6 +315,47 @@ describe("createProgramHandlers", () => {
       started: false,
       refusal: { code: "READ_ONLY", message: "Klasöre yazılamıyor." },
     });
+  });
+
+  test("should bring the records and the key back from a backup where both are gone (7.10)", async () => {
+    const isSound = vi.fn(async () => true);
+    const order: string[] = [];
+    let isMissing = true;
+    const lost = {
+      isKeyMissing: () => isMissing,
+      adopt: vi.fn(async () => {
+        order.push("adopt");
+        isMissing = false;
+      }),
+      startOver: vi.fn(async (empty: () => Promise<unknown>) => void empty()),
+    };
+    const { handlers, backup, event } = setup(undefined, { isSound, lost });
+    // Empty data comes after a new code, not at once.
+    expect(
+      await handlers["backup:start-over"](undefined as never, event)
+    ).toEqual({ started: true });
+    expect(lost.startOver).toHaveBeenCalledTimes(1);
+    expect(backup.reset).toHaveBeenCalledTimes(1);
+    const restore = handlers["backup:restore"];
+    backup.inspect.mockRejectedValueOnce(
+      new DataError("Kod gerekli.", "RECOVERY_CODE_NEEDED")
+    );
+    expect(await restore({ fileName: "a.zip" }, event)).toMatchObject({
+      refusal: { code: "RECOVERY_CODE_NEEDED" },
+    });
+    expect(lost.adopt).not.toHaveBeenCalled();
+    backup.inspect.mockResolvedValueOnce({ missing: [], dataKey: "key" });
+    backup.restore.mockImplementationOnce(
+      async () => void order.push("restore")
+    );
+    expect(await restore({ recoveryCode: "K" }, event)).toEqual({
+      restored: true,
+      areDisposalsUnknown: true,
+    });
+    expect(lost.adopt).toHaveBeenCalledWith("key");
+    expect(order).toEqual(["adopt", "restore"]);
+    // The data process waits for a key: nothing was asked of it.
+    expect(isSound).not.toHaveBeenCalled();
   });
 
   test("should restore nothing when the dialog is cancelled or empty", async () => {

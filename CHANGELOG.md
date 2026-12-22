@@ -6,6 +6,29 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.10.0] - 2026-12-22
+
+### Added
+
+- An encrypted program whose data file lost its beginning on a computer without the key goes to the
+  backups. The code was asked for and none could open anything. The damaged screen now lists this
+  computer's backups and takes one from a file; its recovery code brings the records and the key back.
+  "Boş başla" works there too: it shows and checks a new code first, then puts the damaged file aside.
+  The state is `failed`, `damaged` with `isKeyMissing`.
+- An import from a workbook with more than one filled sheet asks which one (`ImportSheet.sheets`,
+  `ImportSheetPart`); the sheet whose headers fit the record best is offered first.
+
+### Changed
+
+- Needs `@handijitcom/data` 2.12.
+
+### Fixed
+
+- "Boş başla" asks the company's name again, like a first start. The program opened with the company's
+  first name, "Firmam", and documents carried it.
+- Two backups of the same minute are told apart by their seconds, in Ayarlar > Yedekleme and on the
+  damaged data's screen.
+
 ## [7.9.0] - 2026-12-22
 
 ### Added

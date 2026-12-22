@@ -34,7 +34,7 @@ const ENCRYPTION_TEXTS = Object.freeze({
     "Yedekler şifrelidir. Başka bir bilgisayarda açmak için bu bilgisayarda yazdırdığınız kurtarma kodu gerekir.",
   backupCodeTitle: "Bu yedeğin kurtarma kodu",
   backupCodeLead:
-    "Bu yedek başka bir bilgisayarda ya da başka bir kurulumda alınmış. O bilgisayarda yazdırılan kurtarma kodunu girin.",
+    "Bu yedeği açan anahtar bu bilgisayarda yok. Yedeğin alındığı bilgisayarda yazdırılan kurtarma kodunu girin.",
   restoredElsewhere:
     "Yedek geri yüklendi. Kayıtlar bundan sonra bu bilgisayarın kendi kurtarma koduyla açılır.",
   disposalsUnknown:

@@ -388,6 +388,7 @@ const startProgram = async (
             : {
                 encryption: {
                   isSound: async () => (await healthOf()) === "ok",
+                  lost: encryption,
                 },
               }),
         }),
@@ -426,7 +427,7 @@ const startProgram = async (
         },
         settings,
         attachments,
-        ...(encryption === null ? {} : { dataKey: encryption.key }),
+        ...(encryption === null ? {} : { dataKey: encryption.backupKey }),
         onError,
       });
       const scheduler = createScheduler({

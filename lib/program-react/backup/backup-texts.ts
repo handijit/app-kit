@@ -29,6 +29,9 @@ const BACKUP_TEXTS = Object.freeze({
   soundRestore: "Geri yükle",
   soundNone:
     "Bu bilgisayarda sağlam yedek bulunamadı. USB bellekte ya da başka bir klasörde yedeğiniz varsa dosyadan seçin.",
+  keylessTitle: "Bu bilgisayardaki yedekler",
+  keylessNote:
+    "Bu bilgisayarda kayıtlarınızın anahtarı yok. Geri yüklerken, yedeğin alındığı bilgisayarda yazdırdığınız kurtarma kodu istenir.",
   soundFailed: "Yedekler okunamadı. Yedek dosyanızı kendiniz seçebilirsiniz.",
   damagedNote:
     "Geri yüklediğiniz yedekten sonra girilen kayıtlar geri gelmez. Bozuk dosya silinmez, veri klasöründe saklanır.",

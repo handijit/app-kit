@@ -57,6 +57,20 @@ const importFieldsOf = (
 ): readonly ImportField[] =>
   recordImportFields(definition as RecordDefinition, terms.label);
 
+/** The sheet whose headers match the most fields; the first one of equals. */
+const bestSheet = (
+  { sheets = [] }: ImportSheet,
+  fields: readonly ImportField[]
+): number => {
+  const fits = sheets.map(
+    ({ headers }) =>
+      Object.values(suggestMapping(headers, fields)).filter(
+        (column) => column !== null
+      ).length
+  );
+  return Math.max(0, fits.indexOf(Math.max(...fits)));
+};
+
 /** The first value under a column, as the example beside its field. */
 const exampleOf = (sheet: ImportSheet, column: number): string => {
   for (const row of sheet.rows) {
@@ -107,24 +121,36 @@ const ImportSteps = ({
   const { locale } = useAppKit();
   const count = (value: number): string => value.toLocaleString(locale);
   const fields = importFieldsOf(definition, terms);
+  const [book, setBook] = useState<ImportSheet | null>(null);
+  const [sheetIndex, setSheetIndex] = useState(0);
   const [file, setFile] = useState<ImportSheet | null>(null);
   const [mapping, setMapping] = useState<Record<string, number | null>>({});
   const [preview, setPreview] = useState<RecordImportReport | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+
+  /** The chosen sheet becomes the file's own; its columns are matched anew. */
+  const read = (picked: ImportSheet, index: number): void => {
+    const sheet: ImportSheet = { ...picked, ...picked.sheets?.[index] };
+    setSheetIndex(index);
+    setFile(sheet);
+    setPreview(null);
+    setMapping(suggestMapping(sheet.headers, fields));
+  };
 
   const pick = (): void => {
     setProblem(null);
     pickImport()
       .then((picked) => {
         if (picked === null) return;
-        setFile(picked);
-        setPreview(null);
-        setMapping(suggestMapping(picked.headers, fields));
+        setBook(picked);
+        read(picked, bestSheet(picked, fields));
       })
       .catch((cause: unknown) => {
         setProblem(failureText(words.failed, cause));
       });
   };
+
+  const sheets = book?.sheets ?? [];
 
   const request = (sheet: ImportSheet) => ({
     fileName: sheet.fileName,
@@ -163,6 +189,25 @@ const ImportSteps = ({
             <p className="hd-record-import__text">
               {words.picked(file.fileName, count(file.rows.length))}
             </p>
+          )}
+          {sheets.length > 1 && (
+            <Field
+              label={words.sheet}
+              hint={words.sheetHint(count(sheets.length))}
+            >
+              {(control) => (
+                <Select<string>
+                  {...control}
+                  label={words.sheet}
+                  options={sheets.map(({ name, rows }, index) => ({
+                    value: String(index),
+                    label: words.picked(name, count(rows.length)),
+                  }))}
+                  value={String(sheetIndex)}
+                  onChange={(next) => read(book as ImportSheet, Number(next))}
+                />
+              )}
+            </Field>
           )}
           {problem !== null && <Alert tone="danger">{problem}</Alert>}
         </div>

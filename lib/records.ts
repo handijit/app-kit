@@ -1,6 +1,7 @@
 export type { AnyRecordDefinition } from "./records/definition";
 export type {
   ImportSheet,
+  ImportSheetPart,
   RecordFiles,
   RecordInvoke,
   RecordRow,

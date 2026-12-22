@@ -80,6 +80,7 @@ const encryptionStateSchema = z.discriminatedUnion("status", [
     status: z.literal("failed"),
     reason: z.enum(["key-store", "memory", "damaged", "other"]),
     message: z.string(),
+    isKeyMissing: z.literal(true).optional(),
   }),
 ]);
 const encryptionAnswerSchema = z.object({

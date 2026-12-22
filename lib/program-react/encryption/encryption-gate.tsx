@@ -11,7 +11,7 @@ import {
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { DamagedData } from "../backup/damaged-data";
@@ -50,6 +50,8 @@ type FailedProps = {
   texts: EncryptionTexts;
   state: Extract<ProgramEncryptionState, { status: "failed" }>;
   retry: () => Promise<void>;
+  /** Asks main again where things stand; a backup's code may have brought the key. */
+  refresh: () => Promise<void>;
   onRestored: (restored: Restored) => void;
 };
 
@@ -59,6 +61,7 @@ const Failed = ({
   texts,
   state,
   retry,
+  refresh,
   onRestored,
 }: FailedProps): ReactElement => {
   const [isWorking, setWorking] = useState(false);
@@ -76,6 +79,18 @@ const Failed = ({
       await again();
     },
   });
+  const isKeyMissing = state.isKeyMissing === true;
+  const { isCodeNeeded } = restore;
+  const ask = useRef(refresh);
+  useEffect(() => {
+    ask.current = refresh;
+  });
+  const wasAsked = useRef(false);
+  useEffect(() => {
+    // The code's dialog closed without a restore: the backup did not go in, its key may have.
+    if (wasAsked.current && !isCodeNeeded && isKeyMissing) void ask.current();
+    wasAsked.current = isCodeNeeded;
+  }, [isCodeNeeded, isKeyMissing]);
   return (
     <div className="hd-app-key__step">
       <Heading level={1} size="md">
@@ -91,6 +106,7 @@ const Failed = ({
           restore={restore}
           retry={again}
           isRetrying={isWorking}
+          isKeyMissing={isKeyMissing}
           onError={setError}
         />
       ) : (
@@ -235,6 +251,9 @@ const EncryptionGate = ({
             texts={texts}
             state={state}
             retry={retry}
+            refresh={async () =>
+              setState(await client.encryption.state().catch(() => state))
+            }
             onRestored={setRestored}
           />
         );

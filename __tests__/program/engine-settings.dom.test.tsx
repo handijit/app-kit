@@ -790,6 +790,48 @@ describe("ImportSettings and ImportPage", () => {
     expect(onDone.mock.calls).toEqual([["cancelled"]]);
   });
 
+  // Guard: only the first sheet with rows was read, so a program's own export of many records could
+  // be imported from its first sheet alone.
+  test("should offer every filled sheet, the one that fits the record first (7.10)", async () => {
+    const preview = vi.fn(() => ({
+      rows: [],
+      createCount: 2,
+      updateCount: 0,
+      errorCount: 0,
+    }));
+    renderEngine(
+      programWith({
+        "transfer.import.kinds": KINDS.slice(2),
+        "transfer:read-sheet": {
+          fileName: "aktarim.xlsx",
+          error: null,
+          sheets: [
+            sheet("Boş", []),
+            sheet("Notlar", [["Konu"], ["Bir"]]),
+            sheet("Tedarikçiler", [["Ad"], ["Yılmaz"], ["Kaya"]]),
+            sheet("Eski", [["Ad"], ["Demir"]]),
+          ],
+        },
+        "party.supplier:import-preview": preview,
+      }),
+      <ImportPage />
+    );
+    await settle();
+    await press(words.pick);
+    expect(screen.getByText("aktarim.xlsx · 2 satır")).toBeTruthy();
+    expect(screen.getByText(words.sheetHint("3"))).toBeTruthy();
+    const picker = screen.getByRole("combobox", { name: /^Sayfa/ });
+    expect(picker.textContent).toContain("Tedarikçiler · 2 satır");
+    fireEvent.click(picker);
+    fireEvent.click(screen.getByRole("option", { name: "Eski · 1 satır" }));
+    expect(screen.getByText("aktarim.xlsx · 1 satır")).toBeTruthy();
+    await press("İleri");
+    await press("İleri");
+    expect(preview).toHaveBeenCalledWith(
+      expect.objectContaining({ fileName: "aktarim.xlsx", rows: [["Demir"]] })
+    );
+  });
+
   test("should say an import was written, and later taken back without touching the next one", async () => {
     const report = {
       rows: [],

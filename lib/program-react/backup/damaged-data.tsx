@@ -5,7 +5,7 @@ import { useEffect, useId, useState } from "react";
 import type { ReactElement } from "react";
 
 import type { EncryptionTexts } from "../encryption/encryption-context";
-import { BACKUP_KIND_LABELS, backupDate, backupSize } from "./backup-entry";
+import { BACKUP_KIND_LABELS, backupDates, backupSize } from "./backup-entry";
 import type { RestoreFlow } from "./restore";
 
 type DamagedDataProps = {
@@ -15,6 +15,8 @@ type DamagedDataProps = {
   /** Tries to open the data again. */
   retry: () => Promise<void>;
   isRetrying: boolean;
+  /** 7.10: this computer has no key: a backup asks for its code, and which one is sound is not known. */
+  isKeyMissing: boolean;
   onError: (message: string | null) => void;
 };
 
@@ -29,6 +31,7 @@ const DamagedData = ({
   restore,
   retry,
   isRetrying,
+  isKeyMissing,
   onError,
 }: DamagedDataProps): ReactElement => {
   const title = useId();
@@ -50,7 +53,7 @@ const DamagedData = ({
     return () => {
       isCurrent = false;
     };
-  }, [client]);
+  }, [client, isKeyMissing]);
   const isBusy = restore.isWorking || isRetrying;
   const pick = async (
     fileName: string | null,
@@ -89,12 +92,13 @@ const DamagedData = ({
           {entries === "failed" ? texts.soundFailed : texts.soundNone}
         </p>
       );
+    const dateOf = backupDates(entries);
     return (
       <ul className="hd-app-sound" aria-labelledby={title}>
         {entries.map((entry, index) => (
           <li key={entry.fileName} className="hd-app-sound__item">
             <span className="hd-app-sound__text">
-              <span className="hd-app-sound__date">{backupDate(entry)}</span>
+              <span className="hd-app-sound__date">{dateOf(entry)}</span>
               <span className="hd-app-key__note">
                 {BACKUP_KIND_LABELS[entry.kind]} · {backupSize(entry.size)}
               </span>
@@ -103,7 +107,7 @@ const DamagedData = ({
               size={UISize.SMALL}
               // The newest one is the way on for almost everyone.
               variant={index === 0 ? UIVariant.PRIMARY : UIVariant.SECONDARY}
-              aria-label={`${texts.soundRestore}: ${backupDate(entry)}`}
+              aria-label={`${texts.soundRestore}: ${dateOf(entry)}`}
               isLoading={isBusy && chosen === entry.fileName}
               disabled={isBusy}
               onClick={() =>
@@ -121,8 +125,11 @@ const DamagedData = ({
     <>
       <section className="hd-app-key__step" aria-labelledby={title}>
         <h2 id={title} className="hd-app-backup__title">
-          {texts.soundTitle}
+          {isKeyMissing ? texts.keylessTitle : texts.soundTitle}
         </h2>
+        {isKeyMissing && (
+          <p className="hd-app-key__text">{texts.keylessNote}</p>
+        )}
         {list()}
         <p className="hd-app-key__note">{texts.damagedNote}</p>
       </section>
