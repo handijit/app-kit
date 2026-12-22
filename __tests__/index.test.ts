@@ -296,6 +296,7 @@ const PROGRAM_REACT = [
   "useMessageTextSettings",
   "usePrintouts",
   "useSettingsForm",
+  "useTakenBack",
 ] as const;
 
 const RECORDS = [

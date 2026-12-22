@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.11.0] - 2026-12-23
+
+### Added
+
+- After "Geri al" of an import every open screen shows what is there now: each `useLoad` reads again
+  and the open screen is drawn anew, so a form filled from a load is filled again. With unsaved work on
+  it the screen stays and only its loads read again.
+- `useTakenBack` (`/program-react`): the same, for a program's own "Geri al" of many rows.
+
 ## [8.10.0] - 2026-12-23
 
 ### Added

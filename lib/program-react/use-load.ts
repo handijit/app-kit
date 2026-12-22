@@ -23,7 +23,8 @@ const LOAD_FAILED = "Bilgiler okunamadı. Yeniden deneyin.";
 /**
  * Loads a screen's data: the value, the sentence the user reads (a refusal's own, else a general
  * one, never a technical text) and a way to try again. `keys` name what the load reads; a change
- * loads again and the last value stays on screen meanwhile. A restore of a backup loads again too.
+ * loads again and the last value stays on screen meanwhile. A restore of a backup loads again
+ * too, as does an import taken back.
  */
 const useLoad = <T>(
   load: () => Promise<T>,

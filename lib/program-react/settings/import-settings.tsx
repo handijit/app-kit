@@ -4,6 +4,7 @@ import {
   PatternState,
   SettingsGroup,
   SettingsRow,
+  useOnScreen,
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import {
@@ -17,12 +18,13 @@ import type {
 } from "@handijitcom/app-kit/records";
 import { TRANSFER_CHANNELS } from "@handijitcom/engine-kit";
 import { ChipGroup, toast, UIVariant } from "@handijitcom/ui";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import type { ReactElement } from "react";
 
 import { useEngine } from "../engine/engine-provider";
 import { withOwnTexts } from "../own-texts";
 import type { OwnTexts } from "../own-texts";
+import { RestoreContext } from "../program-context";
 import { useLoad } from "../use-load";
 
 const IMPORT_TEXTS = Object.freeze({
@@ -83,7 +85,7 @@ const ImportPage = ({
   /**
    * After an import is written, given up or taken back with "Geri al", with which of them it was
    * (7.3). The page itself starts again after the first two; an import already under way when an
-   * earlier one is taken back goes on.
+   * earlier one is taken back goes on. Every open screen reads again after the last (8.11).
    */
   onDone?: (outcome: ImportOutcome) => void;
   /** Default engine-kit's `transfer.import.kinds`. */
@@ -98,6 +100,8 @@ const ImportPage = ({
   );
   const [chosen, setChosen] = useState<string | null>(null);
   const [round, setRound] = useState(0);
+  const { restored, takenBack } = useContext(RestoreContext);
+  const isOnScreen = useOnScreen();
   const kinds = (load.data ?? []).flatMap(({ kind, label }) => {
     const definition = recordOf(kind);
     return definition === undefined ? [] : [{ kind, label, definition }];
@@ -131,7 +135,11 @@ const ImportPage = ({
     };
   };
   const end = (outcome: ImportOutcome): void => {
-    if (outcome !== "undone") setRound((value) => value + 1);
+    if (outcome === "undone") {
+      // Still here, the page keeps the next file already chosen; whoever went on gets a fresh screen.
+      if (isOnScreen()) restored();
+      else takenBack();
+    } else setRound((value) => value + 1);
     onDone?.(outcome);
   };
   if (current === undefined)

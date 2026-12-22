@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import type { ProgramClient } from "@handijitcom/app-kit";
+import { hasUnsavedWork } from "@handijitcom/app-kit/react";
 
 /** What a program's frame keeps for its screens: the client and the seen marks. */
 type ProgramState = {
@@ -13,18 +14,28 @@ type ProgramState = {
 
 const ProgramStateContext = createContext<ProgramState | null>(null);
 
-/** A restore changes everything a screen has read, without a write of its own to tell it. */
+/**
+ * A restore, or an import taken back, changes everything a screen has read, without a write of its
+ * own to tell it.
+ */
 type RestoreState = {
-  /** How many restores there were; a load reads again when it grows. */
+  /** How many of them there were; a load reads again when it grows. */
   readonly round: number;
   /** Says that another file is in place. */
   readonly restored: () => void;
+  /** Grows when the open screen is to be drawn anew (8.11). */
+  readonly screen: number;
+  /** Says that rows written before are gone again (8.11). */
+  readonly takenBack: () => void;
 };
 
 /** Without a program's frame (a part shown alone) there is nobody to tell. */
+const tellNobody = (): void => undefined;
 const RestoreContext = createContext<RestoreState>({
   round: 0,
-  restored: () => undefined,
+  restored: tellNobody,
+  screen: 0,
+  takenBack: tellNobody,
 });
 
 /** Loads the seen marks once. */
@@ -40,10 +51,20 @@ const ProgramStateProvider = ({
     client.seen.list().then(setSeen, () => setSeen([]));
   }, [client]);
   const [round, setRound] = useState(0);
-  const restore = useMemo(
-    () => ({ round, restored: () => setRound((value) => value + 1) }),
-    [round]
-  );
+  const [drawn, setDrawn] = useState(0);
+  const restore = useMemo(() => {
+    const restored = (): void => setRound((value) => value + 1);
+    return {
+      round,
+      restored,
+      screen: drawn,
+      takenBack: () => {
+        restored();
+        // What is being typed stays: that screen only reads again.
+        if (!hasUnsavedWork()) setDrawn((value) => value + 1);
+      },
+    };
+  }, [round, drawn]);
   const value: ProgramState = {
     client,
     seen,
@@ -86,6 +107,14 @@ const useSeen = (
   };
 };
 
+/**
+ * 8.11: tells every open screen that rows written before are gone again, for a program's own "Geri
+ * al" of many rows (`ImportPage` tells it by itself). Every `useLoad` reads again and the open
+ * screen is drawn anew, a form filled from what it had read too; with unsaved work on it the screen
+ * stays and only its loads read again.
+ */
+const useTakenBack = (): (() => void) => useContext(RestoreContext).takenBack;
+
 export type { ProgramState };
 export {
   ProgramStateProvider,
@@ -93,4 +122,5 @@ export {
   useProgramClient,
   useProgramState,
   useSeen,
+  useTakenBack,
 };

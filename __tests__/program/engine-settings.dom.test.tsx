@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -17,6 +18,7 @@ import {
   useCompanySettings,
   useMessageTextSettings,
   useSettingsForm,
+  useLoad,
 } from "../../lib/program-react";
 import type {
   MessageDialogProps,
@@ -1009,6 +1011,48 @@ describe("ImportSettings and ImportPage", () => {
     await press(words.undo);
     expect(onDone.mock.calls).toEqual([["imported"], ["undone"]]);
     expect(screen.getByText("tedarikciler.xlsx · 1 satır")).toBeTruthy();
+  });
+
+  test("should tell the screen opened meanwhile that the import was taken back (8.11)", async () => {
+    const report = {
+      rows: [],
+      createCount: 1,
+      updateCount: 0,
+      errorCount: 0,
+    };
+    const read = vi.fn(async () => "kayıt");
+    const Records = (): ReactElement => <p>{useLoad(read, []).data}</p>;
+    const Screens = (): ReactElement => {
+      const [isImporting, setImporting] = useState(true);
+      return isImporting ? (
+        <ImportPage onDone={() => setImporting(false)} />
+      ) : (
+        <Records />
+      );
+    };
+    renderEngine(
+      programWith({
+        "transfer.import.kinds": KINDS.slice(2),
+        "transfer:read-sheet": {
+          fileName: "tedarikciler.xlsx",
+          error: null,
+          sheets: [sheet("Sayfa1", [["Ad"], ["Yılmaz"]])],
+        },
+        "party.supplier:import-preview": report,
+        "party.supplier:import-commit": { ok: true, batchId: "b1", report },
+        "party.supplier:import-undo": { done: 1, skipped: [] },
+      }),
+      <Screens />
+    );
+    await settle();
+    await press(words.pick);
+    await press("İleri");
+    await press("İleri");
+    await press(words.commit);
+    expect(screen.getByText("kayıt")).toBeTruthy();
+    expect(read).toHaveBeenCalledTimes(1);
+    await press(words.undo);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   test("should not ask what to import when there is one kind, and say when there is none", async () => {

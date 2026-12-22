@@ -114,7 +114,11 @@ export type {
 } from "./program-react/settings/use-settings-form";
 export { useSettingsForm } from "./program-react/settings/use-settings-form";
 export type { ProgramState } from "./program-react/program-context";
-export { useProgramClient, useSeen } from "./program-react/program-context";
+export {
+  useProgramClient,
+  useSeen,
+  useTakenBack,
+} from "./program-react/program-context";
 export type { Load } from "./program-react/use-load";
 export { LOAD_FAILED, useLoad } from "./program-react/use-load";
 export type {

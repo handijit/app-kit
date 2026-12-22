@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -73,6 +74,7 @@ import {
   LicenseSettingsSection,
   ProgramFrame,
   useLoad,
+  useTakenBack,
 } from "../../lib/program-react";
 import {
   SettingsPage,
@@ -318,6 +320,57 @@ describe("ProgramFrame", () => {
   });
 
   // 4.4 (TASARIM §11 "Rehber turları"): Yardım lists the tours; the first start offers one.
+  test.each([
+    { isTyped: false, shown: "yeni", title: "fill the open form anew" },
+    { isTyped: true, shown: "yazılan", title: "keep what is being typed" },
+  ])(
+    "should read again after rows are taken back and $title (8.11)",
+    async ({ isTyped, shown }) => {
+      const read = vi.fn(async () =>
+        read.mock.calls.length === 1 ? "eski" : "yeni"
+      );
+      const Form = ({ first }: { first: string }): ReactElement => {
+        const [value, setValue] = useState(first);
+        useUnsavedWork(value !== first);
+        return (
+          <input
+            aria-label="Ad"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+        );
+      };
+      const Screen = (): ReactElement => {
+        const { data } = useLoad(read, []);
+        const takenBack = useTakenBack();
+        return (
+          <>
+            {data !== null && <Form first={data} />}
+            <button onClick={takenBack}>Geri al</button>
+          </>
+        );
+      };
+      render(
+        <ProgramFrame<Route>
+          name="Han Dijit Referans"
+          glyph="bookmarked-page"
+          bridge={bridge()}
+          initial={{ view: "today" }}
+          items={items}
+        >
+          {() => <Screen />}
+        </ProgramFrame>
+      );
+      const field = (): HTMLInputElement =>
+        screen.getByLabelText<HTMLInputElement>("Ad");
+      await waitFor(() => expect(field().value).toBe("eski"));
+      if (isTyped) fireEvent.change(field(), { target: { value: "yazılan" } });
+      fireEvent.click(screen.getByRole("button", { name: "Geri al" }));
+      await waitFor(() => expect(read.mock.calls.length).toBeGreaterThan(1));
+      await waitFor(() => expect(field().value).toBe(shown));
+    }
+  );
+
   test("should offer the general tour once and run a tour from Yardım over the screens", async () => {
     mocks.state.value = { status: "active" };
     // jsdom draws nothing: an element on the page counts as visible to the tour.

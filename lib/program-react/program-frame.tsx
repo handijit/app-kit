@@ -16,7 +16,7 @@ import {
   LicenseGate,
   useLicense,
 } from "@handijitcom/license/react";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import {
@@ -48,6 +48,7 @@ import { withOwnTexts } from "./own-texts";
 import type { OwnTexts } from "./own-texts";
 import {
   ProgramStateProvider,
+  RestoreContext,
   useProgramClient,
   useSeen,
 } from "./program-context";
@@ -187,6 +188,7 @@ const Inner = <Route extends RouteLike>({
 }: InnerProps<Route>): ReactElement => {
   const navigation = useNavigation<Route>();
   const license = useLicense();
+  const { screen } = useContext(RestoreContext);
   const [isHelpOpen, setHelpOpen] = useState(false);
   const [tourId, setTourId] = useState<string | null>(null);
   const offer = useSeen(TOUR_OFFER_SEEN);
@@ -215,7 +217,7 @@ const Inner = <Route extends RouteLike>({
           </>
         }
       >
-        {children(navigation.route)}
+        <Fragment key={screen}>{children(navigation.route)}</Fragment>
       </AppShell>
       <GuidedTourRunner<Route>
         tour={tours.find((tour) => tour.id === tourId) ?? null}
