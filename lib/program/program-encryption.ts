@@ -12,7 +12,7 @@ import {
   unwrapDataKey,
 } from "@handijitcom/data/node";
 import type { KeyVault } from "@handijitcom/data/node";
-import type { DataKey } from "@handijitcom/data";
+import type { DataCapacity, DataKey } from "@handijitcom/data";
 import type {
   ProgramEncryptionAnswer,
   ProgramEncryptionState,
@@ -45,6 +45,8 @@ const GIB = 1024 ** 3;
  */
 const PEAK_FACTOR = 3;
 const BESIDE_BYTES = 2 * GIB;
+/** From here on the user is told how full the data is. */
+const ROOM_PERCENT = 80;
 
 /** Letters as the code is read from paper: case, dashes and look-alikes do not matter. */
 const lettersOf = (text: string): string =>
@@ -89,6 +91,8 @@ type ProgramEncryptionOptions = {
   /** Gives the data process the same key with its renewed recovery envelope. */
   readonly rekey: (dataKey: DataKey) => Promise<void>;
   readonly onError: (cause: unknown) => void;
+  /** How full the open data is; an earlier `@handijitcom/data` (before 2.17) does not know. */
+  readonly capacity?: () => Promise<DataCapacity | null | undefined>;
   /** The computer's memory in bytes; `os.totalmem()` by default. */
   readonly memory?: () => number;
 };
@@ -129,6 +133,7 @@ const createProgramEncryption = ({
   open,
   rekey,
   onError,
+  capacity = () => Promise.resolve(null),
   memory = totalmem,
 }: ProgramEncryptionOptions): ProgramEncryption => {
   let dataKey: DataKey | null = null;
@@ -144,13 +149,34 @@ const createProgramEncryption = ({
     (sizeOf(dataFile) + sizeOf(`${dataFile}-gunluk`)) * PEAK_FACTOR +
       BESIDE_BYTES;
 
+  /** What the user is told of the room left; nothing while there is plenty, or when it is not known. */
+  const roomOf = async (): Promise<
+    Pick<Extract<ProgramEncryptionState, { status: "ready" }>, "room">
+  > => {
+    try {
+      const found = await capacity();
+      if (!found) return {};
+      const percent = Math.floor((found.bytes / found.maxBytes) * 100);
+      return percent < ROOM_PERCENT
+        ? {}
+        : { room: { percent, monthsLeft: found.monthsLeft } };
+    } catch (error) {
+      onError(error);
+      return {};
+    }
+  };
+
   const use = async (key: DataKey): Promise<ProgramEncryptionState> => {
     dataKey = key;
     for (const resolve of waiting.splice(0)) resolve(key);
     try {
       await open();
       isOpen = true;
-      return { status: "ready", isMemoryLow: isMemoryLow() };
+      return {
+        status: "ready",
+        isMemoryLow: isMemoryLow(),
+        ...(await roomOf()),
+      };
     } catch (error) {
       const code = codeOf(error);
       if (code === "ENCRYPTION_KEY_WRONG") {

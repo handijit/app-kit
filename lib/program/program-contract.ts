@@ -73,7 +73,16 @@ const savedFileSchema = z.object({
 /** Where an encrypted program's key and data stand (7.5); `off`: the data is not encrypted. */
 const encryptionStateSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("off") }),
-  z.object({ status: z.literal("ready"), isMemoryLow: z.boolean() }),
+  z.object({
+    status: z.literal("ready"),
+    isMemoryLow: z.boolean(),
+    room: z
+      .object({
+        percent: z.number(),
+        monthsLeft: z.number().nullable(),
+      })
+      .optional(),
+  }),
   z.object({ status: z.literal("new-code"), recoveryCode: z.string() }),
   z.object({ status: z.literal("needs-code") }),
   z.object({

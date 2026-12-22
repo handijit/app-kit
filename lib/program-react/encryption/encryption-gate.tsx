@@ -28,22 +28,49 @@ const QUIET_MS = 300;
 
 const OPEN: ProgramEncryptionState = { status: "off" };
 
-const Waiting = ({ text }: { text: string }): ReactElement | null => {
-  const [isLong, setLong] = useState(false);
+/** From here on the user wonders whether the program hangs. */
+const LONG_MS = 2000;
+
+const Waiting = ({
+  texts,
+}: {
+  texts: EncryptionTexts;
+}): ReactElement | null => {
+  const [step, setStep] = useState(0);
   useEffect(() => {
-    const timer = setTimeout(() => setLong(true), QUIET_MS);
-    return () => clearTimeout(timer);
+    const timers = [QUIET_MS, LONG_MS].map((delay, index) =>
+      setTimeout(() => setStep(index + 1), delay)
+    );
+    return () => timers.forEach(clearTimeout);
   }, []);
-  if (!isLong) return null;
+  if (step === 0) return null;
   return (
     <>
-      <p className="hd-app-key__text" role="status">
-        {text}
-      </p>
+      <div role="status">
+        <p className="hd-app-key__text">{texts.opening}</p>
+        {step === 2 && <p className="hd-app-key__note">{texts.openingLong}</p>}
+      </div>
       <Skeleton height={40} />
     </>
   );
 };
+
+/** From here on the room left is a matter of days or weeks. */
+const ALMOST_FULL_PERCENT = 95;
+
+/** What the user reads of data that is nearly full. */
+const roomWarning = (
+  {
+    monthsLeft,
+    percent,
+  }: NonNullable<Extract<ProgramEncryptionState, { status: "ready" }>["room"]>,
+  texts: EncryptionTexts
+): { tone: "warning" | "danger"; text: string } =>
+  percent >= 100
+    ? { tone: "danger", text: texts.full }
+    : percent >= ALMOST_FULL_PERCENT
+      ? { tone: "danger", text: texts.almostFull(percent, monthsLeft) }
+      : { tone: "warning", text: texts.nearlyFull(percent, monthsLeft) };
 
 type FailedProps = {
   client: ProgramClient;
@@ -183,9 +210,14 @@ const EncryptionGate = ({
       texts,
       warnings: [
         ...(state?.status === "ready" && state.isMemoryLow
-          ? [texts.lowMemory]
+          ? [{ tone: "warning" as const, text: texts.lowMemory }]
           : []),
-        ...(restored === null ? [] : restoreWarnings(restored, texts)),
+        ...(state?.status === "ready" && state.room !== undefined
+          ? [roomWarning(state.room, texts)]
+          : []),
+        ...(restored === null ? [] : restoreWarnings(restored, texts)).map(
+          (text) => ({ tone: "warning" as const, text })
+        ),
       ],
     }),
     [texts, state, restored]
@@ -259,7 +291,7 @@ const EncryptionGate = ({
           />
         );
       default:
-        return <Waiting text={texts.opening} />;
+        return <Waiting texts={texts} />;
     }
   };
   return (
@@ -275,9 +307,9 @@ const EncryptionGate = ({
 /** The strips over the program: a file too large for the memory, what a restore did not bring. */
 const EncryptionBanner = (): ReactElement => (
   <>
-    {useContext(ProgramNoticesContext).warnings.map((warning) => (
-      <Alert key={warning} tone="warning">
-        {warning}
+    {useContext(ProgramNoticesContext).warnings.map(({ text, tone }) => (
+      <Alert key={text} tone={tone}>
+        {text}
       </Alert>
     ))}
   </>

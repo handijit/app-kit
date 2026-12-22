@@ -128,6 +128,14 @@ type ProgramEncryptionState =
       readonly status: "ready";
       /** The computer's memory may not suffice for a file this large. */
       readonly isMemoryLow: boolean;
+      /**
+       * How full the data is of the largest size it may have (8.9), once it is 80 percent or more;
+       * `monthsLeft` at the pace of the last 90 days, null when that says nothing.
+       */
+      readonly room?: {
+        readonly percent: number;
+        readonly monthsLeft: number | null;
+      };
     }
   | { readonly status: "new-code"; readonly recoveryCode: string }
   | { readonly status: "needs-code" }

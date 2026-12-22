@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { DataError, ServiceError } from "@handijitcom/data";
-import type { DataKey } from "@handijitcom/data";
+import type { DataCapacity, DataKey } from "@handijitcom/data";
 import { resolveDataKey, unwrapDataKey } from "@handijitcom/data/node";
 import * as dataNode from "@handijitcom/data/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -45,7 +45,9 @@ const setup = ({
   vault = createVault(),
   open = vi.fn(async () => undefined),
   memory = () => 64 * 1024 ** 3,
+  capacity,
 }: {
+  capacity?: () => Promise<DataCapacity | null | undefined>;
   vault?: ReturnType<typeof createVault>;
   open?: ReturnType<typeof vi.fn<() => Promise<undefined>>>;
   memory?: () => number;
@@ -61,6 +63,7 @@ const setup = ({
     rekey,
     onError,
     memory,
+    ...(capacity === undefined ? {} : { capacity }),
   });
   const { handlers } = encryption;
   return {
@@ -348,6 +351,49 @@ describe("createProgramEncryption", () => {
       });
     }
   );
+
+  test.each([
+    [79, null, undefined],
+    [80, 14, { percent: 80, monthsLeft: 14 }],
+    [100.4, null, { percent: 100, monthsLeft: null }],
+  ])(
+    "should tell how full the data is from 80 percent on: %s",
+    async (percent, monthsLeft, room) => {
+      const { vault } = await started();
+      const program = setup({
+        vault,
+        capacity: async () => ({
+          bytes: percent * 10,
+          maxBytes: 1000,
+          monthsLeft,
+        }),
+      });
+      await program.encryption.start();
+      expect(await program.state()).toEqual({
+        status: "ready",
+        isMemoryLow: false,
+        ...(room === undefined ? {} : { room }),
+      });
+    }
+  );
+
+  test("should open the data when nobody can tell how full it is", async () => {
+    const { vault } = await started();
+    const cause = new Error("no answer");
+    // An earlier data package answers nothing.
+    for (const [capacity, told] of [
+      [async () => undefined, []],
+      [() => Promise.reject(cause), [[cause]]],
+    ] as const) {
+      const program = setup({ vault, capacity });
+      await program.encryption.start();
+      expect(await program.state()).toEqual({
+        status: "ready",
+        isMemoryLow: false,
+      });
+      expect(program.onError.mock.calls).toEqual(told);
+    }
+  });
 
   test("should renew the code only once it is on paper", async () => {
     const program = await started();

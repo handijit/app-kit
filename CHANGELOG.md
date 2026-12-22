@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.9.0] - 2026-12-22
+
+### Added
+
+- An encrypted program says when its data is nearly full (data 2.17): from 80 percent how full it is, about
+  how long the room lasts and what to do; from 95 percent in the danger tone, and at the limit that nothing
+  new is written. `ENCRYPTION_TEXTS` `nearlyFull`, `almostFull`, `full`; `ProgramEncryptionState` `room`.
+- An opening that takes more than two seconds says why and that the program is about to be ready
+  (`ENCRYPTION_TEXTS` `openingLong`); a file at its limit opens in about six.
+
+### Changed
+
+- The low-memory sentence says at least 8 GB is needed and 16 GB is advised.
+
 ## [8.8.0] - 2026-12-22
 
 ### Added

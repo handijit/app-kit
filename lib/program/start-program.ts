@@ -277,6 +277,7 @@ const startProgram = async (
           vault: createSecretStore(),
           dataFile: join(folders.folder, options.encryption.databaseFile),
           open,
+          capacity: () => data.request({ type: "capacity" }),
           rekey: async (dataKey) => {
             // A process that could not open the file again is left; the next one opens it.
             await data.request({ ...init, dataKey }).catch(async (cause) => {

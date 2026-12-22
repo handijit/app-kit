@@ -192,6 +192,31 @@ describe("the screens of an encrypted program", () => {
     expect(screen.getByText(T.lowMemory)).toBeTruthy();
   });
 
+  test.each([
+    [80, 14, "warning", "(%80 dolu). Kalan yer bu hızla yaklaşık 14 ay yeter."],
+    [94, 30, "warning", "yaklaşık 2 yıl yeter. Çalışmaya devam edebilirsiniz."],
+    [85, null, "warning", "(%85 dolu). Çalışmaya devam edebilirsiniz."],
+    [
+      95,
+      0,
+      "danger",
+      "bir aydan kısa süre yeter. Dolunca yeni kayıt yazılamaz.",
+    ],
+    [99, null, "danger", "(%99 dolu). Dolunca yeni kayıt yazılamaz."],
+    [100, 0, "danger", "Programın kayıt alanı doldu; yeni kayıt yazılamıyor."],
+  ])(
+    "should say how full the data is and what to do: %i percent, %s months",
+    async (percent, monthsLeft, tone, words) => {
+      show({
+        "encryption:state": [{ ...READY, room: { percent, monthsLeft } }],
+      });
+      await inProgram();
+      const said = screen.getByText((text) => text.includes(words));
+      expect(said.closest(`[class*="${tone}"]`)).toBeTruthy();
+      expect(said.textContent).toContain("imha ed");
+    }
+  );
+
   test("should say why the data did not open and try again", async () => {
     show(
       {
@@ -480,6 +505,10 @@ describe("the screens of an encrypted program", () => {
     expect(screen.queryByRole("status")).toBeNull();
     act(() => void vi.advanceTimersByTime(300));
     expect(screen.getByRole("status").textContent).toBe(T.opening);
+    act(() => void vi.advanceTimersByTime(1700));
+    expect(screen.getByRole("status").textContent).toBe(
+      `${T.opening}${T.openingLong}`
+    );
     // Gone before the answer: nothing is drawn.
     unmount();
     await act(async () => open(READY));
