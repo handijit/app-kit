@@ -7,7 +7,7 @@ import {
 } from "@handijitcom/ui";
 import type { StatusTone } from "@handijitcom/ui";
 import { useId } from "react";
-import type { ReactElement, ReactNode } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 import { ChevronRight } from "react-bootstrap-icons";
 
 import { WriteButton } from "../read-only/write-button";
@@ -157,7 +157,16 @@ const HomePage = ({
                   onClick={tile.onOpen}
                 >
                   <span className="hd-home__label">{tile.label}</span>
-                  <span className="hd-home__count">{tile.count}</span>
+                  <span
+                    className="hd-home__count"
+                    style={
+                      {
+                        "--app-count-length": String(tile.count).length,
+                      } as CSSProperties
+                    }
+                  >
+                    {tile.count}
+                  </span>
                   <span className="hd-home__hint">
                     {tile.hint ?? words.open} →
                   </span>

@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.15.1] - 2026-12-22
+
+### Fixed
+
+- A sum in a tile of the home page ("117.650,08 TL") broke into two lines on a 1280 px screen. It stays on
+  one line; one longer than its tile is set smaller.
+
 ## [7.15.0] - 2026-12-22
 
 ### Fixed

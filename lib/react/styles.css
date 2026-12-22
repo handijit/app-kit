@@ -2184,16 +2184,23 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 .hd-home__tiles > li {
   display: flex;
+  container-type: inline-size;
 }
 
+/* A sum stays on one line: one longer than its tile is set as small as its characters need. */
 .hd-home__count {
   margin-top: auto;
   font-family: var(--hd-font-display);
-  font-size: calc(var(--hd-type-title-1-size) + 2px);
+  font-size: min(
+    calc(var(--hd-type-title-1-size) + 2px),
+    calc(
+      (100cqi - 2 * var(--hd-space-5) - 2px) / (var(--app-count-length) * 0.6)
+    )
+  );
   font-weight: var(--hd-type-title-1-weight);
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .hd-home__hint {
