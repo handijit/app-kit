@@ -6,7 +6,7 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
-## [7.3.1] - 2026-12-22
+## [7.4.1] - 2026-12-22
 
 ### Fixed
 
