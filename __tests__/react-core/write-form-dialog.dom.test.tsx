@@ -2,6 +2,7 @@ import { FormGrid, FormGridItem, Select } from "@handijitcom/ui";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
@@ -400,5 +401,131 @@ describe("WriteFormDialog follows what was entered (8.4.1)", () => {
     view.rerender(at(false));
     await press("Yazdır");
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("what is typed stays while the dialog's owner has something to draw (8.7.1)", () => {
+  type Rows = readonly string[];
+  const setters: { rows: ((rows: Rows) => void) | null } = { rows: null };
+
+  /** A dialog whose owner reads a list: the list arrives while the person types. */
+  const Owner = (): ReactElement => {
+    const [rows, setRows] = useState<Rows>([]);
+    const [name, setName] = useState("");
+    const [kind, setKind] = useState("a");
+    const [isPrinted, setPrinted] = useState(false);
+    useEffect(() => {
+      setters.rows = setRows;
+    }, []);
+    return dialog(
+      <>
+        <input
+          aria-label="Ad"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <select
+          aria-label="Tür"
+          value={kind}
+          onChange={(event) => setKind(event.target.value)}
+        >
+          <option value="a">Bir</option>
+          <option value="b">İki</option>
+        </select>
+        <output>{rows.join(", ")}</output>
+      </>,
+      {
+        footerNote: (
+          <input
+            type="checkbox"
+            aria-label="Yazdır"
+            checked={isPrinted}
+            onChange={(event) => setPrinted(event.target.checked)}
+          />
+        ),
+      }
+    );
+  };
+
+  /**
+   * A browser lets React draw between two listeners of one event; jsdom does not. This listener
+   * comes after the dialog's and before React's, and draws what is waiting by then.
+   */
+  const drawBetween = (type: string): (() => void) => {
+    const draw = (): void => flushSync(() => undefined);
+    document.addEventListener(type, draw, true);
+    return () => document.removeEventListener(type, draw, true);
+  };
+
+  const withoutAct = async (run: () => Promise<void>): Promise<void> => {
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const before = env.IS_REACT_ACT_ENVIRONMENT;
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      await run();
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = before;
+    }
+  };
+  const later = (): Promise<void> =>
+    new Promise((done) => setTimeout(done, 30));
+  const setNative = (
+    element: HTMLInputElement | HTMLSelectElement,
+    value: string
+  ): void => {
+    Object.getOwnPropertyDescriptor(
+      Object.getPrototypeOf(element) as object,
+      "value"
+    )?.set?.call(element, value);
+  };
+
+  // Guard: the first letter typed into a dialog just opened was lost ("eriyodik bakım").
+  test("should keep a letter typed while a list is on its way", async () => {
+    render(<Owner />);
+    await settle();
+    const stop = drawBetween("input");
+    const field = screen.getByLabelText<HTMLInputElement>("Ad");
+    await withoutAct(async () => {
+      setters.rows?.(["bir"]);
+      setNative(field, "P");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      await later();
+      expect(field.value).toBe("P");
+      expect(screen.getByText("bir")).toBeTruthy();
+      expect(hasUnsavedWork()).toBe(true);
+    });
+    stop();
+  });
+
+  test("should keep a choice made while a list is on its way", async () => {
+    render(<Owner />);
+    await settle();
+    const stops = [drawBetween("input"), drawBetween("change")];
+    const field = screen.getByLabelText<HTMLSelectElement>("Tür");
+    await withoutAct(async () => {
+      setters.rows?.(["iki"]);
+      setNative(field, "b");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+      await later();
+      expect(field.value).toBe("b");
+      expect(hasUnsavedWork()).toBe(true);
+    });
+    stops.forEach((stop) => stop());
+  });
+
+  test("should keep a tick beside the buttons while a list is on its way", async () => {
+    render(<Owner />);
+    await settle();
+    const box = screen.getByLabelText<HTMLInputElement>("Yazdır");
+    const field = screen.getByLabelText<HTMLInputElement>("Ad");
+    await withoutAct(async () => {
+      setNative(field, "P");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      setters.rows?.(["üç"]);
+      box.click();
+      await later();
+      expect(box.checked).toBe(true);
+    });
   });
 });

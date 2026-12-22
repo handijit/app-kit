@@ -116,7 +116,9 @@ const useTyped = (
     const onClick = ({ target }: Event): void => {
       const pressed = target as Element;
       if (isOwnFrame(pressed)) {
-        flushSync(update);
+        // A tick box beside the buttons has not told React yet: drawing now would untick it.
+        if (pressed.closest("input, label, select, textarea") === null)
+          flushSync(update);
         return;
       }
       const choice = pressed.closest(CHOICES);
@@ -126,11 +128,14 @@ const useTyped = (
         isAwaited = true;
       answer(pressed);
     };
+    // Only noted here, compared once the event is over (`settle`): this listener runs before
+    // React's, and the browser lets React draw between the two. A state set here would draw what
+    // waits in the dialog's owner (a list that arrived) with the field's old value, over what the
+    // person has just typed, and React's own listener would then find nothing changed.
     const onValue = ({ target }: Event): void => {
       if (target instanceof HTMLInputElement && target.type === "file")
         isGiven = true;
       answer(target as Element);
-      update();
     };
     const onDrop = ({ target }: Event): void => {
       isGiven = true;

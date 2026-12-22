@@ -6,6 +6,16 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.7.1] - 2026-12-22
+
+### Fixed
+
+- `WriteFormDialog` (and `RecordFormDialog`, `ProgramRecordDialog`): a letter typed while the dialog's
+  owner had something to draw, such as a list that arrived as it opened, was lost, and so was a whole
+  value filled in at once. The dialog noted the change before React had seen it, and React drew the
+  field's old value in between. Since 8.4.1; every kind of field. A tick box beside the dialog's
+  buttons could lose its tick the same way.
+
 ## [8.7.0] - 2026-12-22
 
 ### Added
