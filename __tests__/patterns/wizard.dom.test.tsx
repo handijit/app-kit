@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import { toast } from "@handijitcom/ui";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -76,6 +77,33 @@ describe("Wizard", () => {
     expect(screen.queryByRole("button", { name: "Geri" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Vazgeç" })).toBeNull();
     expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("8.8: should say a refusal in a notice once the user has left the page", async () => {
+    const said = vi.spyOn(toast, "error").mockReturnValue(1);
+    for (const hasLeft of [false, true]) {
+      let refuse: (cause: Error) => void = () => undefined;
+      const { unmount } = renderWizard({
+        steps: STEPS.slice(1, 2),
+        testId: "wizard",
+        onFinish: () =>
+          new Promise<void>((_, reject) => {
+            refuse = reject;
+          }),
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Bitir" }));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      if (hasLeft) unmount();
+      await act(async () => {
+        refuse(new Error("Bu numara var."));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(said).toHaveBeenCalledTimes(hasLeft ? 1 : 0);
+      if (!hasLeft) unmount();
+    }
+    said.mockRestore();
   });
 
   test("should document its keys", () => {

@@ -8,6 +8,7 @@ import type { UiLabels } from "@handijitcom/ui";
  */
 const APP_KIT_UI_LABELS: UiLabels = {
   close: "Kapat",
+  closeNotification: "Bildirimi kapat",
   notifications: "Bildirimler",
   cancel: "Vazgeç",
   submit: "Kaydet",

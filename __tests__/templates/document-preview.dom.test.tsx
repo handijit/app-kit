@@ -1,6 +1,6 @@
 import { ToastHub } from "@handijitcom/ui";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { AppKitProvider, DocumentPreview } from "../../lib/react";
 import type { DocumentPreviewProps } from "../../lib/react";
@@ -256,5 +256,55 @@ describe("DocumentPreview (1.10)", () => {
     expect(
       screen.getByTitle("Fatura 2026-0042 önizlemesi").getAttribute("srcdoc")
     ).toMatch(/^<meta http-equiv="Content-Security-Policy"[^>]*><p>Fiş<\/p>$/u);
+  });
+});
+
+describe("DocumentPreview: a paper wider than the dialog (8.8)", () => {
+  const frame = (): HTMLElement => screen.getByTitle(/Fatura 2026-0042/);
+  const inWidth = (width: number): void => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+      width
+    );
+  };
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  test("should draw A4 on its side smaller, and follow the dialog's width", () => {
+    const observed: { resize: () => void } = { resize: () => undefined };
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(resize: () => void) {
+          observed.resize = resize;
+        }
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = disconnect;
+      }
+    );
+    inWidth(581.26);
+    const { unmount } = preview({
+      document: { ...DOC, widthMm: 297, heightMm: 210 },
+    });
+    // 297 mm is 1122.52 px, and 40 around it.
+    expect(frame().style.transform).toMatch(/^scale\(0\.5/);
+    expect(parseFloat(frame().style.width)).toBeCloseTo(200, 1);
+    inWidth(1400);
+    act(() => observed.resize());
+    expect(frame().style.transform).toBe("");
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  test("should leave a paper that fits, or whose size is not known, as it is", () => {
+    inWidth(992);
+    const { unmount } = preview();
+    expect(frame().style.transform).toBe("");
+    unmount();
+    preview({ document: { html: DOC.html } });
+    expect(frame().style.transform).toBe("");
   });
 });

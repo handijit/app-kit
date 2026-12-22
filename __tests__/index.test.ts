@@ -224,6 +224,7 @@ const REACT = [
   "useLeaveGuard",
   "useLossQuestion",
   "useNavigation",
+  "useOnScreen",
   "useOptionalNavigation",
   "useReadOnly",
   "useReleaseEarlyInput",

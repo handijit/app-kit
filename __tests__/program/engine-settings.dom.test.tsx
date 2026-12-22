@@ -794,6 +794,24 @@ describe("SampleSettings", () => {
     expect(onCleared).toHaveBeenCalledTimes(1);
   });
 
+  test("should say how many sample records the business's own ones hold", async () => {
+    renderProgram(
+      programWith({
+        "sample.status": { rows: 12 },
+        "sample.clear": { rows: 9, kept: 3 },
+      }),
+      <SampleSettings />
+    );
+    await settle();
+    await press(SAMPLE_TEXTS.clear);
+    await press(SAMPLE_TEXTS.clear);
+    expect(
+      screen.getByText(
+        "9 örnek kayıt silindi. 3 örnek kayıt kaldı: kendi kayıtlarınız bunları kullanıyor."
+      )
+    ).toBeTruthy();
+  });
+
   test("should say why the sample was not deleted", async () => {
     renderProgram(
       programWith({

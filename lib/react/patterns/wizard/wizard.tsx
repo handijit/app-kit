@@ -5,6 +5,7 @@ import {
   Button,
   focusFirstInvalid,
   isMainActionKey,
+  toast,
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
@@ -20,6 +21,7 @@ import { Check2 } from "react-bootstrap-icons";
 import { CardScope } from "../../layout/content-card";
 import { useShortcuts } from "../../keymap/use-shortcuts";
 import { hasOpenDialog } from "../../platform/has-open-dialog";
+import { useOnScreen } from "../../platform/use-on-screen";
 import { useReadOnly } from "../../read-only/read-only-provider";
 import { WriteButton } from "../../read-only/write-button";
 import { useFooterClearance } from "../../shell/footer-clearance";
@@ -136,6 +138,7 @@ const Wizard = ({
   const index = Math.max(0, Math.min(stepIndex ?? ownIndex, steps.length - 1));
   const [problem, setProblem] = useState<string | null>(null);
   const [isBusy, setBusy] = useState(false);
+  const isOnScreen = useOnScreen();
   const [isAsking, setAsking] = useState(false);
   // Asked only inside a provider, which has `proceed` and `stay`.
   const guard = useOptionalLeaveGuard(isDirty) as LeaveGuard &
@@ -200,7 +203,10 @@ const Wizard = ({
         await onFinish();
       })
       .catch((cause: unknown) => {
-        setProblem(failureText(title, cause));
+        const refusal = failureText(title, cause);
+        setProblem(refusal);
+        // The page that would say it was left while it was being written.
+        if (!isOnScreen()) toast.error(refusal);
       })
       .finally(() => {
         // Still here: a refused finish, or one that goes on in a dialog. Leaving asks again.

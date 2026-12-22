@@ -244,6 +244,7 @@ export type { WizardProps, WizardStep } from "./react/patterns/wizard/wizard";
 export { Wizard, WIZARD_KEYS } from "./react/patterns/wizard/wizard";
 export type { HasOpenDialogOptions } from "./react/platform/has-open-dialog";
 export { hasOpenDialog } from "./react/platform/has-open-dialog";
+export { useOnScreen } from "./react/platform/use-on-screen";
 export type {
   AppKit,
   AppKitProviderProps,

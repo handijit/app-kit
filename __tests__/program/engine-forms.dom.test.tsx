@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
+import { toast } from "@handijitcom/ui";
 import {
   ReasonDialog,
   useFormSave,
@@ -100,6 +101,27 @@ describe("useFormSave", () => {
     await press("Dene");
     expect(screen.getByText("üst:Dolu.")).toBeTruthy();
     expect(screen.getByText("kod:CONFLICT")).toBeTruthy();
+  });
+
+  test("8.8: should say a refusal in a notice once the form is gone", async () => {
+    const said = vi.spyOn(toast, "error").mockReturnValue(1);
+    let refuse: (cause: Error) => void = () => undefined;
+    const { unmount } = renderEngine(
+      programWith({}),
+      <Form
+        work={() =>
+          new Promise((_, reject) => {
+            refuse = reject;
+          })
+        }
+      />
+    );
+    await press("Dene");
+    unmount();
+    refuse(new Error("Olmadı."));
+    await settle();
+    expect(said).toHaveBeenCalledTimes(1);
+    said.mockRestore();
   });
 
   test("should show what is missing without asking, and save once it is filled", async () => {

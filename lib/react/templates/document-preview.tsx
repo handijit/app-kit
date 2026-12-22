@@ -6,7 +6,7 @@ import {
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { FileEarmarkPdf, Printer } from "react-bootstrap-icons";
 
@@ -76,6 +76,59 @@ const inlineDocument = (html: string): string => {
 
 /** The preview's height: enough for an A4 page at the dialog's width, never past the window. */
 const FRAME_HEIGHT = "min(70vh, 1123px)";
+const PX_PER_MM = 96 / 25.4;
+/** What the browser keeps around the paper in the frame: its scroll bar and a little ground. */
+const PAPER_GROUND = 40;
+
+/**
+ * The document's frame (8.8). A paper wider than the dialog (A4 on its side) is drawn smaller, so
+ * its right edge is in sight; one that fits keeps its size.
+ */
+const DocumentFrame = ({
+  widthMm,
+  ...frame
+}: {
+  widthMm: number | undefined;
+  title: string;
+  src?: string;
+  srcDoc?: string;
+}): ReactElement => {
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [room, setRoom] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (box === null) return undefined;
+    const measure = (): void => setRoom(box.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [box]);
+  const paper = widthMm === undefined ? 0 : widthMm * PX_PER_MM + PAPER_GROUND;
+  const scale = room === null || room === 0 ? 1 : Math.min(1, room / paper);
+  return (
+    <div
+      ref={setBox}
+      className="hd-document-preview__frame"
+      style={{ height: FRAME_HEIGHT }}
+    >
+      <iframe
+        {...frame}
+        className="hd-document-preview__paper"
+        sandbox=""
+        style={
+          scale === 1
+            ? undefined
+            : {
+                width: `${String(100 / scale)}%`,
+                height: `${String(100 / scale)}%`,
+                transform: `scale(${String(scale)})`,
+              }
+        }
+      />
+    </div>
+  );
+};
 
 /**
  * "Belge önizleme" (1.10, TASARIM §3): the document as it prints, page by page, in the 1040px
@@ -195,12 +248,10 @@ const DocumentPreview = ({
       <div className="hd-document-preview">
         {problem !== null && <Alert tone="danger">{problem}</Alert>}
         {loadPreview === undefined ? (
-          <iframe
-            className="hd-document-preview__frame"
+          <DocumentFrame
             title={words.preview(title)}
-            sandbox=""
             srcDoc={inlineDocument(document.html)}
-            style={{ height: FRAME_HEIGHT }}
+            widthMm={document.widthMm}
           />
         ) : frameUrl === null ? (
           <div
@@ -209,13 +260,11 @@ const DocumentPreview = ({
             style={{ height: FRAME_HEIGHT }}
           />
         ) : (
-          <iframe
+          <DocumentFrame
             key={frameUrl}
-            className="hd-document-preview__frame"
             title={words.preview(title)}
-            sandbox=""
             src={frameUrl}
-            style={{ height: FRAME_HEIGHT }}
+            widthMm={document.widthMm}
           />
         )}
       </div>

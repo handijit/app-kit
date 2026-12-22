@@ -6,6 +6,25 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.8.0] - 2026-12-22
+
+### Added
+
+- The close button of a notification is named "Bildirimi kapat" (ui 4.22), no longer "Kapat" as a
+  dialog's own beside it.
+- `SampleSettings` says how many sample records stay and why, when the business's own records use them
+  (engine-kit 2.17 `sample.clear` answers `kept`).
+- `useOnScreen` (`/react`): whether a component is still on screen, asked after a wait; a finish that
+  goes on to a page asks it first, so whoever left meanwhile is not pulled back.
+
+### Fixed
+
+- `DocumentPreview` draws a paper wider than its dialog (A4 on its side) smaller: a course plan and a
+  certificate opened with their right edge out of sight.
+- `DocumentEditor`: "Satır ekle" stood 7 px under the lines; it has the gap of every other block.
+- `Wizard` and `useFormSave`: a refusal that came after the user had left the page was lost; it is said in
+  a notice.
+
 ## [8.7.1] - 2026-12-22
 
 ### Fixed

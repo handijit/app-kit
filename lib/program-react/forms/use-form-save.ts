@@ -1,4 +1,6 @@
 import { fieldError, ProgramRefusalError } from "@handijitcom/app-kit";
+import { useOnScreen } from "@handijitcom/app-kit/react";
+import { toast } from "@handijitcom/ui";
 import { useState } from "react";
 
 import { sayError } from "../say-error";
@@ -24,10 +26,12 @@ type FormSave = {
  * A form's save outside a record's dialog (8.3): busy while it runs; a refusal is said on its
  * field (`fields`, those the form draws) or else over the buttons. What is plainly missing is said
  * the same way (`run`'s `problems`), so the save button stays open and a click shows what to fill.
+ * A refusal that comes after the form left the screen is said in a notice (8.8).
  */
 const useFormSave = (fields: readonly string[] = []): FormSave => {
   const [isSaving, setSaving] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
+  const isOnScreen = useOnScreen();
   const refusal = failure instanceof ProgramRefusalError ? failure : null;
   const isOnField =
     refusal?.fields.some((issue) => fields.includes(issue.field)) === true;
@@ -58,6 +62,7 @@ const useFormSave = (fields: readonly string[] = []): FormSave => {
         return true;
       } catch (error) {
         setFailure(error);
+        if (!isOnScreen()) toast.error(sayError(error));
         return false;
       } finally {
         setSaving(false);

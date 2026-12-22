@@ -31,7 +31,7 @@ const BUDGETS = {
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).
   // 7.2: the payment lines, the signature and the month timeline (11.41 kB measured).
-  "build/styles.css": 12_800,
+  "build/styles.css": 12_900,
   // 8.6: the import's table and the rows editor's own scroll (1.40 kB measured).
   "build/records.css": 1_550,
 };

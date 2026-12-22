@@ -23,9 +23,13 @@ const SAMPLE_TEXTS = Object.freeze({
   clear: "Örnek veriyi sil",
   nothingToClear: "Silinecek örnek kayıt yok.",
   question: "Örnek veri silinsin mi?",
-  answer: "Yalnız örnek kayıtlar silinir; sizin girdikleriniz kalır.",
+  answer:
+    "Yalnız örnek kayıtlar silinir; sizin girdikleriniz ve onların kullandığı örnek kayıtlar kalır.",
   cleared: (rows: number) =>
     `${rows.toLocaleString("tr-TR")} örnek kayıt silindi.`,
+  /** Said after `cleared` when the business's own records use some of the sample. */
+  kept: (rows: number) =>
+    `${rows.toLocaleString("tr-TR")} örnek kayıt kaldı: kendi kayıtlarınız bunları kullanıyor.`,
 });
 
 /** Ayarlar › Örnek veri (7.2): the sample rows the first start loaded, deleted in one step. */
@@ -79,8 +83,15 @@ const SampleSettings = ({
         onClose={() => setAsking(false)}
         onConfirm={async () => {
           try {
-            const done = await client.run<{ rows: number }>(names.clear);
-            toast.success(words.cleared(done.rows));
+            const { kept = 0, rows: cleared } = await client.run<{
+              rows: number;
+              kept?: number;
+            }>(names.clear);
+            toast.success(
+              kept === 0
+                ? words.cleared(cleared)
+                : `${words.cleared(cleared)} ${words.kept(kept)}`
+            );
             onCleared?.();
           } catch (error) {
             toast.error(sayError(error));
