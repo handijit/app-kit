@@ -231,6 +231,7 @@ const REACT = [
 ] as const;
 
 const PROGRAM_REACT = [
+  "BACKUP_TEXTS",
   "BackupSettings",
   "ENCRYPTION_TEXTS",
   "CompanyLogoSettings",

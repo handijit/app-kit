@@ -68,7 +68,7 @@ const bridgeOf = (answers: Record<string, Answer[]>) => {
 
 const show = (
   answers: Record<string, Answer[]>,
-  encryption: { texts?: object } | undefined = {}
+  encryption: { texts?: object } | null = {}
 ) => {
   const { bridge, calls } = bridgeOf(answers);
   render(
@@ -79,7 +79,7 @@ const show = (
       initial={{ view: "today" }}
       items={[{ id: "today", label: "Bugün", route: { view: "today" } }]}
       settings={{ id: "settings", route: { view: "settings" } }}
-      {...(encryption === undefined ? {} : { encryption })}
+      {...(encryption === null ? {} : { encryption })}
     >
       {() => <BackupSettings bridge={bridge} />}
     </ProgramFrame>
@@ -103,7 +103,6 @@ describe("the screens of an encrypted program", () => {
     render(<BackupSettings bridge={bridge} />);
     await inProgram();
     expect(screen.queryByText(T.backupNote)).toBeNull();
-    expect(screen.queryByRole("button", { name: T.chooseBackup })).toBeNull();
     expect(screen.queryByRole("button", { name: T.renew })).toBeNull();
     expect(calls.some(([name]) => name.startsWith("encryption:"))).toBe(false);
   });
@@ -218,6 +217,7 @@ describe("the screens of an encrypted program", () => {
       "encryption:state": [
         { status: "failed", reason: "damaged", message: "Dosya bozuk." },
       ],
+      "backup:sound": [[]],
       "encryption:retry": [READY],
       "backup:restore": [
         { restored: false },
@@ -225,10 +225,8 @@ describe("the screens of an encrypted program", () => {
         { restored: true, areDisposalsUnknown: true },
       ],
     });
-    const pick = async (): Promise<void> => {
-      await press(T.restoreBackup);
-      await press(T.chooseConfirm);
-    };
+    // Nothing to lose is asked about: the file dialog opens at once.
+    const pick = (): Promise<void> => press(T.chooseBackup);
     await screen.findByText("Dosya bozuk.");
     await pick();
     await waitFor(() =>
@@ -236,12 +234,158 @@ describe("the screens of an encrypted program", () => {
         1
       )
     );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: T.chooseBackup })
+      ).toHaveProperty("disabled", false)
+    );
     await pick();
     expect(await screen.findByText(T.restoreFailed)).toBeTruthy();
     await pick();
     await inProgram();
     // Said where the program goes on, since this screen is gone.
     expect(screen.getByText(T.disposalsUnknown)).toBeTruthy();
+  });
+
+  // 7.6: the same screen in a program whose data is not encrypted.
+  test("should list the sound backups of a plain program's damaged file and restore one", async () => {
+    const day = Date.UTC(2026, 11, 20, 9);
+    const DAMAGED = {
+      status: "failed",
+      reason: "damaged",
+      message: "Dosya bozuk.",
+    };
+    const calls = show(
+      {
+        "encryption:state": [DAMAGED],
+        "backup:sound": [
+          [
+            { ...ENTRY, fileName: "yeni.zip", createdAt: day },
+            {
+              fileName: "eski.zip",
+              kind: "automatic",
+              size: 3_400_000,
+              createdAt: day - 86_400_000,
+            },
+          ],
+        ],
+        "backup:restore": [
+          {
+            restored: false,
+            refusal: { code: "DISK_FULL", message: "Yer yok." },
+          },
+          { restored: true, missing: ["Sözleşme.docx"] },
+        ],
+        "encryption:retry": [DAMAGED, { status: "off" }],
+      },
+      null
+    );
+    const list = await screen.findByRole("list", { name: T.soundTitle });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/20.*2026.*Elle · 1 KB/),
+      expect.stringMatching(/19.*2026.*Otomatik · 3,2 MB/),
+    ]);
+    const restore = (row: number): void =>
+      void fireEvent.click(
+        within(rows[row] as HTMLElement).getByRole("button")
+      );
+    restore(1);
+    expect(await screen.findByText("Yer yok.")).toBeTruthy();
+    expect(calls).toContainEqual(["backup:restore", { fileName: "eski.zip" }]);
+    await press(T.retry);
+    await waitFor(() =>
+      expect(within(rows[0] as HTMLElement).getByRole("button")).toHaveProperty(
+        "disabled",
+        false
+      )
+    );
+    restore(0);
+    await inProgram();
+    // Said where the program goes on, since this screen is gone.
+    expect(screen.getByText(T.restoredMissing(["Sözleşme.docx"]))).toBeTruthy();
+    expect(screen.queryByText(T.backupNote)).toBeNull();
+  });
+
+  test("should start over with empty data only after a plain warning", async () => {
+    const calls = show(
+      {
+        "encryption:state": [
+          { status: "failed", reason: "damaged", message: "Dosya bozuk." },
+        ],
+        "backup:sound": [new Error("x")],
+        "backup:start-over": [
+          new Error("x"),
+          {
+            started: false,
+            refusal: { code: "READ_ONLY", message: "Klasöre yazılamıyor." },
+          },
+          { started: true },
+        ],
+        "encryption:retry": [{ status: "off" }],
+      },
+      null
+    );
+    expect(await screen.findByText(T.soundFailed)).toBeTruthy();
+    const ask = async (): Promise<HTMLElement> => {
+      await press(T.startOver);
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByText(T.startOverBody)).toBeTruthy();
+      return dialog;
+    };
+    const answer = (dialog: HTMLElement, name: string): void =>
+      void fireEvent.click(within(dialog).getByRole("button", { name }));
+    answer(await ask(), T.cancel);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(calls.some(([name]) => name === "backup:start-over")).toBe(false);
+    answer(await ask(), T.startOverConfirm);
+    expect(await screen.findByText(T.unreachable)).toBeTruthy();
+    answer(await ask(), T.startOverConfirm);
+    expect(await screen.findByText("Klasöre yazılamıyor.")).toBeTruthy();
+    answer(await ask(), T.startOverConfirm);
+    await inProgram();
+  });
+
+  test("should drop the sound backups that come after the screen is gone", async () => {
+    let answer: (entries: unknown) => void = () => undefined;
+    let fail: (cause: unknown) => void = () => undefined;
+    const frameOf = (invoke: (channel: string) => Promise<unknown>) => (
+      <ProgramFrame<{ view: string }>
+        name="Klinik"
+        glyph="program-frame"
+        bridge={{ invoke }}
+        initial={{ view: "today" }}
+        items={[]}
+        settings={{ id: "settings", route: { view: "settings" } }}
+        backupTexts={{ soundChecking: "Bakılıyor…" }}
+      >
+        {() => <p>program</p>}
+      </ProgramFrame>
+    );
+    const damaged = { status: "failed", reason: "damaged", message: "Bozuk." };
+    const bridge = (sound: () => Promise<unknown>) => (channel: string) =>
+      channel === "backup:sound" ? sound() : Promise.resolve(damaged);
+    for (const [sound, end] of [
+      [() => new Promise((resolve) => (answer = resolve)), () => answer([])],
+      [
+        () => new Promise((_, reject) => (fail = reject)),
+        () => fail(new Error("x")),
+      ],
+    ] as const) {
+      const { unmount } = render(frameOf(bridge(sound)));
+      // The program's own word for the wait.
+      expect((await screen.findByRole("status")).textContent).toBe(
+        "Bakılıyor…"
+      );
+      unmount();
+      await act(async () => end());
+      expect(screen.queryByText("Bozuk.")).toBeNull();
+    }
+  });
+
+  test("should draw a plain program whose main has no such channel", async () => {
+    show({ "encryption:state": [new Error("no channel")] }, null);
+    await inProgram();
   });
 
   test("should show a waiting line only when the opening takes long", async () => {

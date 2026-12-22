@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 
 import { DataError } from "@handijitcom/data";
@@ -9,7 +10,7 @@ import type {
   backupSettingsSchema,
   PROGRAM_CONTRACT,
 } from "./program-contract";
-import type { EncryptionChannel } from "./program-encryption";
+import type { EncryptionChannel } from "./program-opening";
 import type { OutputChannel } from "./program-outputs";
 import { refusalOf } from "./refusal-of";
 import type { ProgramGuard } from "./program-guard";
@@ -73,20 +74,37 @@ type ProgramHandlersOptions<Window> = {
   readonly guard: ProgramGuard;
   readonly dialog: DialogLike<Window>;
   readonly window: () => Window;
+  /** Whether the data file is damaged (7.6): only then `backup:start-over` empties it. */
+  readonly isDamaged?: () => Promise<boolean>;
+  /** Runs after a restore (7.6): what every start does to the data it finds. */
+  readonly onRestored?: () => Promise<void>;
   /**
-   * An encrypted program (7.5): a restore answers why it was refused, asks for the recovery code
-   * of another computer's backup, and says when who was destroyed since is not known. `isSound`:
-   * whether the data being replaced can be read.
+   * An encrypted program (7.5): a restore says when who was destroyed since is not known.
+   * `isSound`: whether the data being replaced can be read.
    */
   readonly encryption?: { readonly isSound: () => Promise<boolean> };
 };
 
-const entryOf = ({ fileName, kind, size, createdAt }: BackupEntry) => ({
+const entryOf = ({
   fileName,
   kind,
   size,
   createdAt,
+  missing,
+}: BackupEntry) => ({
+  fileName,
+  kind,
+  size,
+  createdAt,
+  ...(missing === undefined ? {} : { missing: [...missing] }),
 });
+
+/** A refusal with a sentence for the user; a fault is thrown on. */
+const refusalOrThrow = (error: unknown): { code: string; message: string } => {
+  // A failure without a code of its own has a text for developers.
+  if (!(error instanceof DataError) || error.code === "DATA_ERROR") throw error;
+  return { code: error.code, message: error.message };
+};
 
 /**
  * Main's handlers of `PROGRAM_CONTRACT`: a page's operation passed on to the data process (only
@@ -103,6 +121,8 @@ const createProgramHandlers = <Window>({
   guard,
   dialog,
   window,
+  isDamaged = () => Promise.resolve(false),
+  onRestored,
   encryption,
 }: ProgramHandlersOptions<Window>): Omit<
   Handlers<typeof PROGRAM_CONTRACT>,
@@ -110,6 +130,15 @@ const createProgramHandlers = <Window>({
 > => {
   /** The backup whose recovery code is asked for: its path stays in main. */
   let asked: string | null = null;
+  /** Where the sound backups are: one may be in the second folder only. */
+  const sound = new Map<string, string>();
+  const pathOf = (fileName: string): string => {
+    const name = basename(fileName);
+    const found = sound.get(name);
+    return found !== undefined && existsSync(found)
+      ? found
+      : join(backup().directory, name);
+  };
   return {
     "program:invoke": async ({ channel, input }) => {
       if (!channels.has(channel))
@@ -145,7 +174,27 @@ const createProgramHandlers = <Window>({
       return next;
     },
     "backup:list": async () => (await backup().list()).map(entryOf),
-    "backup:create": async () => entryOf(await backup().create("manual")),
+    "backup:sound": async () => {
+      const entries = await backup().listSound();
+      for (const { fileName, path } of entries) sound.set(fileName, path);
+      return entries.map(entryOf);
+    },
+    "backup:create": async () => {
+      try {
+        return entryOf(await backup().create("manual"));
+      } catch (error) {
+        return { ok: false as const, ...refusalOrThrow(error) };
+      }
+    },
+    "backup:start-over": async () => {
+      if (!(await isDamaged())) return { started: false };
+      try {
+        await backup().reset();
+      } catch (error) {
+        return { started: false, refusal: refusalOrThrow(error) };
+      }
+      return { started: true };
+    },
     "backup:restore": async ({ fileName, recoveryCode }) => {
       let path: string | null;
       if (recoveryCode !== undefined) path = asked;
@@ -156,31 +205,29 @@ const createProgramHandlers = <Window>({
           properties: ["openFile"],
         });
         path = chosen.canceled ? null : (chosen.filePaths[0] ?? null);
-      } else path = join(backup().directory, basename(fileName));
+      } else path = pathOf(fileName);
       if (path === null) return { restored: false };
-      if (encryption === undefined) {
-        await backup().restore(path);
-        return { restored: true };
-      }
-      const isSound = await encryption.isSound();
+      const code = recoveryCode === undefined ? {} : { recoveryCode };
+      const isSound = await encryption?.isSound();
+      let missing: readonly string[];
       try {
-        await backup().restore(
-          path,
-          recoveryCode === undefined ? {} : { recoveryCode }
-        );
+        // Read before the restore: its own safety copy may push an old backup out of the folder.
+        ({ missing } = await backup().inspect(path, code));
+        await backup().restore(path, code);
       } catch (error) {
-        // A failure without a code of its own has a text for developers.
-        if (!(error instanceof DataError) || error.code === "DATA_ERROR")
-          throw error;
-        const { code, message } = error;
-        asked = code.startsWith("RECOVERY_CODE_") ? path : null;
-        return { restored: false, refusal: { code, message } };
+        const refusal = refusalOrThrow(error);
+        asked = refusal.code.startsWith("RECOVERY_CODE_") ? path : null;
+        return { restored: false, refusal };
       }
       asked = null;
+      await onRestored?.();
       return {
         restored: true,
+        ...(missing.length === 0 ? {} : { missing: [...missing] }),
         // Only this computer's own sound data knows who was destroyed after the backup.
-        areDisposalsUnknown: !isSound || recoveryCode !== undefined,
+        ...(encryption === undefined
+          ? {}
+          : { areDisposalsUnknown: !isSound || recoveryCode !== undefined }),
       };
     },
     "backup:settings": () => settings().get(),

@@ -4,6 +4,8 @@ type ProgramBackupEntry = {
   readonly kind: "automatic" | "manual" | "before-restore" | "before-reset";
   readonly size: number;
   readonly createdAt: number;
+  /** 7.6: the files the data refers to that this backup could not take, by the user's names. */
+  readonly missing?: readonly string[];
 };
 
 /** The backup settings a page edits (ORTAK section 12). */
@@ -13,6 +15,8 @@ type ProgramBackupSettings = {
   readonly extraFolder: string | null;
   readonly lastAutoAt: number | null;
   readonly extraFolderError: string | null;
+  /** 7.6: the files the last backup could not take; none: empty. */
+  readonly missing?: readonly string[];
 };
 
 /** The program as main started it. */
@@ -111,9 +115,9 @@ type ProgramSheets = ProgramSavedFile & {
 };
 
 /**
- * Where an encrypted program's key and data stand (7.5): `off` a program whose data is not
- * encrypted; `new-code` the recovery code to show and print, the data not open yet; `needs-code`
- * data this computer's key does not open; `failed` why it could not be opened.
+ * Where a program's data stands: `off` data that is not encrypted and open; `ready` encrypted data
+ * that is open (7.5); `new-code` the recovery code to show and print, the data not open yet; `needs-code`
+ * data this computer's key does not open; `failed` why the data, encrypted or not (7.6), did not open.
  */
 type ProgramEncryptionState =
   | { readonly status: "off" }
@@ -142,10 +146,18 @@ type ProgramRecoveryCode = { readonly recoveryCode: string | null };
 /** How a restore ended. */
 type ProgramRestoreAnswer = {
   readonly restored: boolean;
-  /** An encrypted program (7.5): why it did not, `RECOVERY_CODE_…` when a code is asked for. */
+  /** Why it did not; `RECOVERY_CODE_…` (an encrypted program) when a code is asked for. */
   readonly refusal?: { readonly code: string; readonly message: string };
+  /** 7.6: the files the restored data refers to that the backup did not hold. */
+  readonly missing?: readonly string[];
   /** An encrypted program: who was destroyed after the backup is not known. */
   readonly areDisposalsUnknown?: boolean;
+};
+
+/** How a start with empty data ended; the damaged file is kept aside. */
+type ProgramStartOverAnswer = {
+  readonly started: boolean;
+  readonly refusal?: { readonly code: string; readonly message: string };
 };
 
 /** The page's `window.desktop`, as `@handijitcom/electron`'s preload exposes it. */
@@ -172,7 +184,18 @@ type ProgramClient = {
   readonly info: () => Promise<ProgramInfo>;
   readonly backups: {
     readonly list: () => Promise<readonly ProgramBackupEntry[]>;
+    /**
+     * 7.6: the newest backups that would restore, each read whole (it takes its time), the second
+     * folder's among them: what to offer when the data file is damaged.
+     */
+    readonly sound: () => Promise<readonly ProgramBackupEntry[]>;
+    /** Takes a backup; one that could not be taken throws a `ProgramRefusalError` with the reason. */
     readonly create: () => Promise<ProgramBackupEntry>;
+    /**
+     * 7.6: empty data in place of a damaged file, which stays in the data folder under another
+     * name. Data that opens is never touched: `started` false.
+     */
+    readonly startOver: () => Promise<ProgramStartOverAnswer>;
     /**
      * Restores the named backup, or one the user picks in the system dialog. With a recovery code
      * (7.5) and no name: the backup main just asked that code for.
@@ -302,7 +325,14 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
     info: () => invoke("program:info"),
     backups: {
       list: () => invoke("backup:list"),
-      create: () => invoke("backup:create"),
+      sound: () => invoke("backup:sound"),
+      create: async () => {
+        const entry =
+          await invoke<ProgramAnswer<ProgramBackupEntry>>("backup:create");
+        if (isRefusal(entry)) throw new ProgramRefusalError(entry);
+        return entry;
+      },
+      startOver: () => invoke("backup:start-over"),
       restore: (fileName, recoveryCode) =>
         invoke("backup:restore", {
           ...(fileName === undefined ? {} : { fileName }),
@@ -359,6 +389,7 @@ export type {
   ProgramRestoreAnswer,
   ProgramSavedFile,
   ProgramSheets,
+  ProgramStartOverAnswer,
   ProgramWhatsAppAnswer,
 };
 export {

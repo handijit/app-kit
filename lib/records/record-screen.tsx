@@ -6,6 +6,7 @@ import {
   useReadOnly,
   useShortcuts,
   WriteButton,
+  ContentCard,
 } from "@handijitcom/app-kit/react";
 import type { Column, RowKey } from "@handijitcom/app-kit/react";
 import {
@@ -175,12 +176,14 @@ const RecordScreen = (props: RecordScreenProps): ReactElement => {
   if (definition.permissions !== undefined && !can(definition.permissions.read))
     return (
       <div className="hd-record-screen" data-testid={testId}>
-        <EmptyState
-          // The screen's only heading: the list, which names it otherwise, is not drawn.
-          headingLevel={2}
-          title={texts.list.noAccess}
-          description={texts.list.noAccessDescription}
-        />
+        <ContentCard>
+          <EmptyState
+            // The screen's only heading: the list, which names it otherwise, is not drawn.
+            headingLevel={2}
+            title={texts.list.noAccess}
+            description={texts.list.noAccessDescription}
+          />
+        </ContentCard>
       </div>
     );
   return <RecordScreenContent {...props} />;
@@ -643,6 +646,10 @@ const RecordScreenContent = ({
         ]),
   ];
 
+  const hasForm =
+    canWrite &&
+    (creating > 0 ||
+      (selectedId !== null && list.rows.some(({ id }) => id === selectedId)));
   const form = (row: RecordRow | null): ReactElement => (
     <RecordForm
       key={row === null ? `new:${String(creating)}` : row.id}
@@ -804,7 +811,8 @@ const RecordScreenContent = ({
             )}
             {!isTrash && canStart && (
               <WriteButton
-                variant={UIVariant.PRIMARY}
+                // One primary on a screen (TASARIM §6): with a form beside the list it is Kaydet.
+                variant={hasForm ? UIVariant.SECONDARY : UIVariant.PRIMARY}
                 size={UISize.SMALL}
                 onClick={startNew}
               >

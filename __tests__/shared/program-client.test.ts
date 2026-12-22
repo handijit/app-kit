@@ -17,7 +17,9 @@ describe("createProgramClient", () => {
     await client.call("records:list", { limit: 5 });
     await client.info();
     await client.backups.list();
+    await client.backups.sound();
     await client.backups.create();
+    await client.backups.startOver();
     await client.backups.restore();
     await client.backups.restore("a.zip");
     await client.backups.restore(undefined, "AAAA");
@@ -42,7 +44,9 @@ describe("createProgramClient", () => {
       ["program:invoke", { channel: "records:list", input: { limit: 5 } }],
       ["program:info"],
       ["backup:list"],
+      ["backup:sound"],
       ["backup:create"],
+      ["backup:start-over"],
       ["backup:restore", {}],
       ["backup:restore", { fileName: "a.zip" }],
       ["backup:restore", { recoveryCode: "AAAA" }],

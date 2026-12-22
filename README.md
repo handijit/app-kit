@@ -510,6 +510,22 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
 "order:list", "fail")` (the screen's error state) or `"hang"` (its loading state), photographs
   it, then clears it with `null`. A production build never creates the board.
 
+### Backups, a restore and data that does not open (7.6)
+
+Every program has them from `startProgram` and `ProgramFrame`; there is nothing to wire.
+
+- **Restore.** `BackupSettings` restores a listed backup or a file the user picks. A refusal changes
+  nothing and answers its reason (`refusal`); the current data is backed up first.
+- **A damaged data file.** `ProgramFrame` draws the sound backups (`client.backups.sound()`), a restore from
+  a file, another try, and `client.backups.startOver()` behind a warning. The damaged file stays in the
+  company's folder under another name. Any other reason (a newer version's file, a folder that may not be
+  written) is said with a way to try again.
+- **Files.** A backup packs what the data host names (an engine-kit module's `files`, the host's
+  `attachments`) from the company's attachments folder. A file it could not take is in `missing`, and
+  Yedekleme names it.
+- **Words.** `<ProgramFrame backupTexts={{ startOver: "…" }} />` over `BACKUP_TEXTS`.
+- `setup` runs again after a restore, so it keeps its own mark.
+
 ### A program whose data is encrypted (7.5)
 
 For a program that keeps health records. The engine's data host is `encrypted: true` (engine-kit 2.4),

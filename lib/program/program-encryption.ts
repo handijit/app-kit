@@ -9,7 +9,6 @@ import {
   unwrapDataKey,
 } from "@handijitcom/data/node";
 import type { KeyVault } from "@handijitcom/data/node";
-import { isServiceError } from "@handijitcom/data";
 import type { DataKey } from "@handijitcom/data";
 import type {
   ProgramEncryptionAnswer,
@@ -19,28 +18,16 @@ import type {
 import type { Handlers } from "@handijitcom/electron/main";
 
 import type { PROGRAM_CONTRACT } from "./program-contract";
-
-/** The channels of an encrypted program's key; a program without one answers them `off`. */
-type EncryptionChannel =
-  | "encryption:state"
-  | "encryption:confirm-code"
-  | "encryption:unlock"
-  | "encryption:retry"
-  | "encryption:renew-code"
-  | "encryption:cancel-renewal";
+import { OPENING_ERRORS, openingFailure } from "./program-opening";
+import type { EncryptionChannel } from "./program-opening";
 
 /** What the user reads when the key or the data cannot be opened. */
 const ENCRYPTION_ERRORS = Object.freeze({
+  ...OPENING_ERRORS,
   keyStore:
     "Bu bilgisayar kayıtlarınızın anahtarını güvenle saklayamıyor, bu yüzden program kayıtları açmadı. Bilgisayar anahtar için izin isterse izin verin, sonra yeniden deneyin. Sürerse bilgisayarı yeniden başlatın.",
-  memory:
-    "Bilgisayarın belleği kayıtlarınızı açmaya yetmedi. Kayıtlarınız olduğu gibi duruyor. Açık başka programları kapatıp yeniden deneyin; sürerse bilgisayarın belleği artırılmalı.",
-  damaged:
-    "Kayıtlarınızın dosyası okunamıyor; program onu değiştirmeden durdu. Son yedeği geri yükleyin.",
   unreadable:
     "Kayıtlarınızın dosyası okunamadığı için kod denenemedi. Yeniden deneyin; sürerse Han Dijit'i arayın.",
-  other:
-    "Kayıtlarınız açılamadı. Yeniden deneyin; sürerse programı kapatıp yeniden açın.",
   mistyped:
     "Yazdığınız karakterler kodun sonuyla aynı değil. Kâğıttaki kodu denetleyip yeniden yazın.",
 });
@@ -130,11 +117,6 @@ const createProgramEncryption = ({
     (sizeOf(dataFile) + sizeOf(`${dataFile}-gunluk`)) * PEAK_FACTOR +
       BESIDE_BYTES;
 
-  const failed = (
-    reason: Extract<ProgramEncryptionState, { status: "failed" }>["reason"],
-    message: string
-  ): ProgramEncryptionState => ({ status: "failed", reason, message });
-
   const use = async (key: DataKey): Promise<ProgramEncryptionState> => {
     dataKey = key;
     for (const resolve of waiting.splice(0)) resolve(key);
@@ -155,21 +137,7 @@ const createProgramEncryption = ({
         return { status: "needs-code" };
       }
       onError(error);
-      if (
-        code === "OUT_OF_MEMORY" ||
-        // The system ends a process that asks for more than there is.
-        (code === "PROCESS_EXIT" && isMemoryLow())
-      )
-        return failed("memory", ENCRYPTION_ERRORS.memory);
-      if (code === "DATA_CORRUPT")
-        return failed("damaged", ENCRYPTION_ERRORS.damaged);
-      return failed(
-        "other",
-        // A failure without a code of its own has a text for developers.
-        isServiceError(error) && code !== "DATA_ERROR"
-          ? error.message
-          : ENCRYPTION_ERRORS.other
-      );
+      return openingFailure(error, isMemoryLow());
     }
   };
 
@@ -193,7 +161,11 @@ const createProgramEncryption = ({
       return await use(found.dataKey);
     } catch (error) {
       onError(error);
-      return failed("key-store", ENCRYPTION_ERRORS.keyStore);
+      return {
+        status: "failed",
+        reason: "key-store",
+        message: ENCRYPTION_ERRORS.keyStore,
+      };
     }
   };
 
@@ -297,19 +269,5 @@ const createProgramEncryption = ({
   };
 };
 
-/** The key's channels in a program whose data is not encrypted. */
-const PLAIN_ENCRYPTION_HANDLERS: ProgramEncryption["handlers"] = {
-  "encryption:state": () => ({ status: "off" }),
-  "encryption:confirm-code": () => ({ error: null, state: { status: "off" } }),
-  "encryption:unlock": () => ({ error: null, state: { status: "off" } }),
-  "encryption:retry": () => ({ status: "off" }),
-  "encryption:renew-code": () => ({ recoveryCode: null }),
-  "encryption:cancel-renewal": () => true,
-};
-
-export type { EncryptionChannel, ProgramEncryption, ProgramEncryptionOptions };
-export {
-  createProgramEncryption,
-  ENCRYPTION_ERRORS,
-  PLAIN_ENCRYPTION_HANDLERS,
-};
+export type { ProgramEncryption, ProgramEncryptionOptions };
+export { createProgramEncryption, ENCRYPTION_ERRORS };

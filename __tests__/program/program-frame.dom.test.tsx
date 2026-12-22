@@ -112,7 +112,7 @@ describe("ProgramFrame", () => {
         {(route) => <p data-testid="screen">{route.view}</p>}
       </ProgramFrame>
     );
-    expect(screen.getByTestId("screen").textContent).toBe("today");
+    expect((await screen.findByTestId("screen")).textContent).toBe("today");
     // The shell's logo, and the gate's above its name.
     expect(screen.getAllByText("Han Dijit Referans logosu")).toHaveLength(2);
     expect(screen.getByText("update banner")).toBeTruthy();
@@ -266,7 +266,7 @@ describe("ProgramFrame", () => {
     });
   });
 
-  test("should do without settings, search or help", () => {
+  test("should do without settings, search or help", async () => {
     mocks.state.value = { status: "active" };
     render(
       <ProgramFrame<Route>
@@ -280,10 +280,10 @@ describe("ProgramFrame", () => {
       </ProgramFrame>
     );
     expect(screen.queryByText("Yardım")).toBeNull();
-    expect(screen.getByTestId("screen").textContent).toBe("today");
+    expect((await screen.findByTestId("screen")).textContent).toBe("today");
   });
 
-  test("should tell every write below it that the program is read-only while the license is not in force", () => {
+  test("should tell every write below it that the program is read-only while the license is not in force", async () => {
     mocks.state.value = { status: "expired" };
     const desktop = bridge();
     const frame = () => (
@@ -298,7 +298,7 @@ describe("ProgramFrame", () => {
       </ProgramFrame>
     );
     const view = render(frame());
-    expect(screen.getByTestId("read-only").textContent).toBe(
+    expect((await screen.findByTestId("read-only")).textContent).toBe(
       "Lisansın süresi doldu."
     );
     mocks.state.value = { status: "active" };
@@ -306,7 +306,7 @@ describe("ProgramFrame", () => {
     expect(screen.getByTestId("read-only").textContent).toBe("yazılır");
   });
 
-  test("should give Ayarlar its Lisans section", () => {
+  test("should give Ayarlar its Lisans section", async () => {
     mocks.state.value = { status: "active" };
     render(
       <ProgramFrame<Route>
@@ -334,7 +334,7 @@ describe("ProgramFrame", () => {
       </ProgramFrame>
     );
     expect(LICENSE_SECTION).toBe("license");
-    expect(screen.getByTestId("license-settings").textContent).toBe(
+    expect((await screen.findByTestId("license-settings")).textContent).toBe(
       "lisans ayarları true"
     );
     expect(screen.getAllByText("Lisans").length).toBeGreaterThan(0);
@@ -378,6 +378,7 @@ describe("ProgramFrame", () => {
     // While the marks load: neither the first start nor the program.
     expect(screen.queryByText("Kurulumu bitir")).toBeNull();
     expect(screen.queryByTestId("screen")).toBeNull();
+    await act(async () => undefined);
     await act(async () => answer([]));
     fireEvent.click(await screen.findByText("Kurulumu bitir"));
     expect(await screen.findByTestId("screen")).toBeTruthy();
@@ -386,6 +387,7 @@ describe("ProgramFrame", () => {
     view.unmount();
     // The next start: the mark is there, the program opens at once.
     render(frame);
+    await act(async () => undefined);
     await act(async () => answer(seen));
     expect(await screen.findByTestId("screen")).toBeTruthy();
     expect(screen.queryByText("Kurulumu bitir")).toBeNull();

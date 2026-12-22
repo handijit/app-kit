@@ -8,7 +8,12 @@ const backupEntrySchema = z.object({
   kind: z.enum(["automatic", "manual", "before-restore", "before-reset"]),
   size: z.number(),
   createdAt: z.number(),
+  // 7.6: the files the data refers to that this backup could not take.
+  missing: z.array(z.string()).optional(),
 });
+
+/** Why a backup's step did not happen, in the sentence the user reads. */
+const backupRefusalSchema = z.object({ code: z.string(), message: z.string() });
 
 /** The backup settings a page edits (ORTAK section 12). */
 const backupSettingsSchema = z.object({
@@ -17,6 +22,7 @@ const backupSettingsSchema = z.object({
   extraFolder: z.string().nullable().default(null),
   lastAutoAt: z.number().nullable().default(null),
   extraFolderError: z.string().nullable().default(null),
+  missing: z.array(z.string()).readonly().default([]),
 });
 
 /** A document's page in millimetres: A4 (210 × 297) unless given (an 80 mm receipt, a label). */
@@ -113,7 +119,21 @@ const PROGRAM_CONTRACT = defineContract({
       output: z.array(z.string()),
     },
     "backup:list": { output: z.array(backupEntrySchema) },
-    "backup:create": { output: backupEntrySchema },
+    // 7.6: the backups that would restore, each read whole; for a data file that does not open.
+    "backup:sound": { output: z.array(backupEntrySchema) },
+    "backup:create": {
+      output: z.union([
+        backupEntrySchema,
+        backupRefusalSchema.extend({ ok: z.literal(false) }),
+      ]),
+    },
+    // 7.6: empty data in place of a damaged file, which is kept aside; sound data is not touched.
+    "backup:start-over": {
+      output: z.object({
+        started: z.boolean(),
+        refusal: backupRefusalSchema.optional(),
+      }),
+    },
     "backup:restore": {
       input: z.object({
         fileName: z.string().min(1).optional(),
@@ -122,8 +142,10 @@ const PROGRAM_CONTRACT = defineContract({
       }),
       output: z.object({
         restored: z.boolean(),
-        // 7.5, an encrypted program only: why not, and what a restore cannot know.
-        refusal: z.object({ code: z.string(), message: z.string() }).optional(),
+        refusal: backupRefusalSchema.optional(),
+        // 7.6: the files the data refers to that the backup did not hold.
+        missing: z.array(z.string()).optional(),
+        // 7.5, an encrypted program only: what a restore cannot know.
         areDisposalsUnknown: z.boolean().optional(),
       }),
     },

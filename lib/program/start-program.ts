@@ -43,10 +43,8 @@ import {
   PROGRAM_CONTRACT,
   seenSchema,
 } from "./program-contract";
-import {
-  createProgramEncryption,
-  PLAIN_ENCRYPTION_HANDLERS,
-} from "./program-encryption";
+import { createProgramEncryption } from "./program-encryption";
+import { createProgramOpening } from "./program-opening";
 import { createProgramGuard } from "./program-guard";
 import type { ProgramGuard } from "./program-guard";
 import { createProgramHandlers } from "./program-handlers";
@@ -144,13 +142,17 @@ type ProgramOptions = {
   readonly updater?: (context: ProgramContext) => void;
   /** The program's own scheduled jobs beside the automatic backup. */
   readonly jobs?: (data: DataClient) => readonly Job[];
-  /** The attachment files a backup packs beside the database. */
+  /**
+   * The attachment files a backup packs beside the database: by default (7.6) the company's
+   * attachments folder, so a file the data names is packed or said to be missing.
+   */
   readonly backupAttachments?: (
     folder: string
   ) => BackupServiceOptions<Record<string, unknown>>["attachments"];
   /**
    * The program's install in the company's file (its lists, presets): awaited once the file is
-   * open and before the first window; it runs at every start, so it keeps its own mark.
+   * open and before the first window; it runs at every start and after a restore, so it keeps its
+   * own mark.
    */
   readonly setup?: (data: DataClient) => Promise<void>;
   /**
@@ -241,16 +243,17 @@ const startProgram = async (
   };
   // What is opened once the key is there: with a plain file, before the window.
   let openData: () => Promise<void>;
+  const open = async (): Promise<void> => {
+    await openData();
+    await ready().scheduler.start();
+  };
   const encryption =
     options.encryption === undefined
       ? null
       : createProgramEncryption({
           vault: createSecretStore(),
           dataFile: join(folders.folder, options.encryption.databaseFile),
-          open: async () => {
-            await openData();
-            await ready().scheduler.start();
-          },
+          open,
           rekey: async (dataKey) => {
             // A process that could not open the file again is left; the next one opens it.
             await data.request({ ...init, dataKey }).catch(async (cause) => {
@@ -260,6 +263,13 @@ const startProgram = async (
           },
           onError,
         });
+  // Data that does not open (a damaged file) is a screen of the program, never a failed start.
+  const opening = encryption ?? createProgramOpening({ open, onError });
+  const healthOf = (): Promise<string | null> =>
+    data.request<{ health: string }>({ type: "manifest" }).then(
+      ({ health }) => health,
+      () => null
+    );
 
   const data = createDataClient({
     spawn: () =>
@@ -324,7 +334,7 @@ const startProgram = async (
         ...(encryption === null ? {} : { dataKey: encryption.key }),
       };
       return {
-        ...(encryption?.handlers ?? PLAIN_ENCRYPTION_HANDLERS),
+        ...opening.handlers,
         // 7.2: the outputs, the export and an import's spreadsheet. They come first, so an engine
         // that brings its own channels of the same names keeps them.
         ...createOutputHandlers({
@@ -368,15 +378,16 @@ const startProgram = async (
           guard,
           dialog,
           window: () => started.showWindow(),
+          isDamaged: async () => (await healthOf()) === "corrupt",
+          // Another computer's or an older version's data gets what every start gives it.
+          onRestored: async () => {
+            if (opening.isOpen()) await openData().catch(onError);
+          },
           ...(encryption === null
             ? {}
             : {
                 encryption: {
-                  isSound: () =>
-                    data.request<{ health: string }>({ type: "manifest" }).then(
-                      ({ health }) => health === "ok",
-                      () => false
-                    ),
+                  isSound: async () => (await healthOf()) === "ok",
                 },
               }),
         }),
@@ -402,7 +413,9 @@ const startProgram = async (
           fileName: "seen.json",
         }),
       ]);
-      const attachments = options.backupAttachments?.(folders.attachments);
+      const attachments = options.backupAttachments?.(folders.attachments) ?? {
+        directory: folders.attachments,
+      };
       const backup = createProgramBackup({
         data,
         directory: folders.backups,
@@ -412,7 +425,7 @@ const startProgram = async (
           version: app.getVersion(),
         },
         settings,
-        ...(attachments === undefined ? {} : { attachments }),
+        attachments,
         ...(encryption === null ? {} : { dataKey: encryption.key }),
         onError,
       });
@@ -442,7 +455,7 @@ const startProgram = async (
         });
         await options.setup?.(data);
       };
-      if (encryption === null) await openData();
+      if (encryption === null) await opening.start();
       if (options.trayIcon !== undefined)
         bindSchedulerTray({
           scheduler,
@@ -453,7 +466,6 @@ const startProgram = async (
             onOpen: () => started.showWindow(),
           }),
         });
-      if (encryption === null) await scheduler.start();
       options.updater?.(started);
     },
     // The license once the window is on screen: its gate covers the program until the stored
@@ -471,21 +483,27 @@ const startProgram = async (
   const { backup, scheduler } = ready();
 
   // ELECTRON_APP section 7: the quit waits for the scheduler, the backup at close and the data
-  // process, then quits again on the next turn.
+  // process, then quits again on the next turn. A quit asked meanwhile (electron asks one of its own
+  // once its log is on the disk) is held too, or the backup would be cut short.
   let isClosing = false;
+  let isClosed = false;
   app.on("before-quit", (event) => {
-    if (isClosing) return;
+    if (isClosed) return;
     event.preventDefault();
+    if (isClosing) return;
     isClosing = true;
     void (async () => {
       await options.extension?.atQuit?.().catch(onError);
       await scheduler.stop();
       // Data that never opened has nothing to back up, and its key would be waited for.
-      if (encryption?.isOpen() !== false) await backup.atClose();
+      if (opening.isOpen()) await backup.atClose();
       await data.stop();
     })()
       .catch(onError)
-      .finally(() => setImmediate(() => app.quit()));
+      .finally(() => {
+        isClosed = true;
+        setImmediate(() => app.quit());
+      });
   });
 
   return {

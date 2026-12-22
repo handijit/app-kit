@@ -33,6 +33,7 @@ import type {
   HelpArticle,
 } from "@handijitcom/app-kit/react";
 import { EncryptionGate, EncryptionBanner } from "./encryption/encryption-gate";
+import type { BACKUP_TEXTS } from "./backup/backup-texts";
 import { ENCRYPTION_TEXTS } from "./encryption/encryption-texts";
 import { withOwnTexts } from "./own-texts";
 import type { OwnTexts } from "./own-texts";
@@ -81,6 +82,11 @@ type ProgramFrameProps<Route extends RouteLike> = {
    * program, and Ayarlar > Yedekleme speaks of the code. `texts`: its own words.
    */
   encryption?: { readonly texts?: OwnTexts<typeof ENCRYPTION_TEXTS> };
+  /**
+   * 7.6: the program's own words for its backups, a restore and data that does not open; every
+   * program has those screens. Keep it stable (a module constant).
+   */
+  backupTexts?: OwnTexts<typeof BACKUP_TEXTS>;
   /** The kit's words the program says its own way (7.2; `AppKitProvider`'s `labels`). */
   labels?: AppKitLabelOverrides;
   /** Draws the current screen. */
@@ -92,7 +98,7 @@ const TOUR_OFFER_SEEN = "tour-offer";
 
 type InnerProps<Route extends RouteLike> = Omit<
   ProgramFrameProps<Route>,
-  "initial" | "firstRun" | "labels" | "encryption"
+  "initial" | "firstRun" | "labels" | "encryption" | "backupTexts"
 >;
 
 /** The first start's mark (3.1.1): set when it is done or skipped, so it shows once. */
@@ -217,6 +223,7 @@ const ProgramFrame = <Route extends RouteLike>({
   initial,
   labels,
   encryption,
+  backupTexts,
   ...props
 }: ProgramFrameProps<Route>): ReactElement => {
   const client = useMemo(
@@ -224,8 +231,9 @@ const ProgramFrame = <Route extends RouteLike>({
     [props.bridge]
   );
   const texts = useMemo(
-    () => withOwnTexts(ENCRYPTION_TEXTS, encryption?.texts),
-    [encryption?.texts]
+    () =>
+      withOwnTexts(ENCRYPTION_TEXTS, { ...backupTexts, ...encryption?.texts }),
+    [backupTexts, encryption?.texts]
   );
   const logo = (
     <ProgramLogo glyph={props.glyph} size={56} label={`${props.name} logosu`} />
@@ -245,18 +253,15 @@ const ProgramFrame = <Route extends RouteLike>({
     <AppKitProvider {...(labels === undefined ? {} : { labels })}>
       <UpdateGate productName={props.name}>
         <LicenseGate programName={props.name} logo={logo}>
-          {encryption === undefined ? (
-            program
-          ) : (
-            <EncryptionGate
-              client={client}
-              programName={props.name}
-              logo={logo}
-              texts={texts}
-            >
-              {program}
-            </EncryptionGate>
-          )}
+          <EncryptionGate
+            client={client}
+            programName={props.name}
+            logo={logo}
+            texts={texts}
+            isEncrypted={encryption !== undefined}
+          >
+            {program}
+          </EncryptionGate>
         </LicenseGate>
       </UpdateGate>
       <UpdateBanner />

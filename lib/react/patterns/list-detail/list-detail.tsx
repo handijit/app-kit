@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from "react";
 
 import { useShortcuts } from "../../keymap/use-shortcuts";
 import { Page } from "../../page/page";
+import { TableCard } from "../../layout/content-card";
 import { useAppKit } from "../../provider/app-kit-provider";
 import { useReadOnly } from "../../read-only/read-only-provider";
 import { WriteButton } from "../../read-only/write-button";
@@ -19,7 +20,7 @@ type ListDetailProps<Row> = Omit<
   /** The list's accessible name; default the title when it is text. */
   label?: string;
   subtitle?: ReactNode;
-  /** Filters and a view switch above the list ("Öğrenciler | Eğitmenler"). */
+  /** Filters and a view switch above the rows, in the list's card ("Öğrenciler | Eğitmenler"). */
   toolbar?: ReactNode;
   /** The screen's own buttons, before "Yeni". */
   actions?: ReactNode;
@@ -45,7 +46,7 @@ type ListDetailProps<Row> = Omit<
 
 /**
  * The `liste-ayrinti` pattern: a list (`VirtualTable`, with its paging, sorting, selection and
- * four states) and the chosen record's detail beside it. ↑ ↓ move (the detail follows), Enter
+ * four states; its toolbar in the same card, TASARIM §6) and the chosen record's detail beside it. ↑ ↓ move (the detail follows), Enter
  * goes into the detail, Escape in the detail comes back to the list, ⌘N starts a new record. A
  * list a person fills row by row is `EditableGrid` instead (Enter goes to the next row).
  */
@@ -85,7 +86,6 @@ const ListDetail = <Row,>({
     <Page
       title={title}
       subtitle={subtitle}
-      toolbar={toolbar}
       actions={
         actions === undefined && onCreate === undefined ? undefined : (
           <>
@@ -106,17 +106,21 @@ const ListDetail = <Row,>({
       {/* The keys of the whole screen; each pane keeps its own. */}
       <div className="hd-list-detail" onKeyDown={onKeyDown}>
         <div ref={listRef} className="hd-list-detail__list">
-          <VirtualTable<Row>
-            {...table}
-            label={label ?? (typeof title === "string" ? title : words.detail)}
-            onOpen={(row) => {
-              onSelect(row);
-              // The pane is always there; its content follows the selection.
-              detailRef.current?.focus();
-            }}
-            onActiveChange={followCursor ? onSelect : undefined}
-            activeKey={selectedKey}
-          />
+          <TableCard toolbar={toolbar} isFill>
+            <VirtualTable<Row>
+              {...table}
+              label={
+                label ?? (typeof title === "string" ? title : words.detail)
+              }
+              onOpen={(row) => {
+                onSelect(row);
+                // The pane is always there; its content follows the selection.
+                detailRef.current?.focus();
+              }}
+              onActiveChange={followCursor ? onSelect : undefined}
+              activeKey={selectedKey}
+            />
+          </TableCard>
         </div>
         <section
           ref={detailRef}

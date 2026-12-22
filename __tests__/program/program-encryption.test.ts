@@ -11,8 +11,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createProgramEncryption,
   ENCRYPTION_ERRORS,
-  PLAIN_ENCRYPTION_HANDLERS,
 } from "../../lib/program/program-encryption";
+import { PLAIN_ENCRYPTION_HANDLERS } from "../../lib/program/program-opening";
 
 vi.mock("@handijitcom/data/node", async (original) => {
   const real = await original<typeof dataNode>();

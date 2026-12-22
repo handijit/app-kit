@@ -9,9 +9,6 @@ type EncryptionTexts = Required<OwnTexts<typeof ENCRYPTION_TEXTS>>;
 type EncryptionInfo = {
   readonly programName: string;
   readonly texts: EncryptionTexts;
-  readonly isMemoryLow: boolean;
-  /** A damaged file gave way to a backup at this start: who was destroyed since is not known. */
-  readonly areDisposalsUnknown: boolean;
 };
 
 const EncryptionContext = createContext<EncryptionInfo | null>(null);

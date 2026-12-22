@@ -74,7 +74,13 @@ const m = vi.hoisted(() => {
       stop: vi.fn(async () => undefined),
     },
     backup: {
-      service: { directory: "/c1/backups", list: vi.fn(async () => []) },
+      service: {
+        directory: "/c1/backups",
+        list: vi.fn(async () => []),
+        inspect: vi.fn(async () => ({ missing: [] })),
+        restore: vi.fn(async () => undefined),
+        reset: vi.fn(async () => undefined),
+      },
       job: { id: "transfer.backup.auto" },
       atClose: vi.fn(async () => null),
     },
@@ -385,10 +391,17 @@ describe("startProgram", () => {
   test("should wait for the scheduler, the backup and the data process at quit", async () => {
     await startProgram(OPTIONS);
     const preventDefault = vi.fn();
+    m.backup.atClose.mockClear();
+    m.app.quit.mockClear();
     m.listeners.get("before-quit")?.({ preventDefault });
+    // Guard: electron quits again once its log is written; the program ended there, before its
+    // backup at close was whole.
     m.listeners.get("before-quit")?.({ preventDefault });
-    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(preventDefault).toHaveBeenCalledTimes(2);
     await vi.waitFor(() => expect(m.app.quit).toHaveBeenCalled());
+    expect(m.backup.atClose).toHaveBeenCalledTimes(1);
+    m.listeners.get("before-quit")?.({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(2);
     expect(m.scheduler.stop).toHaveBeenCalled();
     expect(m.backup.atClose).toHaveBeenCalled();
     expect(m.data.stop).toHaveBeenCalled();
@@ -463,7 +476,6 @@ describe("startProgram", () => {
 
     const areUnknown = async (): Promise<unknown> =>
       handlers()["backup:restore"]?.({ fileName: "a.zip" });
-    (m.backup.service as { restore?: unknown }).restore = async () => undefined;
     m.data.request.mockResolvedValueOnce({ health: "ok" });
     expect(await areUnknown()).toMatchObject({ areDisposalsUnknown: false });
     m.data.request.mockRejectedValueOnce(new Error("exit"));
@@ -488,6 +500,57 @@ describe("startProgram", () => {
     await vi.waitFor(() => expect(m.app.quit).toHaveBeenCalled());
     expect(atQuit).toHaveBeenCalledTimes(1);
     expect(m.backup.atClose).toHaveBeenCalledTimes(1);
+  });
+
+  test("should show the program's own screen when its file does not open, and go on after a restore (7.6)", async () => {
+    const setup = vi.fn(async () => undefined);
+    const damaged = Object.assign(new Error("x"), { code: "DATA_CORRUPT" });
+    m.scheduler.start.mockClear();
+    m.data.request.mockRejectedValueOnce(damaged);
+    expect(await startProgram({ ...OPTIONS, setup })).not.toBeNull();
+    expect(m.order).toEqual(["window", "license"]);
+    expect(await handlers()["encryption:state"]?.()).toMatchObject({
+      status: "failed",
+      reason: "damaged",
+    });
+    expect(m.scheduler.start).not.toHaveBeenCalled();
+    // A backup's folder is the company's even when the program names none.
+    expect(createProgramBackup).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        attachments: { directory: "/c1/attachments" },
+      })
+    );
+    const restore = () => handlers()["backup:restore"]?.({ fileName: "a.zip" });
+    expect(await restore()).toEqual({ restored: true });
+    expect(setup).not.toHaveBeenCalled();
+    expect(await handlers()["encryption:retry"]?.()).toEqual({ status: "off" });
+    expect(setup).toHaveBeenCalledTimes(1);
+    expect(m.scheduler.start).toHaveBeenCalledTimes(1);
+    // Restored while open: another computer's data gets what a start gives it, and a fault of
+    // that does not undo the restore.
+    expect(await restore()).toEqual({ restored: true });
+    expect(setup).toHaveBeenCalledTimes(2);
+    setup.mockRejectedValueOnce(new Error("x"));
+    expect(await restore()).toEqual({ restored: true });
+    // Empty data only in place of a damaged file.
+    m.data.request.mockResolvedValueOnce({ health: "ok" });
+    expect(await handlers()["backup:start-over"]?.()).toEqual({
+      started: false,
+    });
+    m.data.request.mockResolvedValueOnce({ health: "corrupt" });
+    expect(await handlers()["backup:start-over"]?.()).toEqual({
+      started: true,
+    });
+  });
+
+  test("should back nothing up at the quit of a program that never opened (7.6)", async () => {
+    m.data.request.mockRejectedValueOnce(new Error("x"));
+    m.backup.atClose.mockClear();
+    m.app.quit.mockClear();
+    await startProgram(OPTIONS);
+    m.listeners.get("before-quit")?.({ preventDefault: vi.fn() });
+    await vi.waitFor(() => expect(m.app.quit).toHaveBeenCalled());
+    expect(m.backup.atClose).not.toHaveBeenCalled();
   });
 
   test("should quit even when closing fails", async () => {

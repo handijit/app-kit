@@ -175,6 +175,11 @@ describe("ListDetail", () => {
       screen.getByRole("button", { name: "Yeni öğrenci" }).textContent
     ).toBe("Yeni öğrenci");
     expect(screen.getByText("Bu dönem").textContent).toBe("Bu dönem");
+    // TASARIM §6: the filters and the rows are one card; nothing of the list on the page's ground.
+    const card = screen
+      .getByText("süzgeç")
+      .closest(".hd-card--table.hd-card--fill");
+    expect(card?.contains(grid())).toBe(true);
   });
 
   test("should name a list with a drawn title 'Ayrıntı' and draw only its own actions", () => {

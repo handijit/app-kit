@@ -25,7 +25,7 @@ type ProgramBackupOptions = {
     readonly get: () => Readonly<BackupSettings>;
     readonly set: (patch: Partial<BackupSettings>) => Promise<unknown>;
   };
-  /** The attachment files packed with the database (`backupAttachments` of a domain package). */
+  /** The folder of the files packed with the database; without it they are named as missing. */
   readonly attachments?: BackupServiceOptions<
     Record<string, unknown>
   >["attachments"];
@@ -83,6 +83,7 @@ const createProgramBackup = ({
   const service: BackupService<Record<string, unknown>> = {
     ...raw,
     create: (kind, targetPath) => serial(() => raw.create(kind, targetPath)),
+    listSound: (limit) => serial(() => raw.listSound(limit)),
     restore: (path, options) => serial(() => raw.restore(path, options)),
     reset: () => serial(() => raw.reset()),
     runAutomatic: () => serial(() => raw.runAutomatic()),

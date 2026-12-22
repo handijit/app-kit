@@ -1,3 +1,7 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { DataError } from "@handijitcom/data";
 import { describe, expect, test, vi } from "vitest";
 
@@ -24,13 +28,20 @@ const setup = (
     canceled: false,
     filePaths: ["/x/y.zip"],
   },
-  encryption?: { isSound: () => Promise<boolean> }
+  encryption?: { isSound: () => Promise<boolean> },
+  more: {
+    isDamaged?: () => Promise<boolean>;
+    onRestored?: () => Promise<void>;
+  } = {}
 ) => {
   const data = { request: vi.fn(async () => ({ ok: true, value: [] })) };
   const backup = {
     directory: "/b",
     list: vi.fn(async () => [ENTRY]),
-    create: vi.fn(async () => ENTRY),
+    listSound: vi.fn(async () => [ENTRY]),
+    create: vi.fn(async (): Promise<object> => ENTRY),
+    inspect: vi.fn(async () => ({ missing: [] as string[] })),
+    reset: vi.fn(async () => undefined),
     restore: vi.fn<(...args: unknown[]) => Promise<unknown>>(
       async () => undefined
     ),
@@ -75,6 +86,7 @@ const setup = (
     dialog,
     window: () => "window",
     ...(encryption === undefined ? {} : { encryption }),
+    ...more,
   });
   const event = {} as never;
   return {
@@ -202,15 +214,95 @@ describe("createProgramHandlers", () => {
     expect(
       await handlers["backup:restore"]({ fileName: "../../etc/a.zip" }, event)
     ).toEqual({ restored: true });
-    expect(backup.restore).toHaveBeenLastCalledWith("/b/a.zip");
+    expect(backup.restore).toHaveBeenLastCalledWith("/b/a.zip", {});
     expect(await handlers["backup:restore"]({}, event)).toEqual({
       restored: true,
     });
-    expect(backup.restore).toHaveBeenLastCalledWith("/x/y.zip");
+    expect(backup.restore).toHaveBeenLastCalledWith("/x/y.zip", {});
     expect(dialog.showOpenDialog).toHaveBeenCalledWith(
       "window",
       expect.objectContaining({ properties: ["openFile"] })
     );
+  });
+
+  test("should say why a plain program's backup was refused, and which files it did not hold (7.6)", async () => {
+    const onRestored = vi.fn(async () => undefined);
+    const { handlers, backup, event } = setup(undefined, undefined, {
+      onRestored,
+    });
+    const restore = handlers["backup:restore"];
+    const refused = (code: string) => new DataError("Cümle.", code);
+    backup.inspect.mockRejectedValueOnce(refused("NOT_A_BACKUP"));
+    expect(await restore({}, event)).toEqual({
+      restored: false,
+      refusal: { code: "NOT_A_BACKUP", message: "Cümle." },
+    });
+    expect(backup.restore).not.toHaveBeenCalled();
+    backup.restore.mockRejectedValueOnce(refused("DISK_FULL"));
+    expect(await restore({}, event)).toMatchObject({
+      refusal: { code: "DISK_FULL" },
+    });
+    expect(onRestored).not.toHaveBeenCalled();
+    backup.inspect.mockResolvedValueOnce({ missing: ["Sözleşme.docx"] });
+    expect(await restore({}, event)).toEqual({
+      restored: true,
+      missing: ["Sözleşme.docx"],
+    });
+    expect(onRestored).toHaveBeenCalledTimes(1);
+  });
+
+  test("should say why a backup was not taken, and which files it lacks (7.6)", async () => {
+    const { handlers, backup, event } = setup();
+    const create = () => handlers["backup:create"](undefined as never, event);
+    backup.create.mockResolvedValueOnce({ ...ENTRY, missing: ["a.pdf"] });
+    expect(await create()).toMatchObject({ missing: ["a.pdf"] });
+    backup.create.mockRejectedValueOnce(new DataError("Yer yok.", "DISK_FULL"));
+    expect(await create()).toEqual({
+      ok: false,
+      code: "DISK_FULL",
+      message: "Yer yok.",
+    });
+    const fault = new Error("x");
+    backup.create.mockRejectedValueOnce(fault);
+    await expect(create()).rejects.toBe(fault);
+  });
+
+  test("should restore a sound backup from where it was found (7.6)", async () => {
+    const { handlers, backup, event } = setup();
+    const found = join(mkdtempSync(join(tmpdir(), "app-kit-usb-")), "a.zip");
+    const sound = () => handlers["backup:sound"](undefined as never, event);
+    const restore = () =>
+      handlers["backup:restore"]({ fileName: "a.zip" }, event);
+    backup.listSound.mockResolvedValueOnce([{ ...ENTRY, path: found }]);
+    expect(await sound()).toEqual([
+      { fileName: "a.zip", kind: "manual", size: 3, createdAt: 1 },
+    ]);
+    // The second folder's disk is out again: the backup folder's own copy.
+    await restore();
+    expect(backup.restore).toHaveBeenLastCalledWith("/b/a.zip", {});
+    writeFileSync(found, "zip");
+    await restore();
+    expect(backup.restore).toHaveBeenLastCalledWith(found, {});
+  });
+
+  test("should start over only in place of a damaged file (7.6)", async () => {
+    const start = ({ handlers, event }: ReturnType<typeof setup>) =>
+      handlers["backup:start-over"](undefined as never, event);
+    const sound = setup();
+    expect(await start(sound)).toEqual({ started: false });
+    expect(sound.backup.reset).not.toHaveBeenCalled();
+    const damaged = setup(undefined, undefined, {
+      isDamaged: async () => true,
+    });
+    expect(await start(damaged)).toEqual({ started: true });
+    expect(damaged.backup.reset).toHaveBeenCalledTimes(1);
+    damaged.backup.reset.mockRejectedValueOnce(
+      new DataError("Klasöre yazılamıyor.", "READ_ONLY")
+    );
+    expect(await start(damaged)).toEqual({
+      started: false,
+      refusal: { code: "READ_ONLY", message: "Klasöre yazılamıyor." },
+    });
   });
 
   test("should restore nothing when the dialog is cancelled or empty", async () => {

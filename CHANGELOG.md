@@ -6,6 +6,38 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.6.0] - 2026-12-22
+
+### Added
+
+- Ayarlar > Yedekleme restores a file from anywhere (a USB drive, another computer) in every program, not
+  only an encrypted one: one flow, `client.backups.restore(fileName?, recoveryCode?)`. A wrong file,
+  another program's or a newer version's backup, half a zip and a full disk are each said in a sentence
+  (`refusal`) and change nothing.
+- A data file that does not open is a screen of the program: the last sound backups with their dates, a
+  backup from a file, another try, and empty data only after a warning. `startProgram` no longer
+  rejects then. The damaged file is kept.
+- `client.backups.sound()`, `client.backups.startOver()`; `missing` on a backup, on the backup settings and
+  on a restore's answer; `ProgramFrame`'s `backupTexts` and `BACKUP_TEXTS`.
+
+### Changed
+
+- `client.backups.create()` throws a `ProgramRefusalError` with the reason when no backup was taken.
+- A backup without all of its files is not called done: Yedekleme names them until a backup has them, and says
+  why the second folder's copy was not written.
+- Without `backupAttachments` a program's backup takes the company's attachments folder.
+- `setup` also runs after a restore, for another computer's or an older version's data.
+- `@handijitcom/data` 2.11 or later.
+
+### Fixed
+
+- The backup at close was cut short: electron quits a second time once its log is written, and the program
+  ended there. The quit now waits for the backup and the data process.
+- `ListDetail` and `RecordScreen` draw their toolbar in the list's card (TASARIM §6), and
+  `RecordScreen`'s "no access" is in a card.
+- `RecordScreen`: one primary button at a time ("Yeni" is secondary beside an open form), and a form's fields
+  stand one rhythm apart.
+
 ## [7.5.0] - 2026-12-22
 
 ### Added

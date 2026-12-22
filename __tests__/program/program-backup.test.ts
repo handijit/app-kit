@@ -5,6 +5,7 @@ const raw = vi.hoisted(() => ({
   restore: vi.fn(),
   reset: vi.fn(),
   runAutomatic: vi.fn(),
+  listSound: vi.fn(async () => []),
   list: vi.fn(),
   directory: "/b",
 }));
@@ -107,6 +108,8 @@ describe("createProgramBackup", () => {
     expect(order).toEqual(["create", "created", "restore"]);
     await expect(service.reset()).rejects.toThrow("reset failed");
     expect(await service.runAutomatic()).toBeNull();
+    expect(await service.listSound(3)).toEqual([]);
+    expect(raw.listSound).toHaveBeenCalledWith(3);
   });
 
   test("should schedule the automatic backup while it is on", async () => {

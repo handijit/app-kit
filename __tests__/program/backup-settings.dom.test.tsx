@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
-import { BackupSettings } from "../../lib/program-react";
+import { BACKUP_TEXTS as T, BackupSettings } from "../../lib/program-react";
 
 const SETTINGS = {
   autoEnabled: true,
@@ -111,5 +111,93 @@ describe("BackupSettings", () => {
       })[1] as HTMLElement
     );
     expect(await screen.findByText(/İşlem yapılamadı/)).toBeTruthy();
+  });
+
+  const bridgeOf = (answers: Record<string, unknown>) => ({
+    invoke: vi.fn(async (channel: string) => {
+      const answer = {
+        "backup:list": ENTRIES,
+        "backup:settings": SETTINGS,
+        ...answers,
+      }[channel];
+      if (answer instanceof Error) throw answer;
+      return answer;
+    }),
+  });
+  const press = async (name: string): Promise<void> => {
+    fireEvent.click(await screen.findByRole("button", { name }));
+  };
+
+  // 7.6: a plain program had no way back from a USB drive.
+  test("should restore a file the user picks and say why another is refused", async () => {
+    const answers: Record<string, unknown> = {
+      "backup:restore": {
+        restored: false,
+        refusal: { code: "WRONG_PROGRAM", message: "Başka programın yedeği." },
+      },
+    };
+    const invoke = vi.fn((channel: string) =>
+      bridgeOf(answers).invoke(channel)
+    );
+    render(<BackupSettings bridge={{ invoke }} />);
+    const pick = async (): Promise<void> => {
+      await press(T.chooseBackup);
+      await press(T.chooseConfirm);
+    };
+    await pick();
+    expect(await screen.findByText("Başka programın yedeği.")).toBeTruthy();
+    answers["backup:restore"] = { restored: true };
+    await pick();
+    expect(await screen.findByText(T.restored)).toBeTruthy();
+    expect(screen.queryByText("Başka programın yedeği.")).toBeNull();
+    answers["backup:restore"] = { restored: true, missing: ["a.pdf"] };
+    await pick();
+    expect(await screen.findByText(T.restoredMissing(["a.pdf"]))).toBeTruthy();
+    expect(screen.queryByText(T.restored)).toBeNull();
+    expect(invoke).toHaveBeenCalledWith("backup:restore", {});
+  });
+
+  test("should not call a backup done while it lacks files, and say what the second folder lacks", async () => {
+    const missing = ["1.pdf", "2.pdf", "3.pdf", "4.pdf", "5.pdf", "6.pdf"];
+    render(
+      <BackupSettings
+        bridge={bridgeOf({
+          "backup:create": { ...ENTRIES[0], missing },
+          "backup:settings": {
+            ...SETTINGS,
+            missing,
+            extraFolderError: "İkinci klasöre yazılamadı.",
+          },
+        })}
+      />
+    );
+    const warning = await screen.findByText(
+      /1\.pdf, 2\.pdf, 3\.pdf, 4\.pdf, 5\.pdf ve 1 dosya daha/
+    );
+    expect(warning.textContent).toBe(T.backupMissing(missing));
+    expect(screen.getByText("İkinci klasöre yazılamadı.")).toBeTruthy();
+    await press("Şimdi yedek al");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Şimdi yedek al" })
+      ).toHaveProperty("disabled", false)
+    );
+    expect(screen.queryByText("Yedek alındı.")).toBeNull();
+  });
+
+  test("should say why a backup was not taken", async () => {
+    render(
+      <BackupSettings
+        bridge={bridgeOf({
+          "backup:create": {
+            ok: false,
+            code: "DISK_FULL",
+            message: "Hedef diskte yer kalmadı.",
+          },
+        })}
+      />
+    );
+    await press("Şimdi yedek al");
+    expect(await screen.findByText("Hedef diskte yer kalmadı.")).toBeTruthy();
   });
 });

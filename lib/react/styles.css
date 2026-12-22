@@ -235,7 +235,9 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 /* Filters sit side by side: a select is as wide as its container, so it gets a width here. */
 .hd-page__toolbar > [class^="ui-select-"],
-.hd-page__toolbar > [class*=" ui-select-"] {
+.hd-page__toolbar > [class*=" ui-select-"],
+.hd-list-detail .hd-card__tools > [class^="ui-select-"],
+.hd-list-detail .hd-card__tools > [class*=" ui-select-"] {
   flex: 0 1 210px;
   width: 210px;
   min-width: 150px;
@@ -1177,6 +1179,8 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 .hd-list-detail__list {
   display: flex;
+  flex-direction: column;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -1185,10 +1189,10 @@ html[data-platform="mac"] .hd-app-shell__brand {
   flex-direction: column;
   gap: var(--hd-space-3);
   min-height: 0;
-  padding: var(--hd-space-4);
+  padding: var(--app-card-padding);
   overflow: auto;
   border: 1px solid var(--hd-border);
-  border-radius: var(--hd-radius-sm);
+  border-radius: var(--hd-radius-md);
   background: var(--hd-bg-surface);
 }
 
@@ -2970,6 +2974,40 @@ button.hd-wizard__step-button {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--hd-space-2);
+}
+
+/* The backups offered in place of a damaged file (7.6): a line each, its button at the end. */
+.hd-app-sound {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-sm);
+  list-style: none;
+}
+
+.hd-app-sound__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hd-space-3);
+  padding: var(--hd-space-3) var(--hd-space-4);
+}
+
+.hd-app-sound__item + .hd-app-sound__item {
+  border-top: 1px solid var(--hd-border);
+}
+
+.hd-app-sound__text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.hd-app-sound__date {
+  color: var(--hd-text);
+  font-weight: var(--hd-font-weight-semibold);
 }
 
 .hd-app-backup__actions {

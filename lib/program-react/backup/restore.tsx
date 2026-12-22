@@ -9,14 +9,16 @@ import {
 import { useState } from "react";
 import type { ReactElement } from "react";
 
-import type { EncryptionTexts } from "./encryption-context";
-import { RecoveryCodeForm } from "./recovery-code-form";
+import type { EncryptionTexts } from "../encryption/encryption-context";
+import { RecoveryCodeForm } from "../encryption/recovery-code-form";
 
 /** How a finished restore went, for what the screen says next. */
 type Restored = {
   readonly areDisposalsUnknown: boolean;
   /** Another computer's backup, opened with its code. */
   readonly isFromElsewhere: boolean;
+  /** The files the backup did not hold, by the user's names. */
+  readonly missing: readonly string[];
 };
 
 type RestoreFlow = {
@@ -34,8 +36,8 @@ type RestoreFlow = {
 };
 
 /**
- * An encrypted program's restore (7.5): why it was refused in the user's words, and another
- * computer's recovery code asked for when the backup needs one.
+ * A restore, the same in every program: why it was refused in the user's words, and, for an
+ * encrypted backup of another computer, its recovery code asked for.
  */
 const useRestore = ({
   client,
@@ -58,6 +60,7 @@ const useRestore = ({
     await onRestored({
       areDisposalsUnknown: answer.areDisposalsUnknown === true,
       isFromElsewhere,
+      missing: answer.missing ?? [],
     });
   };
   const start = async (fileName?: string): Promise<void> => {
@@ -143,5 +146,14 @@ const RestoreDialogs = ({
   </>
 );
 
+/** What a restore could not bring back, a sentence each. */
+const restoreWarnings = (
+  { areDisposalsUnknown, missing }: Restored,
+  texts: EncryptionTexts
+): string[] => [
+  ...(missing.length === 0 ? [] : [texts.restoredMissing(missing)]),
+  ...(areDisposalsUnknown ? [texts.disposalsUnknown] : []),
+];
+
 export type { Restored, RestoreFlow };
-export { RestoreDialogs, useRestore };
+export { RestoreDialogs, restoreWarnings, useRestore };
