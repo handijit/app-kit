@@ -104,7 +104,10 @@ const ImportPage = ({
   });
   const current = kinds.find(({ kind }) => kind === chosen) ?? kinds[0];
   const pick = async (): Promise<ImportSheet | null> => {
-    const { fileName, sheets, error } = await client.transfer.readSheet();
+    // The times too: engine-kit reads a cell for its field, a day out of a moment (2.14).
+    const { fileName, sheets, error } = await client.transfer.readSheet({
+      withTime: true,
+    });
     if (error !== null) throw new Error(error);
     if (fileName === null) {
       toast.info(words.cancelled);

@@ -10,6 +10,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import {
   createFormat,
+  totalText,
   DEFAULT_TIME_ZONE,
   daysUntil,
   formatBytes,
@@ -512,5 +513,15 @@ describe("daysUntil", () => {
     vi.setSystemTime(new Date("2026-11-10T22:30:00.000Z"));
     expect(daysUntil("2026-11-12")).toBe(1);
     vi.useRealTimers();
+  });
+});
+
+describe("totalText", () => {
+  test("should write a count, and a plus where it stopped", () => {
+    expect(totalText({ total: 1204 })).toBe("1.204");
+    expect(totalText({ total: 10_000, isTotalCapped: true })).toBe("10.000+");
+    expect(totalText({ total: 1204, isTotalCapped: false }, "en-US")).toBe(
+      "1,204"
+    );
   });
 });

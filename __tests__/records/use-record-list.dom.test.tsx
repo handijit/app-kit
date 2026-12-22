@@ -9,6 +9,7 @@ type Page = {
   rows: readonly RecordRow[];
   nextCursor: string | null;
   total: number;
+  isTotalCapped?: boolean;
 };
 
 /** A list channel whose every call waits until the test answers it. */
@@ -221,6 +222,57 @@ describe("useRecordList", () => {
       result.current.loadMore();
     });
     expect(calls.length).toBe(5);
+  });
+
+  test("should count what the person searched or filtered no further than 10,000 (8.5)", async () => {
+    vi.useFakeTimers();
+    const { list, calls } = deferredList();
+    const { result } = renderHook(() =>
+      useRecordList({
+        client: { list },
+        initial: { ...INITIAL, filters: { account: ["a"] } },
+      })
+    );
+    // What the list opened on is counted whole.
+    expect(calls[0]?.query).not.toHaveProperty("countLimit");
+    act(() => {
+      result.current.setFilter("kind", ["goods"]);
+    });
+    expect(calls[1]?.query).toMatchObject({ countLimit: 10_000 });
+    calls[1]?.resolve({
+      rows: [product("a", {})],
+      nextCursor: "1",
+      total: 10_000,
+      isTotalCapped: true,
+    });
+    await flush();
+    expect(result.current).toMatchObject({
+      total: 10_000,
+      isTotalCapped: true,
+      hasMore: true,
+    });
+    expect(result.current.sent).not.toHaveProperty("countLimit");
+    act(() => {
+      result.current.loadMore();
+    });
+    expect(calls[2]?.query).toMatchObject({ cursor: "1", countLimit: 10_000 });
+    act(() => {
+      result.current.setFilter("kind", null);
+    });
+    expect(calls[3]?.query).not.toHaveProperty("countLimit");
+    calls[3]?.resolve({ rows: [], nextCursor: null, total: 0 });
+    await flush();
+    expect(result.current.isTotalCapped).toBe(false);
+    act(() => {
+      result.current.setSearch("çay");
+    });
+    act(() => {
+      vi.advanceTimersByTime(120);
+    });
+    expect(calls[4]?.query).toMatchObject({
+      search: "çay",
+      countLimit: 10_000,
+    });
   });
 
   test("should drop a failed next page that a newer query overtook", async () => {

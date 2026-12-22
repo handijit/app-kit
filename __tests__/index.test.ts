@@ -37,6 +37,7 @@ const INDEX = [
   "daysUntil",
   "failedResult",
   "failureText",
+  "totalText",
   "fillText",
   "findShortcutConflicts",
   "fitColumns",

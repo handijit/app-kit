@@ -133,6 +133,8 @@ export {
   trackMinWidth,
   widenTrack,
 } from "./shared/table/fit-columns";
+export type { CountedTotal } from "./shared/format/total-text";
+export { default as totalText } from "./shared/format/total-text";
 export type { TextOverrides } from "./shared/texts/merge-texts";
 export { fillText, mergeTexts } from "./shared/texts/merge-texts";
 export type { MessageTextDefinition } from "./shared/messages/fill-message";

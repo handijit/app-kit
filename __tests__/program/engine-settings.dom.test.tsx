@@ -926,6 +926,38 @@ describe("ImportSettings and ImportPage", () => {
     );
   });
 
+  // Guard: a reservation's pick-up in a real date cell reached the engine as its day.
+  test("should read a sheet's times, and show a day and a moment as people write them (8.5)", async () => {
+    const asked = vi.fn(() => ({
+      fileName: "a.xlsx",
+      error: null,
+      sheets: [
+        sheet("S", [
+          ["Ad", "Not", "Telefon"],
+          ["2030-03-05T14:30:00", "2030-03-05", "14:30:00"],
+        ]),
+      ],
+    }));
+    renderEngine(
+      programWith({
+        "transfer.import.kinds": KINDS.slice(2),
+        "transfer:read-sheet": asked,
+      }),
+      <ImportPage />
+    );
+    await settle();
+    await press(words.pick);
+    expect(asked).toHaveBeenCalledWith({ withTime: true });
+    await press("İleri");
+    expect(screen.getByText("Örnek: 05.03.2030 14:30")).toBeTruthy();
+    fireEvent.click(screen.getByRole("combobox", { name: words.column("Ad") }));
+    fireEvent.click(screen.getByRole("option", { name: "B · Not" }));
+    expect(screen.getByText("Örnek: 05.03.2030")).toBeTruthy();
+    fireEvent.click(screen.getByRole("combobox", { name: words.column("Ad") }));
+    fireEvent.click(screen.getByRole("option", { name: "C · Telefon" }));
+    expect(screen.getByText("Örnek: 14:30")).toBeTruthy();
+  });
+
   test("should say an import was written, and later taken back without touching the next one", async () => {
     const report = {
       rows: [],

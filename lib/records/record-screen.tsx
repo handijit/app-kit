@@ -840,6 +840,7 @@ const RecordScreenContent = ({
         rows={list.rows}
         rowKey={(row) => row.id}
         total={list.total}
+        isTotalCapped={list.isTotalCapped}
         hasMore={list.hasMore}
         isLoading={list.isLoading}
         error={list.error}

@@ -6,6 +6,23 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.5.0] - 2026-12-22
+
+Needs engine-kit ^2.14.0.
+
+### Added
+
+- "10.000+": a record's list that the person searched or filtered is counted no further than 10,000, so
+  a search in a big file answers sooner. What a list opens on (a card's own records) and an unfiltered
+  list are counted whole. `VirtualTable isTotalCapped`, `useRecordList().isTotalCapped`,
+  `usePagedQuery().isTotalCapped`; `totalText(page)` writes the count for a list of an engine's own.
+
+### Fixed
+
+- `ImportPage` read a date and time cell of an .xlsx file as its day: a record with a moment
+  (a reservation's pick-up) was refused. The wizard's example shows a day and a moment as people
+  write them ("05.03.2030 14:30"), not as `2030-03-05T14:30:00`.
+
 ## [8.4.1] - 2026-12-22
 
 ### Added

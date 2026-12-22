@@ -532,6 +532,17 @@ describe("offsetPaging", () => {
     ).toBe(2);
   });
 
+  test("should go on past a count that stopped, until an empty page (8.5)", () => {
+    const paging = offsetPaging<ContactInput, Contact>(2);
+    const capped = { total: 2, isTotalCapped: true };
+    expect(paging.readPage({ rows: contacts(3, 2), ...capped }, 2)).toEqual({
+      rows: contacts(3, 2),
+      ...capped,
+      next: 4,
+    });
+    expect(paging.readPage({ rows: [], ...capped }, 4).next).toBeNull();
+  });
+
   test("should end the list at the count or at an empty page", () => {
     const paging = offsetPaging<ContactInput, Contact>(2);
     expect(paging.readPage({ rows: contacts(1, 2), total: 5 }, 0)).toEqual({

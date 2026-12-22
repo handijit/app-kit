@@ -1,4 +1,5 @@
 import { messageOf } from "@handijitcom/app-kit";
+import { LIST_COUNT_LIMIT } from "@handijitcom/engine-kit";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { RecordRow } from "../client";
@@ -43,6 +44,8 @@ type RecordList = {
   setDeleted: (deleted: DeletedView) => void;
   rows: readonly RecordRow[];
   total: number | undefined;
+  /** 8.5: there are more than `total`: the count of a searched or filtered list stops at 10,000. */
+  isTotalCapped: boolean;
   hasMore: boolean;
   isLoading: boolean;
   error: string | null;
@@ -79,6 +82,9 @@ const useRecordList = ({
   const [rows, setRows] = useState<readonly RecordRow[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [total, setTotal] = useState<number | undefined>(undefined);
+  const [isTotalCapped, setTotalCapped] = useState(false);
+  // What the list opened on (a card's own records) is no filter of the person's: counted whole.
+  const [start] = useState(() => JSON.stringify(initial.filters));
   /** The query whose first page last answered (rows or a failure). */
   const [answered, setAnswered] = useState<string | null>(null);
   const [failure, setFailure] = useState<{
@@ -107,6 +113,10 @@ const useRecordList = ({
 
   const sent = toSent(query, search);
   const key = JSON.stringify(sent);
+  const countLimit =
+    sent.search !== undefined || JSON.stringify(query.filters) !== start
+      ? LIST_COUNT_LIMIT
+      : undefined;
   /** The first page this query, page size and reload ask for: loading until it answers. */
   const token = `${key}|${String(pageSize)}|${String(generation)}|${String(revision)}`;
   const isLoading = answered !== token || isPaging;
@@ -121,12 +131,14 @@ const useRecordList = ({
         ...(JSON.parse(key) as RecordQuery),
         cursor: null,
         limit: pageSize,
+        ...(countLimit === undefined ? {} : { countLimit }),
       })
       .then((page) => {
         if (mine !== call.current) return;
         setRows(page.rows as readonly RecordRow[]);
         setNext(page.nextCursor);
         setTotal(page.total);
+        setTotalCapped(page.isTotalCapped === true);
         setHidden(new Set());
         setFailure(null);
         setPaging(false);
@@ -142,7 +154,7 @@ const useRecordList = ({
         setPaging(false);
         setAnswered(asked);
       });
-  }, [key, pageSize, generation, revision]);
+  }, [key, countLimit, pageSize, generation, revision]);
 
   // Rows changed elsewhere (another window, an import): read again.
   useEffect(
@@ -163,6 +175,7 @@ const useRecordList = ({
         ...(JSON.parse(key) as RecordQuery),
         cursor: next,
         limit: pageSize,
+        ...(countLimit === undefined ? {} : { countLimit }),
       })
       .then((page) => {
         if (mine !== call.current) return;
@@ -172,6 +185,7 @@ const useRecordList = ({
         ]);
         setNext(page.nextCursor);
         setTotal(page.total);
+        setTotalCapped(page.isTotalCapped === true);
         setFailure(null);
       })
       .catch((cause: unknown) => {
@@ -181,7 +195,7 @@ const useRecordList = ({
       .finally(() => {
         if (mine === call.current) setPaging(false);
       });
-  }, [next, isLoading, key, pageSize, token]);
+  }, [next, isLoading, key, countLimit, pageSize, token]);
 
   const hide = useCallback((ids: readonly string[]): (() => void) => {
     setHidden((before) => new Set([...before, ...ids]));
@@ -225,6 +239,7 @@ const useRecordList = ({
     rows: shown,
     total:
       total === undefined ? undefined : total - (rows.length - shown.length),
+    isTotalCapped,
     hasMore: next !== null,
     isLoading,
     error,

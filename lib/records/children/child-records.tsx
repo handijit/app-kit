@@ -138,6 +138,7 @@ const ChildList = ({
         rows={list.rows}
         rowKey={(row) => row.id}
         total={list.total}
+        isTotalCapped={list.isTotalCapped}
         hasMore={list.hasMore}
         onEndReached={list.loadMore}
         isLoading={list.isLoading}

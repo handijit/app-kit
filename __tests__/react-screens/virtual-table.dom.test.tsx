@@ -763,6 +763,23 @@ describe("VirtualTable", () => {
       expect(footerText()).toBe("5 / 12.000 kayıt");
     });
 
+    test("should say a count that stopped as so many and more (8.5)", () => {
+      stubLayout();
+      const onEndReached = vi.fn();
+      const capped = { total: 10_000, isTotalCapped: true, onEndReached };
+      const { rerender } = renderUi(table({ rows: itemsOf(5), ...capped }));
+      expect(grid().getAttribute("aria-rowcount")).toBe("-1");
+      expect(footerText()).toBe("5 / 10.000+ kayıt");
+      // Without `hasMore` a stopped count means more rows follow.
+      expect(onEndReached).toHaveBeenCalled();
+      // The rows went past where the count stopped, then ended.
+      const past = { ...capped, total: 5 };
+      rerender(table({ rows: itemsOf(6), ...past, hasMore: true }));
+      expect(footerText()).toBe("6+ kayıt");
+      rerender(table({ rows: itemsOf(6), ...past, hasMore: false }));
+      expect(footerText()).toBe("6 kayıt");
+    });
+
     test("should count in the provider's locale", () => {
       stubLayout();
       renderUi(

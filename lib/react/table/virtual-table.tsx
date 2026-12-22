@@ -1,4 +1,9 @@
-import { fitColumns, trackMinWidth, widenTrack } from "@handijitcom/app-kit";
+import {
+  fitColumns,
+  totalText,
+  trackMinWidth,
+  widenTrack,
+} from "@handijitcom/app-kit";
 import {
   Button,
   EmptyState,
@@ -69,6 +74,8 @@ type VirtualTableProps<Row> = {
   rowKey: (row: Row) => RowKey;
   /** Every row there is, when known (paged data). */
   total?: number;
+  /** 8.5: there are more than `total` (a count that stopped): the footer says "10.000+". */
+  isTotalCapped?: boolean;
   /** More rows follow what is loaded (paged data). Given, it decides `onEndReached` instead of `total`. */
   hasMore?: boolean;
   /** The first rows are loading. */
@@ -175,6 +182,7 @@ const VirtualTable = <Row,>({
   rows,
   rowKey,
   total,
+  isTotalCapped = false,
   hasMore,
   isLoading = false,
   error = null,
@@ -265,7 +273,8 @@ const VirtualTable = <Row,>({
     (sum, entry) => sum + trackMinWidth(entry.width, rootFontSize),
     reserved
   );
-  const moreExist = hasMore ?? (total !== undefined && rows.length < total);
+  const moreExist =
+    hasMore ?? (total !== undefined && (isTotalCapped || rows.length < total));
 
   // The row under the cursor, told once per row (not per render).
   const activeRow = rows[active];
@@ -644,6 +653,8 @@ const VirtualTable = <Row,>({
 
   const count = (value: number): string => value.toLocaleString(locale);
   const isOpenEnded = total === undefined && hasMore === true;
+  // The rows may have gone past where the count stopped.
+  const isPast = isTotalCapped && rows.length >= (total as number);
   return (
     <div className="hd-table" data-testid={testId}>
       {/* The frame holds the grid and the two edge shadows that tell columns are scrolled away. */}
@@ -661,7 +672,9 @@ const VirtualTable = <Row,>({
           className="hd-table__scroll"
           role="grid"
           aria-label={label}
-          aria-rowcount={isOpenEnded ? -1 : (total ?? rows.length) + 1}
+          aria-rowcount={
+            isOpenEnded || isTotalCapped ? -1 : (total ?? rows.length) + 1
+          }
           aria-busy={isLoading || undefined}
           tabIndex={0}
           onScroll={onScroll}
@@ -679,10 +692,10 @@ const VirtualTable = <Row,>({
               : ""}
             {labels.table.rows(
               count(rows.length),
-              total !== undefined && total !== rows.length
-                ? count(total)
+              total !== undefined && total !== rows.length && !isPast
+                ? totalText({ total, isTotalCapped }, locale)
                 : null,
-              isOpenEnded
+              isOpenEnded || (isPast && hasMore === true)
             )}
           </span>
           {footer}

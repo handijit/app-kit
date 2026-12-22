@@ -54,6 +54,8 @@ type Page<Row, Cursor> = {
   next: Cursor | null;
   /** Every row there is, when the channel counts them. */
   total?: number;
+  /** 8.5: there are more than `total`: the channel's count stopped there. */
+  isTotalCapped?: boolean;
 };
 
 /** How a channel is paged. Keep it stable: a module constant or a `useMemo`. */
@@ -75,6 +77,8 @@ type PagedQuery<Row, Output = unknown> = {
   rows: readonly Row[];
   /** Every row there is, when counted. */
   total: number | undefined;
+  /** 8.5: there are more than `total` (pass to `VirtualTable`'s `isTotalCapped`). */
+  isTotalCapped: boolean;
   /** More rows follow (pass to `VirtualTable`'s `hasMore`). */
   hasMore: boolean;
   /** The first page has answered at least once. */
@@ -363,6 +367,7 @@ const createDataHooks = <Map extends ChannelMap>({
       data: base,
       rows,
       total: firstPage?.total,
+      isTotalCapped: firstPage?.isTotalCapped === true,
       hasMore: next !== null,
       hasData: base !== undefined,
       isLoading: first.isLoading,
@@ -388,14 +393,18 @@ const createDataHooks = <Map extends ChannelMap>({
 
 /**
  * Offset paging of a channel that takes `offset` and `limit` (written over the input) and
- * answers `{ rows, total }`. Make it once, at module level:
+ * answers `{ rows, total }` (8.5: `isTotalCapped` where its count stopped). Make it once, at module level:
  * `const CONTACT_PAGES = offsetPaging<ContactListInput, Contact>(200)`.
  */
 const offsetPaging = <Input extends object, Row>(
   pageSize = 200
 ): Paging<
   Input,
-  { readonly rows: readonly Row[]; readonly total: number },
+  {
+    readonly rows: readonly Row[];
+    readonly total: number;
+    readonly isTotalCapped?: boolean;
+  },
   Row,
   number
 > => {
@@ -405,11 +414,17 @@ const offsetPaging = <Input extends object, Row>(
       ({ ...input, offset: cursor ?? 0, limit }) as Input,
     readPage: (output, loaded) => {
       const end = loaded + output.rows.length;
+      const isCapped = output.isTotalCapped === true;
       return {
         rows: output.rows,
         total: output.total,
-        // An empty page ends the list even when the count says otherwise (rows deleted since).
-        next: output.rows.length > 0 && end < output.total ? end : null,
+        ...(isCapped ? { isTotalCapped: true } : {}),
+        // An empty page ends the list even when the count says otherwise (rows deleted since); a
+        // count that stopped does not say where the list ends.
+        next:
+          output.rows.length > 0 && (isCapped || end < output.total)
+            ? end
+            : null,
       };
     },
   };

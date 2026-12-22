@@ -74,12 +74,23 @@ const bestSheet = (
   return Math.max(0, fits.indexOf(Math.max(...fits)));
 };
 
+/** A sheet's own day or moment (`2026-03-05T14:30:00`) as people write it; other text as it is. */
+const shownCell = (cell: string): string => {
+  const parts =
+    /^(?:(\d{4})-(\d{2})-(\d{2}))?(?:(?:^|T)(\d{2}:\d{2}):\d{2})?$/.exec(cell);
+  if (parts === null || cell === "") return cell;
+  const [, year, month, day, time] = parts;
+  return [year === undefined ? "" : `${day}.${month}.${year}`, time ?? ""]
+    .filter((part) => part !== "")
+    .join(" ");
+};
+
 /** The first value under a column, as the example beside its field. */
 const exampleOf = (sheet: ImportSheet, column: number): string => {
   for (const row of sheet.rows) {
     const cell = row[column];
     if (cell !== null && cell !== undefined && String(cell).trim() !== "")
-      return String(cell).trim();
+      return shownCell(String(cell).trim());
   }
   return "";
 };
