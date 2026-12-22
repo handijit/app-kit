@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.12.0] - 2026-12-23
+
+### Added
+
+- Record screens write an amount with the currency its field says (engine-kit 2.21 `currency`): the unit
+  beside the box, the list, the child rows and the read-only view, with that currency's own digits. A
+  currency chosen while the form is open changes the unit and keeps the amount as it was typed.
+
+### Fixed
+
+- `Wizard`: a step refused for something no box carries scrolls to the sentence that says so.
+
 ## [8.11.0] - 2026-12-23
 
 ### Added

@@ -10,7 +10,7 @@ import type {
   FieldDef,
   RecordClient,
 } from "../definition";
-import { displayValue } from "../fields/values";
+import { displayValue, inRecordCurrency } from "../fields/values";
 import { useRecordList } from "../list/use-record-list";
 import { shownRefs, useRefLabels } from "../list/use-ref-labels";
 import type { RefLabels } from "../list/use-ref-labels";
@@ -107,7 +107,7 @@ const ChildList = ({
                 : "start"),
             render: (row: RecordRow) =>
               displayValue(
-                field,
+                inRecordCurrency(definition, key, row),
                 row[key],
                 texts.values,
                 terms.label,

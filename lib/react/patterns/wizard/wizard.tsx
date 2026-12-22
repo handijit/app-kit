@@ -144,6 +144,7 @@ const Wizard = ({
   const guard = useOptionalLeaveGuard(isDirty) as LeaveGuard &
     ReturnType<typeof useOptionalLeaveGuard>;
   const bodyRef = useRef<HTMLDivElement>(null);
+  const problemRef = useRef<HTMLDivElement>(null);
   const footerRef = useFooterClearance<HTMLElement>();
   const headingId = useId();
   const readOnly = useReadOnly() !== null;
@@ -192,7 +193,12 @@ const Wizard = ({
         if (missing !== null) {
           setProblem(missing);
           // 6.0 (TASARIM §5): the first field the check marked takes the focus.
-          setTimeout(() => focusFirstInvalid(bodyRef.current), 0);
+          setTimeout(() => {
+            // No field marked: the sentence is all that says why the step stays, and in a step
+            // longer than the window it is under the fold.
+            if (!focusFirstInvalid(bodyRef.current))
+              problemRef.current?.scrollIntoView({ block: "nearest" });
+          }, 0);
           return;
         }
         if (!isLast) {
@@ -350,7 +356,7 @@ const Wizard = ({
             <CardScope>{step?.render()}</CardScope>
           </div>
           {problem !== null && (
-            <div className="hd-wizard__problem">
+            <div ref={problemRef} className="hd-wizard__problem">
               <Alert tone="danger">{problem}</Alert>
             </div>
           )}

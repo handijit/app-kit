@@ -19,13 +19,14 @@ import { RefListPicker } from "./ref-list-picker";
 import { RowsEditor } from "./rows-editor";
 import { useRefSearch } from "./use-ref-search";
 import {
+  digitsOf,
   displayValue,
   fromLocalInput,
   fromWallInput,
   isMoney,
   isPercent,
   rowsProblems,
-  SCALE_DIGITS,
+  unitOf,
   toLocalInput,
 } from "./values";
 
@@ -205,12 +206,14 @@ const controlOf = (
           {...common}
           value={typeof value === "number" ? value : null}
           onChange={(next) => onChange(next)}
-          scaleDigits={SCALE_DIGITS[field.scale]}
-          minFractionDigits={isMoney(field.scale) ? 2 : 0}
+          scaleDigits={digitsOf(field)}
+          minFractionDigits={
+            isMoney(field.scale) ? Math.min(2, digitsOf(field)) : 0
+          }
           min={field.min ?? 0}
           max={field.max}
           prefix={isPercent(field.scale) ? "%" : undefined}
-          suffix={isMoney(field.scale) ? "TL" : undefined}
+          suffix={unitOf(field)}
         />
       );
     case "integer":

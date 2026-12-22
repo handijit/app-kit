@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 
 import { toast } from "@handijitcom/ui";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -227,6 +233,22 @@ describe("Wizard", () => {
     await settle();
     expect(heading()).toBe("Logo");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  // Guard: under a step longer than the window the sentence was never seen, and İleri seemed dead.
+  test("should bring the sentence into sight when no field is marked", async () => {
+    const seen = vi.fn();
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(seen);
+    renderWizard({
+      steps: [
+        { ...(STEPS[0] as WizardStep), validate: () => "Hepsini sayın." },
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Bitir" }));
+    await waitFor(() => expect(seen).toHaveBeenCalled());
+    expect(seen.mock.instances[0]).toBe(
+      screen.getByRole("alert").closest(".hd-wizard__problem")
+    );
   });
 
   test("should say why a check that threw failed", async () => {

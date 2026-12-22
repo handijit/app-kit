@@ -17,11 +17,13 @@ import { RecordField } from "../fields/record-field";
 import type { FieldRenderer } from "../fields/record-field";
 import {
   fieldProblem,
+  inRecordCurrency,
   initialValues,
   isAsked,
   sameValues,
   valuesOf,
   valuesToSave,
+  withValue,
 } from "../fields/values";
 import type { FormValues } from "../fields/values";
 import type { RefDisplay, RefLabels } from "../list/use-ref-labels";
@@ -196,7 +198,8 @@ const RecordFormDialog = ({
   const [formProblem, setFormProblem] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
 
-  const fieldOf = (key: string): FieldDef => definition.fields[key] as FieldDef;
+  const fieldOf = (key: string, on: FormValues = values): FieldDef =>
+    inRecordCurrency(definition, key, on);
   const shown = keys.filter((key) => isAsked(fieldOf(key), values));
   // The width is of every field the dialog may ask: it does not change under the person's hands.
   const width =
@@ -218,10 +221,10 @@ const RecordFormDialog = ({
   };
 
   const change = (key: string, value: unknown): void => {
-    setValues((before) => ({ ...before, [key]: value }));
+    setValues((before) => withValue(definition, before, key, value));
     if (problems[key] === undefined) return;
     const problem = fieldProblem(
-      fieldOf(key),
+      fieldOf(key, { ...values, [key]: value }),
       labelOf(key),
       value,
       texts.validation,

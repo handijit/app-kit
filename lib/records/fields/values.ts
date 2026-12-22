@@ -11,7 +11,7 @@ import {
   isTimeOfDay,
   zonedTimeToInstant,
 } from "@handijitcom/date";
-import { toNumber } from "@handijitcom/decimal";
+import { rescale, toNumber } from "@handijitcom/decimal";
 import type { Kurus, Price4 } from "@handijitcom/decimal";
 import {
   formatIban,
@@ -21,6 +21,11 @@ import {
   isVkn,
   normalizePhone,
 } from "@handijitcom/tr";
+import {
+  currencyLabelOf,
+  isCurrencyCode,
+  minorUnitOf,
+} from "@handijitcom/tr-codes";
 
 import type {
   FieldDef,
@@ -174,7 +179,7 @@ const rowsCellText = (
   if (isEmpty(value)) return "";
   if (typeof value === "number")
     return String(
-      toNumber(value, column.kind === "number" ? SCALE_DIGITS[column.scale] : 0)
+      toNumber(value, column.kind === "number" ? digitsOf(column) : 0)
     ).replace(".", ",");
   if (column.kind === "date" && typeof value === "string")
     return dottedDay(value);
@@ -223,23 +228,104 @@ const rowsText = (
     .join("; ");
 };
 
-/** Whether the scale is an amount of money in lira (an amount, a unit price): "1.234,56 TL". */
+/** The currency an amount is in when its field says none. */
+const BASE_CURRENCY = "TRY";
+
+/** A field as a record has it: an amount's currency is a code, or none. */
+type NumberField = Extract<FieldDef, { kind: "number" }>;
+
+/** The code of an amount field's currency; one the record chooses is resolved first. */
+const currencyOf = ({ currency }: NumberField): string =>
+  typeof currency === "string" ? currency : BASE_CURRENCY;
+
+/**
+ * The field as it is on one record: an amount whose currency another field of the record chooses
+ * gets the code chosen there (none yet: that field's default, else TRY); any other as it is.
+ */
+const inRecordCurrency = (
+  definition: Pick<AnyRecordDefinition, "fields">,
+  key: string,
+  values: Readonly<Record<string, unknown>>
+): FieldDef => {
+  const field = definition.fields[key] as FieldDef;
+  if (field.kind !== "number" || typeof field.currency !== "object")
+    return field;
+  const chooser = field.currency.field;
+  const chosen = values[chooser] ?? definition.fields[chooser]?.default;
+  return {
+    ...field,
+    currency:
+      typeof chosen === "string" && isCurrencyCode(chosen)
+        ? chosen
+        : BASE_CURRENCY,
+  };
+};
+
+/** The digits a number field's integer is shown with: an amount's are its currency's. */
+const digitsOf = (field: NumberField): number =>
+  field.scale === "kurus"
+    ? minorUnitOf(currencyOf(field))
+    : SCALE_DIGITS[field.scale];
+
+/**
+ * The form's values with one changed. A new currency keeps the amounts as they were typed: 10,50
+ * stays 10,50 where the smallest unit has other digits (gold's milligram), never 1,050.
+ */
+const withValue = (
+  definition: Pick<AnyRecordDefinition, "fields">,
+  values: FormValues,
+  key: string,
+  value: unknown
+): FormValues => {
+  const next: FormValues = { ...values, [key]: value };
+  for (const [name, field] of Object.entries(definition.fields)) {
+    const amount = values[name];
+    if (
+      field.kind !== "number" ||
+      typeof field.currency !== "object" ||
+      field.currency.field !== key ||
+      typeof amount !== "number"
+    )
+      continue;
+    next[name] = rescale(
+      amount,
+      digitsOf(inRecordCurrency(definition, name, values) as NumberField),
+      digitsOf(inRecordCurrency(definition, name, next) as NumberField)
+    );
+  }
+  return next;
+};
+
+/** What stands beside an amount's box ("TL", "USD", "g has"); none for a plain number. */
+const unitOf = (field: NumberField): string | undefined =>
+  isMoney(field.scale) || field.currency !== undefined
+    ? currencyLabelOf(currencyOf(field))
+    : undefined;
+
+/** Whether the scale is an amount of money (an amount, a unit price): "1.234,56 TL". */
 const isMoney = (scale: NumberScale): boolean =>
   scale === "kurus" || scale === "price4";
 
 /**
  * A number at its scale as a person reads it: an amount or a unit price as money ("1.234,56 TL",
- * "12,3456 TL", the engine's one form), "%12,5", "12,5"; null for a plain integer.
+ * "12,3456 TL", the engine's one form), "%12,5", "12,5"; null for a plain integer. `currency` is
+ * the amount's (default TRY); a quantity with one is an amount too ("48,5 g has").
  */
-const formatNumber = (scale: NumberScale | null, value: number): string => {
+const formatNumber = (
+  scale: NumberScale | null,
+  value: number,
+  currency?: string
+): string => {
   if (scale === null) return formatScaled(value, 0);
-  if (scale === "kurus") return formatMoney(value as Kurus);
-  if (scale === "price4") return formatPrice(value as Price4, "TRY");
+  if (scale === "kurus") return formatMoney(value as Kurus, currency);
+  if (scale === "price4")
+    return formatPrice(value as Price4, currency ?? BASE_CURRENCY);
   const digits = SCALE_DIGITS[scale];
   const minDecimals = 0;
   // pct2 2000 → 20 at two digits; ppm 17925 → 1,7925 at four.
   const text = formatScaled(value, digits, { minDecimals });
-  return isPercent(scale) ? `%${text}` : text;
+  if (isPercent(scale)) return `%${text}`;
+  return currency === undefined ? text : `${text} ${currencyLabelOf(currency)}`;
 };
 
 /**
@@ -252,7 +338,13 @@ const formatFieldNumber = (
 ): string =>
   field.kind === "integer" && field.grouping === false
     ? String(value)
-    : formatNumber(field.kind === "number" ? field.scale : null, value);
+    : field.kind === "number"
+      ? formatNumber(
+          field.scale,
+          value,
+          field.currency === undefined ? undefined : currencyOf(field)
+        )
+      : formatNumber(null, value);
 
 /**
  * An instant as the value of an `<input type="datetime-local">`: its Istanbul wall clock
@@ -530,6 +622,7 @@ const valuesToSave = (
 
 export type { FormValues, RowsCellProblem, RowsField, RowsRow };
 export {
+  digitsOf,
   displayValue,
   emptyRow,
   fieldProblem,
@@ -537,6 +630,7 @@ export {
   fromLocalInput,
   fromWallInput,
   initialValues,
+  inRecordCurrency,
   isAsked,
   isEmpty,
   isPercent,
@@ -547,6 +641,8 @@ export {
   isMoney,
   SCALE_DIGITS,
   toLocalInput,
+  unitOf,
   valuesOf,
   valuesToSave,
+  withValue,
 };

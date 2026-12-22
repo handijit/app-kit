@@ -25,6 +25,8 @@ import { RecordField } from "../fields/record-field";
 import type { FieldRenderer } from "../fields/record-field";
 import {
   displayValue,
+  inRecordCurrency,
+  withValue,
   fieldProblem,
   initialValues,
   isAsked,
@@ -159,7 +161,8 @@ const RecordForm = ({
       ?.focus();
   }, [row]);
 
-  const fieldOf = (key: string): FieldDef => definition.fields[key] as FieldDef;
+  const fieldOf = (key: string, on: FormValues = values): FieldDef =>
+    inRecordCurrency(definition, key, on);
   const labelOf = (key: string): string => terms.label(fieldOf(key).label);
 
   const check = (next: FormValues): { fields: Problems; form: string[] } => {
@@ -167,7 +170,7 @@ const RecordForm = ({
     for (const [key, field] of Object.entries(definition.fields)) {
       if (field.readOnly === true || !isAsked(field, next)) continue;
       const problem = fieldProblem(
-        field,
+        fieldOf(key, next),
         labelOf(key),
         next[key],
         texts.validation,
@@ -208,12 +211,12 @@ const RecordForm = ({
   };
 
   const change = (key: string, value: unknown): void => {
-    const next = { ...values, [key]: value };
+    const next = withValue(definition, values, key, value);
     setValues(next);
     // A problem goes as soon as the field is right; a new one waits for the save.
     if (problems[key] !== undefined) {
       const problem = fieldProblem(
-        fieldOf(key),
+        fieldOf(key, next),
         labelOf(key),
         value,
         texts.validation,
@@ -336,7 +339,7 @@ const RecordForm = ({
         keys.map((key) => [
           key,
           displayValue(
-            fieldOf(key),
+            fieldOf(key, source),
             source[key],
             texts.values,
             terms.label,
@@ -473,7 +476,7 @@ const RecordForm = ({
             >
               <RecordField
                 name={key}
-                field={field}
+                field={fieldOf(key)}
                 label={labelOf(key)}
                 value={values[key]}
                 onChange={(value) => change(key, value)}

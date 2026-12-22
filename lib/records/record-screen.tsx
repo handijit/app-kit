@@ -44,7 +44,7 @@ import type {
 import type { DraftStore } from "./drafts/draft-store";
 import type { FieldRenderer } from "./fields/record-field";
 import { isFinal } from "./final";
-import { displayValue } from "./fields/values";
+import { displayValue, inRecordCurrency } from "./fields/values";
 import { RecordForm } from "./form/record-form";
 import { ImportWizard } from "./import/import-wizard";
 import { BulkBar } from "./list/bulk-bar";
@@ -296,7 +296,7 @@ const RecordScreenContent = ({
           drop: dropRank(all, index),
           render: (row: RecordRow) =>
             displayValue(
-              field,
+              inRecordCurrency(definition, key, row),
               row[key],
               texts.values,
               terms.label,
