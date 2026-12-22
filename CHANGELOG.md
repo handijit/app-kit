@@ -6,6 +6,12 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.9.0] - 2026-12-22
+
+### Added
+
+- A tile of `HomePage` counts records or shows a sum: `count` takes a formatted text ("12.450,00 TL").
+
 ## [7.8.0] - 2026-12-22
 
 ### Added

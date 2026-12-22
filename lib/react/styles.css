@@ -2193,6 +2193,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
   font-weight: var(--hd-type-title-1-weight);
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .hd-home__hint {

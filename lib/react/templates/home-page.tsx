@@ -22,7 +22,8 @@ type HomeTile = {
   id: string;
   /** What is counted, in the user's words ("Onay bekleyen"). */
   label: string;
-  count: number;
+  /** How many; or a sum as the user reads it ("12.450,00 TL"). */
+  count: number | string;
   /** The role of the state it counts (TASARIM §7): the dot before the label. */
   tone?: StatusTone;
   /** The way on, under the count ("Müşteriyi ara"); default `templates.home.open`. */

@@ -69,6 +69,7 @@ describe("HomePage", () => {
           onOpen: spy,
         },
         { id: "a", label: "Toplam", count: 9, onOpen: spy },
+        { id: "m", label: "Kasa", count: "12.450 TL", onOpen: spy },
       ]}
       nextUp={rows(12, spy)}
       onShowAll={spy}
@@ -90,9 +91,10 @@ describe("HomePage", () => {
     ).toBeTruthy();
     expect(screen.getAllByText(/^34 ABC/)).toHaveLength(HOME_LIST_LIMIT);
     expect(screen.getByText("ipucu")).toBeTruthy();
+    expect(screen.getByText("12.450 TL")).toBeTruthy();
     expectNoRawKeys();
     expect(expectNoDeadButtons(document.body, spy)).toBe(
-      1 + 2 + 1 + 2 * HOME_LIST_LIMIT
+      1 + 3 + 1 + 2 * HOME_LIST_LIMIT
     );
     expect(await violationsInBothThemes()).toEqual([]);
   });
