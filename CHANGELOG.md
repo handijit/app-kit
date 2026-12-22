@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.3.1] - 2026-12-22
+
+### Fixed
+
+- Several `SettingsGroup`s in one `SettingsPage` section (`ImportSettings` with `ExportSettings`)
+  stand one rhythm apart; they touched.
+
 ## [7.4.0] - 2026-12-22
 
 ### Added

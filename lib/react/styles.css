@@ -2418,6 +2418,11 @@ html[data-platform="mac"] .hd-app-shell__brand {
   padding: var(--hd-space-4) var(--hd-space-6) var(--hd-space-5);
 }
 
+/* Several groups in one section (İçe ve dışa aktarma) stand one rhythm apart. */
+.hd-settings-page__fields > .hd-settings-group + .hd-settings-group {
+  margin-top: var(--app-rhythm);
+}
+
 .hd-settings-page__save {
   position: sticky;
   bottom: 0;

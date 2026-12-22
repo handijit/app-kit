@@ -50,6 +50,14 @@ describe("one rhythm between blocks (4.1)", () => {
     expect(ruleOf(selector)).toMatch(/gap:\s*var\(--app-rhythm\)/u);
   });
 
+  test("the groups of one settings section stand one rhythm apart", () => {
+    expect(
+      ruleOf(
+        ".hd-settings-page__fields > .hd-settings-group + .hd-settings-group"
+      )
+    ).toMatch(/margin-top:\s*var\(--app-rhythm\)/u);
+  });
+
   test("no page template overrides the rhythm with a gap of its own", () => {
     const overrides = [...css.matchAll(/([^{}]+)\{([^}]*)\}/gu)].filter(
       ([, head = "", body = ""]) =>
