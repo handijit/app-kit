@@ -2890,6 +2890,88 @@ button.hd-wizard__step-button {
   gap: var(--hd-space-5);
 }
 
+/* An encrypted file's renewal of the recovery code, under the backups (7.5). */
+.hd-app-backup__key {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+}
+
+.hd-app-backup__title {
+  margin: 0;
+  font-size: var(--hd-type-title-5-size);
+  font-weight: var(--hd-type-title-5-weight);
+}
+
+/* The screens in front of an encrypted program (7.5): one card in the middle, as the license's. */
+.hd-app-key {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  padding: var(--hd-space-6);
+  background: var(--hd-bg-page);
+}
+
+.hd-app-key__card,
+.hd-app-key__step {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--app-rhythm, var(--hd-space-4));
+}
+
+.hd-app-key__card {
+  width: 100%;
+  max-width: 34rem;
+  box-sizing: border-box;
+  /* In the middle; a card taller than the window scrolls from its top. */
+  margin: auto;
+  padding: var(--app-card-padding, var(--hd-space-6));
+}
+
+/* As tall as its content: ui's Card fills its row's height. */
+.hd-app-key > .hd-app-key__card {
+  height: auto;
+}
+
+.hd-app-key__logo {
+  display: flex;
+}
+
+.hd-app-key__text,
+.hd-app-key__note {
+  margin: 0;
+  color: var(--hd-text-2);
+}
+
+.hd-app-key__note {
+  font-size: var(--hd-type-small-size);
+}
+
+/* Four groups in a row and three under them, each whole: read from the screen to the paper. */
+.hd-app-key__code {
+  display: grid;
+  margin: 0;
+  padding: var(--hd-space-4);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-bg-page);
+  font-family: var(--hd-font-mono);
+  font-size: var(--hd-type-title-3-size);
+  font-weight: 500;
+  gap: var(--hd-space-2) var(--hd-space-4);
+  grid-template-columns: repeat(4, max-content);
+  justify-content: center;
+}
+
+.hd-app-key__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--hd-space-2);
+}
+
 .hd-app-backup__actions {
   display: flex;
   flex-wrap: wrap;

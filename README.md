@@ -510,6 +510,41 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
 "order:list", "fail")` (the screen's error state) or `"hang"` (its loading state), photographs
   it, then clears it with `null`. A production build never creates the board.
 
+### A program whose data is encrypted (7.5)
+
+For a program that keeps health records. The engine's data host is `encrypted: true` (engine-kit 2.4),
+main and the page each say it once, and `@handijitcom/electron` is 2.2 or later:
+
+```ts
+// main
+startProgram({
+  ...options,
+  encryption: { databaseFile: "practice.db" }, // the data host's file name
+  extension: {
+    contract,
+    handlers: ({ folders, dataKey }) => attachmentHandlers({ folders, dataKey }),
+    atQuit: () => clearOpenCopies(),
+  },
+});
+
+// page
+<ProgramFrame encryption={{ texts: { opening: "Dosyalarınız açılıyor…" } }} {...frame} />;
+```
+
+- **Order.** The window, the license, the key, then the data: `setup` and the jobs run once the user is
+  past the recovery code. `dataKey()` waits until then.
+- **The code** is shown and printed at the first start; its last two groups are typed from the paper with
+  the code off the screen. It is never in a log, an error, a title or the clipboard. If it is lost and
+  the computer's key too, nothing opens the data: there is no way round it.
+- **Another computer** (a moved folder, a restored backup): the code of the computer it came from. After
+  a restore the data is under this computer's key and code.
+- **Renewal** (Ayarlar > Yedekleme): the old code counts until the new one is typed back, and keeps
+  opening the backups taken before.
+- **Restore** answers `areDisposalsUnknown` when the replaced file could not say who was destroyed after
+  the backup; the screen tells the user.
+- **Tests.** `--use-mock-keychain` (Playwright's launcher adds it itself) keeps the key in memory only:
+  every start on the same folder then asks for the code. Start Electron yourself to try the real one.
+
 ### An engine's screens and start (7.2)
 
 The parts every engine needs once, over engine-kit 2.1's operation channels (`SETTINGS_CHANNELS`,
@@ -831,7 +866,7 @@ out what a program does not draw):
 | `build/main.mjs`          | 4.49 kB  | 5.0 kB  |
 | `build/react.mjs`         | 71.32 kB | 78.5 kB |
 | `build/records.mjs`       | 33.28 kB | 36.6 kB |
-| `build/program-react.mjs` | 17.34 kB | 19.1 kB |
+| `build/program-react.mjs` | 22.97 kB | 25.0 kB |
 | `build/styles.css`        | 11.41 kB | 12.6 kB |
 | `build/records.css`       | 1.02 kB  | 1.05 kB |
 

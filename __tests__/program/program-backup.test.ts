@@ -38,12 +38,14 @@ beforeEach(() => {
 describe("createProgramBackup", () => {
   test("should make data's zip backup with the program's identity", () => {
     const now = () => 1;
+    const dataKey = async () => ({}) as never;
     createProgramBackup({
       data: {} as never,
       directory: "/b",
       program,
       settings,
       attachments: { directory: "/a" },
+      dataKey,
       onError: vi.fn(),
       now,
     });
@@ -53,6 +55,7 @@ describe("createProgramBackup", () => {
         program,
         extension: "zip",
         attachments: { directory: "/a" },
+        dataKey,
         now,
       })
     );
@@ -65,6 +68,9 @@ describe("createProgramBackup", () => {
     });
     expect(createBackupService.mock.lastCall?.[0]).not.toHaveProperty(
       "attachments"
+    );
+    expect(createBackupService.mock.lastCall?.[0]).not.toHaveProperty(
+      "dataKey"
     );
   });
 

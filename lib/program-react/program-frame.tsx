@@ -32,6 +32,10 @@ import type {
   GuidedTour,
   HelpArticle,
 } from "@handijitcom/app-kit/react";
+import { EncryptionGate, EncryptionBanner } from "./encryption/encryption-gate";
+import { ENCRYPTION_TEXTS } from "./encryption/encryption-texts";
+import { withOwnTexts } from "./own-texts";
+import type { OwnTexts } from "./own-texts";
 import {
   ProgramStateProvider,
   useProgramClient,
@@ -71,6 +75,12 @@ type ProgramFrameProps<Route extends RouteLike> = {
   tours?: readonly GuidedTour<Route>[];
   /** The tour the first start offers, once (`TOUR_OFFER_SEEN`); default the first of `tours`. */
   offerTour?: string;
+  /**
+   * The program's data is encrypted (7.5, with `startProgram`'s `encryption`): the recovery code of
+   * the first start, another computer's code and a file that does not open are drawn in front of the
+   * program, and Ayarlar > Yedekleme speaks of the code. `texts`: its own words.
+   */
+  encryption?: { readonly texts?: OwnTexts<typeof ENCRYPTION_TEXTS> };
   /** The kit's words the program says its own way (7.2; `AppKitProvider`'s `labels`). */
   labels?: AppKitLabelOverrides;
   /** Draws the current screen. */
@@ -82,7 +92,7 @@ const TOUR_OFFER_SEEN = "tour-offer";
 
 type InnerProps<Route extends RouteLike> = Omit<
   ProgramFrameProps<Route>,
-  "initial" | "firstRun" | "labels"
+  "initial" | "firstRun" | "labels" | "encryption"
 >;
 
 /** The first start's mark (3.1.1): set when it is done or skipped, so it shows once. */
@@ -151,7 +161,12 @@ const Inner = <Route extends RouteLike>({
         {...(help === undefined ? {} : { onOpenHelp: () => setHelpOpen(true) })}
         {...(search === undefined ? {} : { search })}
         // The license's strip: its last 14 days, or why the program is read-only.
-        banner={<LicenseBanner />}
+        banner={
+          <>
+            <LicenseBanner />
+            <EncryptionBanner />
+          </>
+        }
       >
         {children(navigation.route)}
       </AppShell>
@@ -201,34 +216,47 @@ const Inner = <Route extends RouteLike>({
 const ProgramFrame = <Route extends RouteLike>({
   initial,
   labels,
+  encryption,
   ...props
 }: ProgramFrameProps<Route>): ReactElement => {
   const client = useMemo(
     () => createProgramClient(props.bridge),
     [props.bridge]
   );
+  const texts = useMemo(
+    () => withOwnTexts(ENCRYPTION_TEXTS, encryption?.texts),
+    [encryption?.texts]
+  );
+  const logo = (
+    <ProgramLogo glyph={props.glyph} size={56} label={`${props.name} logosu`} />
+  );
+  const program = (
+    <ProgramStateProvider client={client}>
+      <FirstRunGate firstRun={props.firstRun}>
+        <NavigationProvider<Route> initial={initial}>
+          <Inner<Route> {...props} />
+        </NavigationProvider>
+      </FirstRunGate>
+    </ProgramStateProvider>
+  );
   // The page follows main's theme (light, dark or the system's), Ayarlar and the OS alike.
   useEffect(() => syncTheme(), []);
   return (
     <AppKitProvider {...(labels === undefined ? {} : { labels })}>
       <UpdateGate productName={props.name}>
-        <LicenseGate
-          programName={props.name}
-          logo={
-            <ProgramLogo
-              glyph={props.glyph}
-              size={56}
-              label={`${props.name} logosu`}
-            />
-          }
-        >
-          <ProgramStateProvider client={client}>
-            <FirstRunGate firstRun={props.firstRun}>
-              <NavigationProvider<Route> initial={initial}>
-                <Inner<Route> {...props} />
-              </NavigationProvider>
-            </FirstRunGate>
-          </ProgramStateProvider>
+        <LicenseGate programName={props.name} logo={logo}>
+          {encryption === undefined ? (
+            program
+          ) : (
+            <EncryptionGate
+              client={client}
+              programName={props.name}
+              logo={logo}
+              texts={texts}
+            >
+              {program}
+            </EncryptionGate>
+          )}
         </LicenseGate>
       </UpdateGate>
       <UpdateBanner />

@@ -106,16 +106,19 @@ vi.mock("electron", () => ({
   shell: m.shell,
   utilityProcess: m.utilityProcess,
 }));
-vi.mock("@handijitcom/data/node", () => ({
+vi.mock("@handijitcom/data/node", async (original) => ({
+  ...(await original<object>()),
   createCompanyRegistry: vi.fn(() => m.registry),
 }));
 vi.mock("@handijitcom/data/electron", () => ({
   createDataClient: vi.fn(
     (options: {
       spawn: () => unknown;
+      init: unknown;
       logger: { warn: (message: string) => void };
     }) => {
       options.spawn();
+      (m as { init?: unknown }).init = options.init;
       options.logger.warn("before the logger");
       return m.data;
     }
@@ -124,6 +127,16 @@ vi.mock("@handijitcom/data/electron", () => ({
 }));
 vi.mock("@handijitcom/electron/main", () => ({
   applyTestDataSwitch: vi.fn(),
+  createSecretStore: vi.fn(() => {
+    const kept = new Map<string, string>();
+    return {
+      read: async (name: string) =>
+        kept.has(name)
+          ? { status: "found", value: kept.get(name) }
+          : { status: "missing" },
+      set: async (name: string, value: string) => void kept.set(name, value),
+    };
+  }),
   createSettingsStore: vi.fn(
     async ({ schema }: { schema: { parse: (value: unknown) => object } }) =>
       m.store(schema.parse({}))
@@ -381,6 +394,102 @@ describe("startProgram", () => {
     expect(m.data.stop).toHaveBeenCalled();
   });
 
+  test("should open an encrypted file only once its code is on paper (7.5)", async () => {
+    const setup = vi.fn(async () => undefined);
+    const extension = vi.fn(() => ({}));
+    m.scheduler.start.mockClear();
+    m.data.request.mockClear();
+    await startProgram({
+      ...OPTIONS,
+      setup,
+      encryption: { databaseFile: "veri.db" },
+      extension: {
+        contract: { invoke: {}, events: {} },
+        handlers: extension as never,
+      },
+    });
+    expect(m.order).toEqual(["window", "license"]);
+    expect(setup).not.toHaveBeenCalled();
+    expect(m.scheduler.start).not.toHaveBeenCalled();
+    // Quitting on the code's screen: nothing is open, so nothing is backed up or waited for.
+    m.backup.atClose.mockClear();
+    m.app.quit.mockClear();
+    m.listeners.get("before-quit")?.({ preventDefault: vi.fn() });
+    await vi.waitFor(() => expect(m.app.quit).toHaveBeenCalled());
+    expect(m.backup.atClose).not.toHaveBeenCalled();
+
+    const { recoveryCode } = (await handlers()["encryption:state"]?.()) as {
+      recoveryCode: string;
+    };
+    const confirm = (code: string): unknown =>
+      handlers()["encryption:confirm-code"]?.({ typed: code.slice(-9) });
+    expect(await confirm(recoveryCode)).toMatchObject({
+      state: { status: "ready" },
+    });
+    expect(setup).toHaveBeenCalledWith(m.data);
+    expect(m.scheduler.start).toHaveBeenCalledTimes(1);
+    const given = vi.mocked(createProgramBackup).mock.lastCall?.[0] as {
+      dataKey: () => Promise<{ key: Uint8Array }>;
+    };
+    const { key } = await given.dataKey();
+    const { init } = m as unknown as { init: () => Promise<object> };
+    expect(await init()).toMatchObject({
+      type: "init",
+      dataDirectory: "/c1",
+      dataKey: { key },
+    });
+    const [extended] = extension.mock.lastCall as unknown as [
+      { dataKey: () => Promise<unknown> },
+    ];
+    expect(await extended.dataKey()).toMatchObject({ key });
+
+    // The renewed envelope goes to the open file; a file that did not open again is left.
+    const renew = async (): Promise<void> => {
+      const { recoveryCode: next } = (await handlers()[
+        "encryption:renew-code"
+      ]?.()) as {
+        recoveryCode: string;
+      };
+      expect(await confirm(next)).toMatchObject({ error: null });
+    };
+    await renew();
+    expect(m.data.request).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: "init", dataKey: expect.anything() })
+    );
+    m.data.stop.mockClear();
+    m.data.request.mockRejectedValueOnce(new Error("exit"));
+    await renew();
+    expect(m.data.stop).toHaveBeenCalledTimes(1);
+
+    const areUnknown = async (): Promise<unknown> =>
+      handlers()["backup:restore"]?.({ fileName: "a.zip" });
+    (m.backup.service as { restore?: unknown }).restore = async () => undefined;
+    m.data.request.mockResolvedValueOnce({ health: "ok" });
+    expect(await areUnknown()).toMatchObject({ areDisposalsUnknown: false });
+    m.data.request.mockRejectedValueOnce(new Error("exit"));
+    expect(await areUnknown()).toMatchObject({ areDisposalsUnknown: true });
+  });
+
+  test("should run the extension's last step at the quit and go on when it fails (7.5)", async () => {
+    const atQuit = vi.fn(async () => {
+      throw new Error("open elsewhere");
+    });
+    m.app.quit.mockClear();
+    m.backup.atClose.mockClear();
+    await startProgram({
+      ...OPTIONS,
+      extension: {
+        contract: { invoke: {}, events: {} },
+        handlers: () => ({}) as never,
+        atQuit,
+      },
+    });
+    m.listeners.get("before-quit")?.({ preventDefault: vi.fn() });
+    await vi.waitFor(() => expect(m.app.quit).toHaveBeenCalled());
+    expect(atQuit).toHaveBeenCalledTimes(1);
+    expect(m.backup.atClose).toHaveBeenCalledTimes(1);
+  });
+
   test("should quit even when closing fails", async () => {
     m.data.stop.mockRejectedValueOnce(new Error("busy"));
     m.app.quit.mockClear();
@@ -567,6 +676,7 @@ describe("@handijitcom/app-kit/program", () => {
         "BACKUP_JOB_ID",
         "MAX_IMPORT_ROWS",
         "OUTPUT_ERRORS",
+        "PLAIN_ENCRYPTION_HANDLERS",
         "createOperationCall",
         "createOperationJobs",
         "createOutputHandlers",
@@ -580,8 +690,10 @@ describe("@handijitcom/app-kit/program", () => {
         "documentPrintSchema",
         "DOCUMENT_CSP",
         "DOCUMENT_WINDOW_OPTIONS",
+        "ENCRYPTION_ERRORS",
         "createDocumentHandlers",
         "createProgramBackup",
+        "createProgramEncryption",
         "createProgramGuard",
         "createProgramHandlers",
         "createTestFaults",

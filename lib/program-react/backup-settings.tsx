@@ -16,8 +16,13 @@ import {
   UIVariant,
 } from "@handijitcom/ui";
 import type { DataTableColumn } from "@handijitcom/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
+
+import { EncryptionContext } from "./encryption/encryption-context";
+import { RecoveryCodeRenewal } from "./encryption/recovery-code-renewal";
+import { RestoreDialogs, useRestore } from "./encryption/restore";
+import { ENCRYPTION_TEXTS } from "./encryption/encryption-texts";
 
 const KIND_LABELS: Readonly<Record<ProgramBackupEntry["kind"], string>> = {
   automatic: "Otomatik",
@@ -34,7 +39,8 @@ const sizeOf = (bytes: number): string =>
 /**
  * Ayarlar > Yedekleme, the same in every program (ORTAK section 12): the automatic backup,
  * "Şimdi yedek al", the second folder (a USB disk), the backups taken and a restore. Backups stay
- * on this computer (ORTAK §12).
+ * on this computer (ORTAK §12). In an encrypted program (7.5) it says that a backup opens elsewhere
+ * only with the recovery code, restores one from a file, asking for that code, and renews it.
  */
 const BackupSettings = ({
   bridge,
@@ -49,6 +55,20 @@ const BackupSettings = ({
   const [notice, setNotice] = useState<string | null>(null);
   const [isWorking, setWorking] = useState(false);
   const [restoring, setRestoring] = useState<ProgramBackupEntry | null>(null);
+  const encryption = useContext(EncryptionContext);
+  const texts = encryption?.texts ?? ENCRYPTION_TEXTS;
+  const [warning, setWarning] = useState<string | null>(null);
+  const restore = useRestore({
+    client,
+    texts,
+    onRestored: async ({ areDisposalsUnknown, isFromElsewhere }) => {
+      await refresh();
+      setNotice(
+        isFromElsewhere ? texts.restoredElsewhere : "Yedek geri yüklendi."
+      );
+      setWarning(areDisposalsUnknown ? texts.disposalsUnknown : null);
+    },
+  });
   const refresh = async (): Promise<void> => {
     const [next, list] = await Promise.all([
       client.backups.settings(),
@@ -67,13 +87,17 @@ const BackupSettings = ({
         setError("Yedek bilgileri okunamadı. Programı yeniden açıp deneyin.")
     );
   }, [client]);
+  const clear = (): void => {
+    setError(null);
+    setNotice(null);
+    setWarning(null);
+  };
   const run = async (
     work: () => Promise<unknown>,
     done: string
   ): Promise<void> => {
     setWorking(true);
-    setError(null);
-    setNotice(null);
+    clear();
     try {
       await work();
       await refresh();
@@ -118,8 +142,14 @@ const BackupSettings = ({
   ];
   return (
     <div className="hd-app-backup">
-      {error === null ? null : <Alert tone="danger">{error}</Alert>}
+      {(error ?? restore.error) === null ? null : (
+        <Alert tone="danger">{error ?? restore.error}</Alert>
+      )}
       {notice === null ? null : <Alert tone="success">{notice}</Alert>}
+      {warning === null ? null : <Alert tone="warning">{warning}</Alert>}
+      {encryption === null ? null : (
+        <p className="hd-app-key__text">{texts.backupNote}</p>
+      )}
       <Switch
         label="Otomatik yedek al"
         hint="Program her gün bir kez ve kapanırken yedek alır."
@@ -157,6 +187,18 @@ const BackupSettings = ({
         >
           İkinci klasörü seç
         </Button>
+        {encryption === null ? null : (
+          <Button
+            variant={UIVariant.SECONDARY}
+            isLoading={restore.isWorking}
+            onClick={() => {
+              clear();
+              restore.ask();
+            }}
+          >
+            {texts.chooseBackup}
+          </Button>
+        )}
       </div>
       <DataTable<ProgramBackupEntry>
         label="Alınan yedekler"
@@ -176,12 +218,23 @@ const BackupSettings = ({
           // The dialog is open only while a backup is chosen.
           const entry = restoring as ProgramBackupEntry;
           setRestoring(null);
+          if (encryption !== null) {
+            clear();
+            await restore.run(entry.fileName);
+            return;
+          }
           await run(
             () => client.backups.restore(entry.fileName),
             "Yedek geri yüklendi."
           );
         }}
       />
+      {encryption === null ? null : (
+        <>
+          <RestoreDialogs restore={restore} texts={texts} />
+          <RecoveryCodeRenewal client={client} encryption={encryption} />
+        </>
+      )}
     </div>
   );
 };

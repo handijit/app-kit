@@ -5,6 +5,7 @@ import { bindSchedulerTray, createScheduler } from "@handijitcom/app-kit/main";
 import type { Job, Scheduler, StoredJob } from "@handijitcom/app-kit/main";
 import { createDataClient, forkDataProcess } from "@handijitcom/data/electron";
 import type { DataClient } from "@handijitcom/data/electron";
+import type { DataKey, DataRequest } from "@handijitcom/data";
 import { createCompanyRegistry } from "@handijitcom/data/node";
 import type {
   BackupService,
@@ -12,6 +13,7 @@ import type {
 } from "@handijitcom/data/node";
 import {
   applyTestDataSwitch,
+  createSecretStore,
   createSettingsStore,
   createTray,
   startApp,
@@ -41,6 +43,10 @@ import {
   PROGRAM_CONTRACT,
   seenSchema,
 } from "./program-contract";
+import {
+  createProgramEncryption,
+  PLAIN_ENCRYPTION_HANDLERS,
+} from "./program-encryption";
 import { createProgramGuard } from "./program-guard";
 import type { ProgramGuard } from "./program-guard";
 import { createProgramHandlers } from "./program-handlers";
@@ -75,6 +81,11 @@ type ProgramExtensionContext = {
    * refusal (name the channel in `writeChannels` so the guard treats it as a write).
    */
   readonly guard: ProgramGuard;
+  /**
+   * An encrypted program's key (7.5, `encryption`), for its attachment files; it waits until the
+   * user is past the recovery code. Absent in a program whose data is not encrypted.
+   */
+  readonly dataKey?: () => Promise<DataKey>;
 };
 
 /**
@@ -85,6 +96,8 @@ type ProgramExtensionContext = {
 type ProgramExtension<C extends Contract = Contract> = {
   readonly contract: C;
   readonly handlers: (context: ProgramExtensionContext) => Handlers<C>;
+  /** Runs at the quit, before the backup (7.5): the copies opened outside are cleared there. */
+  readonly atQuit?: () => Promise<void>;
 };
 
 /** What a program is: its identity, its data process, its license and its hooks. */
@@ -140,6 +153,13 @@ type ProgramOptions = {
    * open and before the first window; it runs at every start, so it keeps its own mark.
    */
   readonly setup?: (data: DataClient) => Promise<void>;
+  /**
+   * The data file is encrypted (7.5, a program that keeps health records; the engine's data host
+   * is `encrypted` too, and `ProgramFrame` takes `encryption`). The key is kept by the operating
+   * system (`@handijitcom/electron` 2.2). The data is opened once the window is up and the user has
+   * the recovery code: `setup` and the jobs run then. `databaseFile`: the data host's file name.
+   */
+  readonly encryption?: { readonly databaseFile: string };
   /** The first company's name, when the installation has none. Default "Firmam". */
   readonly firstCompanyName?: string;
   /** The company's time zone, for the scheduler. Default `Europe/Istanbul`. */
@@ -214,16 +234,42 @@ const startProgram = async (
     log.error("program", { cause: String(cause) });
   };
 
+  const init: Extract<DataRequest, { type: "init" }> = {
+    type: "init",
+    dataDirectory: folders.folder,
+    backupDirectory: folders.backups,
+  };
+  // What is opened once the key is there: with a plain file, before the window.
+  let openData: () => Promise<void>;
+  const encryption =
+    options.encryption === undefined
+      ? null
+      : createProgramEncryption({
+          vault: createSecretStore(),
+          dataFile: join(folders.folder, options.encryption.databaseFile),
+          open: async () => {
+            await openData();
+            await ready().scheduler.start();
+          },
+          rekey: async (dataKey) => {
+            // A process that could not open the file again is left; the next one opens it.
+            await data.request({ ...init, dataKey }).catch(async (cause) => {
+              onError(cause);
+              await data.stop();
+            });
+          },
+          onError,
+        });
+
   const data = createDataClient({
     spawn: () =>
       forkDataProcess(utilityProcess, paths.dataProcess, {
         serviceName: `${name} veri`,
       }),
-    init: {
-      type: "init",
-      dataDirectory: folders.folder,
-      backupDirectory: folders.backups,
-    },
+    init:
+      encryption === null
+        ? init
+        : async () => ({ ...init, dataKey: await encryption.key() }),
     logger: log,
   });
   // Nothing is awaited before `startApp`: its scheme registration must come before `ready`.
@@ -275,8 +321,10 @@ const startProgram = async (
         dialog,
         folders,
         guard,
+        ...(encryption === null ? {} : { dataKey: encryption.key }),
       };
       return {
+        ...(encryption?.handlers ?? PLAIN_ENCRYPTION_HANDLERS),
         // 7.2: the outputs, the export and an import's spreadsheet. They come first, so an engine
         // that brings its own channels of the same names keeps them.
         ...createOutputHandlers({
@@ -320,6 +368,17 @@ const startProgram = async (
           guard,
           dialog,
           window: () => started.showWindow(),
+          ...(encryption === null
+            ? {}
+            : {
+                encryption: {
+                  isSound: () =>
+                    data.request<{ health: string }>({ type: "manifest" }).then(
+                      ({ health }) => health === "ok",
+                      () => false
+                    ),
+                },
+              }),
         }),
       };
     },
@@ -354,6 +413,7 @@ const startProgram = async (
         },
         settings,
         ...(attachments === undefined ? {} : { attachments }),
+        ...(encryption === null ? {} : { dataKey: encryption.key }),
         onError,
       });
       const scheduler = createScheduler({
@@ -370,16 +430,19 @@ const startProgram = async (
       parts = { settings, seen, backup, scheduler };
 
       registerLicenseIpc({ license, policy: started.policy });
-      await data.whenReady();
-      // Every program's file is its company (ORTAK section 1): a new file is set up as the
-      // registry's company before the program's own setup and the first window.
-      await data.request({
-        type: "op",
-        channel: COMPANY_CHANNELS.ensure,
-        input: { id: company.id, name: company.name },
-        actorId: null,
-      });
-      await options.setup?.(data);
+      openData = async () => {
+        await data.whenReady();
+        // Every program's file is its company (ORTAK section 1): a new file is set up as the
+        // registry's company before the program's own setup and the first screen.
+        await data.request({
+          type: "op",
+          channel: COMPANY_CHANNELS.ensure,
+          input: { id: company.id, name: company.name },
+          actorId: null,
+        });
+        await options.setup?.(data);
+      };
+      if (encryption === null) await openData();
       if (options.trayIcon !== undefined)
         bindSchedulerTray({
           scheduler,
@@ -390,13 +453,18 @@ const startProgram = async (
             onOpen: () => started.showWindow(),
           }),
         });
-      await scheduler.start();
+      if (encryption === null) await scheduler.start();
       options.updater?.(started);
     },
     // The license once the window is on screen: its gate covers the program until the stored
     // token is read (and, on a computer without one, until the key is entered).
+    // An encrypted file's key comes after it, for the same reason: the key store may ask.
     afterWindow: async () => {
-      await license.start();
+      try {
+        await license.start();
+      } finally {
+        await encryption?.start();
+      }
     },
   });
   if (context === null) return null;
@@ -410,8 +478,10 @@ const startProgram = async (
     event.preventDefault();
     isClosing = true;
     void (async () => {
+      await options.extension?.atQuit?.().catch(onError);
       await scheduler.stop();
-      await backup.atClose();
+      // Data that never opened has nothing to back up, and its key would be waited for.
+      if (encryption?.isOpen() !== false) await backup.atClose();
       await data.stop();
     })()
       .catch(onError)

@@ -22,6 +22,16 @@ export {
   DOCUMENT_WINDOW_OPTIONS,
 } from "./program/program-documents";
 export type {
+  EncryptionChannel,
+  ProgramEncryption,
+  ProgramEncryptionOptions,
+} from "./program/program-encryption";
+export {
+  createProgramEncryption,
+  ENCRYPTION_ERRORS,
+  PLAIN_ENCRYPTION_HANDLERS,
+} from "./program/program-encryption";
+export type {
   GuardLicense,
   ProgramGuard,
   ProgramGuardOptions,

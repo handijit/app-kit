@@ -110,6 +110,44 @@ type ProgramSheets = ProgramSavedFile & {
   }[];
 };
 
+/**
+ * Where an encrypted program's key and data stand (7.5): `off` a program whose data is not
+ * encrypted; `new-code` the recovery code to show and print, the data not open yet; `needs-code`
+ * data this computer's key does not open; `failed` why it could not be opened.
+ */
+type ProgramEncryptionState =
+  | { readonly status: "off" }
+  | {
+      readonly status: "ready";
+      /** The computer's memory may not suffice for a file this large. */
+      readonly isMemoryLow: boolean;
+    }
+  | { readonly status: "new-code"; readonly recoveryCode: string }
+  | { readonly status: "needs-code" }
+  | {
+      readonly status: "failed";
+      readonly reason: "key-store" | "memory" | "damaged" | "other";
+      readonly message: string;
+    };
+
+/** An action on the key: why it was refused (null: it was not) and where things stand now. */
+type ProgramEncryptionAnswer = {
+  readonly error: string | null;
+  readonly state: ProgramEncryptionState;
+};
+
+/** A renewed recovery code to show; null while the data is not open. */
+type ProgramRecoveryCode = { readonly recoveryCode: string | null };
+
+/** How a restore ended. */
+type ProgramRestoreAnswer = {
+  readonly restored: boolean;
+  /** An encrypted program (7.5): why it did not, `RECOVERY_CODE_…` when a code is asked for. */
+  readonly refusal?: { readonly code: string; readonly message: string };
+  /** An encrypted program: who was destroyed after the backup is not known. */
+  readonly areDisposalsUnknown?: boolean;
+};
+
 /** The page's `window.desktop`, as `@handijitcom/electron`'s preload exposes it. */
 type ProgramBridge = {
   readonly invoke: (channel: string, input?: unknown) => Promise<unknown>;
@@ -135,10 +173,14 @@ type ProgramClient = {
   readonly backups: {
     readonly list: () => Promise<readonly ProgramBackupEntry[]>;
     readonly create: () => Promise<ProgramBackupEntry>;
-    /** Restores the named backup, or one the user picks in the system dialog. */
+    /**
+     * Restores the named backup, or one the user picks in the system dialog. With a recovery code
+     * (7.5) and no name: the backup main just asked that code for.
+     */
     readonly restore: (
-      fileName?: string
-    ) => Promise<{ readonly restored: boolean }>;
+      fileName?: string,
+      recoveryCode?: string
+    ) => Promise<ProgramRestoreAnswer>;
     readonly settings: () => Promise<ProgramBackupSettings>;
     readonly saveSettings: (patch: {
       readonly autoEnabled?: boolean;
@@ -146,6 +188,18 @@ type ProgramClient = {
       readonly extraFolder?: null;
     }) => Promise<ProgramBackupSettings>;
     readonly chooseFolder: () => Promise<ProgramBackupSettings>;
+  };
+  /** 7.5: the key of an encrypted data file; `state` waits until there is something to show. */
+  readonly encryption: {
+    readonly state: () => Promise<ProgramEncryptionState>;
+    /** Says the shown code is on paper: its last letters, typed from there. */
+    readonly confirmCode: (typed: string) => Promise<ProgramEncryptionAnswer>;
+    /** Opens the data of another computer with the code printed there. */
+    readonly unlock: (recoveryCode: string) => Promise<ProgramEncryptionAnswer>;
+    readonly retry: () => Promise<ProgramEncryptionState>;
+    /** A new code to show; it counts once `confirmCode` took it, the old one until then. */
+    readonly renewCode: () => Promise<ProgramRecoveryCode>;
+    readonly cancelRenewal: () => Promise<boolean>;
   };
   readonly documents: {
     /** The system's print dialog; `printed` false and no error: the user cancelled. */
@@ -249,11 +303,22 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
     backups: {
       list: () => invoke("backup:list"),
       create: () => invoke("backup:create"),
-      restore: (fileName) =>
-        invoke("backup:restore", fileName === undefined ? {} : { fileName }),
+      restore: (fileName, recoveryCode) =>
+        invoke("backup:restore", {
+          ...(fileName === undefined ? {} : { fileName }),
+          ...(recoveryCode === undefined ? {} : { recoveryCode }),
+        }),
       settings: () => invoke("backup:settings"),
       saveSettings: (patch) => invoke("backup:save-settings", patch),
       chooseFolder: () => invoke("backup:choose-folder"),
+    },
+    encryption: {
+      state: () => invoke("encryption:state"),
+      confirmCode: (typed) => invoke("encryption:confirm-code", { typed }),
+      unlock: (recoveryCode) => invoke("encryption:unlock", { recoveryCode }),
+      retry: () => invoke("encryption:retry"),
+      renewCode: () => invoke("encryption:renew-code"),
+      cancelRenewal: () => invoke("encryption:cancel-renewal"),
     },
     documents: {
       print: (document) => invoke("document:print", document),
@@ -285,9 +350,13 @@ export type {
   ProgramBackupSettings,
   ProgramBridge,
   ProgramClient,
+  ProgramEncryptionAnswer,
+  ProgramEncryptionState,
   ProgramInfo,
   ProgramOutputItem,
   ProgramPrintable,
+  ProgramRecoveryCode,
+  ProgramRestoreAnswer,
   ProgramSavedFile,
   ProgramSheets,
   ProgramWhatsAppAnswer,

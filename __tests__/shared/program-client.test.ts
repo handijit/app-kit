@@ -20,6 +20,13 @@ describe("createProgramClient", () => {
     await client.backups.create();
     await client.backups.restore();
     await client.backups.restore("a.zip");
+    await client.backups.restore(undefined, "AAAA");
+    await client.encryption.state();
+    await client.encryption.confirmCode("BBBB");
+    await client.encryption.unlock("AAAA");
+    await client.encryption.retry();
+    await client.encryption.renewCode();
+    await client.encryption.cancelRenewal();
     await client.backups.settings();
     await client.backups.saveSettings({ autoEnabled: false });
     await client.backups.chooseFolder();
@@ -38,6 +45,13 @@ describe("createProgramClient", () => {
       ["backup:create"],
       ["backup:restore", {}],
       ["backup:restore", { fileName: "a.zip" }],
+      ["backup:restore", { recoveryCode: "AAAA" }],
+      ["encryption:state"],
+      ["encryption:confirm-code", { typed: "BBBB" }],
+      ["encryption:unlock", { recoveryCode: "AAAA" }],
+      ["encryption:retry"],
+      ["encryption:renew-code"],
+      ["encryption:cancel-renewal"],
       ["backup:settings"],
       ["backup:save-settings", { autoEnabled: false }],
       ["backup:choose-folder"],

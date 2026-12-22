@@ -1,3 +1,4 @@
+import { DataError } from "@handijitcom/data";
 import { describe, expect, test, vi } from "vitest";
 
 import { createProgramHandlers } from "../../lib/program/program-handlers";
@@ -22,14 +23,17 @@ const setup = (
   chosen: { canceled: boolean; filePaths: string[] } = {
     canceled: false,
     filePaths: ["/x/y.zip"],
-  }
+  },
+  encryption?: { isSound: () => Promise<boolean> }
 ) => {
   const data = { request: vi.fn(async () => ({ ok: true, value: [] })) };
   const backup = {
     directory: "/b",
     list: vi.fn(async () => [ENTRY]),
     create: vi.fn(async () => ENTRY),
-    restore: vi.fn(async () => undefined),
+    restore: vi.fn<(...args: unknown[]) => Promise<unknown>>(
+      async () => undefined
+    ),
   };
   const settings = {
     get: vi.fn(() => SETTINGS),
@@ -70,6 +74,7 @@ const setup = (
     guard: guard as never,
     dialog,
     window: () => "window",
+    ...(encryption === undefined ? {} : { encryption }),
   });
   const event = {} as never;
   return {
@@ -220,6 +225,55 @@ describe("createProgramHandlers", () => {
         "backup:restore"
       ]({}, {} as never)
     ).toEqual({ restored: false });
+  });
+
+  test("should ask for another computer's code, keep the file's path in main and tell what is unknown (7.5)", async () => {
+    const isSound = vi.fn(async () => true);
+    const { handlers, backup, event } = setup(undefined, { isSound });
+    const restore = handlers["backup:restore"];
+    backup.restore.mockRejectedValueOnce(
+      new DataError("Kod gerekli.", "RECOVERY_CODE_NEEDED")
+    );
+    expect(await restore({}, event)).toEqual({
+      restored: false,
+      refusal: { code: "RECOVERY_CODE_NEEDED", message: "Kod gerekli." },
+    });
+    backup.restore.mockRejectedValueOnce(
+      new DataError("Kod yanlış.", "RECOVERY_CODE_WRONG")
+    );
+    expect(await restore({ recoveryCode: "A" }, event)).toMatchObject({
+      refusal: { code: "RECOVERY_CODE_WRONG" },
+    });
+    expect(await restore({ recoveryCode: "B" }, event)).toEqual({
+      restored: true,
+      areDisposalsUnknown: true,
+    });
+    expect(backup.restore).toHaveBeenLastCalledWith("/x/y.zip", {
+      recoveryCode: "B",
+    });
+    // The asked file is forgotten once restored.
+    expect(await restore({ recoveryCode: "B" }, event)).toEqual({
+      restored: false,
+    });
+    expect(await restore({ fileName: "a.zip" }, event)).toEqual({
+      restored: true,
+      areDisposalsUnknown: false,
+    });
+    isSound.mockResolvedValueOnce(false);
+    expect(await restore({ fileName: "a.zip" }, event)).toEqual({
+      restored: true,
+      areDisposalsUnknown: true,
+    });
+    backup.restore.mockRejectedValueOnce(
+      new DataError("Yedek bozuk.", "BACKUP_INVALID")
+    );
+    expect(await restore({ fileName: "a.zip" }, event)).toMatchObject({
+      refusal: { message: "Yedek bozuk." },
+    });
+    for (const fault of [new DataError("x", "DATA_ERROR"), new Error("x")]) {
+      backup.restore.mockRejectedValueOnce(fault);
+      await expect(restore({ fileName: "a.zip" }, event)).rejects.toBe(fault);
+    }
   });
 
   test("should read and change the backup settings and the second folder", async () => {

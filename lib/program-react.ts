@@ -9,6 +9,7 @@ export {
 } from "./program-react/program-frame";
 export { CompanyLogoSettings } from "./program-react/company-logo-settings";
 export { BackupSettings } from "./program-react/backup-settings";
+export { ENCRYPTION_TEXTS } from "./program-react/encryption/encryption-texts";
 export {
   LICENSE_SECTION,
   LicenseSettingsSection,

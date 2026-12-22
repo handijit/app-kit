@@ -29,6 +29,8 @@ type ProgramBackupOptions = {
   readonly attachments?: BackupServiceOptions<
     Record<string, unknown>
   >["attachments"];
+  /** The key of an encrypted data file (7.5): every part of a backup is then encrypted. */
+  readonly dataKey?: BackupServiceOptions<Record<string, unknown>>["dataKey"];
   readonly onError: (cause: unknown) => void;
   readonly now?: () => number;
 };
@@ -58,6 +60,7 @@ const createProgramBackup = ({
   program,
   settings,
   attachments,
+  dataKey,
   onError,
   now,
 }: ProgramBackupOptions): ProgramBackup => {
@@ -68,6 +71,7 @@ const createProgramBackup = ({
     extension: "zip",
     settings,
     ...(attachments === undefined ? {} : { attachments }),
+    ...(dataKey === undefined ? {} : { dataKey }),
     ...(now === undefined ? {} : { now }),
   });
   let last: Promise<unknown> = Promise.resolve();

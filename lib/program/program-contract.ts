@@ -64,6 +64,25 @@ const savedFileSchema = z.object({
   error: z.string().nullable(),
 });
 
+/** Where an encrypted program's key and data stand (7.5); `off`: the data is not encrypted. */
+const encryptionStateSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("off") }),
+  z.object({ status: z.literal("ready"), isMemoryLow: z.boolean() }),
+  z.object({ status: z.literal("new-code"), recoveryCode: z.string() }),
+  z.object({ status: z.literal("needs-code") }),
+  z.object({
+    status: z.literal("failed"),
+    reason: z.enum(["key-store", "memory", "damaged", "other"]),
+    message: z.string(),
+  }),
+]);
+const encryptionAnswerSchema = z.object({
+  error: z.string().nullable(),
+  state: encryptionStateSchema,
+});
+/** A recovery code as a person types it: any length up to a limit, its reading is main's. */
+const typedCodeSchema = z.string().max(200);
+
 /** What the user has seen and closed, per installation. */
 const seenSchema = z.object({ seen: z.array(z.string()).default([]) });
 
@@ -96,9 +115,33 @@ const PROGRAM_CONTRACT = defineContract({
     "backup:list": { output: z.array(backupEntrySchema) },
     "backup:create": { output: backupEntrySchema },
     "backup:restore": {
-      input: z.object({ fileName: z.string().min(1).optional() }),
-      output: z.object({ restored: z.boolean() }),
+      input: z.object({
+        fileName: z.string().min(1).optional(),
+        /** 7.5, an encrypted program: the code of the backup main asked it for. */
+        recoveryCode: typedCodeSchema.optional(),
+      }),
+      output: z.object({
+        restored: z.boolean(),
+        // 7.5, an encrypted program only: why not, and what a restore cannot know.
+        refusal: z.object({ code: z.string(), message: z.string() }).optional(),
+        areDisposalsUnknown: z.boolean().optional(),
+      }),
     },
+    // 7.5: an encrypted program's key: its first start, another computer, a renewed code.
+    "encryption:state": { output: encryptionStateSchema },
+    "encryption:confirm-code": {
+      input: z.object({ typed: typedCodeSchema }),
+      output: encryptionAnswerSchema,
+    },
+    "encryption:unlock": {
+      input: z.object({ recoveryCode: typedCodeSchema }),
+      output: encryptionAnswerSchema,
+    },
+    "encryption:retry": { output: encryptionStateSchema },
+    "encryption:renew-code": {
+      output: z.object({ recoveryCode: z.string().nullable() }),
+    },
+    "encryption:cancel-renewal": { output: z.boolean() },
     "backup:settings": { output: backupSettingsSchema },
     "backup:save-settings": {
       input: z.object({

@@ -232,6 +232,7 @@ const REACT = [
 
 const PROGRAM_REACT = [
   "BackupSettings",
+  "ENCRYPTION_TEXTS",
   "CompanyLogoSettings",
   "TOUR_OFFER_SEEN",
   "FIRST_RUN_SEEN",

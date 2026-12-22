@@ -6,6 +6,24 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.5.0] - 2026-12-22
+
+### Added
+
+- `startProgram({ encryption: { databaseFile } })` and `ProgramFrame`'s `encryption`: a program whose data
+  file is encrypted. The recovery code of the first start is shown, printed and typed back before the
+  data opens; another computer's data or backup asks for its code; a refused key store, a damaged
+  file and too little memory are said with the way on; Ayarlar > Yedekleme speaks of the code, restores
+  from a file and renews the code. Needs `@handijitcom/electron` 2.2. Without the option nothing
+  changes.
+- `client.encryption`, `client.backups.restore(fileName?, recoveryCode?)` with `refusal` and
+  `areDisposalsUnknown`; `ENCRYPTION_TEXTS`; `createProgramEncryption`, `ENCRYPTION_ERRORS`.
+- `ProgramExtensionContext.dataKey` for attachment files, and `ProgramExtension.atQuit`.
+
+### Changed
+
+- `@handijitcom/data` 2.10 or later.
+
 ## [7.4.1] - 2026-12-22
 
 ### Fixed
