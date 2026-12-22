@@ -1,6 +1,6 @@
 import { basename, extname, join } from "node:path";
 
-import { wireCell } from "@handijitcom/data";
+import { wireRows } from "@handijitcom/data";
 import type { ReadResult } from "@handijitcom/data";
 import { exportTables } from "@handijitcom/data/sheet";
 import type { Handlers } from "@handijitcom/electron/main";
@@ -246,7 +246,7 @@ const createOutputHandlers = <Window>({
         () => exportTables(tables.value as never, "xlsx")
       );
     },
-    "transfer:read-sheet": async () => {
+    "transfer:read-sheet": async (options) => {
       const chosen = await dialog.showOpenDialog(window(), {
         title: "İçe aktarılacak dosyayı seçin",
         filters: [
@@ -266,7 +266,9 @@ const createOutputHandlers = <Window>({
         sheets: read.ok
           ? read.sheets.map((sheet) => ({
               name: sheet.name,
-              rows: sheet.rows.map((cells) => cells.map(wireCell)),
+              rows: wireRows(sheet.rows, {
+                withTime: options?.withTime === true,
+              }),
             }))
           : [],
         error: read.ok ? null : read.message,

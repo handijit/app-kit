@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.2.0] - 2026-12-22
+
+### Added
+
+- `client.transfer.readSheet({ withTime: true })`: a column of real date-time cells keeps its times
+  (a toll file's passages), midnight too. Without it every date is its day, as before. Asks for
+  `@handijitcom/data` 2.14.
+
 ## [8.1.1] - 2026-12-22
 
 ### Fixed

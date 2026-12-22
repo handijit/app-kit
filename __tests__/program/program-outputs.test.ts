@@ -332,6 +332,42 @@ describe("transfer", () => {
     });
   });
 
+  test("should keep a date's time only where it is asked for", async () => {
+    const at = (text: string): Date => new Date(`${text}Z`);
+    const { run } = setup({
+      "read-sheet": {
+        ok: true,
+        sheets: [
+          {
+            name: "HGS",
+            rows: [
+              ["Geçiş", "Vade"],
+              [at("2026-12-22T14:30:15"), at("2026-12-30T00:00:00")],
+              [at("2026-12-23T00:00:00"), at("2026-12-31T00:00:00")],
+            ],
+          },
+        ],
+      },
+    });
+    const rowsOf = async (options?: { withTime?: boolean }) =>
+      (
+        (await run("transfer:read-sheet", options)) as {
+          sheets: { rows: unknown[][] }[];
+        }
+      ).sheets[0]?.rows.slice(1);
+    const days = [
+      ["2026-12-22", "2026-12-30"],
+      ["2026-12-23", "2026-12-31"],
+    ];
+    expect(await rowsOf()).toEqual(days);
+    expect(await rowsOf({})).toEqual(days);
+    expect(await rowsOf({ withTime: false })).toEqual(days);
+    expect(await rowsOf({ withTime: true })).toEqual([
+      ["2026-12-22T14:30:15", "2026-12-30"],
+      ["2026-12-23T00:00:00", "2026-12-31"],
+    ]);
+  });
+
   test("should answer an unreadable file's sentence and nothing for a closed dialog", async () => {
     const broken = setup({
       "read-sheet": { ok: false, message: "Dosya parolalı." },

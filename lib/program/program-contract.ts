@@ -240,6 +240,7 @@ const PROGRAM_CONTRACT = defineContract({
       output: savedFileSchema,
     },
     "transfer:read-sheet": {
+      input: z.object({ withTime: z.boolean().optional() }).optional(),
       output: savedFileSchema.extend({
         sheets: z.array(
           z.object({

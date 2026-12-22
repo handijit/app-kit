@@ -40,6 +40,7 @@ describe("createProgramClient", () => {
     await client.transfer.exportExcel();
     await client.transfer.exportExcel(["party"]);
     await client.transfer.readSheet();
+    await client.transfer.readSheet({ withTime: true });
     expect(invoke.mock.calls).toEqual([
       ["program:invoke", { channel: "records:list", input: { limit: 5 } }],
       ["program:info"],
@@ -66,6 +67,7 @@ describe("createProgramClient", () => {
       ["transfer:export-excel", {}],
       ["transfer:export-excel", { kinds: ["party"] }],
       ["transfer:read-sheet"],
+      ["transfer:read-sheet", { withTime: true }],
     ]);
     for (const channel of new Set(invoke.mock.calls.map(([name]) => name)))
       expect(Object.keys(PROGRAM_CHANNELS.invoke)).toContain(channel);

@@ -275,8 +275,13 @@ type ProgramClient = {
     readonly exportExcel: (
       kinds?: readonly string[]
     ) => Promise<ProgramSavedFile>;
-    /** A spreadsheet the user picks, read for an import's dry run. */
-    readonly readSheet: () => Promise<ProgramSheets>;
+    /**
+     * A spreadsheet the user picks, read for an import's dry run. A date cell is its day; with
+     * `withTime` (8.2) a column of moments keeps its times (`2026-03-05T14:30:00`, data's `wireRows`).
+     */
+    readonly readSheet: (options?: {
+      readonly withTime?: boolean;
+    }) => Promise<ProgramSheets>;
   };
   readonly whatsapp: {
     /**
@@ -373,7 +378,10 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
     transfer: {
       exportExcel: (kinds) =>
         invoke("transfer:export-excel", kinds === undefined ? {} : { kinds }),
-      readSheet: () => invoke("transfer:read-sheet"),
+      readSheet: (options) =>
+        options === undefined
+          ? invoke("transfer:read-sheet")
+          : invoke("transfer:read-sheet", options),
     },
     whatsapp: {
       open: (message) => invoke("external:whatsapp", message),
