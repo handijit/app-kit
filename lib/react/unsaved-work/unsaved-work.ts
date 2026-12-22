@@ -11,7 +11,11 @@ let dirtyScreens = 0;
 /** Whether a screen on view holds unsaved changes. */
 const hasUnsavedWork = (): boolean => dirtyScreens > 0;
 
-/** Counts a screen's unsaved changes while `isDirty` (`useLeaveGuard` calls it). */
+/**
+ * Counts a screen's unsaved changes while `isDirty` (`useLeaveGuard` calls it). Alone it asks only at
+ * the window's close: the menu and Back drop the changes. A screen that is typed into draws
+ * `LeaveQuestion` instead, which counts them too.
+ */
 const useUnsavedWork = (isDirty: boolean): void => {
   useEffect(() => {
     if (!isDirty) return undefined;

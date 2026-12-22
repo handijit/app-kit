@@ -144,6 +144,7 @@ const REACT = [
   "KANBAN_KEYS",
   "KanbanBoard",
   "KeyboardMap",
+  "LeaveQuestion",
   "ListDetail",
   "ListPage",
   "NavigationProvider",

@@ -667,6 +667,13 @@ so give both.
 A plan of hours that has no use for a view leaves it out (8.1): `views={["week"]}` draws no picker
 and binds no key of the others; list its keys with `calendarKeys(["week"])`.
 
+### A screen that keeps a draft (8.4)
+
+`<LeaveQuestion isDirty={isDirty} />` anywhere in the screen asks before the menu, Back, a shortcut, the
+palette, the window's close or a change of `RecordPage`'s tab drops what was typed. `useUnsavedWork(isDirty)` alone asks only at the
+window's close. `RecordForm`, `RulesPanel`, `SettingsPage` and `Wizard` ask by themselves. After a save
+that also leaves the screen, clear the draft first: a dirty screen asks.
+
 ### Unsaved work at the close (8.1)
 
 `ProgramFrame` tells main whether a screen holds unsaved changes (`useLeaveGuard`, `RecordForm`,

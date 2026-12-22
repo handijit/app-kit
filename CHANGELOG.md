@@ -6,6 +6,19 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.4.0] - 2026-12-22
+
+### Added
+
+- `LeaveQuestion`: a screen that keeps a draft of its own asks before the menu, Back, a shortcut, the
+  palette or the window's close drops it. Screens that called `useUnsavedWork` alone asked only at the
+  window's close and lost the draft on every other way out.
+
+### Fixed
+
+- `RecordPage`: a change of tab dropped what was typed in the tab on view without a word; it asks when
+  the draft in it draws `LeaveQuestion`. A draft kept above the tabs stays and is not asked about.
+
 ## [8.3.0] - 2026-12-22
 
 ### Added

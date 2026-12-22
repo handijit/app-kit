@@ -5,6 +5,7 @@ import type {
   RecordStage,
   StatusTone,
 } from "@handijitcom/ui";
+import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { CardScope, ContentCard } from "../layout/content-card";
@@ -12,6 +13,7 @@ import { PatternState } from "../patterns/pattern-state";
 import { useAppKit } from "../provider/app-kit-provider";
 import { useWriteLock } from "../read-only/write-lock";
 import { ShellBar } from "../shell/shell-bar";
+import { TabDraftContext, useTabLeave } from "../unsaved-work/leave-question";
 
 /**
  * An action of the record (7.3): `isWrite` greys it with the reason while the program is
@@ -108,6 +110,12 @@ const RecordPage = ({
   const { labels } = useAppKit();
   const words = labels.templates.record;
   const lock = useWriteLock();
+  // The page keeps the tab itself when the program does not: a change may have to be asked about.
+  const [ownTabId, setOwnTabId] = useState<string | undefined>(undefined);
+  const leave = useTabLeave((id) => {
+    setOwnTabId(id);
+    onTabChange?.(id);
+  });
   const layoutOf = (tab: RecordTab): ReactElement => (
     <div
       className="hd-record__layout"
@@ -158,20 +166,23 @@ const RecordPage = ({
           // 4.1: one tab is nothing to choose between (TASARIM §3: 2–7); its content alone.
           layoutOf(tabs[0] as RecordTab)
         ) : (
-          <Tabs
-            ariaLabel={words.tabs}
-            size="lg"
-            items={tabs.map((tab) => ({
-              id: tab.id,
-              label: tab.label,
-              count: tab.count,
-              content: layoutOf(tab),
-            }))}
-            activeId={activeTabId}
-            onChange={onTabChange}
-          />
+          <TabDraftContext.Provider value={leave.register}>
+            <Tabs
+              ariaLabel={words.tabs}
+              size="lg"
+              items={tabs.map((tab) => ({
+                id: tab.id,
+                label: tab.label,
+                count: tab.count,
+                content: layoutOf(tab),
+              }))}
+              activeId={activeTabId ?? ownTabId ?? tabs[0]?.id}
+              onChange={leave.change}
+            />
+          </TabDraftContext.Provider>
         )}
       </PatternState>
+      {leave.question}
     </section>
   );
 };

@@ -12,10 +12,14 @@ import {
   answerLossQuestion,
   askBeforeLosingWork,
   hasUnsavedWork,
+  LeaveQuestion,
+  NavigationProvider,
+  RecordPage,
   resetLossAcceptance,
   signInKeepingWork,
   UnsavedWorkGuard,
   useLossQuestion,
+  useNavigation,
   useUnsavedWork,
 } from "../../lib/react";
 import { violationsInBothThemes } from "../support/dom";
@@ -43,6 +47,49 @@ afterEach(() => {
     answerLossQuestion(false);
   });
   resetLossAcceptance();
+});
+
+/** A screen of its own draft with the menu beside it. */
+const Drafting = ({ isDirty }: { isDirty: boolean }) => {
+  const { navigate, route } = useNavigation<{ view: string }>();
+  return (
+    <>
+      <button onClick={() => navigate({ view: "menu" })}>Menü</button>
+      <p>{route.view}</p>
+      <LeaveQuestion isDirty={isDirty} />
+    </>
+  );
+};
+
+describe("LeaveQuestion", () => {
+  const open = (isDirty: boolean) =>
+    render(
+      <AppKitProvider>
+        <NavigationProvider initial={{ view: "note" }}>
+          <Drafting isDirty={isDirty} />
+        </NavigationProvider>
+      </AppKitProvider>
+    );
+
+  test("should ask before the menu drops a draft, and leave only on the answer", () => {
+    open(true);
+    expect(hasUnsavedWork()).toBe(true);
+    fireEvent.click(screen.getByText("Menü"));
+    screen.getByText("note");
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    screen.getByText("note");
+    fireEvent.click(screen.getByText("Menü"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Kaydetmeden devam et" })
+    );
+    screen.getByText("menu");
+  });
+
+  test("should let a clean screen go", () => {
+    open(false);
+    fireEvent.click(screen.getByText("Menü"));
+    screen.getByText("menu");
+  });
 });
 
 describe("useUnsavedWork", () => {
@@ -258,5 +305,55 @@ describe("UnsavedWorkGuard", () => {
     render(<Work isDirty />);
     unmount();
     expect(unload().defaultPrevented).toBe(false);
+  });
+});
+
+describe("RecordPage with a draft in a tab", () => {
+  const Record = ({
+    isDirty,
+    onTabChange,
+  }: {
+    isDirty: boolean;
+    onTabChange?: (id: string) => void;
+  }) => (
+    <AppKitProvider>
+      <NavigationProvider initial={{ view: "record" }}>
+        <RecordPage
+          title="Kayıt"
+          tabs={[
+            {
+              id: "form",
+              label: "Form",
+              content: <LeaveQuestion isDirty={isDirty} />,
+            },
+            { id: "past", label: "Geçmiş", content: <p>eskiler</p> },
+          ]}
+          {...(onTabChange === undefined ? {} : { onTabChange })}
+        />
+      </NavigationProvider>
+    </AppKitProvider>
+  );
+  const past = () => screen.getByRole("tab", { name: "Geçmiş" });
+
+  test("should ask before a change of tab drops it", () => {
+    const onTabChange = vi.fn();
+    render(<Record isDirty onTabChange={onTabChange} />);
+    fireEvent.click(past());
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    expect(screen.queryByText("eskiler")).toBeNull();
+    expect(onTabChange).not.toHaveBeenCalled();
+    fireEvent.click(past());
+    fireEvent.click(
+      screen.getByRole("button", { name: "Kaydetmeden devam et" })
+    );
+    screen.getByText("eskiler");
+    expect(onTabChange).toHaveBeenCalledWith("past");
+    expect(hasUnsavedWork()).toBe(false);
+  });
+
+  test("should change the tab of a clean one at once", () => {
+    render(<Record isDirty={false} />);
+    fireEvent.click(past());
+    screen.getByText("eskiler");
   });
 });

@@ -316,7 +316,7 @@ export {
   useHasUnsavedWork,
   useUnsavedWork,
 } from "./react/unsaved-work/unsaved-work";
-export { useInPanel } from "./react/unsaved-work/leave-question";
+export { LeaveQuestion, useInPanel } from "./react/unsaved-work/leave-question";
 export { UnsavedWorkGuard } from "./react/unsaved-work/unsaved-work-guard";
 export type { ContextualTipProps } from "./react/onboarding/contextual-tip";
 export { ContextualTip } from "./react/onboarding/contextual-tip";
