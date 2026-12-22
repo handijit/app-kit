@@ -152,9 +152,10 @@ html[data-platform="mac"] .hd-app-shell__brand {
 .hd-page__head {
   display: flex;
   flex-shrink: 0;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--hd-space-4);
+  min-height: 40px;
 }
 
 .hd-page__heading {
@@ -202,19 +203,18 @@ html[data-platform="mac"] .hd-app-shell__brand {
   margin: 0;
   overflow: hidden;
   font-family: var(--hd-font-display);
-  font-size: var(--hd-type-h3-size);
-  font-weight: var(--hd-type-h3-weight);
-  font-stretch: var(--hd-type-h3-stretch);
-  letter-spacing: var(--hd-type-h3-letter-spacing);
-  line-height: 1.25;
+  font-size: var(--hd-type-title-2-size);
+  font-weight: var(--hd-type-title-2-weight);
+  letter-spacing: var(--hd-type-title-2-letter-spacing);
+  line-height: var(--hd-type-title-2-line-height);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .hd-page__subtitle {
-  margin: 2px 0 0;
-  color: var(--hd-text-2);
-  font-size: var(--hd-type-small-size);
+  margin: calc(var(--hd-space-1) + 2px) 0 0;
+  color: var(--hd-neutral-fg);
+  font-size: var(--hd-type-title-5-size);
 }
 
 .hd-page__actions {
@@ -1962,6 +1962,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
   align-items: center;
   justify-content: space-between;
   gap: var(--hd-space-3);
+  min-height: 40px;
 }
 
 .hd-tpl__titles {
@@ -2156,11 +2157,9 @@ html[data-platform="mac"] .hd-app-shell__brand {
   color: var(--hd-neutral-fg);
 }
 
-/* The waiting row's state and step at the canvas's measures. */
+/* The waiting row's state is as wide as its word; the line beside it has the rest. */
 .hd-home__badge {
-  justify-content: center;
-  width: 120px;
-  box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .hd-home__action {
@@ -2284,12 +2283,14 @@ html[data-platform="mac"] .hd-app-shell__brand {
 }
 
 .hd-home__row-meta {
+  display: -webkit-box;
   flex: 1;
   min-width: 0;
+  margin-block: var(--hd-space-2);
   overflow: hidden;
   color: var(--hd-neutral-fg);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .hd-home__empty {
@@ -2307,10 +2308,6 @@ html[data-platform="mac"] .hd-app-shell__brand {
 /* List: title and its secondary actions, the status strip with the search, the table. */
 
 /* 8.0: a tab without actions keeps the head's height, or the tabs move under the pointer. */
-.hd-tpl--list > .hd-tpl__head {
-  min-height: 40px;
-}
-
 .hd-list__toolbar {
   display: flex;
   flex-wrap: wrap;

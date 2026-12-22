@@ -9,6 +9,7 @@ const PROGRAM_CHANNELS = Object.freeze({
     "program:info": true,
     "program:seen": true,
     "program:mark-seen": true,
+    "program:unsaved": true,
     "backup:list": true,
     "backup:sound": true,
     "backup:create": true,

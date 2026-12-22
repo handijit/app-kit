@@ -81,6 +81,8 @@ const GlobalSearch = <Hit extends SearchHit>({
   const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined
   );
+  /** Enter's question in flight; another text, Escape, leaving the box or a new Enter drops it. */
+  const asked = useRef(0);
   const latestSearch = useRef(search);
   useEffect(() => {
     latestSearch.current = search;
@@ -103,6 +105,7 @@ const GlobalSearch = <Hit extends SearchHit>({
     return () => {
       window.removeEventListener("keydown", onKey);
       clearTimeout(blurTimer.current);
+      asked.current += 1;
     };
   }, []);
 
@@ -159,8 +162,11 @@ const GlobalSearch = <Hit extends SearchHit>({
         return;
       }
       // The reader's Enter right after the code: the answer is asked now and its first hit opens.
+      asked.current += 1;
+      const question = asked.current;
       latestSearch.current(trimmed).then(
         (result) => {
+          if (question !== asked.current) return;
           const [first] = result;
           if (first !== undefined) open(first, isScanned);
           else {
@@ -170,12 +176,14 @@ const GlobalSearch = <Hit extends SearchHit>({
           }
         },
         () => {
+          if (question !== asked.current) return;
           setHits([]);
           setHitsFor(trimmed);
           setFailedFor(trimmed);
         }
       );
     } else if (event.key === "Escape") {
+      asked.current += 1;
       setQuery("");
       input.current?.blur();
     }
@@ -207,6 +215,7 @@ const GlobalSearch = <Hit extends SearchHit>({
           showList && hits[active] !== undefined ? optionId(active) : undefined
         }
         onChange={(event) => {
+          asked.current += 1;
           setQuery(event.target.value);
           setOpen(true);
         }}
@@ -215,6 +224,7 @@ const GlobalSearch = <Hit extends SearchHit>({
           setOpen(true);
         }}
         onBlur={() => {
+          asked.current += 1;
           blurTimer.current = setTimeout(() => setOpen(false), BLUR_DELAY);
         }}
         onKeyDown={onKeyDown}

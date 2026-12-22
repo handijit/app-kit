@@ -170,6 +170,7 @@ export type {
 export {
   CALENDAR_KEYS,
   CalendarBoard,
+  calendarKeys,
   TIMELINE_KEYS,
 } from "./react/patterns/calendar/calendar-board";
 export type {
@@ -312,8 +313,10 @@ export {
   resetLossAcceptance,
   signInKeepingWork,
   useLossQuestion,
+  useHasUnsavedWork,
   useUnsavedWork,
 } from "./react/unsaved-work/unsaved-work";
+export { useInPanel } from "./react/unsaved-work/leave-question";
 export { UnsavedWorkGuard } from "./react/unsaved-work/unsaved-work-guard";
 export type { ContextualTipProps } from "./react/onboarding/contextual-tip";
 export { ContextualTip } from "./react/onboarding/contextual-tip";

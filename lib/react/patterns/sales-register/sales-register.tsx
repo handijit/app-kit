@@ -268,6 +268,8 @@ const SalesRegister = ({
             <input
               ref={scanRef}
               className="hd-sales__input"
+              // A reader's hidden characters (a karekod's GS) reach `useBarcodeScanner` here.
+              data-scan-field=""
               aria-label={words.scan}
               placeholder={words.scan}
               autoComplete="off"

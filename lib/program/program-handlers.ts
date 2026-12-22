@@ -19,7 +19,7 @@ import type { ProgramGuard } from "./program-guard";
 
 /**
  * The channels whose handlers are elsewhere: the documents' (`createDocumentHandlers`),
- * WhatsApp's (`createWhatsAppHandlers`), the outputs' (`createOutputHandlers`) and the encrypted
+ * WhatsApp's (`createWhatsAppHandlers`), the unsaved work's (`createLeaveQuestion`), the outputs' (`createOutputHandlers`) and the encrypted
  * file's key's (`createProgramEncryption`).
  */
 type DocumentChannel =
@@ -27,6 +27,7 @@ type DocumentChannel =
   | "document:save-pdf"
   | "document:preview"
   | "external:whatsapp"
+  | "program:unsaved"
   | EncryptionChannel
   | OutputChannel;
 

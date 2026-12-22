@@ -101,8 +101,10 @@ type ListPageListProps = {
 type ListPagePanelProps = {
   /**
    * What the tab shows instead of the list: `RecordListSettings` or `RulesPanel`, each drawing its
-   * own cards. The title and the tabs stay; the search, "Süz", ⋯, the footer and the empty state
-   * are not drawn. A change of tab asks first while the panel has unsaved changes.
+   * own cards. The tab's own "Yeni …" stands where the list's does: `RecordListSettings` puts it
+   * there itself (8.1), another panel's is `primaryAction`. The title and the tabs stay; the
+   * search, "Süz", ⋯, the footer and the empty state are not drawn. A change of tab asks first
+   * while the panel has unsaved changes.
    */
   panel: ReactNode;
   search?: ListSearch;

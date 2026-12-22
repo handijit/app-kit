@@ -153,12 +153,18 @@ export {
   whatsAppLinks,
   whatsAppNumber,
 } from "./shared/whatsapp";
-export type { MainEvaluator, TestFault } from "./shared/program-test-faults";
+export type {
+  MainEvaluator,
+  TestFault,
+  TestUnsavedAnswer,
+} from "./shared/program-test-faults";
 export {
+  answerUnsavedWork,
   programOpenedLinks,
   setProgramTestFault,
   TEST_FAULTS_KEY,
   TEST_OPENED_LINKS_KEY,
+  TEST_UNSAVED_KEY,
 } from "./shared/program-test-faults";
 export type {
   ProgramAnswer,

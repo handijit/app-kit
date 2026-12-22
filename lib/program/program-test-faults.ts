@@ -1,7 +1,11 @@
 import type { DataClient } from "@handijitcom/data/electron";
 
-import { TEST_FAULTS_KEY, TEST_OPENED_LINKS_KEY } from "@handijitcom/app-kit";
-import type { TestFault } from "@handijitcom/app-kit";
+import {
+  TEST_FAULTS_KEY,
+  TEST_OPENED_LINKS_KEY,
+  TEST_UNSAVED_KEY,
+} from "@handijitcom/app-kit";
+import type { TestFault, TestUnsavedAnswer } from "@handijitcom/app-kit";
 
 /** A local build's fault switch board: which data channels fail or hang for a test. */
 type TestFaults = {
@@ -75,5 +79,21 @@ const recordOpenedLink = async (url: string): Promise<void> => {
   ];
 };
 
+/**
+ * A local build's answer to the question before unsaved work is dropped (8.1): what a test set with
+ * `answerUnsavedWork`, else to leave, so no run waits for a dialog of the operating system.
+ * Undefined: the test asked for the dialog itself.
+ */
+const testUnsavedAnswer = (): boolean | undefined => {
+  const answer = (globalThis as Record<string, unknown>)[TEST_UNSAVED_KEY] as
+    TestUnsavedAnswer | undefined;
+  return answer === "ask" ? undefined : answer !== "stay";
+};
+
 export type { TestFaults };
-export { createTestFaults, installTestFaults, recordOpenedLink };
+export {
+  createTestFaults,
+  installTestFaults,
+  recordOpenedLink,
+  testUnsavedAnswer,
+};

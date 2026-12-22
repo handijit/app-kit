@@ -16,8 +16,10 @@ const useUnsavedWork = (isDirty: boolean): void => {
   useEffect(() => {
     if (!isDirty) return undefined;
     dirtyScreens += 1;
+    emit();
     return () => {
       dirtyScreens -= 1;
+      emit();
     };
   }, [isDirty]);
 };
@@ -61,6 +63,10 @@ const askBeforeLosingWork = (
   };
   emit();
 };
+
+/** `hasUnsavedWork` as a component follows it. */
+const useHasUnsavedWork = (): boolean =>
+  useSyncExternalStore(subscribe, hasUnsavedWork);
 
 /** The question on screen, if any. */
 const useLossQuestion = (): LossQuestion | null =>
@@ -116,6 +122,7 @@ export {
   hasUnsavedWork,
   resetLossAcceptance,
   signInKeepingWork,
+  useHasUnsavedWork,
   useLossQuestion,
   useUnsavedWork,
 };

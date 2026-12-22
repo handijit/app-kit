@@ -1,6 +1,9 @@
 import {
   PatternState,
+  ShellBar,
   TableCard,
+  useInPanel,
+  useInShell,
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import type { AnyRecordDefinition } from "@handijitcom/app-kit/records";
@@ -29,7 +32,7 @@ type RecordListSettingsProps<Row extends ListedRow> = Pick<
   record: string;
   /** The list's name ("İş türleri"). */
   label: string;
-  /** "İş türü ekle": the button and the new record's dialog. */
+  /** "Yeni iş türü": the button and the new record's dialog. */
   addLabel: string;
   columns: readonly DataTableColumn<Row>[];
   /** "Henüz iş türü yok.". */
@@ -43,8 +46,9 @@ type RecordListSettingsProps<Row extends ListedRow> = Pick<
 };
 
 /**
- * A settings section that is a short record list (7.2: work types, prim rules, services): its rows
- * in a table card with "… ekle", each opening its dialog, over the engine's record.
+ * A page's tab that is a short record list (work types, departments): its rows in a table card, each
+ * opening its dialog, over the engine's record. "Yeni …" is the page's primary in the top bar while
+ * the tab is a `ListPage`'s `panel` (8.1); elsewhere it stands in the card.
  */
 const RecordListSettings = <Row extends ListedRow = ListedRow>({
   record,
@@ -61,6 +65,8 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
   const { call, recordOf } = useEngine();
   const definition = recordOf(record) as AnyRecordDefinition;
   const [dialog, setDialog] = useState<{ row: Row | null } | null>(null);
+  const isInPanel = useInPanel();
+  const isPagesTab = useInShell() && isInPanel;
   const page = useLoad(
     () =>
       call<{ rows: readonly Row[]; total: number }>(
@@ -72,19 +78,20 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
   );
   const rows = page.data?.rows ?? [];
   const total = page.data?.total ?? 0;
+  // A page's tab has its "Yeni …" where every page has it: the top bar.
+  const add = (
+    <WriteButton
+      type="button"
+      variant={isPagesTab ? UIVariant.PRIMARY : UIVariant.SECONDARY}
+      onClick={() => setDialog({ row: null })}
+    >
+      {addLabel}
+    </WriteButton>
+  );
   return (
     <>
-      <TableCard
-        toolbar={
-          <WriteButton
-            type="button"
-            variant={UIVariant.SECONDARY}
-            onClick={() => setDialog({ row: null })}
-          >
-            {addLabel}
-          </WriteButton>
-        }
-      >
+      {isPagesTab && <ShellBar actions={add} />}
+      <TableCard {...(isPagesTab ? {} : { toolbar: add })}>
         <PatternState
           isLoading={page.data === null}
           error={page.error}

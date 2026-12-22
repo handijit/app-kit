@@ -59,10 +59,34 @@ const programOpenedLinks = async (
     TEST_OPENED_LINKS_KEY
   );
 
-export type { MainEvaluator, TestFault };
+/** What a local build answers when closing would drop unsaved work; `ask` shows the dialog. */
+type TestUnsavedAnswer = "ask" | "leave" | "stay";
+
+/** Where a local build's main process keeps the test's answer. */
+const TEST_UNSAVED_KEY = "__handijitUnsavedAnswer";
+
+/**
+ * Answers the question before unsaved work is dropped, in a running local build (8.1). Without it
+ * a test's program closes without asking.
+ */
+const answerUnsavedWork = async (
+  app: MainEvaluator,
+  answer: TestUnsavedAnswer
+): Promise<void> => {
+  await app.evaluate(
+    (_electron, arg: { key: string; answer: TestUnsavedAnswer }) => {
+      (globalThis as Record<string, unknown>)[arg.key] = arg.answer;
+    },
+    { key: TEST_UNSAVED_KEY, answer }
+  );
+};
+
+export type { MainEvaluator, TestFault, TestUnsavedAnswer };
 export {
+  answerUnsavedWork,
   programOpenedLinks,
   setProgramTestFault,
   TEST_FAULTS_KEY,
   TEST_OPENED_LINKS_KEY,
+  TEST_UNSAVED_KEY,
 };

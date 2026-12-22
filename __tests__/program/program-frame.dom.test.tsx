@@ -11,14 +11,28 @@ import { describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   syncTheme: vi.fn(() => () => undefined),
+  updateClient: {
+    install: vi.fn(async () => ({ status: "downloaded" })),
+    getState: vi.fn(() => ({ status: "waiting" })),
+  },
+  answer: vi.fn(),
   state: { value: { status: "expired" } as unknown },
 }));
 vi.mock("@handijitcom/electron/renderer", () => ({
   syncTheme: mocks.syncTheme,
+  updateClient: mocks.updateClient,
 }));
 vi.mock("@handijitcom/electron/update-ui", () => ({
   UpdateGate: ({ children }: { children: ReactNode }) => <>{children}</>,
-  UpdateBanner: () => <p>update banner</p>,
+  UpdateBanner: ({
+    client,
+  }: {
+    client: { install: () => Promise<unknown> };
+  }) => (
+    <button onClick={() => void client.install().then(mocks.answer)}>
+      update banner
+    </button>
+  ),
 }));
 vi.mock("@handijitcom/license", () => ({
   readOnlyNoticeOf: (state: { status?: string } | null) =>
@@ -60,7 +74,12 @@ import {
   ProgramFrame,
   useLoad,
 } from "../../lib/program-react";
-import { SettingsPage, useAppKit, useReadOnly } from "../../lib/react";
+import {
+  SettingsPage,
+  useAppKit,
+  useReadOnly,
+  useUnsavedWork,
+} from "../../lib/react";
 import type { ProgramShortcut } from "../../lib/react";
 
 const ReadOnlyProbe = (): ReactElement => {
@@ -137,6 +156,50 @@ describe("ProgramFrame", () => {
     );
     await waitFor(() =>
       expect(screen.getByTestId("screen").textContent).toBe("orders")
+    );
+  });
+
+  test("should tell main of unsaved work and ask before an update restarts the program (8.1)", async () => {
+    const desktop = bridge();
+    const Work = ({ isDirty }: { isDirty: boolean }): null => {
+      useUnsavedWork(isDirty);
+      return null;
+    };
+    const frame = (isDirty: boolean): ReactElement => (
+      <ProgramFrame<Route>
+        name="Han Dijit Referans"
+        glyph="bookmarked-page"
+        bridge={desktop}
+        initial={{ view: "today" }}
+        items={items}
+      >
+        {() => <Work isDirty={isDirty} />}
+      </ProgramFrame>
+    );
+    const { rerender } = render(frame(true));
+    await waitFor(() =>
+      expect(desktop.invoke).toHaveBeenCalledWith("program:unsaved", {
+        isUnsaved: true,
+      })
+    );
+    const install = screen.getByText("update banner");
+    fireEvent.click(install);
+    fireEvent.click(await screen.findByRole("button", { name: "Vazgeç" }));
+    await waitFor(() =>
+      expect(mocks.answer).toHaveBeenLastCalledWith({ status: "waiting" })
+    );
+    expect(mocks.updateClient.install).not.toHaveBeenCalled();
+    // Main does not answer: the program goes on, and closes unasked.
+    desktop.invoke.mockRejectedValue(new Error("closed"));
+    rerender(frame(false));
+    await waitFor(() =>
+      expect(desktop.invoke).toHaveBeenLastCalledWith("program:unsaved", {
+        isUnsaved: false,
+      })
+    );
+    fireEvent.click(install);
+    await waitFor(() =>
+      expect(mocks.answer).toHaveBeenLastCalledWith({ status: "downloaded" })
     );
   });
 

@@ -93,6 +93,7 @@ describe("SalesRegister", () => {
       actions: <button type="button">Beklet</button>,
     });
     expect(document.activeElement).toBe(scan());
+    expect(scan().hasAttribute("data-scan-field")).toBe(true);
     const table = screen.getByRole("table", { name: "Satış satırları" });
     const rows = within(table).getAllByRole("row");
     expect(rows.map((row) => row.textContent)).toEqual([

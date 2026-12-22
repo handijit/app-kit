@@ -441,6 +441,50 @@ describe("GlobalSearch", () => {
       expect(screen.queryByRole("listbox")).not.toBeNull();
     });
 
+    test.each<[string, () => void]>([
+      ["Escape", () => void press("Escape")],
+      ["another text", () => type("cıvata")],
+      ["leaving the box", () => fireEvent.blur(input())],
+    ])("should not open Enter's late answer after %s (8.1)", async (_, act) => {
+      const onOpen = vi.fn();
+      const answers: ((hits: readonly SearchHit[]) => void)[] = [];
+      const search = (query: string): Promise<readonly SearchHit[]> =>
+        query === "cıvata"
+          ? Promise.resolve([{ id: 9, kind: "product", title: "Cıvata" }])
+          : new Promise((resolve) => {
+              answers.push(resolve);
+            });
+      renderUi(box({ search, onOpen }));
+      fireEvent.focus(input());
+      type("vida");
+      press("Enter");
+      act();
+      await settle();
+      for (const answer of answers) answer(HITS);
+      await settle();
+      expect(onOpen).not.toHaveBeenCalled();
+      expect(options()).not.toContain("Vida M8");
+    });
+
+    test("should say nothing of a late failure once the text changed (8.1)", async () => {
+      let fail: () => void = () => undefined;
+      const search = (query: string): Promise<readonly SearchHit[]> =>
+        query === "vida"
+          ? new Promise((_, reject) => {
+              fail = () => reject(new Error("x"));
+            })
+          : Promise.resolve(HITS);
+      renderUi(box({ search }));
+      fireEvent.focus(input());
+      type("vida");
+      press("Enter");
+      type("vid");
+      await settle();
+      fail();
+      await settle();
+      expect(options()).toHaveLength(3);
+    });
+
     test("should drop its blur timer when it goes", async () => {
       const view = renderUi(box());
       fireEvent.focus(input());

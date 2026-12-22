@@ -2,9 +2,11 @@ import { createProgramClient } from "@handijitcom/app-kit";
 import type {
   AppKitLabelOverrides,
   ProgramBridge,
+  ProgramClient,
   RouteLike,
 } from "@handijitcom/app-kit";
-import { syncTheme } from "@handijitcom/electron/renderer";
+import { syncTheme, updateClient } from "@handijitcom/electron/renderer";
+import type { UpdateClient } from "@handijitcom/electron/renderer";
 import { UpdateBanner, UpdateGate } from "@handijitcom/electron/update-ui";
 import { ProgramLogo } from "@handijitcom/program-identity/react";
 import type { GlyphName } from "@handijitcom/program-identity";
@@ -20,13 +22,16 @@ import type { ReactElement, ReactNode } from "react";
 import {
   AppKitProvider,
   AppShell,
+  askBeforeLosingWork,
   GuidedTourRunner,
   HelpPanel,
   TourOffer,
   NavigationProvider,
   programShortcutConflicts,
   ReadOnlyProvider,
+  UnsavedWorkGuard,
   useAppKit,
+  useHasUnsavedWork,
   useNavigation,
   useProgramShortcuts,
 } from "@handijitcom/app-kit/react";
@@ -145,6 +150,28 @@ const FirstRunGate = ({
   );
 };
 
+/** The updater of the notice: installing restarts the program, so unsaved work is asked about first. */
+const createAskingUpdater = (): UpdateClient => ({
+  ...updateClient,
+  install: () =>
+    new Promise((resolve, reject) => {
+      askBeforeLosingWork(
+        () => void updateClient.install().then(resolve, reject),
+        () => resolve(updateClient.getState() as never)
+      );
+    }),
+});
+
+/** Tells main of unsaved work, so that it asks before the window or the program closes (8.1). */
+const UnsavedWorkReport = ({ client }: { client: ProgramClient }): null => {
+  const isUnsaved = useHasUnsavedWork();
+  useEffect(() => {
+    // Without an answer the program closes as it did, unasked.
+    void client.reportUnsaved(isUnsaved).catch(() => undefined);
+  }, [client, isUnsaved]);
+  return null;
+};
+
 const Inner = <Route extends RouteLike>({
   name,
   glyph,
@@ -253,6 +280,7 @@ const ProgramFrame = <Route extends RouteLike>({
       withOwnTexts(ENCRYPTION_TEXTS, { ...backupTexts, ...encryption?.texts }),
     [backupTexts, encryption?.texts]
   );
+  const updater = useMemo(() => createAskingUpdater(), []);
   // Before anything loads, so the program's first run or test meets it.
   const conflicts = useMemo(
     () => programShortcutConflicts(props.shortcuts ?? []),
@@ -291,7 +319,9 @@ const ProgramFrame = <Route extends RouteLike>({
           </EncryptionGate>
         </LicenseGate>
       </UpdateGate>
-      <UpdateBanner />
+      <UpdateBanner client={updater} />
+      <UnsavedWorkGuard />
+      <UnsavedWorkReport client={client} />
     </AppKitProvider>
   );
 };

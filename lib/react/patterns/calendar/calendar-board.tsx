@@ -83,6 +83,11 @@ type CalendarBoardProps = BoardProps & {
   layout?: "time";
   view: CalendarRangeView;
   onViewChange: (view: CalendarRangeView) => void;
+  /**
+   * The views offered (8.1); all three when omitted. One view draws no picker. The key of a view
+   * left out does nothing; list the keys with `calendarKeys(views)`.
+   */
+  views?: readonly CalendarRangeView[];
   /** Columns per resource under every day (a technician, a lift, a classroom). */
   resources?: readonly CalendarResource[];
   /** Named stretches of the day ("Sabah", "Öğle", "Akşam"). */
@@ -109,6 +114,18 @@ type HeldMove = {
   /** Handed to the program, whose answer (its new events) replaces it. */
   readonly isHandedOn: boolean;
 };
+
+/** The first keys of the calendar move the range (T, PageUp, PageDown); the rest pick a view. */
+const RANGE_KEYS = 3;
+
+const TIME_VIEWS = ["day", "week", "month"] as const;
+const TIMELINE_VIEWS = ["twoWeeks", "month"] as const;
+const VIEW_SHORTCUTS = {
+  day: "D",
+  week: "W",
+  twoWeeks: "W",
+  month: "M",
+} as const;
 
 /** The calendar's keys (the grid's own move keys are `@handijitcom/ui/calendar`'s). */
 const CALENDAR_KEYS: readonly KeyBinding[] = [
@@ -156,9 +173,18 @@ const CALENDAR_KEYS: readonly KeyBinding[] = [
   },
 ];
 
+/** The keys of a calendar that offers only some views (its `views`), for the shortcut list. */
+const calendarKeys = (
+  views: readonly CalendarRangeView[]
+): readonly KeyBinding[] =>
+  CALENDAR_KEYS.filter(
+    ({ id }, index) =>
+      index < RANGE_KEYS || views.some((view) => id === `calendar.${view}`)
+  );
+
 /** The timeline's keys: the calendar's own, with two weeks in place of a day and a week (7.2). */
 const TIMELINE_KEYS: readonly KeyBinding[] = [
-  ...CALENDAR_KEYS.slice(0, 3),
+  ...CALENDAR_KEYS.slice(0, RANGE_KEYS),
   {
     id: "calendar.twoWeeks",
     shortcut: "W",
@@ -184,6 +210,7 @@ const Board = ({
   label,
   view,
   onViewChange: changeView,
+  views,
   date,
   onDateChange,
   today,
@@ -221,6 +248,9 @@ const Board = ({
   const onViewChange = changeView as (
     next: CalendarRangeView | TimelineRangeView
   ) => void;
+  const offered: readonly (CalendarRangeView | TimelineRangeView)[] = isTimeline
+    ? TIMELINE_VIEWS
+    : TIME_VIEWS.filter((each) => views?.includes(each) ?? true);
   const { labels } = useAppKit();
   const words = labels.calendar;
   const poolId = useId();
@@ -330,12 +360,10 @@ const Board = ({
       shortcut: "PageDown",
       run: () => onDateChange(shiftRange(view, date, 1)),
     },
-    ...(isTimeline ? [] : [{ shortcut: "D", run: () => onViewChange("day") }]),
-    {
-      shortcut: "W",
-      run: () => onViewChange(isTimeline ? "twoWeeks" : "week"),
-    },
-    { shortcut: "M", run: () => onViewChange("month") },
+    ...offered.map((each) => ({
+      shortcut: VIEW_SHORTCUTS[each],
+      run: () => onViewChange(each),
+    })),
   ]);
 
   const isMonthGrid = view === "month" && !isTimeline;
@@ -375,24 +403,18 @@ const Board = ({
         <h2 className="hd-calendar-board__title" aria-live="polite">
           {rangeTitle(view, date)}
         </h2>
-        <SegmentedControl<CalendarRangeView | TimelineRangeView>
-          label={words.view}
-          size="sm"
-          value={view}
-          onChange={onViewChange}
-          options={
-            isTimeline
-              ? [
-                  { value: "twoWeeks", label: words.twoWeeks },
-                  { value: "month", label: words.month },
-                ]
-              : [
-                  { value: "day", label: words.day },
-                  { value: "week", label: words.week },
-                  { value: "month", label: words.month },
-                ]
-          }
-        />
+        {offered.length > 1 && (
+          <SegmentedControl<CalendarRangeView | TimelineRangeView>
+            label={words.view}
+            size="sm"
+            value={view}
+            onChange={onViewChange}
+            options={offered.map((each) => ({
+              value: each,
+              label: words[each],
+            }))}
+          />
+        )}
         {newAction !== undefined && (
           <WriteButton
             type="button"
@@ -429,7 +451,10 @@ const Board = ({
               onSlotSelect={onSlotSelect}
               onDaySelect={(day) => {
                 onDateChange(day);
-                onViewChange("day");
+                // The closest view offered; a month alone only marks the day.
+                const [closest] = offered;
+                if (closest !== undefined && closest !== view)
+                  onViewChange(closest);
               }}
               onExternalDrop={
                 onPoolDrop === undefined
@@ -492,4 +517,4 @@ const CalendarBoard = Board as {
 };
 
 export type { CalendarBoardProps, PoolItem, TimelineBoardProps };
-export { CALENDAR_KEYS, CalendarBoard, TIMELINE_KEYS };
+export { CALENDAR_KEYS, CalendarBoard, calendarKeys, TIMELINE_KEYS };

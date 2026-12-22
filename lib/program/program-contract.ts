@@ -119,6 +119,11 @@ const PROGRAM_CONTRACT = defineContract({
       input: z.object({ key: z.string().min(1).max(120) }),
       output: z.array(z.string()),
     },
+    // 8.1: whether a screen holds unsaved changes; main asks before a close drops them.
+    "program:unsaved": {
+      input: z.object({ isUnsaved: z.boolean() }),
+      output: z.null(),
+    },
     "backup:list": { output: z.array(backupEntrySchema) },
     // 7.6: the backups that would restore, each read whole; for a data file that does not open.
     "backup:sound": { output: z.array(backupEntrySchema) },

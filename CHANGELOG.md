@@ -6,6 +6,32 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.1.0] - 2026-12-22
+
+### Added
+
+- Closing the window or quitting the program while a screen holds unsaved changes asks first
+  ("Vazgeç", "Kaydetmeden kapat"), before the backup at close; installing an update from its
+  notice asks too. A shutdown of the computer and an installer that already runs are not held.
+  `ProgramFrame` and `startProgram` bring it; a program changes nothing.
+- `answerUnsavedWork(app, "stay" | "leave" | "ask")` for tests of a local build, which closes
+  without asking until a test says otherwise.
+- `SalesRegister`'s scan box is a `data-scan-field`: `useBarcodeScanner({ scope: "scan-fields" })`
+  gives a karekod whole there.
+- `useHasUnsavedWork`; `ProgramClient.reportUnsaved`.
+- `CalendarBoard` `views`: the views offered; a single one draws no picker, and the keys of the
+  others are not bound. `calendarKeys(views)` lists the keys that remain.
+
+### Fixed
+
+- `RecordListSettings` in a `ListPage` `panel`: its "Yeni …" is the page's primary in the top bar, where
+  every page has it, not a button in the card. A panel of your own learns it with `useInPanel`.
+- `Page`: the title and the line under it have the sizes of the page templates (24 px, 14 px), and
+  every page's title stands at the same height, with or without a button beside it.
+- Bugün › Bekleyenler: the state is as wide as its word and the line beside it takes up to two lines.
+- `GlobalSearch`: an Enter whose answer comes late no longer opens a record after the text changed,
+  Escape or a click elsewhere, nor replaces a newer text's hits.
+
 ## [8.0.0] - 2026-12-22
 
 Ayarlar is a closed list (TASARIM §2 "Menü mü, Ayarlar mı"); see "Migrating to 8.0" in the README.

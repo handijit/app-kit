@@ -11,6 +11,7 @@ import { describe, expect, test, vi } from "vitest";
 import {
   CALENDAR_KEYS,
   CalendarBoard,
+  calendarKeys,
   ContentCard,
   ReadOnlyProvider,
   TIMELINE_KEYS,
@@ -184,6 +185,42 @@ describe("CalendarBoard", () => {
     press("w");
     expect(onView).toHaveBeenLastCalledWith("week");
     expect(title()).toBe("26 Ekim – 1 Kasım 2026");
+  });
+
+  test("should offer only the views it is given, their keys with them", () => {
+    const onView = vi.fn();
+    renderPattern(<Plan views={["month", "week"]} onView={onView} />);
+    expect(
+      screen.getAllByRole("radio").map((each) => each.textContent)
+    ).toEqual(["Hafta", "Ay"]);
+    press("d");
+    expect(onView).not.toHaveBeenCalled();
+    press("m");
+    expect(title()).toBe("Aralık 2026");
+    // Without a day view a day of the month opens its week.
+    fireEvent.click(screen.getByRole("button", { name: "Perşembe 24 Aralık" }));
+    expect(onView).toHaveBeenLastCalledWith("week");
+    expect(title()).toBe("21–27 Aralık 2026");
+    expect(calendarKeys(["week"]).map((key) => key.shortcut)).toEqual([
+      "T",
+      "PageUp",
+      "PageDown",
+      "W",
+    ]);
+  });
+
+  test("should draw no picker for a single view", () => {
+    const onView = vi.fn();
+    const onDate = vi.fn();
+    renderPattern(
+      <Plan view="month" views={["month"]} onView={onView} onDate={onDate} />
+    );
+    expect(screen.queryAllByRole("radio")).toEqual([]);
+    press("w");
+    press("d");
+    fireEvent.click(screen.getByRole("button", { name: "Perşembe 10 Aralık" }));
+    expect(onDate).toHaveBeenLastCalledWith("2026-12-10");
+    expect(onView).not.toHaveBeenCalled();
   });
 
   test("should leave the plain keys to a text field inside it", () => {

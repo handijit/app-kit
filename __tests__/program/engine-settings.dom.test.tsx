@@ -22,7 +22,12 @@ import type {
   MessageDialogProps,
   SettingsSectionState,
 } from "../../lib/program-react";
-import { ReadOnlyProvider } from "../../lib/react";
+import {
+  AppShell,
+  ListPage,
+  NavigationProvider,
+  ReadOnlyProvider,
+} from "../../lib/react";
 import { RECORD_TEXTS } from "../../lib/records";
 import { product } from "../records/support/products";
 import { violationsInBothThemes } from "../support/dom";
@@ -697,6 +702,48 @@ describe("RecordListSettings", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(program.inputs("products:list")).toHaveLength(2);
+  });
+
+  test("should put its button where the page's primary stands, in a page's tab", async () => {
+    const { container } = renderEngine(
+      programWith({ "products:list": { rows, total: 2 } }),
+      <NavigationProvider<{ view: string }> initial={{ view: "stock" }}>
+        <AppShell<{ view: string }>
+          brand={{ name: "Stok Takip" }}
+          groups={[
+            {
+              id: "main",
+              items: [{ id: "stock", label: "Stok", route: { view: "stock" } }],
+            },
+          ]}
+        >
+          <ListPage
+            title="Stok"
+            panel={
+              <RecordListSettings
+                record="product"
+                label="Ürünler"
+                addLabel="Yeni ürün"
+                columns={[
+                  { key: "name", label: "Ad", render: (row) => String(row.id) },
+                ]}
+                emptyMessage="Henüz ürün yok."
+                fields={["name"]}
+              />
+            }
+          />
+        </AppShell>
+      </NavigationProvider>
+    );
+    await settle();
+    const add = screen.getByRole("button", { name: "Yeni ürün" });
+    expect(add.closest(".hd-list__panel")).toBeNull();
+    expect(add.closest(".hd-card")).toBeNull();
+    expect(
+      container.querySelector(".hd-app-shell__actions")?.contains(add)
+    ).toBe(true);
+    await press("Yeni ürün");
+    expect(screen.getByRole("dialog", { name: "Yeni ürün" })).toBeTruthy();
   });
 
   test("should say how many it shows of a longer list", async () => {

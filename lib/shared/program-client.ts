@@ -187,6 +187,8 @@ type ProgramClient = {
     readonly mark: (key: string) => Promise<readonly string[]>;
   };
   readonly info: () => Promise<ProgramInfo>;
+  /** 8.1: tells main whether a screen holds unsaved changes; `ProgramFrame` calls it. */
+  readonly reportUnsaved: (isUnsaved: boolean) => Promise<unknown>;
   readonly backups: {
     readonly list: () => Promise<readonly ProgramBackupEntry[]>;
     /**
@@ -328,6 +330,8 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
       mark: (key) => invoke("program:mark-seen", { key }),
     },
     info: () => invoke("program:info"),
+    reportUnsaved: async (isUnsaved) =>
+      invoke("program:unsaved", { isUnsaved }),
     backups: {
       list: () => invoke("backup:list"),
       sound: () => invoke("backup:sound"),

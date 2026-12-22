@@ -36,6 +36,9 @@ type RegisterRelease = (release: () => void) => () => void;
 
 const PanelLeaveContext = createContext<RegisterRelease | null>(null);
 
+/** Whether the content is a `ListPage`'s `panel`, a tab that is not its records (8.1). */
+const useInPanel = (): boolean => useContext(PanelLeaveContext) !== null;
+
 /**
  * Asks before a move between screens drops the unsaved changes of the cards beside it. Inside a
  * `ListPage`'s panel the page asks for a change of tab itself and releases this guard.
@@ -53,5 +56,5 @@ const LeaveQuestion = ({
   return isAsking ? <UnsavedQuestion onStay={stay} onLeave={proceed} /> : null;
 };
 
-export { LeaveQuestion, PanelLeaveContext, UnsavedQuestion };
+export { LeaveQuestion, PanelLeaveContext, UnsavedQuestion, useInPanel };
 export type { RegisterRelease };

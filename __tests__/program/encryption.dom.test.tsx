@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@handijitcom/electron/renderer", () => ({
+  updateClient: {},
   syncTheme: () => () => undefined,
 }));
 vi.mock("@handijitcom/electron/update-ui", () => ({

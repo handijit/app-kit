@@ -45,7 +45,14 @@ const m = vi.hoisted(() => {
         ) => listeners.set(name, listener)
       ),
     },
-    dialog: { showOpenDialog: vi.fn(), showSaveDialog: vi.fn() },
+    dialog: {
+      showOpenDialog: vi.fn(),
+      showSaveDialog: vi.fn(),
+      showMessageBox: vi.fn(async () => ({ response: 0 })),
+    },
+    autoUpdater: { on: vi.fn() },
+    powerMonitor: { on: vi.fn() },
+    frame: { value: null as unknown },
     utilityProcess: { fork: vi.fn() },
     registry: {
       list: vi.fn((): { id: string; name: string }[] => []),
@@ -91,6 +98,8 @@ const m = vi.hoisted(() => {
 
 vi.mock("electron", () => ({
   app: m.app,
+  autoUpdater: m.autoUpdater,
+  powerMonitor: m.powerMonitor,
   BrowserWindow: class {
     readonly options: unknown;
     constructor(options: unknown) {
@@ -161,6 +170,7 @@ vi.mock("@handijitcom/electron/main", () => ({
         policy: {},
         serialPort: "port",
         showWindow: vi.fn(() => "window"),
+        getWindow: vi.fn(() => m.frame.value),
         previewDocument: vi.fn((html: string) => `hd-doc://preview/${html}`),
       };
       (m as { handlers?: unknown }).handlers = options.handlers(context);
@@ -206,7 +216,9 @@ import { bindSchedulerTray } from "@handijitcom/app-kit/main";
 import { startProgram } from "@handijitcom/app-kit/program";
 import {
   TEST_FAULTS_KEY,
+  answerUnsavedWork,
   TEST_OPENED_LINKS_KEY,
+  TEST_UNSAVED_KEY,
 } from "../../lib/shared/program-test-faults";
 import { createProgramBackup } from "../../lib/program/program-backup";
 
@@ -220,6 +232,33 @@ const OPTIONS = {
 };
 
 type Handlers = Record<string, (input?: unknown, event?: unknown) => unknown>;
+/** The program's window as main's listeners see it. */
+const openFrame = () => {
+  const on = new Map<string, (event: { preventDefault: () => void }) => void>();
+  const preventDefault = vi.fn();
+  const window = {
+    on: (name: string, listener: never) => on.set(name, listener),
+    webContents: {
+      on: (name: string, listener: never) => on.set(name, listener),
+    },
+    // Closing asks the listeners again, as Electron does.
+    close: vi.fn(() => on.get("close")?.({ preventDefault })),
+  };
+  (
+    m.listeners.get("browser-window-created") as unknown as (
+      event: unknown,
+      window: unknown
+    ) => void
+  )({}, window);
+  return {
+    window,
+    preventDefault,
+    emit: (name: string) => on.get(name)?.({ preventDefault }),
+  };
+};
+const reportUnsaved = (isUnsaved: boolean): unknown =>
+  handlers()["program:unsaved"]?.({ isUnsaved });
+
 const handlers = (): Handlers =>
   (m as unknown as { handlers: Handlers }).handlers;
 
@@ -552,6 +591,116 @@ describe("startProgram", () => {
     m.listeners.get("before-quit")?.({ preventDefault: vi.fn() });
     await vi.waitFor(() => expect(m.app.quit).toHaveBeenCalled());
     expect(m.backup.atClose).not.toHaveBeenCalled();
+  });
+
+  test("should ask before the quit drops unsaved work, ahead of the backup at close (8.1)", async () => {
+    m.app.quit.mockClear();
+    m.backup.atClose.mockClear();
+    m.dialog.showMessageBox.mockClear();
+    await startProgram(OPTIONS);
+    const quit = (): void =>
+      m.listeners.get("before-quit")?.({ preventDefault: vi.fn() });
+    expect(reportUnsaved(true)).toBeNull();
+    quit();
+    // Electron asks again once its log is written: the question on screen is the one.
+    quit();
+    await vi.waitFor(() =>
+      expect(m.dialog.showMessageBox).toHaveBeenCalledTimes(1)
+    );
+    expect(m.dialog.showMessageBox).toHaveBeenLastCalledWith(
+      "window",
+      expect.objectContaining({
+        buttons: ["Vazgeç", "Kaydetmeden kapat"],
+        cancelId: 0,
+      })
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(m.app.quit).not.toHaveBeenCalled();
+    expect(m.backup.atClose).not.toHaveBeenCalled();
+    m.dialog.showMessageBox.mockResolvedValueOnce({ response: 1 });
+    quit();
+    await vi.waitFor(() => expect(m.app.quit).toHaveBeenCalledTimes(1));
+    quit();
+    await vi.waitFor(() => expect(m.app.quit).toHaveBeenCalledTimes(2));
+    expect(m.backup.atClose).toHaveBeenCalledTimes(1);
+    expect(m.dialog.showMessageBox).toHaveBeenCalledTimes(2);
+  });
+
+  test("should ask before its window's close drops unsaved work, and nobody else's (8.1)", async () => {
+    m.dialog.showMessageBox.mockClear();
+    await startProgram(OPTIONS);
+    const frame = openFrame();
+    const printout = openFrame();
+    m.frame.value = frame.window;
+    reportUnsaved(true);
+    printout.window.close();
+    printout.emit("render-process-gone");
+    expect(printout.preventDefault).not.toHaveBeenCalled();
+    frame.window.close();
+    expect(frame.preventDefault).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() =>
+      expect(m.dialog.showMessageBox).toHaveBeenCalledTimes(1)
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(frame.window.close).toHaveBeenCalledTimes(1);
+    m.dialog.showMessageBox.mockResolvedValueOnce({ response: 1 });
+    frame.window.close();
+    await vi.waitFor(() => expect(frame.window.close).toHaveBeenCalledTimes(3));
+    expect(frame.preventDefault).toHaveBeenCalledTimes(2);
+    // The page's own refusal never holds the window: main has asked.
+    frame.emit("will-prevent-unload");
+    expect(frame.preventDefault).toHaveBeenCalledTimes(3);
+    // A page that is gone holds nothing.
+    reportUnsaved(true);
+    frame.emit("render-process-gone");
+    frame.window.close();
+    expect(m.dialog.showMessageBox).toHaveBeenCalledTimes(2);
+  });
+
+  test("should not hold an update's installer or a shutdown with a question (8.1)", async () => {
+    m.dialog.showMessageBox.mockClear();
+    for (const [source, event] of [
+      [m.autoUpdater, "before-quit-for-update"],
+      [m.powerMonitor, "shutdown"],
+    ] as const) {
+      m.app.quit.mockClear();
+      await startProgram(OPTIONS);
+      reportUnsaved(true);
+      const [, release] = source.on.mock.lastCall as [string, () => void];
+      expect(source.on).toHaveBeenLastCalledWith(event, release);
+      release();
+      m.listeners.get("before-quit")?.({ preventDefault: vi.fn() });
+      await vi.waitFor(() => expect(m.app.quit).toHaveBeenCalled());
+    }
+    expect(m.dialog.showMessageBox).not.toHaveBeenCalled();
+  });
+
+  test("should close a test build without a dialog, unless its test answers (8.1)", async () => {
+    vi.mocked(applyTestDataSwitch).mockReturnValueOnce("/test" as never);
+    m.dialog.showMessageBox.mockClear();
+    m.app.quit.mockClear();
+    await startProgram({ ...OPTIONS, testHooks: true });
+    const host = globalThis as Record<string, unknown>;
+    const app = {
+      evaluate: async <R, A>(
+        run: (electron: unknown, arg: A) => R | Promise<R>,
+        arg: A
+      ): Promise<R> => run({}, arg),
+    };
+    const quit = async (): Promise<void> => {
+      m.listeners.get("before-quit")?.({ preventDefault: vi.fn() });
+      await new Promise((resolve) => setImmediate(resolve));
+    };
+    reportUnsaved(true);
+    await answerUnsavedWork(app, "stay");
+    await quit();
+    expect(m.app.quit).not.toHaveBeenCalled();
+    await answerUnsavedWork(app, "ask");
+    await quit();
+    expect(m.dialog.showMessageBox).toHaveBeenCalledTimes(1);
+    delete host[TEST_UNSAVED_KEY];
+    await quit();
+    expect(m.app.quit).toHaveBeenCalledTimes(1);
   });
 
   test("should quit even when closing fails", async () => {

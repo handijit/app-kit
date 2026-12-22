@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { todayIso } from "@handijitcom/app-kit";
+import { DEFAULT_LABELS, todayIso } from "@handijitcom/app-kit";
 import { bindSchedulerTray, createScheduler } from "@handijitcom/app-kit/main";
 import type { Job, Scheduler, StoredJob } from "@handijitcom/app-kit/main";
 import { createDataClient, forkDataProcess } from "@handijitcom/data/electron";
@@ -28,7 +28,15 @@ import type {
 import { COMPANY_CHANNELS } from "@handijitcom/engine-kit";
 import { registerLicenseIpc } from "@handijitcom/license/main";
 import type { License } from "@handijitcom/license/main";
-import { app, BrowserWindow, dialog, shell, utilityProcess } from "electron";
+import {
+  app,
+  autoUpdater,
+  BrowserWindow,
+  dialog,
+  powerMonitor,
+  shell,
+  utilityProcess,
+} from "electron";
 import { z } from "zod";
 
 import { writeFile } from "node:fs/promises";
@@ -38,6 +46,7 @@ import {
   createTestFaults,
   installTestFaults,
   recordOpenedLink,
+  testUnsavedAnswer,
 } from "./program-test-faults";
 import {
   createDocumentHandlers,
@@ -52,6 +61,7 @@ import { createProgramEncryption } from "./program-encryption";
 import { createProgramOpening } from "./program-opening";
 import { createProgramGuard } from "./program-guard";
 import type { ProgramGuard } from "./program-guard";
+import { createLeaveQuestion } from "./program-leave";
 import { createProgramHandlers } from "./program-handlers";
 import { createOutputHandlers } from "./program-outputs";
 import type { ProgramOutputs } from "./program-outputs";
@@ -210,7 +220,7 @@ const jobsSchema = z.object({
  * backups}`, ORTAK section 1), the data process in Electron's utility process, the license's
  * guard in front of every page call, the backup with its automatic job and the program's jobs on
  * app-kit's scheduler, the backup at close, WhatsApp opened with a ready text (a test build
- * records the link instead), the tray, the updater hook, then the window; once it
+ * records the link instead), the question before a close drops unsaved work, the tray, the updater hook, then the window; once it
  * is on screen, the license's start (its stored token, then a background check). The quit waits
  * for the scheduler, the backup at close and the data process. Resolves null when another
  * instance already runs.
@@ -295,6 +305,28 @@ const startProgram = async (
         : async () => ({ ...init, dataKey: await encryption.key() }),
     logger: log,
   });
+  let frame: ProgramContext | null = null;
+  const leave = createLeaveQuestion({
+    ask: async () => {
+      const answer = faults === null ? undefined : testUnsavedAnswer();
+      if (answer !== undefined) return answer;
+      const words = DEFAULT_LABELS.unload;
+      const { response } = await dialog.showMessageBox(
+        (frame as ProgramContext).showWindow(),
+        {
+          type: "warning",
+          title: words.title,
+          message: words.message,
+          detail: words.detail,
+          buttons: [words.stay, words.leave],
+          defaultId: 0,
+          cancelId: 0,
+          noLink: true,
+        }
+      );
+      return response === 1;
+    },
+  });
   // Nothing is awaited before `startApp`: its scheme registration must come before `ready`.
   type Parts = {
     readonly settings: Awaited<
@@ -350,6 +382,10 @@ const startProgram = async (
       };
       return {
         ...opening.handlers,
+        "program:unsaved": ({ isUnsaved }) => {
+          leave.report(isUnsaved);
+          return null;
+        },
         // 7.2: the outputs, the export and an import's spreadsheet. They come first, so an engine
         // that brings its own channels of the same names keeps them.
         ...createOutputHandlers({
@@ -411,6 +447,25 @@ const startProgram = async (
     },
     beforeWindow: async (started) => {
       logger = started.logger;
+      frame = started;
+      app.on("browser-window-created", (_event, window) => {
+        // A printout's window has nothing to lose.
+        const isFrame = (): boolean => started.getWindow() === window;
+        window.on("close", (event) => {
+          if (isFrame() && leave.isHeld(() => window.close()))
+            event.preventDefault();
+        });
+        // The question was asked above; the page's own (`beforeunload`) would only block the close.
+        window.webContents.on("will-prevent-unload", (event) =>
+          event.preventDefault()
+        );
+        window.webContents.on("render-process-gone", () => {
+          if (isFrame()) leave.report(false);
+        });
+      });
+      // Neither waits for an answer: the installer already runs, the computer goes off anyway.
+      autoUpdater.on("before-quit-for-update", leave.release);
+      powerMonitor.on("shutdown", leave.release);
       const [settings, jobs, seen] = await Promise.all([
         createSettingsStore({
           schema: backupSettingsSchema,
@@ -507,7 +562,10 @@ const startProgram = async (
     if (isClosed) return;
     event.preventDefault();
     if (isClosing) return;
+    // First of all: a user who stays keeps the data process, the scheduler and the whole program.
+    if (leave.isHeld(() => app.quit())) return;
     isClosing = true;
+    leave.release();
     void (async () => {
       await options.extension?.atQuit?.().catch(onError);
       await scheduler.stop();
