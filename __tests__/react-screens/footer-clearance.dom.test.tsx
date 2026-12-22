@@ -12,6 +12,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   AppShell,
   createNavigation,
+  DocumentEditor,
   Page,
   useFooterClearance,
 } from "../../lib/react";
@@ -118,6 +119,25 @@ describe("useFooterClearance", () => {
     setBox("hd-page__footer", BAR);
     renderUi(shell(editor(), { inset: { bottom: "12px" } }));
     await waitFor(() => expect(bottomOf()).toBe("calc(12px + 60px)"));
+  });
+
+  test("should stand the notices above a document's actions", async () => {
+    spyBoxes();
+    setBox("hd-document__actions", { top: 700, width: 1000, height: 40 });
+    renderUi(
+      shell(
+        <DocumentEditor
+          title="Fatura"
+          columns={[]}
+          lines={[]}
+          lineKey={() => ""}
+          onLinesChange={() => undefined}
+          totals={[]}
+          actions={[{ id: "issue", label: "Faturayı kes", run: vi.fn() }]}
+        />
+      )
+    );
+    await waitFor(() => expect(bottomOf()).toBe("68px"));
   });
 
   test("should keep the program's own bottom inset without a footer", async () => {
@@ -360,8 +380,10 @@ describe("clearanceOf", () => {
     expect(clearanceOf([at(840), at(800)], 900)).toBe(100);
     expect(clearanceOf([at(900), at(1200)], 900)).toBe(0);
     // A bar taller than the window takes the whole window, not more.
-    expect(clearanceOf([at(-50)], 900)).toBe(900);
+    expect(clearanceOf([at(-50, 1000)], 900)).toBe(900);
     expect(clearanceOf([at(500, 0)], 900)).toBe(0);
+    // Under a short document: the notices do not reach it.
+    expect(clearanceOf([at(300)], 900)).toBe(0);
   });
 
   test("should count a box with a width or a height only", () => {

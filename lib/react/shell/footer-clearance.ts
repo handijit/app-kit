@@ -12,7 +12,13 @@ type RegisterFooter = (element: HTMLElement) => () => void;
 
 const FooterClearanceContext = createContext<RegisterFooter | null>(null);
 
-/** Px from the window's bottom to the highest footer top in view; a boxless footer takes none. */
+/** Px from the window's bottom that the notices reach: three of them. */
+const NOTICE_REACH = 260;
+
+/**
+ * Px from the window's bottom to the highest footer top in view; a boxless footer takes none, and
+ * neither does one the notices do not reach (the actions under a short document).
+ */
 const clearanceOf = (
   elements: Iterable<HTMLElement>,
   viewportHeight: number
@@ -21,6 +27,7 @@ const clearanceOf = (
   for (const element of elements) {
     const box = element.getBoundingClientRect();
     if (box.width === 0 && box.height === 0) continue;
+    if (viewportHeight - box.bottom > NOTICE_REACH) continue;
     clearance = Math.max(
       clearance,
       Math.min(viewportHeight, viewportHeight - box.top)
@@ -93,7 +100,7 @@ const useFooterRegistry = (): {
 
 /**
  * A `ref` for a screen's action bar: inside `AppShell` the notices stand above it while it is
- * drawn (`Page`'s `footer` uses it). Outside a shell it does nothing.
+ * drawn (`Page`'s `footer` and `DocumentEditor`'s actions use it). Outside a shell it does nothing.
  */
 const useFooterClearance = <
   T extends HTMLElement = HTMLElement,

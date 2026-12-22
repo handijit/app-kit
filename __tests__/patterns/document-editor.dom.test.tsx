@@ -230,6 +230,18 @@ describe("DocumentEditor", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
+  test("should leave the first line to its form, and say when a locked one has none", () => {
+    const { unmount } = renderPattern(
+      <Editor lines={[]} addForm={<p>Kalem formu</p>} />
+    );
+    expect(screen.getByText("Kalem formu")).toBeTruthy();
+    expect(screen.queryByRole("grid", { name: "Satırlar" })).toBeNull();
+    expect(screen.queryByText("Henüz satır yok.")).toBeNull();
+    unmount();
+    renderPattern(<Editor lines={[]} isFinal addForm={<p>Kalem formu</p>} />);
+    expect(screen.getByText("Henüz satır yok.")).toBeTruthy();
+  });
+
   test("should say a final document's own sentence", () => {
     renderPattern(
       <Editor isFinal finalNote="Fatura kesildi; iade faturasıyla düzeltin." />

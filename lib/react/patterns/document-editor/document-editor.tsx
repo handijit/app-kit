@@ -8,6 +8,7 @@ import { currentPlatform, useShortcuts } from "../../keymap/use-shortcuts";
 import { useAppKit } from "../../provider/app-kit-provider";
 import { useReadOnly } from "../../read-only/read-only-provider";
 import { WriteButton } from "../../read-only/write-button";
+import { useFooterClearance } from "../../shell/footer-clearance";
 import { EditableGrid } from "../editable-grid/editable-grid";
 import type { GridChange, GridColumn } from "../editable-grid/editable-grid";
 import { PatternState } from "../pattern-state";
@@ -155,6 +156,7 @@ const DocumentEditor = <Line,>({
   const words = labels.document;
   const platform = currentPlatform();
   const isReadOnly = useReadOnly() !== null;
+  const actionsRef = useFooterClearance<HTMLDivElement>();
   const isLocked = isFinal || lockedNote !== undefined;
   // A form of its own adds the lines; else the button (a final or locked document adds none).
   const addButton =
@@ -202,31 +204,34 @@ const DocumentEditor = <Line,>({
           )
         )}
         <section className="hd-document__lines" aria-label={words.lines}>
-          <EditableGrid<Line>
-            label={words.lines}
-            columns={columns}
-            rows={lines}
-            rowKey={lineKey}
-            onChange={onLinesChange}
-            errors={lineErrors}
-            onAddRow={isLocked || isReadOnly ? undefined : onAddLine}
-            onRemoveRow={isLocked || isReadOnly ? undefined : onRemoveLine}
-            isRowMuted={isLineMuted}
-            isReadOnly={isLocked || isReadOnly}
-            empty={{
-              title: words.lines,
-              action: addButton ? (
-                <WriteButton
-                  type="button"
-                  variant={UIVariant.PRIMARY}
-                  size={UISize.SMALL}
-                  onClick={onAddLine}
-                >
-                  {words.addLine}
-                </WriteButton>
-              ) : undefined,
-            }}
-          />
+          {/* Nothing to say while the form that adds the first line stands right there. */}
+          {(lines.length > 0 || isLocked || addForm === undefined) && (
+            <EditableGrid<Line>
+              label={words.lines}
+              columns={columns}
+              rows={lines}
+              rowKey={lineKey}
+              onChange={onLinesChange}
+              errors={lineErrors}
+              onAddRow={isLocked || isReadOnly ? undefined : onAddLine}
+              onRemoveRow={isLocked || isReadOnly ? undefined : onRemoveLine}
+              isRowMuted={isLineMuted}
+              isReadOnly={isLocked || isReadOnly}
+              empty={{
+                title: words.noLines,
+                action: addButton ? (
+                  <WriteButton
+                    type="button"
+                    variant={UIVariant.PRIMARY}
+                    size={UISize.SMALL}
+                    onClick={onAddLine}
+                  >
+                    {words.addLine}
+                  </WriteButton>
+                ) : undefined,
+              }}
+            />
+          )}
           {addButton && lines.length > 0 && (
             <WriteButton
               type="button"
@@ -259,6 +264,7 @@ const DocumentEditor = <Line,>({
         </div>
         {problem !== null && <Alert tone="danger">{problem}</Alert>}
         <div
+          ref={actionsRef}
           className="hd-document__actions"
           role="group"
           aria-label={words.actions}

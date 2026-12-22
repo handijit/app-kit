@@ -166,6 +166,7 @@ type FeatureLabels = {
   };
   document: {
     lines: string;
+    noLines: string;
     addLine: string;
     removeLine: string;
     totals: string;
@@ -385,6 +386,7 @@ const DEFAULT_FEATURE_LABELS: FeatureLabels = {
   },
   document: {
     lines: "Satırlar",
+    noLines: "Henüz satır yok.",
     addLine: "Satır ekle",
     removeLine: "Satırı sil",
     totals: "Toplamlar",

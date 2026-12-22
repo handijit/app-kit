@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.15.2] - 2026-12-22
+
+### Fixed
+
+- The notices stand above the actions of a `DocumentEditor` near the window's bottom: "Kaydedildi" lay over
+  "Faturayı kes" and took its press.
+- An empty document with its own `addForm` draws no empty table, only the form; without one it says
+  "Henüz satır yok." (`document.noLines`) instead of "Satırlar".
+
 ## [7.15.1] - 2026-12-22
 
 ### Fixed
