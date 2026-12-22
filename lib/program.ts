@@ -44,8 +44,14 @@ export type { OperationCall, OperationData } from "./program/operation-call";
 export { createOperationCall } from "./program/operation-call";
 export type { OperationJob } from "./program/operation-jobs";
 export { createOperationJobs } from "./program/operation-jobs";
-export type { LicenseTarget } from "./program/program-license";
-export { programLicense } from "./program/program-license";
+export type {
+  LicenseTarget,
+  LocalLicenseState,
+} from "./program/program-license";
+export {
+  LOCAL_LICENSE_STATES,
+  programLicense,
+} from "./program/program-license";
 export type {
   OutputDialog,
   OutputHandlersOptions,

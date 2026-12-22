@@ -15,6 +15,7 @@ import type { ReactElement, ReactNode } from "react";
 import { useShortcuts } from "../../keymap/use-shortcuts";
 import { useAppKit } from "../../provider/app-kit-provider";
 import { useReadOnly } from "../../read-only/read-only-provider";
+import { WriteButton } from "../../read-only/write-button";
 import { PatternState } from "../pattern-state";
 import type { EmptyContent } from "../pattern-state";
 
@@ -292,14 +293,14 @@ const ReturnEntry = ({
                     {words.skip}
                   </Button>
                 )}
-                <Button
+                <WriteButton
                   variant={UIVariant.PRIMARY}
                   size={UISize.SMALL}
-                  disabled={isSaving || isReadOnly}
+                  disabled={isSaving}
                   onClick={submit}
                 >
                   {words.save}
-                </Button>
+                </WriteButton>
               </footer>
             </>
           )}

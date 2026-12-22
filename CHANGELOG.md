@@ -6,6 +6,31 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.3.0] - 2026-12-22
+
+### Added
+
+- `WriteFormDialog`: ui's `FormDialog` whose save is greyed with the reason while the program is
+  read-only. `WriteButton` takes `isWrite`.
+- `isWrite` on `ListPage`'s and `HomePage`'s actions, on `RecordPage`'s `nextStep`, `actions` and
+  `secondaryActions` (`RecordNextStep`, `RecordAction`), on a `SettingsPage` section and on `Wizard`.
+- `TableCard isFill`: the card takes the height its page leaves, for a `VirtualTable`.
+- `/program-react`: `ExportSettings` (`EXPORT_TEXTS`), the program's records in one Excel file.
+- `ImportPage`'s and `ImportWizard`'s `onDone` say how the import ended (`ImportOutcome`,
+  `ImportWizardOutcome`).
+- `/program`: `programLicense`'s `localState` (`LOCAL_LICENSE_STATES`, `LocalLicenseState`): a local
+  build opened in another license state; a production build ignores it.
+
+### Fixed
+
+- While the program is read-only, "Yeni …", a form's "Kaydet", a wizard's finish, "Tahsil et", a
+  sale's payments, a document's new line, the logo's upload and a record's destructive actions are
+  greyed and say why; their keys do nothing. They looked open and were refused only on the click.
+  Reading, printing, exports and backups stay open.
+- Taking an import back with "Geri al" no longer resets the next import already under way.
+- `VirtualTable`'s foot is a band of the table, not a second block touching it, and the table in a
+  `TableCard` draws no second frame and pads its foot like the card's bands. A toolbar without a heading takes the card's whole width.
+
 ## [7.2.2] - 2026-12-22
 
 ### Fixed

@@ -6,7 +6,6 @@ import {
   Field,
   formatDate,
   formatMoney,
-  FormDialog,
   MoneyInput,
   MoneyText,
   ReadOnlyValue,
@@ -21,6 +20,8 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { ContentCard, TableCard } from "../layout/content-card";
+import { WriteButton } from "../read-only/write-button";
+import { WriteFormDialog } from "../read-only/write-form-dialog";
 import { PatternState } from "../patterns/pattern-state";
 import { Choice } from "../fields/choice";
 import { useAppKit } from "../provider/app-kit-provider";
@@ -365,7 +366,7 @@ const CollectDialog = <Method extends string = PaymentMethod>({
     }
   };
   return (
-    <FormDialog
+    <WriteFormDialog
       isOpen={isOpen}
       onClose={onClose}
       title={title ?? words.collect}
@@ -419,7 +420,7 @@ const CollectDialog = <Method extends string = PaymentMethod>({
           )}
         </Field>
       )}
-    </FormDialog>
+    </WriteFormDialog>
   );
 };
 
@@ -489,13 +490,13 @@ const CustomerSideCard = ({
           {words.goToCustomer}
         </Button>
         {onCollect !== undefined && balance.balance > 0 && (
-          <Button
+          <WriteButton
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             onClick={onCollect}
           >
             {words.collect}
-          </Button>
+          </WriteButton>
         )}
       </span>
     </ContentCard>

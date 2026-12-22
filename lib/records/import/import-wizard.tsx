@@ -28,6 +28,9 @@ import type { RecordTerms } from "../terms";
 import { RecordRefusal } from "../client";
 import { useRecordTexts } from "../texts";
 
+/** 7.3: how an import ended: its rows were written, or taken back with "Geri al". */
+type ImportWizardOutcome = "imported" | "undone";
+
 type ImportWizardProps = {
   definition: AnyRecordDefinition;
   terms: RecordTerms;
@@ -35,7 +38,7 @@ type ImportWizardProps = {
   /** Main's file dialog and sheet reading. */
   pickImport: () => Promise<ImportSheet | null>;
   /** The import was written (or undone): the list reads again. */
-  onDone: () => void;
+  onDone: (outcome: ImportWizardOutcome) => void;
   onCancel: () => void;
   /** Drawn above the steps (7.2: which record is imported). */
   intro?: ReactNode;
@@ -307,7 +310,7 @@ const ImportSteps = ({
                       ? undefined
                       : words.undoSkipped(count(outcome.skipped.length)),
                 });
-                onDone();
+                onDone("undone");
               })
               .catch((cause: unknown) => {
                 toast.error(failureText(texts.remove.restoreFailed, cause));
@@ -316,7 +319,7 @@ const ImportSteps = ({
         },
       }
     );
-    onDone();
+    onDone("imported");
   };
 
   return (
@@ -346,5 +349,5 @@ const ImportWizard = ({ intro, ...props }: ImportWizardProps): ReactElement => (
   </Page>
 );
 
-export type { ImportWizardProps };
+export type { ImportWizardOutcome, ImportWizardProps };
 export { importFieldsOf, ImportWizard };

@@ -503,7 +503,6 @@ html[data-platform="mac"] .hd-app-shell__brand {
   min-height: 32px;
   padding: 0 var(--hd-space-3);
   border-top: 1px solid var(--hd-border);
-  background: var(--hd-bg-raised);
   color: var(--hd-text-2);
   font-size: var(--hd-type-caption-size);
   font-variant-numeric: tabular-nums;
@@ -686,6 +685,7 @@ html[data-platform="mac"] .hd-app-shell__brand {
 }
 
 .hd-write-button > button {
+  flex: 1;
   pointer-events: none;
 }
 
@@ -2948,8 +2948,40 @@ button.hd-wizard__step-button {
   gap: var(--hd-space-2);
 }
 
+/* Tools without a heading (a filter bar) have the band to themselves. */
+.hd-card__tools:only-child {
+  flex: 1;
+  min-width: 0;
+}
+
 .hd-card__table {
   min-width: 0;
+}
+
+/* The card is the table's frame: a `VirtualTable` edge to edge draws none of its own. */
+.hd-card__table[data-ui-flush] > .hd-table {
+  border: 0;
+  border-radius: 0;
+}
+
+/* Its foot is a band of the card: the card's own padding, as the bands above and below. */
+.hd-card__table[data-ui-flush] > .hd-table > .hd-table__footer {
+  padding: var(--app-rhythm) var(--hd-space-6);
+}
+
+/* The card takes what the page leaves; its table scrolls inside. */
+.hd-card--fill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.hd-card--fill > .hd-card__table {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .hd-card__totals {

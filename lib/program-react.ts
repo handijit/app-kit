@@ -61,6 +61,11 @@ export {
   useCompanySettings,
 } from "./program-react/settings/company-settings";
 export {
+  EXPORT_TEXTS,
+  ExportSettings,
+} from "./program-react/settings/export-settings";
+export type { ImportOutcome } from "./program-react/settings/import-settings";
+export {
   IMPORT_TEXTS,
   ImportPage,
   ImportSettings,

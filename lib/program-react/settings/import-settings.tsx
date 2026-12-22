@@ -11,7 +11,10 @@ import {
   ImportWizard,
   recordTerms,
 } from "@handijitcom/app-kit/records";
-import type { ImportSheet } from "@handijitcom/app-kit/records";
+import type {
+  ImportSheet,
+  ImportWizardOutcome,
+} from "@handijitcom/app-kit/records";
 import { TRANSFER_CHANNELS } from "@handijitcom/engine-kit";
 import { ChipGroup, toast, UIVariant } from "@handijitcom/ui";
 import { useState } from "react";
@@ -33,6 +36,9 @@ const IMPORT_TEXTS = Object.freeze({
   emptyFile:
     "Bu dosyada satır yok. Başlıkları ve kayıtları olan bir dosya seçin.",
 });
+
+/** 7.3: how the import's page ended: the rows written, given up, or taken back afterwards. */
+type ImportOutcome = ImportWizardOutcome | "cancelled";
 
 type ImportTexts = OwnTexts<typeof IMPORT_TEXTS>;
 
@@ -70,8 +76,12 @@ const ImportPage = ({
   channel = TRANSFER_CHANNELS.kinds,
   texts,
 }: {
-  /** After an import is written or given up; default: the page starts again. */
-  onDone?: () => void;
+  /**
+   * After an import is written, given up or taken back with "Geri al", with which of them it was
+   * (7.3). The page itself starts again after the first two; an import already under way when an
+   * earlier one is taken back goes on.
+   */
+  onDone?: (outcome: ImportOutcome) => void;
   /** Default engine-kit's `transfer.import.kinds`. */
   channel?: string;
   texts?: ImportTexts;
@@ -106,9 +116,9 @@ const ImportPage = ({
       rows: records,
     };
   };
-  const again = (): void => {
-    setRound((value) => value + 1);
-    onDone?.();
+  const end = (outcome: ImportOutcome): void => {
+    if (outcome !== "undone") setRound((value) => value + 1);
+    onDone?.(outcome);
   };
   if (current === undefined)
     return (
@@ -131,8 +141,8 @@ const ImportPage = ({
       terms={recordTerms(current.definition, terms)}
       client={createRecordClient(current.definition, client.answer)}
       pickImport={pick}
-      onDone={again}
-      onCancel={again}
+      onDone={end}
+      onCancel={() => end("cancelled")}
       {...(kinds.length < 2
         ? {}
         : {
@@ -156,4 +166,5 @@ const ImportPage = ({
   );
 };
 
+export type { ImportOutcome };
 export { IMPORT_TEXTS, ImportPage, ImportSettings };

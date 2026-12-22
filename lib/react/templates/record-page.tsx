@@ -10,7 +10,17 @@ import type { ReactElement, ReactNode } from "react";
 import { CardScope, ContentCard } from "../layout/content-card";
 import { PatternState } from "../patterns/pattern-state";
 import { useAppKit } from "../provider/app-kit-provider";
+import { useWriteLock } from "../read-only/write-lock";
 import { ShellBar } from "../shell/shell-bar";
+
+/**
+ * An action of the record (7.3): `isWrite` greys it with the reason while the program is
+ * read-only; a destructive one is greyed without it.
+ */
+type RecordAction = MenuItem & { isWrite?: boolean };
+
+/** The record's next step (7.3): `isWrite` greys it with the reason while the program is read-only. */
+type RecordNextStep = NextStep & { isWrite?: boolean };
 
 /** A tab of the record (2–7). */
 type RecordTab = {
@@ -44,16 +54,16 @@ type RecordPageProps = {
   /** The record's reference after the list's name in the crumb ("IE-1042"); default `title`. */
   reference?: string;
   /** The one next step, decided by the record's state. */
-  nextStep?: NextStep;
+  nextStep?: RecordNextStep;
   /** One sentence under the actions: what the next step does. */
   nextStepHint?: string;
   /**
    * Every other action, behind "Diğer işlemler"; delete last (it is drawn red). A print action
    * ("Yazdır", "… yazdır", "PDF") stands visible beside the next step instead.
    */
-  actions?: readonly MenuItem[];
+  actions?: readonly RecordAction[];
   /** One or two actions used most often after the next step, visible beside it. */
-  secondaryActions?: readonly MenuItem[];
+  secondaryActions?: readonly RecordAction[];
   tabs: readonly RecordTab[];
   /** The tab shown, when the program keeps it in its route. */
   activeTabId?: string;
@@ -97,6 +107,7 @@ const RecordPage = ({
 }: RecordPageProps): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.templates.record;
+  const lock = useWriteLock();
   const layoutOf = (tab: RecordTab): ReactElement => (
     <div
       className="hd-record__layout"
@@ -133,11 +144,11 @@ const RecordPage = ({
           isSticky={false}
           actions={
             <NextStepBar
-              step={nextStep}
-              actions={actions}
+              step={nextStep === undefined ? undefined : lock(nextStep)}
+              actions={actions.map(lock)}
               {...(secondaryActions === undefined
                 ? {}
-                : { secondary: secondaryActions })}
+                : { secondary: secondaryActions.map(lock) })}
               moreLabel={words.moreActions}
               hint={nextStepHint}
             />
@@ -165,5 +176,5 @@ const RecordPage = ({
   );
 };
 
-export type { RecordPageProps, RecordTab };
+export type { RecordAction, RecordNextStep, RecordPageProps, RecordTab };
 export { RecordPage };

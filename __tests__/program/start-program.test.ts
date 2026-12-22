@@ -571,6 +571,7 @@ describe("@handijitcom/app-kit/program", () => {
         "createOperationJobs",
         "createOutputHandlers",
         "engineProgramOptions",
+        "LOCAL_LICENSE_STATES",
         "programLicense",
         "PROGRAM_CONTRACT",
         "PROGRAM_IPC_CONTRACT",

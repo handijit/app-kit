@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { fireEvent, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -90,6 +92,34 @@ describe("ContentCard and TableCard", () => {
     expect(
       within(card).getByRole("button", { name: "Kalem ekle" })
     ).toBeTruthy();
+  });
+
+  test("a filling table card gives its table the height the page leaves", () => {
+    renderUi(
+      <TableCard isFill testId="lines">
+        <div />
+      </TableCard>
+    );
+    expect(screen.getByTestId("lines").className).toBe(
+      "hd-card hd-card--table hd-card--fill"
+    );
+  });
+
+  test("a VirtualTable in a table card has one frame, and its foot is a band of it", () => {
+    const css = readFileSync("lib/react/styles.css", "utf8");
+    const rule = (selector: string): string => {
+      const start = css.indexOf(`\n${selector} {`);
+      expect(start).toBeGreaterThan(-1);
+      return css.slice(start, css.indexOf("}", start));
+    };
+    expect(rule(".hd-card__table[data-ui-flush] > .hd-table")).toMatch(
+      /border: 0;\s+border-radius: 0;/
+    );
+    expect(
+      rule(".hd-card__table[data-ui-flush] > .hd-table > .hd-table__footer")
+    ).toContain("padding: var(--app-rhythm) var(--hd-space-6);");
+    // A foot with a ground of its own is a second block touching the table.
+    expect(rule(".hd-table__footer")).not.toContain("background");
   });
 
   test("inside a card a table card is flat: its table keeps its own frame", () => {

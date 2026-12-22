@@ -72,12 +72,17 @@ type TableCardProps = {
   title?: string;
   /** The table's actions ("Kalem ekle"): above the table, in the card. */
   toolbar?: ReactNode;
-  /** The table (ui `DataTable`) or its empty state. */
+  /** The table (ui `DataTable`, `VirtualTable`) or its empty state. */
   children: ReactNode;
   /** The totals under the table (ui `TotalsList`), at the card's right. */
   totals?: ReactNode;
   /** A line at the card's foot (a count, a hint). */
   footer?: ReactNode;
+  /**
+   * 7.3: the card takes the height its page leaves and the table scrolls inside it, for a
+   * `VirtualTable`. Default false: the card is as tall as its table.
+   */
+  isFill?: boolean;
   testId?: string;
 };
 
@@ -92,13 +97,14 @@ const TableCard = ({
   children,
   totals,
   footer,
+  isFill = false,
   testId,
 }: TableCardProps): ReactElement => {
   const isFlat = useInCard();
   const titleId = useId();
   return (
     <section
-      className={`hd-card hd-card--table${isFlat ? " hd-card--flat" : ""}`}
+      className={`hd-card hd-card--table${isFlat ? " hd-card--flat" : ""}${isFill ? " hd-card--fill" : ""}`}
       aria-labelledby={title === undefined ? undefined : titleId}
       data-testid={testId}
     >

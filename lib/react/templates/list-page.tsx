@@ -18,10 +18,20 @@ import { CardScope } from "../layout/content-card";
 import { PatternState } from "../patterns/pattern-state";
 import { ShellBar, useInShell } from "../shell/shell-bar";
 import { useAppKit } from "../provider/app-kit-provider";
+import { WriteButton } from "../read-only/write-button";
+import { isWriteAction } from "../read-only/write-lock";
 import { TemplateHeader } from "./template-header";
 
 /** An action with its label. */
-type ListAction = { label: string; onClick: () => void };
+type ListAction = {
+  label: string;
+  onClick: () => void;
+  /**
+   * 7.3: whether it writes; a write is greyed with the reason while the program is read-only.
+   * Default true, but for a print action ("… yazdır", "PDF").
+   */
+  isWrite?: boolean;
+};
 
 type ListPageProps = {
   /** The record kind in the plural ("İş emirleri"). */
@@ -106,13 +116,14 @@ const ListPage = ({
   const searchId = useId();
   const primary =
     primaryAction === undefined ? null : (
-      <Button
+      <WriteButton
         variant={UIVariant.PRIMARY}
         size={UISize.MEDIUM}
+        isWrite={isWriteAction(primaryAction)}
         onClick={primaryAction.onClick}
       >
         {primaryAction.label}
-      </Button>
+      </WriteButton>
     );
   const emptyContent =
     isFiltered && onClearFilter !== undefined ? (
@@ -135,13 +146,14 @@ const ListPage = ({
         action={
           empty.action === undefined ? undefined : (
             // The page keeps one primary (its "Yeni …"); the empty state's way on is secondary.
-            <Button
+            <WriteButton
               variant={UIVariant.SECONDARY}
               size={UISize.MEDIUM}
+              isWrite={isWriteAction(empty.action)}
               onClick={empty.action.onClick}
             >
               {empty.action.label}
-            </Button>
+            </WriteButton>
           )
         }
       />

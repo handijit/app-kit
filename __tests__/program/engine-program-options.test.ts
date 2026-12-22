@@ -16,6 +16,7 @@ import {
   createOperationCall,
   createOperationJobs,
   engineProgramOptions,
+  LOCAL_LICENSE_STATES,
   programLicense,
 } from "@handijitcom/app-kit/program";
 
@@ -166,5 +167,53 @@ test("programLicense should check a production build's key online and make a loc
   expect(license.createLocalLicense).toHaveBeenCalledWith({
     product: "oto-servis",
     appVersion: "1.2.3",
+  });
+});
+
+describe("programLicense's local state", () => {
+  const program = { product: "oto-servis", version: "1.2.3" };
+  const apiBaseUrl = "https://api.example.com";
+  const DAY_MS = 86_400_000;
+  const open = (localState: string) => {
+    license.createLocalLicense.mockClear();
+    programLicense({ license: "test", apiBaseUrl }, { ...program, localState });
+    return license.createLocalLicense.mock.lastCall as unknown as [object];
+  };
+
+  test("should open a local build in the state named", () => {
+    vi.useFakeTimers({ now: 1_000 * DAY_MS });
+    const expected: Record<(typeof LOCAL_LICENSE_STATES)[number], object> = {
+      active: {},
+      expiring: { expiresAt: 1_010 * DAY_MS },
+      expired: { expiresAt: 999 * DAY_MS },
+      revoked: { status: "revoked" },
+      released: { status: "released" },
+      activation: { isActivated: false },
+    };
+    for (const state of LOCAL_LICENSE_STATES)
+      expect(open(state)).toEqual([
+        { product: "oto-servis", appVersion: "1.2.3", ...expected[state] },
+      ]);
+    expect(open("")).toEqual([{ product: "oto-servis", appVersion: "1.2.3" }]);
+    vi.useRealTimers();
+  });
+
+  test("should refuse a state it does not know", () => {
+    expect(() => open("free")).toThrow(/Unknown local license state "free"/);
+  });
+
+  test("should be ignored by a production build, which only the online check opens", () => {
+    license.createLicense.mockClear();
+    license.createLocalLicense.mockClear();
+    for (const localState of [...LOCAL_LICENSE_STATES, "free"])
+      programLicense(
+        { license: "handijit", apiBaseUrl },
+        { ...program, localState }
+      );
+    expect(license.createLocalLicense).not.toHaveBeenCalled();
+    for (const call of license.createLicense.mock.calls as unknown[][])
+      expect(call).toEqual([
+        { product: "oto-servis", appVersion: "1.2.3", apiBaseUrl },
+      ]);
   });
 });

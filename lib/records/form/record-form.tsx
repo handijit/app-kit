@@ -414,7 +414,7 @@ const RecordForm = ({
           tone="warning"
           action={
             canRestore && (
-              <Button
+              <WriteButton
                 type="button"
                 variant={UIVariant.PRIMARY}
                 size={UISize.SMALL}
@@ -422,7 +422,7 @@ const RecordForm = ({
                 onClick={() => restore(row)}
               >
                 {words.restore}
-              </Button>
+              </WriteButton>
             )
           }
         >

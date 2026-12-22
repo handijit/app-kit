@@ -1,5 +1,6 @@
 import { failureText } from "@handijitcom/app-kit";
-import { FormDialog, FormGrid, FormGridItem, toast } from "@handijitcom/ui";
+import { WriteFormDialog } from "@handijitcom/app-kit/react";
+import { FormGrid, FormGridItem, toast } from "@handijitcom/ui";
 import type { FormGridSpan } from "@handijitcom/ui";
 import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
@@ -102,7 +103,8 @@ const ownDisplay: RefDisplay = (key, row) => {
  * A record's form in a dialog, from its definition (1.10, TASARIM §4): the chosen fields in a
  * `FormGrid` with the control each kind takes, ui's `FormDialog` choosing 480 or 640px from them,
  * the problems under their fields (checked here, then main's refusal mapped back to its fields),
- * a question before unsaved changes are dropped. The fields left out keep their values.
+ * a question before unsaved changes are dropped. The fields left out keep their values. While the
+ * program is read-only the primary is greyed and says why (7.3).
  */
 const RecordFormDialog = ({
   isOpen,
@@ -251,7 +253,7 @@ const RecordFormDialog = ({
   };
 
   return (
-    <FormDialog
+    <WriteFormDialog
       isOpen={isOpen}
       onClose={close}
       title={title}
@@ -289,7 +291,7 @@ const RecordFormDialog = ({
           );
         })}
       </FormGrid>
-    </FormDialog>
+    </WriteFormDialog>
   );
 };
 

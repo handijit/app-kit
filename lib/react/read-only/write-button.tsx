@@ -6,6 +6,11 @@ import { useReadOnly } from "./read-only-provider";
 type WriteButtonProps = ComponentProps<typeof Button> & {
   /** The button element (React 19 passes `ref` as a prop). */
   ref?: Ref<HTMLButtonElement>;
+  /**
+   * 7.3: `false` for a button that only reads, prints or exports, in a place that draws its
+   * actions alike: it stays open while the program is read-only. Default true.
+   */
+  isWrite?: boolean;
 };
 
 /**
@@ -16,16 +21,17 @@ type WriteButtonProps = ComponentProps<typeof Button> & {
 const WriteButton = ({
   disabled,
   ref,
+  isWrite = true,
   ...props
 }: WriteButtonProps): ReactElement => {
   const readOnly = useReadOnly();
-  if (readOnly === null)
+  if (readOnly === null || !isWrite)
     return <Button ref={ref} disabled={disabled} {...props} />;
   return (
     <Tooltip content={readOnly.tooltip}>
       {/* A disabled button takes no pointer: the wrapper receives the hover for the tooltip. */}
       <span className="hd-write-button" data-read-only="">
-        <Button ref={ref} {...props} disabled />
+        <Button ref={ref} {...props} disabled disabledReason={undefined} />
       </span>
     </Tooltip>
   );

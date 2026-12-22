@@ -1,10 +1,12 @@
-import { Button, UISize, UIVariant } from "@handijitcom/ui";
+import { UISize, UIVariant } from "@handijitcom/ui";
 import { useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { useShortcuts } from "../../keymap/use-shortcuts";
 import { Page } from "../../page/page";
 import { useAppKit } from "../../provider/app-kit-provider";
+import { useReadOnly } from "../../read-only/read-only-provider";
+import { WriteButton } from "../../read-only/write-button";
 import { VirtualTable } from "../../table/virtual-table";
 import type { RowKey, VirtualTableProps } from "../../table/virtual-table";
 
@@ -67,6 +69,7 @@ const ListDetail = <Row,>({
   const words = labels.listDetail;
   const listRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLElement>(null);
+  const isReadOnly = useReadOnly() !== null;
   const selected =
     selectedKey === null
       ? undefined
@@ -75,7 +78,7 @@ const ListDetail = <Row,>({
     {
       shortcut: "Mod+N",
       run: () => onCreate?.(),
-      isEnabled: onCreate !== undefined,
+      isEnabled: onCreate !== undefined && !isReadOnly,
     },
   ]);
   return (
@@ -88,13 +91,13 @@ const ListDetail = <Row,>({
           <>
             {actions}
             {onCreate !== undefined && (
-              <Button
+              <WriteButton
                 variant={UIVariant.PRIMARY}
                 size={UISize.SMALL}
                 onClick={onCreate}
               >
                 {createLabel ?? words.create}
-              </Button>
+              </WriteButton>
             )}
           </>
         )

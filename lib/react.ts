@@ -254,6 +254,8 @@ export {
 } from "./react/read-only/read-only-provider";
 export type { WriteButtonProps } from "./react/read-only/write-button";
 export { WriteButton } from "./react/read-only/write-button";
+export type { WriteFormDialogProps } from "./react/read-only/write-form-dialog";
+export { WriteFormDialog } from "./react/read-only/write-form-dialog";
 export type {
   GlobalSearchProps,
   SearchHit,
@@ -330,7 +332,12 @@ export type {
 export { HOME_LIST_LIMIT, HomePage } from "./react/templates/home-page";
 export type { ListAction, ListPageProps } from "./react/templates/list-page";
 export { ListPage } from "./react/templates/list-page";
-export type { RecordPageProps, RecordTab } from "./react/templates/record-page";
+export type {
+  RecordAction,
+  RecordNextStep,
+  RecordPageProps,
+  RecordTab,
+} from "./react/templates/record-page";
 export { RecordPage } from "./react/templates/record-page";
 export type {
   ReportEntry,

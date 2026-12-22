@@ -21,6 +21,8 @@ import { Check2 } from "react-bootstrap-icons";
 import { CardScope } from "../../layout/content-card";
 import { useShortcuts } from "../../keymap/use-shortcuts";
 import { hasOpenDialog } from "../../platform/has-open-dialog";
+import { useReadOnly } from "../../read-only/read-only-provider";
+import { WriteButton } from "../../read-only/write-button";
 import { ShellBar, useInShell } from "../../shell/shell-bar";
 import { useAppKit } from "../../provider/app-kit-provider";
 import {
@@ -66,6 +68,11 @@ type WizardProps = {
    * `unsavedWork` question (TASARIM §3).
    */
   isDirty?: boolean;
+  /**
+   * 7.3: `false` for a wizard whose finish writes nothing to the company's file. Any other's
+   * finish is greyed with the reason while the program is read-only. Default true.
+   */
+  isWrite?: boolean;
   testId?: string;
 };
 
@@ -114,6 +121,7 @@ const Wizard = ({
   error = null,
   onRetry,
   isDirty = false,
+  isWrite = true,
   testId,
 }: WizardProps): ReactElement => {
   const { labels, locale } = useAppKit();
@@ -125,6 +133,7 @@ const Wizard = ({
   const [isAsking, setAsking] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const headingId = useId();
+  const readOnly = useReadOnly() !== null;
   const step = steps[index];
   const isLast = index === steps.length - 1;
   const nextStep = steps[index + 1];
@@ -154,8 +163,10 @@ const Wizard = ({
       ?.focus();
   }, [index]);
 
+  // The steps can be walked and read while the program is read-only; only the finish writes.
+  const isLocked = readOnly && isWrite && isLast;
   const forward = (): void => {
-    if (step === undefined || isBusy) return;
+    if (step === undefined || isBusy || isLocked) return;
     setBusy(true);
     setProblem(null);
     void Promise.resolve()
@@ -329,14 +340,15 @@ const Wizard = ({
             <span className="hd-wizard__next">
               {nextStep === undefined ? "" : words.nextStep(nextStep.label)}
             </span>
-            <Button
+            <WriteButton
               variant={UIVariant.PRIMARY}
               size={UISize.MEDIUM}
+              isWrite={isLast && isWrite}
               isLoading={isBusy}
               onClick={forward}
             >
               {isLast ? (finishLabel ?? words.finish) : words.next}
-            </Button>
+            </WriteButton>
           </footer>
         </section>
       </div>

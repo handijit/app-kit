@@ -1,8 +1,9 @@
-import { Alert, Button, UISize, UIVariant } from "@handijitcom/ui";
+import { Alert, UISize, UIVariant } from "@handijitcom/ui";
 import { useId, useRef, useState } from "react";
 import type { ChangeEvent, ReactElement } from "react";
 
 import { useAppKit } from "../provider/app-kit-provider";
+import { WriteButton } from "../read-only/write-button";
 import { prepareLogo } from "./prepare-logo";
 
 type CompanyLogoFieldProps = {
@@ -71,7 +72,7 @@ const CompanyLogoField = ({
         )}
       </span>
       <span className="hd-logo-field__actions">
-        <Button
+        <WriteButton
           variant={UIVariant.SECONDARY}
           size={UISize.MEDIUM}
           isLoading={isWorking}
@@ -79,9 +80,9 @@ const CompanyLogoField = ({
           data-qa-native=""
         >
           {value === null ? words.upload : words.change}
-        </Button>
+        </WriteButton>
         {value !== null && (
-          <Button
+          <WriteButton
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             disabled={isWorking}
@@ -89,7 +90,7 @@ const CompanyLogoField = ({
             onClick={() => void keep(null)}
           >
             {words.remove}
-          </Button>
+          </WriteButton>
         )}
       </span>
       <input

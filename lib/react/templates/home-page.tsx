@@ -10,6 +10,8 @@ import { useId } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { ChevronRight } from "react-bootstrap-icons";
 
+import { WriteButton } from "../read-only/write-button";
+import { isWriteAction } from "../read-only/write-lock";
 import { PatternState } from "../patterns/pattern-state";
 import { useAppKit } from "../provider/app-kit-provider";
 import { ShellBar, useInShell } from "../shell/shell-bar";
@@ -30,7 +32,16 @@ type HomeTile = {
 };
 
 /** An action of a waiting row ("Ara", "Haber ver"). */
-type HomeAction = { label: string; onClick: () => void; icon?: ReactNode };
+type HomeAction = {
+  label: string;
+  onClick: () => void;
+  icon?: ReactNode;
+  /**
+   * 7.3: whether it writes; a write is greyed with the reason while the program is read-only.
+   * Default: the page's main action does (unless it prints), a row's does not.
+   */
+  isWrite?: boolean;
+};
 
 /** A row of the waiting work. */
 type HomeListItem = {
@@ -112,14 +123,15 @@ const HomePage = ({
   const nextId = useId();
   const isInShell = useInShell();
   const primary = (
-    <Button
+    <WriteButton
       variant={UIVariant.PRIMARY}
       size={UISize.MEDIUM}
+      isWrite={isWriteAction(primaryAction)}
       startIcon={primaryAction.icon}
       onClick={primaryAction.onClick}
     >
       {primaryAction.label}
-    </Button>
+    </WriteButton>
   );
   return (
     <section className="hd-tpl hd-tpl--home" data-testid={testId}>
@@ -229,15 +241,16 @@ const HomePage = ({
                         {words.openRecord}
                       </Button>
                     ) : (
-                      <Button
+                      <WriteButton
                         variant={UIVariant.SECONDARY}
                         size={UISize.SMALL}
+                        isWrite={item.action.isWrite === true}
                         className="hd-home__action"
                         startIcon={item.action.icon}
                         onClick={item.action.onClick}
                       >
                         {item.action.label}
-                      </Button>
+                      </WriteButton>
                     )}
                   </li>
                 ))}

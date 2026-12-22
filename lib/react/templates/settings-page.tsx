@@ -1,5 +1,4 @@
 import {
-  Button,
   focusFirstInvalid,
   isMainActionKey,
   UISize,
@@ -13,6 +12,8 @@ import { hasOpenDialog } from "../platform/has-open-dialog";
 import { SettingsLayout } from "../settings/settings-layout";
 import type { SettingsSection } from "../settings/settings-layout";
 import { useAppKit } from "../provider/app-kit-provider";
+import { useReadOnly } from "../read-only/read-only-provider";
+import { WriteButton } from "../read-only/write-button";
 import { useUnsavedWork } from "../unsaved-work/unsaved-work";
 import { ShellBar, useInShell } from "../shell/shell-bar";
 import { SettingsSectionContext } from "./settings-section-context";
@@ -32,6 +33,11 @@ type SettingsPageSection<Id extends string> = SettingsSection<Id> & {
   /** Something changed: "Kaydet" is offered and leaving asks first. */
   isDirty?: boolean;
   isSaving?: boolean;
+  /**
+   * 7.3: `false` for a section kept outside the company's file; any other's "Kaydet" is greyed
+   * with the reason while the program is read-only.
+   */
+  isWrite?: boolean;
 };
 
 type SettingsPageProps<Id extends string> = {
@@ -79,6 +85,7 @@ const SettingsPage = <Id extends string>({
   const { labels } = useAppKit();
   const words = labels.templates.settings;
   const all: readonly SettingsSection<Id>[] = sections;
+  const isReadOnly = useReadOnly() !== null;
   useUnsavedWork(sections.some((item) => item.isDirty === true));
   const isInShell = useInShell();
   const cardId = (id: string): string => `hd-settings-${id}`;
@@ -170,6 +177,7 @@ const SettingsPage = <Id extends string>({
                 section.onSave === undefined ||
                 section.isDirty !== true ||
                 section.isSaving === true ||
+                (isReadOnly && section.isWrite !== false) ||
                 hasOpenDialog() ||
                 !isMainActionKey(event)
               )
@@ -194,7 +202,8 @@ const SettingsPage = <Id extends string>({
             </div>
             {section.onSave !== undefined && (
               <footer className="hd-settings-page__save">
-                <Button
+                <WriteButton
+                  isWrite={section.isWrite !== false}
                   // One primary per view (TASARIM §6): with several saving sections on the page,
                   // only a section with changes offers its Kaydet as the primary.
                   variant={
@@ -209,7 +218,7 @@ const SettingsPage = <Id extends string>({
                   onClick={() => void section.onSave?.()}
                 >
                   {words.save}
-                </Button>
+                </WriteButton>
               </footer>
             )}
           </section>

@@ -15,6 +15,8 @@ import { Dash, Plus, UpcScan, X } from "react-bootstrap-icons";
 
 import { currentPlatform, useShortcuts } from "../../keymap/use-shortcuts";
 import { useAppKit } from "../../provider/app-kit-provider";
+import { useReadOnly } from "../../read-only/read-only-provider";
+import { WriteButton } from "../../read-only/write-button";
 import { PatternState } from "../pattern-state";
 
 /** A line of the sale. The engine prices it; the register only shows it. */
@@ -144,6 +146,7 @@ const SalesRegister = ({
 }: SalesRegisterProps): ReactElement => {
   const { labels, locale } = useAppKit();
   const words = labels.sales;
+  const isReadOnly = useReadOnly() !== null;
   const format = useMemo(
     () => createFormat({ locale, currency }),
     [locale, currency]
@@ -176,7 +179,8 @@ const SalesRegister = ({
       .map((payment) => ({
         shortcut: payment.shortcut as string,
         run: payment.onPay,
-        isEnabled: payment.isDisabled !== true && lines.length > 0,
+        isEnabled:
+          !isReadOnly && payment.isDisabled !== true && lines.length > 0,
       })),
   ]);
 
@@ -364,7 +368,7 @@ const SalesRegister = ({
             aria-label={words.payments}
           >
             {payments.map((payment) => (
-              <Button
+              <WriteButton
                 key={payment.id}
                 variant={UIVariant.PRIMARY}
                 disabled={payment.isDisabled === true || lines.length === 0}
@@ -376,7 +380,7 @@ const SalesRegister = ({
                     {formatShortcut(payment.shortcut, platform)}
                   </kbd>
                 )}
-              </Button>
+              </WriteButton>
             ))}
           </div>
           {actions}

@@ -3,6 +3,8 @@ import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import {
+  EXPORT_TEXTS,
+  ExportSettings,
   ImportPage,
   ImportSettings,
   MessageButton,
@@ -19,6 +21,7 @@ import type {
   MessageDialogProps,
   SettingsSectionState,
 } from "../../lib/program-react";
+import { ReadOnlyProvider } from "../../lib/react";
 import { RECORD_TEXTS } from "../../lib/records";
 import { product } from "../records/support/products";
 import { violationsInBothThemes } from "../support/dom";
@@ -782,7 +785,42 @@ describe("ImportSettings and ImportPage", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Tedarikçiler" }));
     expect(screen.queryByText("urunler.xlsx · 1 satır")).toBeNull();
     await press("Vazgeç");
-    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(onDone.mock.calls).toEqual([["cancelled"]]);
+  });
+
+  test("should say an import was written, and later taken back without touching the next one", async () => {
+    const report = {
+      rows: [],
+      createCount: 1,
+      updateCount: 0,
+      errorCount: 0,
+    };
+    const onDone = vi.fn();
+    renderEngine(
+      programWith({
+        "transfer.import.kinds": KINDS.slice(2),
+        "transfer:read-sheet": {
+          fileName: "tedarikciler.xlsx",
+          error: null,
+          sheets: [sheet("Sayfa1", [["Ad"], ["Yılmaz"]])],
+        },
+        "party.supplier:import-preview": report,
+        "party.supplier:import-commit": { ok: true, batchId: "b1", report },
+        "party.supplier:import-undo": { done: 1, skipped: [] },
+      }),
+      <ImportPage onDone={onDone} />
+    );
+    await settle();
+    await press(words.pick);
+    await press("İleri");
+    await press("İleri");
+    await press(words.commit);
+    expect(onDone.mock.calls).toEqual([["imported"]]);
+    // The next file is chosen, then the first import is taken back.
+    await press(words.pick);
+    await press(words.undo);
+    expect(onDone.mock.calls).toEqual([["imported"], ["undone"]]);
+    expect(screen.getByText("tedarikciler.xlsx · 1 satır")).toBeTruthy();
   });
 
   test("should not ask what to import when there is one kind, and say when there is none", async () => {
@@ -800,5 +838,53 @@ describe("ImportSettings and ImportPage", () => {
     expect(
       screen.getByText("Bu programda dosyadan aktarılacak kayıt yok.")
     ).toBeTruthy();
+  });
+});
+
+describe("ExportSettings", () => {
+  const setup = (answer: unknown, kinds?: readonly string[]) => {
+    const program = programWith({ "transfer:export-excel": answer });
+    renderEngine(
+      program,
+      <ReadOnlyProvider notice={{ message: "Süre doldu.", tooltip: "Kapalı" }}>
+        <ExportSettings {...(kinds === undefined ? {} : { kinds })} />
+      </ReadOnlyProvider>
+    );
+    return program;
+  };
+
+  test("should save every record in one file, also while the program is read-only", async () => {
+    const program = setup({ fileName: "kayitlar.xlsx", error: null });
+    expect(await violationsInBothThemes()).toEqual([]);
+    await press(EXPORT_TEXTS.start);
+    expect(program.inputs("transfer:export-excel")).toEqual([{}]);
+    expect(screen.getByText(EXPORT_TEXTS.done)).toBeTruthy();
+    expect(screen.getByText("kayitlar.xlsx")).toBeTruthy();
+  });
+
+  test("should write the records named and say nothing when the dialog is closed", async () => {
+    const program = setup({ fileName: null, error: null }, ["product"]);
+    await press(EXPORT_TEXTS.start);
+    expect(program.inputs("transfer:export-excel")).toEqual([
+      { kinds: ["product"] },
+    ]);
+    expect(screen.queryByText(EXPORT_TEXTS.done)).toBeNull();
+    expect(screen.queryByText(EXPORT_TEXTS.failed)).toBeNull();
+  });
+
+  test("should say why no file was written", async () => {
+    setup({ fileName: null, error: "Disk dolu." });
+    await press(EXPORT_TEXTS.start);
+    expect(screen.getByText(EXPORT_TEXTS.failed)).toBeTruthy();
+    expect(screen.getByText("Disk dolu.")).toBeTruthy();
+  });
+
+  test("should not show a fault's own words", async () => {
+    setup(() => {
+      throw new Error("ENOENT");
+    });
+    await press(EXPORT_TEXTS.start);
+    expect(screen.getByText(EXPORT_TEXTS.failed)).toBeTruthy();
+    expect(screen.queryByText(/ENOENT/)).toBeNull();
   });
 });

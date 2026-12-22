@@ -209,31 +209,31 @@ const DocumentEditor = <Line,>({
             rowKey={lineKey}
             onChange={onLinesChange}
             errors={lineErrors}
-            onAddRow={isLocked ? undefined : onAddLine}
-            onRemoveRow={isLocked ? undefined : onRemoveLine}
+            onAddRow={isLocked || isReadOnly ? undefined : onAddLine}
+            onRemoveRow={isLocked || isReadOnly ? undefined : onRemoveLine}
             isRowMuted={isLineMuted}
-            isReadOnly={isLocked}
+            isReadOnly={isLocked || isReadOnly}
             empty={{
               title: words.lines,
               action: addButton ? (
-                <Button
+                <WriteButton
                   variant={UIVariant.PRIMARY}
                   size={UISize.SMALL}
                   onClick={onAddLine}
                 >
                   {words.addLine}
-                </Button>
+                </WriteButton>
               ) : undefined,
             }}
           />
           {addButton && lines.length > 0 && (
-            <Button
+            <WriteButton
               variant={UIVariant.GHOST}
               size={UISize.SMALL}
               onClick={onAddLine}
             >
               {words.addLine}
-            </Button>
+            </WriteButton>
           )}
           {!isLocked && addForm !== undefined && (
             <div className="hd-document__add">{addForm}</div>
