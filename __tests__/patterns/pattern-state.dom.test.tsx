@@ -1,3 +1,4 @@
+import { EmptyState } from "@handijitcom/ui";
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -121,5 +122,22 @@ describe("PatternState", () => {
       </PatternState>
     );
     expect(screen.getByText("Kayıt yok").textContent).toBe("Kayıt yok");
+  });
+
+  test("should skip no heading level right under the page's h1, nor should ui's own", async () => {
+    const { container } = renderPattern(
+      <>
+        <h1>Öğrenciler</h1>
+        <EmptyState title="Öğrenci yok" />
+        <PatternState isEmpty empty={{ title: "Ders yok" }}>
+          <p>içerik</p>
+        </PatternState>
+      </>
+    );
+    expect(screen.getByText("Ders yok").textContent).toBe("Ders yok");
+    expect(container.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(
+      1
+    );
+    expect(await violationsInBothThemes()).toEqual([]);
   });
 });

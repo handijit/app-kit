@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.2.2] - 2026-12-22
+
+### Fixed
+
+- An empty state right under a page's `h1` (`PatternState`, a list, a table) skips no heading level:
+  its title is text, not an `h3`. Peer: `@handijitcom/ui` `^4.18.0`, which draws it so.
+- `RecordScreen` without the read permission: "Bu kayıtları görme yetkiniz yok" is an `h2`, the
+  screen's only heading.
+
 ## [7.2.1] - 2026-12-22
 
 ### Fixed

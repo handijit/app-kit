@@ -136,7 +136,10 @@ describe("RecordScreen: permissions", () => {
   test("should say the user may not read the records and ask nothing", async () => {
     const { products } = setup({ definition: GUARDED, can: allowing() });
     await flush();
-    expect(screen.getByText(T.list.noAccess).textContent).toBe(T.list.noAccess);
+    expect(
+      screen.getByRole("heading", { level: 2, name: T.list.noAccess })
+        .textContent
+    ).toBe(T.list.noAccess);
     expect(screen.queryByRole("grid")).toBe(null);
     expect(products.calls.list).not.toHaveBeenCalled();
     expect(await violationsInBothThemes()).toEqual([]);

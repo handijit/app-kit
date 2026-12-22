@@ -74,7 +74,7 @@ evergreen browser.
 | --------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `@handijitcom/app-kit`            | main, the data process, a page | `@handijitcom/data` ^2, `@handijitcom/date` ^1, `@handijitcom/decimal` ^1, `@handijitcom/tr` ^1.1, `@handijitcom/tr-codes` ^1 |
 | `@handijitcom/app-kit/main`       | Electron's main process        | `@handijitcom/date` ^1 (the tray is a port: `createTray` of `@handijitcom/electron/main`)                                     |
-| `@handijitcom/app-kit/react`      | the renderer                   | the pure entry's, and `react` ^19, `@handijitcom/ui` ^4.16 (with its peers), `react-bootstrap-icons` ≥ 1.11                   |
+| `@handijitcom/app-kit/react`      | the renderer                   | the pure entry's, and `react` ^19, `@handijitcom/ui` ^4.18 (with its peers), `react-bootstrap-icons` ≥ 1.11                   |
 | `@handijitcom/app-kit/records`    | the renderer                   | the react entry's, and `@handijitcom/engine-kit` ^2.1 (its record types and the pure `recordImportFields`)                    |
 | `@handijitcom/app-kit/styles.css` | the renderer                   | `@handijitcom/ui/tokens.css` and `@handijitcom/ui/styles.css` before it                                                       |
 

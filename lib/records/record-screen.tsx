@@ -176,6 +176,8 @@ const RecordScreen = (props: RecordScreenProps): ReactElement => {
     return (
       <div className="hd-record-screen" data-testid={testId}>
         <EmptyState
+          // The screen's only heading: the list, which names it otherwise, is not drawn.
+          headingLevel={2}
           title={texts.list.noAccess}
           description={texts.list.noAccessDescription}
         />
