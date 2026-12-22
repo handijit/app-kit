@@ -1,8 +1,20 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { Kurus, Price4, Qty4 } from "@handijitcom/decimal";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { SALES_KEYS, SalesRegister } from "../../lib/react";
+import type { ReactElement, ReactNode } from "react";
+
+import {
+  SALES_KEYS,
+  SalesRegister,
+  useProgramShortcuts,
+} from "../../lib/react";
 import type {
   SaleLine,
   SalePayment,
@@ -77,6 +89,11 @@ const press = (
   init: Partial<KeyboardEventInit> = {},
   target: Element = scan()
 ): boolean => fireEvent.keyDown(target, { key, ...init });
+/** Moves the clock the double presses are told apart by. */
+const pass = (ms: number): void => {
+  const now = performance.now();
+  vi.spyOn(performance, "now").mockReturnValue(now + ms);
+};
 const currentLine = (): string | null =>
   document.querySelector("tr[aria-current]")?.querySelector("strong")
     ?.textContent ?? null;
@@ -86,7 +103,19 @@ const settle = async (): Promise<void> => {
   });
 };
 
+const tick = async (): Promise<void> => {
+  await act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
+  });
+};
+
 describe("SalesRegister", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   test("should draw the sale's lines, totals and payments with the scan bar focused", async () => {
     renderRegister({
       customer: <p>Perakende</p>,
@@ -318,11 +347,198 @@ describe("SalesRegister", () => {
     renderRegister({ payments: payments(cash, card) });
     press("F8");
     expect(cash).toHaveBeenCalledTimes(1);
-    // A disabled way to pay takes no key.
-    expect(press("F9")).toBe(true);
+    // A way to pay that is off keeps its key from the program, and does nothing.
+    expect(press("F9")).toBe(false);
     expect(card).not.toHaveBeenCalled();
+    pass(500);
     fireEvent.click(screen.getByRole("button", { name: "NakitF8" }));
     expect(cash).toHaveBeenCalledTimes(2);
+  });
+
+  test("should pay and find the scan bar wherever the focus is", () => {
+    const cash = vi.fn();
+    renderRegister({ payments: payments(cash) });
+    scan().blur();
+    expect(press("F8", {}, document.body)).toBe(false);
+    expect(cash).toHaveBeenCalledTimes(1);
+    press("F2", {}, document.body);
+    expect(document.activeElement).toBe(scan());
+  });
+
+  test("should take one payment for a key held down, pressed twice or still at work", async () => {
+    let finish = (): void => undefined;
+    const cash = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        })
+    );
+    renderRegister({ payments: payments(cash) });
+    press("F8");
+    press("F8", { repeat: true });
+    pass(5000);
+    press("F8");
+    expect(cash).toHaveBeenCalledTimes(1);
+    finish();
+    await settle();
+    press("F8");
+    expect(cash).toHaveBeenCalledTimes(1);
+    pass(500);
+    press("F8");
+    expect(cash).toHaveBeenCalledTimes(2);
+  });
+
+  test("should let go after a payment that threw", () => {
+    const cash = vi.fn(() => {
+      throw new Error("Kasa kapalı");
+    });
+    const onError = vi.fn((event: ErrorEvent) => {
+      event.preventDefault();
+    });
+    window.addEventListener("error", onError);
+    renderRegister({ payments: payments(cash) });
+    press("F8");
+    pass(500);
+    press("F8");
+    window.removeEventListener("error", onError);
+    expect(cash).toHaveBeenCalledTimes(2);
+    expect(onError).toHaveBeenCalledTimes(2);
+  });
+
+  test("should open no line while Enter is held", () => {
+    const onLineOpen = vi.fn();
+    renderRegister({ onLineOpen });
+    press("Enter", { repeat: true });
+    expect(onLineOpen).not.toHaveBeenCalled();
+  });
+
+  test("should take no key and no focus while a dialog is open, then get the focus back", async () => {
+    const cash = vi.fn();
+    const Page = ({ isOpen }: { isOpen: boolean }): ReactElement => (
+      <>
+        <button type="button">Menü</button>
+        <SalesRegister
+          lines={LINES}
+          totals={TOTALS}
+          onScan={() => true}
+          onQuantityChange={vi.fn()}
+          onRemove={vi.fn()}
+          payments={payments(cash)}
+        />
+        {isOpen && (
+          <div role="dialog" aria-modal="true" aria-label="Ödeme">
+            <button type="button">İçeride</button>
+          </div>
+        )}
+      </>
+    );
+    const { rerender } = renderPattern(<Page isOpen={false} />);
+    const opener = screen.getByRole("button", { name: "Menü" });
+    fireEvent.pointerDown(opener);
+    opener.focus();
+    rerender(<Page isOpen />);
+    const inside = screen.getByRole("button", { name: "İçeride" });
+    inside.focus();
+    await tick();
+    fireEvent.pointerDown(inside);
+    press("F8", {}, inside);
+    expect(cash).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(inside);
+    rerender(<Page isOpen={false} />);
+    // The dialog gives the focus to its opener, late.
+    await tick();
+    opener.focus();
+    await waitFor(() => expect(document.activeElement).toBe(scan()));
+    // The user's own move is theirs.
+    fireEvent.keyDown(scan(), { key: "Tab" });
+    opener.focus();
+    await tick();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  test("should get the focus back from a dialog that stays on the page and only opens", async () => {
+    renderRegister({ actions: <button type="button">Beklet</button> });
+    const dialog = document.createElement("div");
+    dialog.setAttribute("aria-modal", "true");
+    document.body.append(dialog);
+    await tick();
+    const hold = screen.getByRole("button", { name: "Beklet" });
+    fireEvent.pointerDown(hold);
+    hold.focus();
+    await tick();
+    expect(document.activeElement).toBe(hold);
+    // It opens and closes before the focus ever goes into it.
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("open", "");
+    await tick();
+    dialog.removeAttribute("role");
+    dialog.removeAttribute("open");
+    await tick();
+    expect(document.activeElement).toBe(scan());
+    dialog.remove();
+  });
+
+  test("should take the focus once loaded, never from a field somebody types in", async () => {
+    const register = (isLoading: boolean): ReactElement => (
+      <>
+        <input aria-label="Müşteri" />
+        <SalesRegister
+          lines={LINES}
+          totals={TOTALS}
+          onScan={() => true}
+          onQuantityChange={vi.fn()}
+          onRemove={vi.fn()}
+          payments={payments()}
+          isLoading={isLoading}
+        />
+      </>
+    );
+    const { rerender } = renderPattern(register(true));
+    rerender(register(false));
+    expect(document.activeElement).toBe(scan());
+    const other = screen.getByRole("textbox", { name: "Müşteri" });
+    fireEvent.pointerDown(other);
+    other.focus();
+    rerender(register(true));
+    rerender(register(false));
+    await tick();
+    expect(document.activeElement).toBe(other);
+  });
+
+  test("should take its key before the program's and say that they clash", () => {
+    const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const program = vi.fn();
+    const other = vi.fn();
+    const cash = vi.fn();
+    const Program = ({ children }: { children: ReactNode }): ReactNode => {
+      useProgramShortcuts([
+        { shortcut: "F8", run: program },
+        { shortcut: "F4", run: other },
+      ]);
+      return children;
+    };
+    renderPattern(
+      <Program>
+        <SalesRegister
+          lines={LINES}
+          totals={TOTALS}
+          onScan={() => true}
+          onQuantityChange={vi.fn()}
+          onRemove={vi.fn()}
+          payments={payments(cash)}
+        />
+      </Program>
+    );
+    press("F8", {}, document.body);
+    press("F4", {}, document.body);
+    expect(cash).toHaveBeenCalledTimes(1);
+    expect(program).not.toHaveBeenCalled();
+    expect(other).toHaveBeenCalledTimes(1);
+    expect(said.mock.calls).toEqual([
+      [
+        "app-kit: F8 is a shortcut of the program and of the open screen; only the screen's runs.",
+      ],
+    ]);
   });
 
   test("should empty the sale after the user agrees", async () => {

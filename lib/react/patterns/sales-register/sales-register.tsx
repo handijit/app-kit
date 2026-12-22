@@ -8,15 +8,21 @@ import {
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactElement, ReactNode } from "react";
 import { Dash, Plus, UpcScan, X } from "react-bootstrap-icons";
 
-import { currentPlatform, useShortcuts } from "../../keymap/use-shortcuts";
+import {
+  currentPlatform,
+  useScreenShortcuts,
+  useShortcuts,
+} from "../../keymap/use-shortcuts";
 import { useAppKit } from "../../provider/app-kit-provider";
 import { useReadOnly } from "../../read-only/read-only-provider";
 import { WriteButton } from "../../read-only/write-button";
 import { PatternState } from "../pattern-state";
+import { useOnePress } from "./use-one-press";
+import { useScanFocus } from "./use-scan-focus";
 
 /** A line of the sale. The engine prices it; the register only shows it. */
 type SaleLine = {
@@ -41,9 +47,13 @@ type SaleTotal = { label: string; amount: Kurus; isGrand?: boolean };
 type SalePayment = {
   id: string;
   label: string;
-  /** "F8", "F9" … */
+  /** "F8", "F9" …: it works wherever the focus is while the register is on the screen. */
   shortcut?: string;
-  onPay: () => void;
+  /**
+   * Takes the payment, or opens the dialog that does. 8.1.1: one that goes on after it returns
+   * answers its promise, and no payment is taken until it is over.
+   */
+  onPay: () => void | Promise<void>;
   isDisabled?: boolean;
 };
 
@@ -135,7 +145,8 @@ const SALES_KEYS: readonly KeyBinding[] = [
 ];
 
 /**
- * The `satis` pattern: the scan bar that keeps the focus, the sale's lines (↑ ↓ choose one, +
+ * The `satis` pattern: the scan bar that keeps the focus and gets it back after a payment, a
+ * dialog or a notice, the sale's lines (↑ ↓ choose one, +
  * and − change it by one unit, Enter opens it, Delete removes it, all from the empty scan bar),
  * the totals the
  * engine computed and the payments on their function keys. A barcode that finds nothing is said
@@ -174,28 +185,34 @@ const SalesRegister = ({
   const current = selectedIndex === -1 ? lines.at(-1) : lines[selectedIndex];
   const platform = currentPlatform();
 
-  useEffect(() => {
-    scanRef.current?.focus();
-  }, []);
+  const isDrawn = !isLoading && error === null;
+  const giveBackFocus = useScanFocus(scanRef, isDrawn);
 
   const focusScan = (): void => {
     scanRef.current?.focus();
   };
 
+  const takeOnce = useOnePress(giveBackFocus);
+
   const onShortcut = useShortcuts([
-    { shortcut: "F2", run: focusScan },
     {
       shortcut: "Mod+Backspace",
       run: () => setClearing(true),
       isEnabled: !isReadOnly && onClear !== undefined && lines.length > 0,
     },
+  ]);
+  useScreenShortcuts([
+    { shortcut: "F2", run: focusScan, isEnabled: isDrawn },
     ...payments
       .filter((payment) => payment.shortcut !== undefined)
       .map((payment) => ({
         shortcut: payment.shortcut as string,
-        run: payment.onPay,
+        run: () => takeOnce(payment.onPay),
         isEnabled:
-          !isReadOnly && payment.isDisabled !== true && lines.length > 0,
+          isDrawn &&
+          !isReadOnly &&
+          payment.isDisabled !== true &&
+          lines.length > 0,
       })),
   ]);
 
@@ -239,7 +256,11 @@ const SalesRegister = ({
           ? () => onQuantityChange(counted.id, (counted.quantity - ONE) as Qty4)
           : undefined,
       Enter:
-        isEmpty && current !== undefined && onLineOpen !== undefined
+        // Enter held on a payment's button goes on here: it opens nothing.
+        isEmpty &&
+        !event.repeat &&
+        current !== undefined &&
+        onLineOpen !== undefined
           ? () => onLineOpen(current.id)
           : undefined,
       Delete:
@@ -413,7 +434,7 @@ const SalesRegister = ({
                 key={payment.id}
                 variant={UIVariant.PRIMARY}
                 disabled={payment.isDisabled === true || lines.length === 0}
-                onClick={payment.onPay}
+                onClick={() => takeOnce(payment.onPay)}
               >
                 {payment.label}
                 {payment.shortcut !== undefined && (

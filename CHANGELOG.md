@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.1.1] - 2026-12-22
+
+### Fixed
+
+- `SalesRegister`: the scan bar takes the focus once the sale is loaded, and gets it back after a
+  payment, a dialog, a drawer, a menu or a notice. A field somebody types in keeps it.
+- `SalesRegister`: F2 and the payments' keys work wherever the focus is while the register is on the
+  screen, and are silent behind a dialog, a drawer or an open menu and in the read-only mode. They come
+  before the program's own (`ProgramFrame shortcuts`) on the same key, never both; the clash is said in
+  the console, where `@handijitcom/qa` finds it.
+- `SalesRegister`: a key held down, a double press or a press while a payment is on its way takes one
+  payment. `onPay` may answer a promise: no other payment is taken until it is over.
+- `SalesRegister`: the totals are as wide as the payments under them.
+
 ## [8.1.0] - 2026-12-22
 
 ### Added

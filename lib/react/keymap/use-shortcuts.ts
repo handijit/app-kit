@@ -1,4 +1,8 @@
-import { matchesShortcut, platformOf } from "@handijitcom/app-kit";
+import {
+  formatShortcut,
+  matchesShortcut,
+  platformOf,
+} from "@handijitcom/app-kit";
 import type { Shortcut, WindowPlatform } from "@handijitcom/app-kit";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -63,6 +67,86 @@ const useShortcuts = (
   }, []);
 };
 
+/** The keys listened to on the window now: the program's own, and the open screen's. */
+const listened = {
+  program: new Set<{ readonly current: readonly ShortcutAction[] }>(),
+  screen: new Set<{ readonly current: readonly ShortcutAction[] }>(),
+};
+const told = new Set<string>();
+
+/**
+ * Says once, in the console, that a screen's key is also one of the program's (`ProgramFrame
+ * shortcuts`): the screen's runs, and the program's waits until the screen is left. A tour of the
+ * program (`@handijitcom/qa`) finds the line.
+ */
+const reportClashes = (): void => {
+  const platform = currentPlatform();
+  const written = (action: ShortcutAction): string =>
+    formatShortcut(action.shortcut, platform);
+  const programs = new Set(
+    [...listened.program].flatMap(({ current }) => current.map(written))
+  );
+  for (const key of [...listened.screen].flatMap(({ current }) =>
+    current.map(written)
+  ))
+    if (programs.has(key) && !told.has(key)) {
+      told.add(key);
+      // eslint-disable-next-line no-console -- told to the program's author; a till never stops for it
+      console.error(
+        `app-kit: ${key} is a shortcut of the program and of the open screen; only the screen's runs.`
+      );
+    }
+};
+
+const useListed = (
+  kind: keyof typeof listened,
+  latest: { readonly current: readonly ShortcutAction[] }
+): void => {
+  useEffect(() => {
+    listened[kind].add(latest);
+    reportClashes();
+    return () => {
+      listened[kind].delete(latest);
+    };
+  }, [kind, latest]);
+};
+
+/**
+ * An open screen's own keys wherever the focus is: a till is used with the focus nowhere. They
+ * come before the program's on the same key, and a key of the screen that is off for now is not
+ * the program's either. A key held down runs once; a dialog, a drawer and an open menu keep the
+ * keyboard.
+ */
+const useScreenShortcuts = (
+  actions: readonly Omit<ShortcutAction, "inFields">[]
+): void => {
+  const latest = useRef(actions);
+  useLayoutEffect(() => {
+    latest.current = actions;
+  });
+  useListed("screen", latest);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const inField = isTypingTarget(event.target);
+      takeShortcut(
+        event,
+        latest.current
+          .filter(({ shortcut }) => !inField || worksInFields(shortcut))
+          .map(({ shortcut, run, isEnabled }) => ({
+            shortcut,
+            inFields: true,
+            run: () => {
+              if (isEnabled !== false && !event.repeat) run();
+            },
+          }))
+      );
+    };
+    // Before the page's own handlers: whoever listens later sees the key as taken.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+};
+
 /**
  * The program's shortcuts, on every screen: one listener on the window, so a screen's own handler
  * takes its key first. A key held down runs once.
@@ -72,6 +156,7 @@ const useProgramShortcuts = (actions: readonly ShortcutAction[]): void => {
   useLayoutEffect(() => {
     latest.current = actions;
   });
+  useListed("program", latest);
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (!event.repeat) takeShortcut(event, latest.current);
@@ -82,4 +167,9 @@ const useProgramShortcuts = (actions: readonly ShortcutAction[]): void => {
 };
 
 export type { ShortcutAction };
-export { currentPlatform, useProgramShortcuts, useShortcuts };
+export {
+  currentPlatform,
+  useProgramShortcuts,
+  useScreenShortcuts,
+  useShortcuts,
+};
