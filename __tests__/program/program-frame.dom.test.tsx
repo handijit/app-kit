@@ -441,7 +441,6 @@ describe("ProgramFrame", () => {
               { id: "company", label: "Firma", content: <p>Firma</p> },
               {
                 id: LICENSE_SECTION,
-                label: "Lisans",
                 content: <LicenseSettingsSection />,
               },
             ]}

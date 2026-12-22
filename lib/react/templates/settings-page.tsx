@@ -1,57 +1,72 @@
-import {
-  focusFirstInvalid,
-  isMainActionKey,
-  UISize,
-  UIVariant,
-} from "@handijitcom/ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 
-import { CardScope } from "../layout/content-card";
-import { hasOpenDialog } from "../platform/has-open-dialog";
+import { useAppKit } from "../provider/app-kit-provider";
+import { SectionCard } from "../settings/section-card";
+import type { SectionCardContent } from "../settings/section-card";
 import { SettingsLayout } from "../settings/settings-layout";
 import type { SettingsSection } from "../settings/settings-layout";
-import { useAppKit } from "../provider/app-kit-provider";
-import { useReadOnly } from "../read-only/read-only-provider";
-import { WriteButton } from "../read-only/write-button";
-import { useUnsavedWork } from "../unsaved-work/unsaved-work";
+import {
+  assertSettingsSection,
+  SETTINGS_SECTION_IDS,
+  SETTINGS_SECTION_NAMES,
+} from "../settings/settings-sections";
+import type { SettingsSectionId } from "../settings/settings-sections";
 import { ShellBar, useInShell } from "../shell/shell-bar";
-import { SettingsSectionContext } from "./settings-section-context";
+import { LeaveQuestion } from "../unsaved-work/leave-question";
 import { TemplateHeader } from "./template-header";
 
 /** How long a chosen card stays pinned in view while the cards above it load (3.1.4). */
 const PIN_MS = 1500;
 
-/** A section of the settings page with its content and its save. */
-type SettingsPageSection<Id extends string> = SettingsSection<Id> & {
-  /** One sentence under the section's name: where it shows ("Fatura, fiş ve raporların başında görünür."). */
-  description?: string;
-  /** The section's fields: a `FormGrid`, label above. */
-  content: ReactNode;
-  /** Saves the section; given, a sticky "Kaydet" stands at the section's bottom right. */
-  onSave?: () => void | Promise<void>;
-  /** Something changed: "Kaydet" is offered and leaving asks first. */
-  isDirty?: boolean;
-  isSaving?: boolean;
-  /**
-   * 7.3: `false` for a section kept outside the company's file; any other's "Kaydet" is greyed
-   * with the reason while the program is read-only.
-   */
-  isWrite?: boolean;
+/** The company's section: the one whose name a sector may change ("Kurum bilgisi"). */
+type CompanySection = { id: "company"; label?: string };
+/** Any other section: app-kit writes its name. */
+type NamedSection = {
+  id: Exclude<SettingsSectionId, "company">;
+  label?: undefined;
 };
 
-type SettingsPageProps<Id extends string> = {
+/** A section of the settings page with its content and its save (8.0: only the closed list's). */
+type SettingsPageSection = (CompanySection | NamedSection) &
+  Omit<SettingsSection<SettingsSectionId>, "id" | "label"> &
+  SectionCardContent;
+
+type SettingsPageProps = {
   /** Default `templates.settings.title`. */
   title?: string;
-  sections: readonly SettingsPageSection<Id>[];
+  /**
+   * The sections the program has, in any order: they are shown in the closed list's
+   * (`SETTINGS_SECTION_IDS`). Any other id throws.
+   */
+  sections: readonly SettingsPageSection[];
   /** The section shown. */
-  current: Id;
-  onSelect: (id: Id) => void;
+  current: SettingsSectionId;
+  /** `replace` the route, so Back leaves Ayarlar. */
+  onSelect: (id: SettingsSectionId) => void;
   /** Under the section list: the version, an update button. */
   aside?: ReactNode;
   /** The sentence of a passive "Kaydet": nothing changed yet. */
   nothingToSave?: string;
   testId?: string;
+};
+
+/** The sections in the closed list's order, each under its name; one outside the list throws. */
+const namedSections = (
+  sections: readonly SettingsPageSection[]
+): (SettingsPageSection & { label: string })[] => {
+  for (const section of sections) assertSettingsSection(section.id);
+  return SETTINGS_SECTION_IDS.flatMap((id) =>
+    sections
+      .filter((section) => section.id === id)
+      .map((section) => ({
+        ...section,
+        label:
+          section.id === "company" && section.label !== undefined
+            ? section.label
+            : SETTINGS_SECTION_NAMES[id],
+      }))
+  ) as (SettingsPageSection & { label: string })[];
 };
 
 /** The nearest ancestor that scrolls its content: the shell's content pane, never the window. */
@@ -70,31 +85,32 @@ const scrollingPane = (from: HTMLElement): HTMLElement | null => {
 /**
  * The settings page (TASARIM §3, the approved canvas): the sections' list at the left, every
  * section a card at the right — its name, one sentence, its fields and its own "Kaydet"; choosing
- * a section brings its card into view. There are no feature switches (4.0): a program has a
+ * a section brings its card into view. The sections come from a closed list (8.0). There are no feature switches (4.0): a program has a
  * module or it does not. Leaving with unsaved changes asks first.
  */
-const SettingsPage = <Id extends string>({
+const SettingsPage = ({
   title,
-  sections,
+  sections: given,
   current,
   onSelect,
   aside,
   nothingToSave,
   testId,
-}: SettingsPageProps<Id>): ReactElement => {
+}: SettingsPageProps): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.templates.settings;
-  const all: readonly SettingsSection<Id>[] = sections;
-  const isReadOnly = useReadOnly() !== null;
-  useUnsavedWork(sections.some((item) => item.isDirty === true));
+  const sections = namedSections(given);
   const isInShell = useInShell();
   const cardId = (id: string): string => `hd-settings-${id}`;
   // The card the pane keeps in view while the cards above it still grow (their data loads after
   // the scroll, 3.1.4); the user's own scroll, or a quiet second, lets it go.
-  const pinned = useRef<Id | null>(null);
+  const pinned = useRef<SettingsSectionId | null>(null);
   const release = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** Scrolls only the cards' pane to a card (2.1): `scrollIntoView` also scrolled the window. */
-  const scrollToCard = (id: Id, behavior: ScrollBehavior): void => {
+  const scrollToCard = (
+    id: SettingsSectionId,
+    behavior: ScrollBehavior
+  ): void => {
     const card = document.getElementById(cardId(id));
     if (card === null) return;
     const pane = scrollingPane(card);
@@ -107,7 +123,10 @@ const SettingsPage = <Id extends string>({
       behavior,
     });
   };
-  const bringIntoView = (id: Id, behavior: ScrollBehavior): void => {
+  const bringIntoView = (
+    id: SettingsSectionId,
+    behavior: ScrollBehavior
+  ): void => {
     pinned.current = id;
     clearTimeout(release.current);
     release.current = setTimeout(() => {
@@ -116,23 +135,23 @@ const SettingsPage = <Id extends string>({
     scrollToCard(id, behavior);
   };
   // The list leads to the card: it is marked and its pane scrolls to it.
-  const select = (id: Id): void => {
+  const select = (id: SettingsSectionId): void => {
     onSelect(id);
     bringIntoView(id, "smooth");
   };
   // 3.1.3: opened on a section (a route, a program that draws the page anew per section), the
   // page shows that card, not the first one with the chosen one only marked.
   useLayoutEffect(() => {
-    if (current !== all[0]?.id) bringIntoView(current, "instant");
+    if (current !== sections[0]?.id) bringIntoView(current, "instant");
     // Only on opening; later choices scroll in `select`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // 3.1.4: a card above the chosen one that grows (Firma filled in after loading)
   // pushed the chosen card down the pane; while it is pinned, the pane follows it.
-  const cardIds = all.map((item) => item.id).join(" ");
+  const cardIds = sections.map((item) => item.id).join(" ");
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return undefined;
-    const cards = all
+    const cards = sections
       .map((item) => document.getElementById(cardId(item.id)))
       .filter((card): card is HTMLElement => card !== null);
     const pane = cards[0] === undefined ? null : scrollingPane(cards[0]);
@@ -161,70 +180,23 @@ const SettingsPage = <Id extends string>({
         <TemplateHeader title={title ?? words.title} />
       )}
       <SettingsLayout
-        sections={all}
+        sections={sections}
         current={current}
         onSelect={select}
         aside={aside}
       >
         {sections.map((section) => (
-          <section
+          <SectionCard
             key={section.id}
-            id={cardId(section.id)}
-            className="hd-settings-page__card"
-            // 6.0 (TASARIM §5): Enter in a one-line field (⌘↵ anywhere) is the section's Kaydet.
-            onKeyDown={(event) => {
-              if (
-                section.onSave === undefined ||
-                section.isDirty !== true ||
-                section.isSaving === true ||
-                (isReadOnly && section.isWrite !== false) ||
-                hasOpenDialog() ||
-                !isMainActionKey(event)
-              )
-                return;
-              event.preventDefault();
-              const card = event.currentTarget;
-              void Promise.resolve(section.onSave()).finally(() => {
-                setTimeout(() => focusFirstInvalid(card), 0);
-              });
-            }}
-          >
-            <header className="hd-settings-page__head">
-              <h2 className="hd-tpl__section-title">{section.label}</h2>
-              {section.description !== undefined && (
-                <p className="hd-settings-page__lead">{section.description}</p>
-              )}
-            </header>
-            <div className="hd-settings-page__fields">
-              <SettingsSectionContext.Provider value={section.id}>
-                <CardScope>{section.content}</CardScope>
-              </SettingsSectionContext.Provider>
-            </div>
-            {section.onSave !== undefined && (
-              <footer className="hd-settings-page__save">
-                <WriteButton
-                  type="button"
-                  isWrite={section.isWrite !== false}
-                  // One primary per view (TASARIM §6): with several saving sections on the page,
-                  // only a section with changes offers its Kaydet as the primary.
-                  variant={
-                    section.isDirty === true
-                      ? UIVariant.PRIMARY
-                      : UIVariant.SECONDARY
-                  }
-                  size={UISize.MEDIUM}
-                  isLoading={section.isSaving}
-                  disabled={section.isDirty !== true}
-                  disabledReason={nothingToSave}
-                  onClick={() => void section.onSave?.()}
-                >
-                  {words.save}
-                </WriteButton>
-              </footer>
-            )}
-          </section>
+            {...section}
+            cardId={cardId(section.id)}
+            nothingToSave={nothingToSave}
+          />
         ))}
       </SettingsLayout>
+      <LeaveQuestion
+        isDirty={sections.some((section) => section.isDirty === true)}
+      />
     </section>
   );
 };

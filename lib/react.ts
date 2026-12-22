@@ -270,11 +270,11 @@ export type { SettingsBlockProps } from "./react/settings/settings-block";
 export { SettingsBlock } from "./react/settings/settings-block";
 export type { SettingsGroupProps } from "./react/settings/settings-group";
 export { SettingsGroup } from "./react/settings/settings-group";
-export type {
-  SettingsLayoutProps,
-  SettingsSection,
-} from "./react/settings/settings-layout";
-export { SettingsLayout } from "./react/settings/settings-layout";
+export type { SettingsSectionId } from "./react/settings/settings-sections";
+export {
+  SETTINGS_SECTION_IDS,
+  SETTINGS_SECTION_NAMES,
+} from "./react/settings/settings-sections";
 export type { SettingsRowProps } from "./react/settings/settings-row";
 export { SettingsRow } from "./react/settings/settings-row";
 export type {
@@ -351,6 +351,11 @@ export type {
   ReportsListProps,
 } from "./react/templates/reports-list";
 export { ReportsList } from "./react/templates/reports-list";
+export type {
+  RulesPanelProps,
+  RulesPanelSection,
+} from "./react/templates/rules-panel";
+export { RulesPanel } from "./react/templates/rules-panel";
 export type {
   SettingsPageProps,
   SettingsPageSection,

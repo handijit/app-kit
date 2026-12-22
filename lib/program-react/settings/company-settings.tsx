@@ -78,7 +78,7 @@ const formOf = (company: CompanyDetails | null): CompanyForm =>
 /**
  * Ayarlar › Firma, the same in every program (7.2, ORTAK §15): the company and its logo that head
  * every printout, over engine-kit's company channels. Spread into the page's section:
- * `{ id: "company", label: "Firma", ...useCompanySettings() }`. A refusal (a tax number that does
+ * `{ id: "company", ...useCompanySettings() }`. A refusal (a tax number that does
  * not check) stands under its field.
  */
 const useCompanySettings = ({

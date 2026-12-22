@@ -204,10 +204,22 @@ const useNavigation = <
  * dirty one asks, and each removes only its own stop when it goes away.
  */
 const useLeaveGuard = (isDirty: boolean): LeaveGuard => {
+  useNavigation();
+  return useOptionalLeaveGuard(isDirty) as LeaveGuard;
+};
+
+/**
+ * `useLeaveGuard` for a part that is also drawn outside a `NavigationProvider`: there it stops
+ * nothing, never asks, and has no `proceed` or `stay`.
+ */
+const useOptionalLeaveGuard = (
+  isDirty: boolean
+): Pick<LeaveGuard, "isAsking" | "release"> &
+  Partial<Pick<LeaveGuard, "proceed" | "stay">> => {
   // The session's exits (a change of user, closing the window) ask before dropping it too.
   useUnsavedWork(isDirty);
-  const navigation = useNavigation() as InternalNavigation;
-  const { addBlocker, proceed, stay, pendingBlocker } = navigation;
+  const navigation = useOptionalNavigation() as InternalNavigation | null;
+  const addBlocker = navigation?.addBlocker;
   const dirty = useRef(isDirty);
   const released = useRef(false);
   const [blocker] = useState(() => () => dirty.current && !released.current);
@@ -215,11 +227,16 @@ const useLeaveGuard = (isDirty: boolean): LeaveGuard => {
     dirty.current = isDirty;
     if (!isDirty) released.current = false;
   }, [isDirty]);
-  useEffect(() => addBlocker(blocker), [addBlocker, blocker]);
+  useEffect(() => addBlocker?.(blocker), [addBlocker, blocker]);
   const release = useCallback(() => {
     released.current = true;
   }, []);
-  return { isAsking: pendingBlocker === blocker, proceed, stay, release };
+  return {
+    isAsking: navigation?.pendingBlocker === blocker,
+    proceed: navigation?.proceed,
+    stay: navigation?.stay,
+    release,
+  };
 };
 
 /** The provider and hooks typed for a program's own `Route` union. */
@@ -293,5 +310,6 @@ export {
   NavigationProvider,
   useLeaveGuard,
   useNavigation,
+  useOptionalLeaveGuard,
   useOptionalNavigation,
 };

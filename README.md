@@ -340,7 +340,7 @@ the document packages' (`doc-template`, `print`), not this one's.
 | `AppKitProvider`, `useAppKit`                                                                                                                                                                                                                      | `labels` (any word), `locale`, `reloadAll`. Optional.                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `createNavigation<Route>(options?)`, `NavigationProvider`, `useNavigation`, `useOptionalNavigation`, `useLeaveGuard`                                                                                                                               | The program's typed stack; `useLeaveGuard(isDirty)` → `{ isAsking, proceed, stay, release }`.                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `AppShell`                                                                                                                                                                                                                                         | `brand` (`name`, `logo`, 2.0: `company`), `items` (4.0: no limit; many scroll inside the sidebar), `settings`, `onOpenHelp` (F1), `groups` (deprecated) (items: `id`, `label`, `route`, `icon`, `badge`, `matches`, `isHidden`, `tourId`), `title`, `search`, `onOpenCommands`, `commandsHotkey`, `actions`, `banner`, `footer`, `user`, `shortcuts` (a program gives its own to `ProgramFrame`: `ProgramShortcut`, `programShortcutConflicts`), `toasts`, `isSidebarCollapsed`, `onSidebarCollapsedChange`. |
-| `HomePage`, `ListPage`, `RecordPage`, `SettingsPage`, `ReportsList`, `HOME_LIST_LIMIT` (1.8)                                                                                                                                                       | The page templates: see "Page templates".                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `HomePage`, `ListPage`, `RecordPage`, `SettingsPage`, `ReportsList`, `RulesPanel` (8.0), `HOME_LIST_LIMIT` (1.8)                                                                                                                                   | The page templates: see "Page templates".                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `CompanyLogoField`, `prepareLogo`, `contentBox`, `fittedSize`, `svgWithViewBox`, `LOGO_MAX_SIDE` (4.4)                                                                                                                                             | Ayarlar › Firma's logo (printed only, ORTAK D30): Logo yükle, preview, Değiştir, Kaldır; PNG, JPG or SVG made ready (margins trimmed, transparency kept, an SVG's view box set). `CompanyLogoSettings` (program-react) wires it to the company's channels.                                                                                                                                                                                                                                                   |
 | `GuidedTour`, `GuidedTourRunner`, `TourOffer`, `tourSteps` (4.4)                                                                                                                                                                                   | Guided tours (TASARIM §11): steps of ui's `Tour` (with a `TourMotion` loop) that open their own screens (4.5: `open` clicks to a record's page, e.g. a list's first row); `ProgramFrame`'s `tours` are listed in Yardım and the first start offers the general one.                                                                                                                                                                                                                                          |
 | `ContentCard`, `TableCard`, `CardScope`, `useInCard` (4.1)                                                                                                                                                                                         | A page's card and a table with its toolbar and totals as one card (R2, R3); flat inside a card. `CardScope` marks a container that draws a card itself. `TableCard isFill` (7.3) takes the height the page leaves, for a `VirtualTable`.                                                                                                                                                                                                                                                                     |
@@ -483,7 +483,7 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
   the command line only behind a build-time constant, so a production build holds no such switch.
 - `BackupSettings`: Ayarlar > Yedekleme, the same in every program.
 - `LicenseSettingsSection` (7.0): Ayarlar > Lisans, the same in every program, as the section
-  `LICENSE_SECTION` (labelled "Lisans") of `SettingsPage`: the holder, the key's last four
+  `LICENSE_SECTION` of `SettingsPage`: the holder, the key's last four
   symbols, the state, the last day ("Süresiz"), the last check and "Şimdi denetle".
 - Documents: every program prints and saves doc-template's HTML through `document:print` and
   `document:save-pdf` (`{ html, title, widthMm?, heightMm?, fileName }`, A4 unless given); a page
@@ -603,9 +603,9 @@ const company = useCompanySettings();
 const texts = useMessageTextSettings({ texts: MESSAGE_TEXTS });
 <SettingsPage
   sections={[
-    { id: "company", label: "Firma", ...company },
-    { id: "texts", label: "Mesaj metinleri", ...texts },
-    { id: "sample", label: "Örnek veri", content: <SampleSettings /> },
+    { id: "company", ...company },
+    { id: "messages", ...texts },
+    { id: "sample", content: <SampleSettings /> },
   ]}
   current={current}
   onSelect={select}
@@ -913,6 +913,50 @@ hook. The record screen takes engine-kit 1.0's `RecordDefinition` of any fields
   own handler took the key.
 - **The screen scrolls the whole window.** Put screens in `Page` (`layout="fill"` lets a table
   scroll inside); the shell's screen box is the window's height under ui's top bar.
+
+## Migrating to 8.0
+
+Ayarlar holds the program itself and nothing of the business (TASARIM §2 "Menü mü, Ayarlar mı").
+`SettingsPage` accepts these sections only, and writes their names and order:
+
+| id         | Name                                                    | Usual id before 8.0  |
+| ---------- | ------------------------------------------------------- | -------------------- |
+| `company`  | Firma (the one section with a `label`: "Kurum bilgisi") | `company`            |
+| `messages` | Mesaj metinleri                                         | `messages`, `texts`  |
+| `series`   | Belge serileri                                          | `documents`          |
+| `devices`  | Cihazlar                                                | `devices`, `readers` |
+| `transfer` | İçe ve dışa aktarma                                     | `import`             |
+| `backup`   | Yedekleme                                               | `backup`             |
+| `sample`   | Örnek veri                                              | `sample`             |
+| `license`  | Lisans                                                  | `license`            |
+
+1. Remove `label` from every section but `company`, the type argument of `SettingsPage<…>`, and use
+   `SettingsSectionId` in the route.
+2. Everything else leaves Ayarlar: a record (staff, services, rooms) becomes a menu item, a small
+   list a tab of its page, a rule the "Kurallar" tab of the page it is about.
+
+```tsx
+<ListPage
+  title="Personel"
+  tabs={{ items, activeId: tab, onChange: setTab }}
+  search={search}
+  empty={empty}
+  panel={
+    tab === "departments" ? (
+      <RecordListSettings record="staff.department" {...departments} />
+    ) : tab === "rules" ? (
+      <RulesPanel
+        sections={[{ id: "commission", label: "Prim", ...commission }]}
+      />
+    ) : undefined
+  }
+>
+  <DataTable {...table} />
+</ListPage>
+```
+
+`panel` undefined shows the list. A tab without `count` draws no number. Pass `primaryAction` only
+where it belongs: `RecordListSettings` draws its own "… ekle". `SettingsLayout` is not exported.
 
 ## Migrating to 7.0
 

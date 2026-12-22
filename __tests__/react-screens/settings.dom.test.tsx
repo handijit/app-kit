@@ -4,13 +4,9 @@ import type { ReactElement } from "react";
 import { Gear, People } from "react-bootstrap-icons";
 import { describe, expect, test, vi } from "vitest";
 
-import {
-  SettingsBlock,
-  SettingsGroup,
-  SettingsLayout,
-  SettingsRow,
-} from "../../lib/react";
-import type { SettingsSection } from "../../lib/react";
+import { SettingsBlock, SettingsGroup, SettingsRow } from "../../lib/react";
+import { SettingsLayout } from "../../lib/react/settings/settings-layout";
+import type { SettingsSection } from "../../lib/react/settings/settings-layout";
 import { violationsInBothThemes } from "../support/dom";
 import { renderUi } from "./ui";
 

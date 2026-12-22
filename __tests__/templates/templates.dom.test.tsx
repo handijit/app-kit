@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import type { ReactElement } from "react";
+import type { SettingsSectionId } from "../../lib/react";
 import { describe, expect, test, vi } from "vitest";
 
 import {
@@ -371,12 +372,12 @@ describe("RecordPage", () => {
   });
 });
 
-type Id = "company" | "backup";
+type Id = SettingsSectionId;
 
 const Settings = ({ spy }: { spy: () => void }): ReactElement => {
   const [current, setCurrent] = useState<Id>("company");
   return (
-    <SettingsPage<Id>
+    <SettingsPage
       sections={[
         {
           id: "company",
@@ -387,7 +388,6 @@ const Settings = ({ spy }: { spy: () => void }): ReactElement => {
         },
         {
           id: "backup",
-          label: "Yedek",
           content: <p>Yedek alanları</p>,
           onSave: spy,
           nothingToSave: undefined,
@@ -416,9 +416,11 @@ describe("SettingsPage", () => {
     fireEvent.click(within(company).getByRole("button", { name: "Kaydet" }));
     expect(spy).toHaveBeenCalledTimes(1);
     expectNoDeadButtons(document.body, spy);
-    fireEvent.click(screen.getByRole("button", { name: "Yedek" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yedekleme" }));
     expect(
-      screen.getByRole("button", { name: "Yedek" }).getAttribute("aria-current")
+      screen
+        .getByRole("button", { name: "Yedekleme" })
+        .getAttribute("aria-current")
     ).toBe("page");
     const idle = within(backup).getByRole("button", { name: "Kaydet" });
     expect(idle.getAttribute("aria-disabled")).toBe("true");
@@ -440,7 +442,7 @@ describe("SettingsPage", () => {
   test("6.0: Enter in a one-line field is the section's Kaydet; a clean section ignores it", async () => {
     const save = vi.fn();
     renderUi(
-      <SettingsPage<Id>
+      <SettingsPage
         sections={[
           {
             id: "company",
@@ -457,7 +459,6 @@ describe("SettingsPage", () => {
           },
           {
             id: "backup",
-            label: "Yedek",
             content: <input aria-label="Klasör" />,
             onSave: save,
           },
@@ -488,7 +489,7 @@ describe("SettingsPage", () => {
 
   test("a section without save draws none", () => {
     renderUi(
-      <SettingsPage<Id>
+      <SettingsPage
         title="Seçenekler"
         sections={[{ id: "company", label: "Firma", content: <p>Firma</p> }]}
         current="company"
@@ -508,10 +509,10 @@ describe("SettingsPage", () => {
     try {
       const page = (current: Id): ReactElement => (
         <div style={{ overflowY: "auto" }}>
-          <SettingsPage<Id>
+          <SettingsPage
             sections={[
               { id: "company", label: "Firma", content: <p>Firma</p> },
-              { id: "backup", label: "Yedek", content: <p>Yedek</p> },
+              { id: "backup", content: <p>Yedek</p> },
             ]}
             current={current}
             onSelect={vi.fn()}
@@ -552,10 +553,10 @@ describe("SettingsPage", () => {
     try {
       const { unmount } = renderUi(
         <div style={{ overflowY: "auto" }}>
-          <SettingsPage<Id>
+          <SettingsPage
             sections={[
               { id: "company", label: "Firma", content: <p>Firma</p> },
-              { id: "backup", label: "Yedek", content: <p>Yedek</p> },
+              { id: "backup", content: <p>Yedek</p> },
             ]}
             current="backup"
             onSelect={vi.fn()}
@@ -604,7 +605,7 @@ describe("SettingsPage", () => {
     );
     try {
       const { unmount } = renderUi(
-        <SettingsPage<Id> sections={[]} current="company" onSelect={vi.fn()} />
+        <SettingsPage sections={[]} current="company" onSelect={vi.fn()} />
       );
       expect(observe).not.toHaveBeenCalled();
       unmount();
@@ -621,10 +622,10 @@ describe("SettingsPage", () => {
     try {
       renderUi(
         <div style={{ overflowY: "auto" }}>
-          <SettingsPage<Id>
+          <SettingsPage
             sections={[
               { id: "company", label: "Firma", content: <p>Firma</p> },
-              { id: "backup", label: "Yedek", content: <p>Yedek</p> },
+              { id: "backup", content: <p>Yedek</p> },
             ]}
             current="backup"
             onSelect={vi.fn()}
@@ -640,7 +641,7 @@ describe("SettingsPage", () => {
 
   test("an unknown section shows nothing to save", () => {
     renderUi(
-      <SettingsPage<Id> sections={[]} current="company" onSelect={vi.fn()} />
+      <SettingsPage sections={[]} current="company" onSelect={vi.fn()} />
     );
 
     expect(screen.queryByRole("button", { name: "Kaydet" })).toBeNull();
@@ -699,7 +700,7 @@ describe("ReportsList", () => {
 
 describe("SettingsPage (4.0): no feature switches", () => {
   test("takes no features prop", () => {
-    const props: Parameters<typeof SettingsPage<Id>>[0] = {
+    const props: Parameters<typeof SettingsPage>[0] = {
       sections: [],
       current: "company",
       onSelect: vi.fn(),

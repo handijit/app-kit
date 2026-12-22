@@ -2306,6 +2306,11 @@ html[data-platform="mac"] .hd-app-shell__brand {
 
 /* List: title and its secondary actions, the status strip with the search, the table. */
 
+/* 8.0: a tab without actions keeps the head's height, or the tabs move under the pointer. */
+.hd-tpl--list > .hd-tpl__head {
+  min-height: 40px;
+}
+
 .hd-list__toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -2347,6 +2352,15 @@ html[data-platform="mac"] .hd-app-shell__brand {
   border: 1px solid var(--hd-border);
   border-radius: var(--hd-radius-md);
   background: var(--hd-bg-surface);
+}
+
+/* A tab's panel (8.0): its cards one rhythm apart on the page's ground. */
+.hd-list__panel,
+.hd-rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-rhythm);
+  min-width: 0;
 }
 
 .hd-list__footer {

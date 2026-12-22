@@ -11,8 +11,8 @@ const steps = [
 
 const page = (content: React.ReactNode) => (
   <SettingsPage
-    sections={[{ id: "import", label: "İçe aktarma", content }]}
-    current="import"
+    sections={[{ id: "transfer", content }]}
+    current="transfer"
     onSelect={() => undefined}
   />
 );
@@ -38,7 +38,7 @@ describe("a wizard in a settings section", () => {
     );
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]?.[0]).toMatch(
-      /settings section "import".*never holds a wizard.*its own page/u
+      /settings section "transfer".*never holds a wizard.*its own page/u
     );
   });
 

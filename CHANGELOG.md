@@ -6,6 +6,36 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.0.0] - 2026-12-22
+
+Ayarlar is a closed list (TASARIM §2 "Menü mü, Ayarlar mı"); see "Migrating to 8.0" in the README.
+
+### Changed
+
+- **Breaking:** `SettingsPage` takes only the sections `company`, `messages`, `series`, `devices`,
+  `transfer`, `backup`, `sample` and `license` (`SettingsSectionId`): any other id is a type error and
+  throws. The names and the order are app-kit's; only `company` takes a `label` ("Kurum bilgisi").
+- **Breaking:** `SettingsPage`, `SettingsPageProps` and `SettingsPageSection` have no type parameter.
+
+### Removed
+
+- **Breaking:** `SettingsLayout`, `SettingsLayoutProps` and `SettingsSection` are not exported.
+
+### Added
+
+- `RulesPanel`: the "Kurallar" tab of a page. Each group of rules is Ayarlar's card: its own sticky
+  "Kaydet", Enter to save, greyed while read-only; `useSettingsForm`'s answer is spread into a section.
+- `ListPage` `panel`: a tab that shows a small list (`RecordListSettings`) or rules instead of the
+  page's records. The title and the tabs stay; `search`, `empty` and `children` are then optional.
+- `SETTINGS_SECTION_IDS`, `SETTINGS_SECTION_NAMES`.
+
+### Fixed
+
+- Leaving Ayarlar with unsaved changes by the menu, Back or a shortcut asks first; they were dropped
+  without a word. A change of tab asks for the rules the same way.
+- `ListPage`: the tabs stay where they are when a tab has no `actions` at the title's right.
+- The notices stand above a card's "Kaydet" near the window's bottom.
+
 ## [7.16.0] - 2026-12-22
 
 ### Added

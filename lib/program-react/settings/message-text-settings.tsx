@@ -24,7 +24,7 @@ const marksText = (marks: readonly string[], and: string): string => {
 /**
  * Ayarlar › Mesaj metinleri (7.2, ORTAK §13): the program's ready texts WhatsApp opens with or the
  * user copies, each with the marks it fills. Spread into the page's section:
- * `{ id: "texts", label: "Mesaj metinleri", ...useMessageTextSettings({ texts }) }`.
+ * `{ id: "messages", ...useMessageTextSettings({ texts }) }`.
  */
 const useMessageTextSettings = ({
   texts,

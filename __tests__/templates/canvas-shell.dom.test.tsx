@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
+import type { SettingsSectionId } from "../../lib/react";
 import { describe, expect, test, vi } from "vitest";
 
 import {
@@ -170,7 +171,7 @@ describe("the templates in the shell", () => {
 
     rerender(
       inShell(
-        <SettingsPage<"company">
+        <SettingsPage
           sections={[
             {
               id: "company",
@@ -190,7 +191,7 @@ describe("the templates in the shell", () => {
     expect(screen.getByText("Belgelerde görünen bilgiler.")).toBeTruthy();
     rerender(
       inShell(
-        <SettingsPage<"company">
+        <SettingsPage
           title="Seçenekler"
           sections={[]}
           current="company"
@@ -357,7 +358,7 @@ describe("2.1 findings (W2's reference screens)", () => {
       .mockImplementation(() => undefined);
     const scroll = vi.fn();
     const Page = (): ReactElement => {
-      const [current, setCurrent] = useState<"a" | "b">("a");
+      const [current, setCurrent] = useState<SettingsSectionId>("company");
       return (
         <div
           data-testid="pane"
@@ -366,10 +367,10 @@ describe("2.1 findings (W2's reference screens)", () => {
             if (node !== null) node.scrollTo = scroll as never;
           }}
         >
-          <SettingsPage<"a" | "b">
+          <SettingsPage
             sections={[
-              { id: "a", label: "Firma", content: <p>a</p> },
-              { id: "b", label: "Yedek", content: <p>b</p> },
+              { id: "company", content: <p>a</p> },
+              { id: "backup", content: <p>b</p> },
             ]}
             current={current}
             onSelect={setCurrent}
@@ -383,7 +384,7 @@ describe("2.1 findings (W2's reference screens)", () => {
       </AppKitProvider>
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Yedek" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yedekleme" }));
     expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
     expect(windowScroll).not.toHaveBeenCalled();
     unmount();
@@ -391,17 +392,17 @@ describe("2.1 findings (W2's reference screens)", () => {
     // Without a scrolling pane nothing scrolls at all.
     renderUi(
       <AppKitProvider>
-        <SettingsPage<"a" | "b">
+        <SettingsPage
           sections={[
-            { id: "a", label: "Firma", content: <p>a</p> },
-            { id: "b", label: "Yedek", content: <p>b</p> },
+            { id: "company", content: <p>a</p> },
+            { id: "backup", content: <p>b</p> },
           ]}
-          current="a"
+          current="company"
           onSelect={vi.fn()}
         />
       </AppKitProvider>
     );
-    fireEvent.click(screen.getByRole("button", { name: "Yedek" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yedekleme" }));
     expect(windowScroll).not.toHaveBeenCalled();
     windowScroll.mockRestore();
   });
@@ -444,10 +445,10 @@ describe("2.1 findings (W2's reference screens)", () => {
     ],
     [
       "SettingsPage",
-      <SettingsPage<"a">
+      <SettingsPage
         key="s"
-        sections={[{ id: "a", label: "Firma", content: <p>a</p> }]}
-        current="a"
+        sections={[{ id: "company", content: <p>a</p> }]}
+        current="company"
         onSelect={vi.fn()}
       />,
       "title",

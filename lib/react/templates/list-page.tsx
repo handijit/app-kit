@@ -10,7 +10,7 @@ import {
   UIVariant,
 } from "@handijitcom/ui";
 import type { MenuItem, StatusTabItem } from "@handijitcom/ui";
-import { useId } from "react";
+import { useCallback, useId, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { Funnel, Search, ThreeDots } from "react-bootstrap-icons";
 
@@ -20,6 +20,12 @@ import { ShellBar, useInShell } from "../shell/shell-bar";
 import { useAppKit } from "../provider/app-kit-provider";
 import { WriteButton } from "../read-only/write-button";
 import { isWriteAction, useWriteLock } from "../read-only/write-lock";
+import { hasUnsavedWork } from "../unsaved-work/unsaved-work";
+import {
+  PanelLeaveContext,
+  UnsavedQuestion,
+} from "../unsaved-work/leave-question";
+import type { RegisterRelease } from "../unsaved-work/leave-question";
 import { TemplateHeader } from "./template-header";
 
 /** An action with its label. */
@@ -33,7 +39,17 @@ type ListAction = {
   isWrite?: boolean;
 };
 
-type ListPageProps = {
+type ListSearch = {
+  value: string;
+  onChange: (value: string) => void;
+  /** What can be searched: "Plaka, müşteri ya da telefon". */
+  placeholder: string;
+};
+
+/** The empty list says what is missing and offers its action (TASARIM §3). */
+type ListEmpty = { title: string; description?: string; action?: ListAction };
+
+type ListPageCommonProps = {
   /** The record kind in the plural ("İş emirleri"). */
   title: string;
   subtitle?: ReactNode;
@@ -52,13 +68,6 @@ type ListPageProps = {
     activeId: string;
     onChange: (id: string) => void;
   };
-  /** The search box, in the same place on every list: beside the tabs, at the right. */
-  search: {
-    value: string;
-    onChange: (value: string) => void;
-    /** What can be searched: "Plaka, müşteri ya da telefon". */
-    placeholder: string;
-  };
   /** Opens the extra filters ("Süz"). */
   onOpenFilter?: () => void;
   /**
@@ -67,25 +76,48 @@ type ListPageProps = {
    * one, is greyed with the reason while the program is read-only.
    */
   moreActions?: readonly (MenuItem & { isWrite?: boolean })[];
-  /** The table (ui's `DataTable`); a row click opens the record page. */
-  children: ReactNode;
   isLoading?: boolean;
   error?: string | null;
   onRetry?: () => void;
   /** Nothing to show. */
   isEmpty?: boolean;
-  /** The empty list says what is missing and offers its action (TASARIM §3). */
-  empty: { title: string; description?: string; action?: ListAction };
   /** The search or a tab narrowed the list: an empty result offers "Süzgeci temizle". */
   isFiltered?: boolean;
   onClearFilter?: () => void;
   testId?: string;
 };
 
+/** The page on one of its lists. */
+type ListPageListProps = {
+  panel?: undefined;
+  /** The search box, in the same place on every list: beside the tabs, at the right. */
+  search: ListSearch;
+  empty: ListEmpty;
+  /** The table (ui's `DataTable`); a row click opens the record page. */
+  children: ReactNode;
+};
+
+/** The page on a tab that is not its records: a small list, its "Kurallar" (8.0). */
+type ListPagePanelProps = {
+  /**
+   * What the tab shows instead of the list: `RecordListSettings` or `RulesPanel`, each drawing its
+   * own cards. The title and the tabs stay; the search, "Süz", ⋯, the footer and the empty state
+   * are not drawn. A change of tab asks first while the panel has unsaved changes.
+   */
+  panel: ReactNode;
+  search?: ListSearch;
+  empty?: ListEmpty;
+  children?: ReactNode;
+};
+
+type ListPageProps = ListPageCommonProps &
+  (ListPageListProps | ListPagePanelProps);
+
 /**
  * The list page (TASARIM §3): title and "Yeni …", counted status tabs, the search box under them
  * at the left with "Süz" and ⋯ at the right, the table, and an empty state that offers the next
- * action — or, after a filter, "Süzgeci temizle".
+ * action — or, after a filter, "Süzgeci temizle". On a tab that holds a small list or the page's rules
+ * `panel` takes the list's place (8.0).
  */
 const ListPage = ({
   title,
@@ -106,6 +138,7 @@ const ListPage = ({
   isFiltered = false,
   onClearFilter,
   testId,
+  panel,
 }: ListPageProps): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.templates.list;
@@ -134,6 +167,19 @@ const ListPage = ({
         {primaryAction.label}
       </WriteButton>
     );
+  // The tab asked for while the panel had unsaved changes, and what lets the answer through.
+  const [askedTab, setAskedTab] = useState<string | null>(null);
+  const [releases] = useState(() => new Set<() => void>());
+  const registerRelease = useCallback<RegisterRelease>(
+    (release) => {
+      releases.add(release);
+      return () => {
+        releases.delete(release);
+      };
+    },
+    [releases]
+  );
+  const isPanel = panel !== undefined;
   const emptyContent =
     isFiltered && onClearFilter !== undefined ? (
       <EmptyState
@@ -149,7 +195,7 @@ const ListPage = ({
           </Button>
         }
       />
-    ) : (
+    ) : empty === undefined ? null : (
       <EmptyState
         title={empty.title}
         description={empty.description}
@@ -196,83 +242,110 @@ const ListPage = ({
                 : tabs.items
             }
             activeId={tabs.activeId}
-            onChange={tabs.onChange}
+            onChange={(id) => {
+              if (!isPanel) tabs.onChange(id);
+              else if (id === tabs.activeId) return;
+              else if (hasUnsavedWork()) setAskedTab(id);
+              else tabs.onChange(id);
+            }}
             controls={listId}
           />
         )}
-        <div className="hd-list__find">
-          <div className="hd-list__search">
-            <label htmlFor={searchId} className="hd-visually-hidden">
-              {search.placeholder}
-            </label>
-            <Input
-              id={searchId}
-              type="search"
-              value={search.value}
-              placeholder={search.placeholder}
-              prefix={<Search aria-hidden="true" />}
-              onChange={(event) => search.onChange(event.target.value)}
-            />
-          </div>
-          {hasTools && (
-            <div className="hd-list__tools">
-              {onOpenFilter !== undefined && (
-                <Button
-                  type="button"
-                  variant={UIVariant.SECONDARY}
-                  size={UISize.MEDIUM}
-                  startIcon={<Funnel aria-hidden="true" />}
-                  onClick={onOpenFilter}
-                >
-                  {words.filter}
-                </Button>
-              )}
-              {visibleActions.map((item) => (
-                <Button
-                  type="button"
-                  key={item.id}
-                  variant={UIVariant.SECONDARY}
-                  size={UISize.MEDIUM}
-                  disabled={item.isDisabled}
-                  onClick={item.onSelect}
-                >
-                  {item.label}
-                </Button>
-              ))}
-              {menuActions.length > 0 && (
-                <Menu
-                  label={words.more}
-                  align="end"
-                  items={menuActions}
-                  trigger={
-                    <IconButton
-                      icon={<ThreeDots aria-hidden="true" />}
-                      label={words.more}
-                      variant="secondary"
-                    />
-                  }
+        {!isPanel && (
+          <div className="hd-list__find">
+            {search !== undefined && (
+              <div className="hd-list__search">
+                <label htmlFor={searchId} className="hd-visually-hidden">
+                  {search.placeholder}
+                </label>
+                <Input
+                  id={searchId}
+                  type="search"
+                  value={search.value}
+                  placeholder={search.placeholder}
+                  prefix={<Search aria-hidden="true" />}
+                  onChange={(event) => search.onChange(event.target.value)}
                 />
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-      {/*
-        4.1: the body is always the list's card (the table with its footer line, the empty
-        state, loading and error); ui's table drops its own frame inside it (`data-ui-flush`).
-      */}
-      <div id={listId} className="hd-list__body" data-ui-flush="">
-        <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
-          {/* 4.1.2: the body is the list's card; what is put in it draws flat (no card in a card). */}
-          <CardScope>{isEmpty ? emptyContent : children}</CardScope>
-        </PatternState>
-        {footer !== undefined && !isEmpty && (
-          <div className="hd-list__footer">
-            <span>{footer.count}</span>
-            {footer.hint !== undefined && <span>{footer.hint}</span>}
+              </div>
+            )}
+            {hasTools && (
+              <div className="hd-list__tools">
+                {onOpenFilter !== undefined && (
+                  <Button
+                    type="button"
+                    variant={UIVariant.SECONDARY}
+                    size={UISize.MEDIUM}
+                    startIcon={<Funnel aria-hidden="true" />}
+                    onClick={onOpenFilter}
+                  >
+                    {words.filter}
+                  </Button>
+                )}
+                {visibleActions.map((item) => (
+                  <Button
+                    type="button"
+                    key={item.id}
+                    variant={UIVariant.SECONDARY}
+                    size={UISize.MEDIUM}
+                    disabled={item.isDisabled}
+                    onClick={item.onSelect}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+                {menuActions.length > 0 && (
+                  <Menu
+                    label={words.more}
+                    align="end"
+                    items={menuActions}
+                    trigger={
+                      <IconButton
+                        icon={<ThreeDots aria-hidden="true" />}
+                        label={words.more}
+                        variant="secondary"
+                      />
+                    }
+                  />
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
+      {isPanel ? (
+        <div id={listId} className="hd-list__panel">
+          <PanelLeaveContext.Provider value={registerRelease}>
+            {panel}
+          </PanelLeaveContext.Provider>
+        </div>
+      ) : (
+        <>
+          {/* 4.1: the list's card (table, footer line, empty state, loading, error); ui's table drops
+              its own frame inside it (`data-ui-flush`). */}
+          <div id={listId} className="hd-list__body" data-ui-flush="">
+            <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
+              {/* 4.1.2: the body is the list's card; what is put in it draws flat (no card in a card). */}
+              <CardScope>{isEmpty ? emptyContent : children}</CardScope>
+            </PatternState>
+            {footer !== undefined && !isEmpty && (
+              <div className="hd-list__footer">
+                <span>{footer.count}</span>
+                {footer.hint !== undefined && <span>{footer.hint}</span>}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+      {askedTab !== null && (
+        <UnsavedQuestion
+          onStay={() => setAskedTab(null)}
+          onLeave={() => {
+            setAskedTab(null);
+            for (const release of releases) release();
+            tabs?.onChange(askedTab);
+          }}
+        />
+      )}
     </section>
   );
 };
