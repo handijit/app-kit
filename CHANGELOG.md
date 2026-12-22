@@ -6,6 +6,17 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.13.0] - 2026-12-22
+
+### Added
+
+- `ProgramRefusalError.details`: what a refusal says beside its sentence reaches the page.
+
+### Fixed
+
+- `ListPage` without a filter, an action or a "…" draws no empty box after the search: the search ends at
+  the card's edge.
+
 ## [7.12.0] - 2026-12-22
 
 ### Added

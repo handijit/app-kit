@@ -114,6 +114,11 @@ const ListPage = ({
   const { visible: visibleActions, menu: menuActions } = splitActions(
     moreActions.map(lock)
   );
+  // An empty box would still take the toolbar's gap after the search.
+  const hasTools =
+    onOpenFilter !== undefined ||
+    visibleActions.length > 0 ||
+    menuActions.length > 0;
   const listId = useId();
   const isInShell = useInShell();
   const searchId = useId();
@@ -206,43 +211,45 @@ const ListPage = ({
               onChange={(event) => search.onChange(event.target.value)}
             />
           </div>
-          <div className="hd-list__tools">
-            {onOpenFilter !== undefined && (
-              <Button
-                variant={UIVariant.SECONDARY}
-                size={UISize.MEDIUM}
-                startIcon={<Funnel aria-hidden="true" />}
-                onClick={onOpenFilter}
-              >
-                {words.filter}
-              </Button>
-            )}
-            {visibleActions.map((item) => (
-              <Button
-                key={item.id}
-                variant={UIVariant.SECONDARY}
-                size={UISize.MEDIUM}
-                disabled={item.isDisabled}
-                onClick={item.onSelect}
-              >
-                {item.label}
-              </Button>
-            ))}
-            {menuActions.length > 0 && (
-              <Menu
-                label={words.more}
-                align="end"
-                items={menuActions}
-                trigger={
-                  <IconButton
-                    icon={<ThreeDots aria-hidden="true" />}
-                    label={words.more}
-                    variant="secondary"
-                  />
-                }
-              />
-            )}
-          </div>
+          {hasTools && (
+            <div className="hd-list__tools">
+              {onOpenFilter !== undefined && (
+                <Button
+                  variant={UIVariant.SECONDARY}
+                  size={UISize.MEDIUM}
+                  startIcon={<Funnel aria-hidden="true" />}
+                  onClick={onOpenFilter}
+                >
+                  {words.filter}
+                </Button>
+              )}
+              {visibleActions.map((item) => (
+                <Button
+                  key={item.id}
+                  variant={UIVariant.SECONDARY}
+                  size={UISize.MEDIUM}
+                  disabled={item.isDisabled}
+                  onClick={item.onSelect}
+                >
+                  {item.label}
+                </Button>
+              ))}
+              {menuActions.length > 0 && (
+                <Menu
+                  label={words.more}
+                  align="end"
+                  items={menuActions}
+                  trigger={
+                    <IconButton
+                      icon={<ThreeDots aria-hidden="true" />}
+                      label={words.more}
+                      variant="secondary"
+                    />
+                  }
+                />
+              )}
+            </div>
+          )}
         </div>
       </div>
       {/*

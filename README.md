@@ -500,7 +500,7 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
   `await programOpenedLinks(app)`.
 - Program hooks under `ProgramFrame`: `useLoad`,
   `useSeen` (what the user closed, kept by main), `useProgramClient`; the client's `run` throws
-  `ProgramRefusalError` and `fieldError(error, field)` reads a field's sentence.
+  `ProgramRefusalError` (`code`, `fields`, `details`) and `fieldError(error, field)` reads a field's sentence.
 - An engine's own main-side channels (outputs, attachments, file dialogs): `startProgram({ extension:
 { contract, handlers: ({ data, window, dialog, folders, guard }) => handlers } })` and
   `exposeProgramBridge({ invoke: { "outputs:print": true } })`; a writing channel is named in

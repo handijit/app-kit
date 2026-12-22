@@ -224,6 +224,33 @@ describe("ListPage", () => {
     }
   );
 
+  test.each([
+    ["nothing beside the search draws no box", {}, false],
+    ["a filter", { onOpenFilter: () => undefined }, true],
+    [
+      "a print button",
+      { moreActions: [{ id: "print", label: "Yazdır", onSelect: vi.fn() }] },
+      true,
+    ],
+    [
+      "a menu",
+      { moreActions: [{ id: "x", label: "Silinenler", onSelect: vi.fn() }] },
+      true,
+    ],
+  ])("the toolbar: %s", (_name, extra, isThere) => {
+    const { container } = renderUi(
+      <ListPage
+        title="Sayımlar"
+        search={{ value: "", onChange: vi.fn(), placeholder: "Ara" }}
+        empty={{ title: "Yok" }}
+        {...extra}
+      >
+        <p>tablo</p>
+      </ListPage>
+    );
+    expect(container.querySelector(".hd-list__tools") !== null).toBe(isThere);
+  });
+
   test("title, counted tabs, the search in its place, the table; every button works", async () => {
     const spy = vi.fn();
     renderUi(<List spy={spy} />);

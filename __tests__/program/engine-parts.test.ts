@@ -59,6 +59,15 @@ describe("sayError", () => {
       message: "Bu kayıt silinemez.",
     });
     expect(sayError(refused)).toBe("Bu kayıt silinemez.");
+    expect(refused.details).toEqual({});
+    expect(
+      new ProgramRefusalError({
+        ok: false,
+        code: "X",
+        message: "Var.",
+        details: { objectId: "a" },
+      }).details
+    ).toEqual({ objectId: "a" });
     expect(sayError(new Error("SQLITE_BUSY"))).toBe(
       "İşlem yapılamadı. Yeniden deneyin."
     );

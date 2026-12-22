@@ -45,12 +45,15 @@ class ProgramRefusalError extends Error {
     readonly field: string;
     readonly message: string;
   }[];
+  /** What the refusal says beside its sentence (the record in the way, its reason); empty if nothing. */
+  readonly details: Readonly<Record<string, unknown>>;
 
   constructor(refusal: ProgramRefusal) {
     super(refusal.message);
     this.name = "ProgramRefusalError";
     this.code = refusal.code;
     this.fields = refusal.fields ?? [];
+    this.details = refusal.details ?? {};
   }
 }
 
