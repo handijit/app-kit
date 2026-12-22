@@ -321,6 +321,45 @@ const LOCKED: [string, () => ReactElement, string | RegExp][] = [
 ];
 
 describe("a write while the program is read-only", () => {
+  test("a sale is only looked at: nothing scans, counts, removes or empties", () => {
+    show(
+      <SalesRegister
+        lines={[
+          {
+            id: "1",
+            name: "Su",
+            quantity: 20_000 as Qty4,
+            unitDecimals: 0,
+            unitPrice: 50_000 as Price4,
+            total: 1_000 as Kurus,
+          },
+        ]}
+        totals={[]}
+        onScan={() => true}
+        onQuantityChange={run}
+        onRemove={run}
+        onClear={run}
+        payments={[]}
+        testId="register"
+      />
+    );
+    const scan = screen.getByRole("textbox") as HTMLInputElement;
+    expect(scan.disabled).toBe(true);
+    for (const name of [
+      "Bir azalt: Su",
+      "Bir artır: Su",
+      "Satırı sil: Su",
+      "Satışı temizle",
+    ])
+      expect(isOff(button(name))).toBe(true);
+    fireEvent.keyDown(screen.getByTestId("register"), {
+      key: "Backspace",
+      ctrlKey: true,
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(run).not.toHaveBeenCalled();
+  });
+
   test.each(LOCKED)("%s is greyed and says why", async (_, ui, name) => {
     show(ui());
     const target = button(name);

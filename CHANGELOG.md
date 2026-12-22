@@ -6,6 +6,19 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.16.0] - 2026-12-22
+
+### Added
+
+- `SalesRegister` `onLineOpen(lineId)`: a line's name is a button, and Enter in the empty scan bar opens
+  the chosen line. `SaleLine.isQuantityFixed`: a line whose quantity does not change has no − and +, by
+  button or key.
+
+### Fixed
+
+- `SalesRegister` changes nothing while the program is read-only: the scan bar, − and +, a line's removal
+  and "Satışı temizle" are closed with the payments, which alone were.
+
 ## [7.15.3] - 2026-12-22
 
 ### Fixed

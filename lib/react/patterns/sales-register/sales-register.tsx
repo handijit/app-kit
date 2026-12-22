@@ -3,7 +3,6 @@ import type { KeyBinding } from "@handijitcom/app-kit";
 import type { Kurus, Price4, Qty4 } from "@handijitcom/decimal";
 import {
   Alert,
-  Button,
   ConfirmDialog,
   IconButton,
   UISize,
@@ -26,6 +25,8 @@ type SaleLine = {
   /** A second line: the barcode, the lot, a discount. */
   detail?: string;
   quantity: Qty4;
+  /** 7.16: the quantity is what it is (one ring, one coded box): no − and +, by button or key. */
+  isQuantityFixed?: boolean;
   /** The unit's decimals (0 a piece, 3 a kilogram). */
   unitDecimals: number;
   unit?: string;
@@ -59,6 +60,11 @@ type SalesRegisterProps = {
   /** A line's quantity changed (+ and − by one unit, or the line's own field). */
   onQuantityChange: (lineId: string, quantity: Qty4) => void;
   onRemove: (lineId: string) => void;
+  /**
+   * 7.16: opens a line (its price, its discount): the line's name is a button, and Enter in the
+   * empty scan bar opens the chosen line.
+   */
+  onLineOpen?: (lineId: string) => void;
   /** Empties the sale, after the user agrees. */
   onClear?: () => void;
   payments: readonly SalePayment[];
@@ -88,6 +94,13 @@ const SALES_KEYS: readonly KeyBinding[] = [
     id: "sales.select",
     shortcut: "ArrowDown",
     label: "Satır seç (↑ ↓)",
+    group: "Hızlı satış",
+    scope: "sales",
+  },
+  {
+    id: "sales.open",
+    shortcut: "Enter",
+    label: "Seçili satırı aç (alan boşken)",
     group: "Hızlı satış",
     scope: "sales",
   },
@@ -123,10 +136,11 @@ const SALES_KEYS: readonly KeyBinding[] = [
 
 /**
  * The `satis` pattern: the scan bar that keeps the focus, the sale's lines (↑ ↓ choose one, +
- * and − change it by one unit, Delete removes it, all from the empty scan bar), the totals the
+ * and − change it by one unit, Enter opens it, Delete removes it, all from the empty scan bar),
+ * the totals the
  * engine computed and the payments on their function keys. A barcode that finds nothing is said
  * at once, in red and to a screen reader. The register computes no money: lines and totals come
- * priced.
+ * priced. While the program is read-only, nothing here changes the sale.
  */
 const SalesRegister = ({
   lines,
@@ -135,6 +149,7 @@ const SalesRegister = ({
   onScan,
   onQuantityChange,
   onRemove,
+  onLineOpen,
   onClear,
   payments,
   customer,
@@ -172,7 +187,7 @@ const SalesRegister = ({
     {
       shortcut: "Mod+Backspace",
       run: () => setClearing(true),
-      isEnabled: onClear !== undefined && lines.length > 0,
+      isEnabled: !isReadOnly && onClear !== undefined && lines.length > 0,
     },
     ...payments
       .filter((payment) => payment.shortcut !== undefined)
@@ -210,16 +225,22 @@ const SalesRegister = ({
         );
       return;
     }
+    const counted =
+      isEmpty && current?.isQuantityFixed !== true ? current : undefined;
     const actionsByKey: Record<string, (() => void) | undefined> = {
       ArrowDown: () => choose(position + 1),
       ArrowUp: () => choose(position - 1),
       "+":
-        isEmpty && current !== undefined
-          ? () => onQuantityChange(current.id, (current.quantity + ONE) as Qty4)
+        counted !== undefined
+          ? () => onQuantityChange(counted.id, (counted.quantity + ONE) as Qty4)
           : undefined,
       "-":
-        isEmpty && current !== undefined && current.quantity > ONE
-          ? () => onQuantityChange(current.id, (current.quantity - ONE) as Qty4)
+        counted !== undefined && counted.quantity > ONE
+          ? () => onQuantityChange(counted.id, (counted.quantity - ONE) as Qty4)
+          : undefined,
+      Enter:
+        isEmpty && current !== undefined && onLineOpen !== undefined
+          ? () => onLineOpen(current.id)
           : undefined,
       Delete:
         isEmpty && current !== undefined
@@ -250,6 +271,7 @@ const SalesRegister = ({
               aria-label={words.scan}
               placeholder={words.scan}
               autoComplete="off"
+              disabled={isReadOnly}
               onKeyDown={onScanKeyDown}
             />
             <kbd className="hd-sales__key">F2</kbd>
@@ -290,41 +312,56 @@ const SalesRegister = ({
                     }}
                   >
                     <td>
-                      <strong>{line.name}</strong>
+                      {onLineOpen === undefined ? (
+                        <strong>{line.name}</strong>
+                      ) : (
+                        <button
+                          type="button"
+                          className="hd-sales__open"
+                          onClick={() => onLineOpen(line.id)}
+                        >
+                          <strong>{line.name}</strong>
+                        </button>
+                      )}
                       {line.detail !== undefined && (
                         <span className="hd-sales__detail">{line.detail}</span>
                       )}
                     </td>
                     <td className="hd-sales__number">
                       <span className="hd-sales__quantity">
-                        <IconButton
-                          icon={<Dash aria-hidden="true" />}
-                          label={`${words.decrease}: ${line.name}`}
-                          size="sm"
-                          disabled={line.quantity <= ONE}
-                          onClick={() =>
-                            onQuantityChange(
-                              line.id,
-                              (line.quantity - ONE) as Qty4
-                            )
-                          }
-                        />
+                        {line.isQuantityFixed !== true && (
+                          <IconButton
+                            icon={<Dash aria-hidden="true" />}
+                            label={`${words.decrease}: ${line.name}`}
+                            size="sm"
+                            disabled={isReadOnly || line.quantity <= ONE}
+                            onClick={() =>
+                              onQuantityChange(
+                                line.id,
+                                (line.quantity - ONE) as Qty4
+                              )
+                            }
+                          />
+                        )}
                         {format.formatQuantity(
                           line.quantity,
                           line.unitDecimals,
                           line.unit
                         )}
-                        <IconButton
-                          icon={<Plus aria-hidden="true" />}
-                          label={`${words.increase}: ${line.name}`}
-                          size="sm"
-                          onClick={() =>
-                            onQuantityChange(
-                              line.id,
-                              (line.quantity + ONE) as Qty4
-                            )
-                          }
-                        />
+                        {line.isQuantityFixed !== true && (
+                          <IconButton
+                            icon={<Plus aria-hidden="true" />}
+                            label={`${words.increase}: ${line.name}`}
+                            size="sm"
+                            disabled={isReadOnly}
+                            onClick={() =>
+                              onQuantityChange(
+                                line.id,
+                                (line.quantity + ONE) as Qty4
+                              )
+                            }
+                          />
+                        )}
                       </span>
                     </td>
                     <td className="hd-sales__number">
@@ -336,6 +373,7 @@ const SalesRegister = ({
                         icon={<X aria-hidden="true" />}
                         label={`${words.remove}: ${line.name}`}
                         size="sm"
+                        disabled={isReadOnly}
                         onClick={() => {
                           onRemove(line.id);
                           focusScan();
@@ -386,7 +424,7 @@ const SalesRegister = ({
           </div>
           {actions}
           {onClear !== undefined && (
-            <Button
+            <WriteButton
               type="button"
               variant={UIVariant.GHOST}
               size={UISize.SMALL}
@@ -394,7 +432,7 @@ const SalesRegister = ({
               onClick={() => setClearing(true)}
             >
               {words.clear}
-            </Button>
+            </WriteButton>
           )}
         </aside>
         <ConfirmDialog

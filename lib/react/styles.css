@@ -1689,6 +1689,18 @@ html[data-platform="mac"] .hd-app-shell__brand {
   text-align: end;
 }
 
+.hd-sales__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
 .hd-sales__quantity {
   display: inline-flex;
   align-items: center;

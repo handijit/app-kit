@@ -149,6 +149,7 @@ describe("SalesRegister", () => {
     expect(SALES_KEYS.map((key) => [key.id, key.shortcut])).toEqual([
       ["sales.scan", "F2"],
       ["sales.select", "ArrowDown"],
+      ["sales.open", "Enter"],
       ["sales.increase", "+"],
       ["sales.decrease", "-"],
       ["sales.remove", "Delete"],
@@ -261,6 +262,45 @@ describe("SalesRegister", () => {
     renderRegister({ onScan });
     expect(press("Enter")).toBe(true);
     expect(onScan).not.toHaveBeenCalled();
+  });
+
+  test("should open a line by its name and the chosen one with Enter", async () => {
+    const onLineOpen = vi.fn();
+    const onScan = vi.fn(() => true);
+    renderRegister({ onLineOpen, onScan });
+    fireEvent.click(screen.getByRole("button", { name: "Ekmek" }));
+    expect(onLineOpen).toHaveBeenLastCalledWith("l1");
+    expect(currentLine()).toBe("Ekmek");
+    press("ArrowDown");
+    expect(press("Enter")).toBe(false);
+    expect(onLineOpen).toHaveBeenLastCalledWith("l2");
+    // A barcode in the bar is scanned, not taken for the line.
+    fireEvent.change(scan(), { target: { value: "869" } });
+    press("Enter");
+    await settle();
+    expect(onScan).toHaveBeenCalledWith("869");
+    expect(onLineOpen).toHaveBeenCalledTimes(2);
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("should leave a fixed quantity alone, by button and by key", () => {
+    const onQuantityChange = vi.fn();
+    const onRemove = vi.fn();
+    renderRegister({
+      lines: LINES.map((line) => ({ ...line, isQuantityFixed: true })),
+      onQuantityChange,
+      onRemove,
+    });
+    expect(screen.queryByRole("button", { name: /^Bir (artır|azalt)/ })).toBe(
+      null
+    );
+    press("ArrowUp");
+    press("ArrowUp");
+    expect(press("+")).toBe(true);
+    expect(press("-")).toBe(true);
+    expect(onQuantityChange).not.toHaveBeenCalled();
+    press("Delete");
+    expect(onRemove).toHaveBeenCalledWith("l1");
   });
 
   test("should go back to the scan bar with F2", () => {
