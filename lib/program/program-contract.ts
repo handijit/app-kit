@@ -1,4 +1,4 @@
-import { WHATSAPP_TEXT_MAX } from "@handijitcom/app-kit";
+import { TEXT_SIZES, WHATSAPP_TEXT_MAX } from "@handijitcom/app-kit";
 import { defineContract } from "@handijitcom/electron";
 import { z } from "zod";
 
@@ -133,6 +133,12 @@ const PROGRAM_CONTRACT = defineContract({
       input: z.object({ isUnsaved: z.boolean() }),
       output: z.null(),
     },
+    // 8.16: how large everything on the screen is, kept for this computer.
+    "program:text-size": { output: z.enum(TEXT_SIZES) },
+    "program:set-text-size": {
+      input: z.object({ size: z.enum(TEXT_SIZES) }),
+      output: z.enum(TEXT_SIZES),
+    },
     "backup:list": { output: z.array(backupEntrySchema) },
     // 7.6: the backups that would restore, each read whole; for a data file that does not open.
     "backup:sound": { output: z.array(backupEntrySchema) },
@@ -147,6 +153,21 @@ const PROGRAM_CONTRACT = defineContract({
       output: z.object({
         started: z.boolean(),
         refusal: backupRefusalSchema.optional(),
+      }),
+    },
+    // 8.16: "Tüm verileri sil": what would go, then all of it after a backup.
+    "backup:erase-summary": {
+      output: z.object({ files: z.number() }),
+    },
+    "backup:erase-all": {
+      input: z.object({ areMissingAccepted: z.boolean().optional() }),
+      output: z.object({
+        erased: z.boolean(),
+        refusal: backupRefusalSchema.optional(),
+        /** The files the backup could not take; nothing was deleted because of them. */
+        missing: z.array(z.string()).optional(),
+        /** An attachment another program held open could not be deleted. */
+        areFilesLeft: z.boolean().optional(),
       }),
     },
     "backup:restore": {

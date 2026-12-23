@@ -16,6 +16,9 @@ import {
   SAMPLE_TEXTS,
   SampleSettings,
   useCompanySettings,
+  DOCUMENT_CHOICE_CHANNELS,
+  DOCUMENT_CHOICE_TEXTS,
+  useDocumentChoiceSettings,
   useMessageTextSettings,
   useSettingsForm,
   useLoad,
@@ -329,6 +332,86 @@ const TEXTS = [
     rows: 5,
   },
 ] as const;
+
+describe("useDocumentChoiceSettings", () => {
+  const { get, save } = DOCUMENT_CHOICE_CHANNELS;
+  const CHOICES = {
+    logo: true,
+    phone: true,
+    signs: true,
+    vat: true,
+    photos: true,
+    note: "",
+  };
+  const ANSWER = { choices: CHOICES, offered: ["logo", "vat", "note"] };
+  const setup = async (
+    answers: Record<string, unknown>,
+    notice: string | null = null
+  ) => {
+    const program = programWith({ [get]: ANSWER, ...answers });
+    renderProgram(
+      program,
+      <ReadOnlyProvider notice={notice as never}>
+        <Section use={useDocumentChoiceSettings} />
+      </ReadOnlyProvider>
+    );
+    await settle();
+    return program;
+  };
+  const choice = (name: string): HTMLInputElement =>
+    screen.getByRole("switch", { name: new RegExp(`^${name}`) });
+
+  test("should show what the program's documents offer and save the lot at once", async () => {
+    const next = { ...CHOICES, vat: false, note: "Teşekkürler" };
+    const program = await setup({ [save]: { ...ANSWER, choices: next } });
+    expect(screen.getAllByRole("switch")).toHaveLength(2);
+    expect(screen.getByText(DOCUMENT_CHOICE_TEXTS.intro)).toBeTruthy();
+    expect(await violationsInBothThemes()).toEqual([]);
+    expect(state()).toBe("clean");
+    fireEvent.click(choice("KDV sütunu"));
+    type(DOCUMENT_CHOICE_TEXTS.note, " Teşekkürler ");
+    expect(state()).toBe("dirty");
+    await press("Kaydet");
+    await settle();
+    expect(program.inputs(save)).toEqual([
+      { ...CHOICES, vat: false, note: " Teşekkürler " },
+    ]);
+    expect(state()).toBe("clean");
+    expect(choice("KDV sütunu").checked).toBe(false);
+    // Typed on over what was saved.
+    fireEvent.click(choice("Logo"));
+    expect(state()).toBe("dirty");
+    expect(choice("KDV sütunu").checked).toBe(false);
+  });
+
+  test("should stop a note too long, and keep what was typed when saving fails", async () => {
+    const program = await setup({
+      [save]: refusal("Kaydedilemedi, not uzun."),
+    });
+    type(DOCUMENT_CHOICE_TEXTS.note, "a".repeat(401));
+    await press("Kaydet");
+    expect(screen.getByText(DOCUMENT_CHOICE_TEXTS.noteTooLong)).toBeTruthy();
+    expect(program.inputs(save)).toEqual([]);
+    type(DOCUMENT_CHOICE_TEXTS.note, "kısa");
+    expect(screen.queryByText(DOCUMENT_CHOICE_TEXTS.noteTooLong)).toBeNull();
+    await press("Kaydet");
+    await settle();
+    expect(state()).toBe("dirty");
+  });
+
+  test("should show no note where no document takes one, and change nothing read-only", async () => {
+    await setup({ [get]: { ...ANSWER, offered: ["logo"] } }, "Salt okunur");
+    expect(screen.queryByLabelText(DOCUMENT_CHOICE_TEXTS.note)).toBeNull();
+    expect(choice("Logo").disabled).toBe(true);
+  });
+
+  test("should say so when they cannot be read, and save nothing", async () => {
+    const program = await setup({ [get]: refusal("Okunamadı.") });
+    expect(screen.getByText("Okunamadı.")).toBeTruthy();
+    await press("Kaydet");
+    expect(program.inputs(save)).toEqual([]);
+  });
+});
 
 describe("useMessageTextSettings", () => {
   const STORED = {

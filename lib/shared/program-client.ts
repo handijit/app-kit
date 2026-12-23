@@ -1,3 +1,5 @@
+import type { TextSize } from "./text-size";
+
 /** A backup file as a page lists it (its path stays in main). */
 type ProgramBackupEntry = {
   readonly fileName: string;
@@ -176,6 +178,23 @@ type ProgramStartOverAnswer = {
   readonly refusal?: { readonly code: string; readonly message: string };
 };
 
+/** What "Tüm verileri sil" would delete. */
+type ProgramEraseSummary = {
+  /** Attachments: photos, documents. */
+  readonly files: number;
+};
+
+/** How "Tüm verileri sil" ended. */
+type ProgramEraseAnswer = {
+  readonly erased: boolean;
+  /** Why nothing was deleted. */
+  readonly refusal?: { readonly code: string; readonly message: string };
+  /** The files the backup could not take: nothing was deleted, and it is asked again. */
+  readonly missing?: readonly string[];
+  /** Everything went but an attachment another program held open. */
+  readonly areFilesLeft?: boolean;
+};
+
 /** The page's `window.desktop`, as `@handijitcom/electron`'s preload exposes it. */
 type ProgramBridge = {
   readonly invoke: (channel: string, input?: unknown) => Promise<unknown>;
@@ -205,6 +224,11 @@ type ProgramClient = {
   readonly info: () => Promise<ProgramInfo>;
   /** 8.1: tells main whether a screen holds unsaved changes; `ProgramFrame` calls it. */
   readonly reportUnsaved: (isUnsaved: boolean) => Promise<unknown>;
+  /** 8.16: how large everything on the screen is, on this computer; printed documents keep theirs. */
+  readonly textSize: {
+    readonly get: () => Promise<TextSize>;
+    readonly set: (size: TextSize) => Promise<TextSize>;
+  };
   readonly backups: {
     readonly list: () => Promise<readonly ProgramBackupEntry[]>;
     /**
@@ -227,6 +251,15 @@ type ProgramClient = {
       fileName?: string,
       recoveryCode?: string
     ) => Promise<ProgramRestoreAnswer>;
+    /** 8.16: what `eraseAll` would delete. */
+    readonly eraseSummary: () => Promise<ProgramEraseSummary>;
+    /**
+     * 8.16: deletes every record, attachment and setting after a `before-reset` backup; the page is
+     * then opened anew. The license, the backups and the recovery code stay.
+     */
+    readonly eraseAll: (
+      areMissingAccepted?: boolean
+    ) => Promise<ProgramEraseAnswer>;
     readonly settings: () => Promise<ProgramBackupSettings>;
     readonly saveSettings: (patch: {
       readonly autoEnabled?: boolean;
@@ -362,6 +395,10 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
     info: () => invoke("program:info"),
     reportUnsaved: async (isUnsaved) =>
       invoke("program:unsaved", { isUnsaved }),
+    textSize: {
+      get: () => invoke("program:text-size"),
+      set: (size) => invoke("program:set-text-size", { size }),
+    },
     backups: {
       list: () => invoke("backup:list"),
       sound: () => invoke("backup:sound"),
@@ -377,6 +414,9 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
           ...(fileName === undefined ? {} : { fileName }),
           ...(recoveryCode === undefined ? {} : { recoveryCode }),
         }),
+      eraseSummary: () => invoke("backup:erase-summary"),
+      eraseAll: (areMissingAccepted = false) =>
+        invoke("backup:erase-all", { areMissingAccepted }),
       settings: () => invoke("backup:settings"),
       saveSettings: (patch) => invoke("backup:save-settings", patch),
       chooseFolder: () => invoke("backup:choose-folder"),
@@ -425,6 +465,8 @@ export type {
   ProgramClient,
   ProgramEncryptionAnswer,
   ProgramEncryptionState,
+  ProgramEraseAnswer,
+  ProgramEraseSummary,
   ProgramInfo,
   ProgramOutputItem,
   ProgramPrintable,

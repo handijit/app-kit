@@ -6,6 +6,34 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.16.0] - 2026-12-24
+
+### Added
+
+- **Text size** (Ayarlar › Görünüm, ORTAK §15): Küçük, Normal, Büyük, Çok büyük. The whole window grows or
+  shrinks together and the choice is kept for this computer; printed documents do not change.
+  `SettingsPage` adds the section by itself under `ProgramFrame`: a program writes nothing.
+- **"Tüm verileri sil"** (Ayarlar › Yedekleme): takes a backup, then deletes every record, attachment and
+  setting. The word SİL is typed; the license, the backups and the recovery code stay. A backup that could
+  not be taken deletes nothing, and a deletion the computer cut short is finished at the next start, so a
+  file is never half deleted.
+- **Document choices** (Ayarlar › Belge seçenekleri): `useDocumentChoiceSettings()` with doc-template 1.7's
+  `documentChoiceOps`: the logo, the phone, the signature boxes, the VAT column, the photos and a note. Only
+  what one of the program's documents prints is shown.
+- `WizardStep.nextLabel`: what a step's primary button does ("Kabul et"); `WizardStep.isWrite`: a step whose
+  own button already writes is greyed while the program is read-only.
+
+### Changed
+
+- A `Wizard`'s card no longer repeats the step's name under the steps; a screen reader still reads it as the
+  card's heading.
+- A settings section's sticky save has square corners while it stands mid-card.
+
+### Upgrading
+
+- Add `{ id: "documents", ...useDocumentChoiceSettings() }` to the program's `SettingsPage` once its engine
+  has the two operations (doc-template's README).
+
 ## [8.15.2] - 2026-12-23
 
 ### Fixed

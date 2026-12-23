@@ -457,6 +457,27 @@ describe("what stays open while the program is read-only", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  test("a wizard's step that writes is locked under its own name (8.16)", () => {
+    const steps = [
+      {
+        id: "a",
+        label: "Araç",
+        nextLabel: "Kabul et",
+        isWrite: true,
+        validate: run,
+        render: () => <input aria-label="Plaka" />,
+      },
+      { id: "b", label: "Özet", render: () => null },
+    ];
+    const view = show(<Wizard title="Kabul" steps={steps} onFinish={run} />);
+    expect(isOff(button("Kabul et"))).toBe(true);
+    fireEvent.keyDown(screen.getByLabelText("Plaka"), { key: "Enter" });
+    expect(run).not.toHaveBeenCalled();
+    view.unmount();
+    show(<Wizard title="Kabul" steps={steps} onFinish={run} />, null);
+    expect(isOff(button("Kabul et"))).toBe(false);
+  });
+
   test("the keys save nothing: a section's Enter, a sale's payment key", () => {
     const view = show(settings());
     fireEvent.keyDown(screen.getByLabelText("Ad"), { key: "Enter" });

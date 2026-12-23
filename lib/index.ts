@@ -177,6 +177,8 @@ export type {
   ProgramClient,
   ProgramEncryptionAnswer,
   ProgramEncryptionState,
+  ProgramEraseAnswer,
+  ProgramEraseSummary,
   ProgramDocument,
   ProgramInfo,
   ProgramOutputItem,
@@ -189,6 +191,8 @@ export type {
   ProgramTextFile,
   ProgramWhatsAppAnswer,
 } from "./shared/program-client";
+export type { TextSize } from "./shared/text-size";
+export { TEXT_SIZES } from "./shared/text-size";
 export {
   createProgramClient,
   fieldError,

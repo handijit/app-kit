@@ -276,6 +276,8 @@ export type { SettingsBlockProps } from "./react/settings/settings-block";
 export { SettingsBlock } from "./react/settings/settings-block";
 export type { SettingsGroupProps } from "./react/settings/settings-group";
 export { SettingsGroup } from "./react/settings/settings-group";
+export type { OwnSettingsSection } from "./react/settings/own-sections";
+export { OwnSettingsSectionsContext } from "./react/settings/own-sections";
 export type { SettingsSectionId } from "./react/settings/settings-sections";
 export {
   SETTINGS_SECTION_IDS,

@@ -28,6 +28,7 @@ import {
   HelpPanel,
   TourOffer,
   NavigationProvider,
+  OwnSettingsSectionsContext,
   programShortcutConflicts,
   ReadOnlyProvider,
   UnsavedWorkGuard,
@@ -46,6 +47,7 @@ import type {
 import { EncryptionGate, EncryptionBanner } from "./encryption/encryption-gate";
 import type { BACKUP_TEXTS } from "./backup/backup-texts";
 import { ENCRYPTION_TEXTS } from "./encryption/encryption-texts";
+import { TextSizeSettings } from "./settings/text-size-settings";
 import { withOwnTexts } from "./own-texts";
 import type { OwnTexts } from "./own-texts";
 import {
@@ -118,6 +120,11 @@ type ProgramFrameProps<Route extends RouteLike> = {
   /** Draws the current screen. */
   children: (route: Route) => ReactNode;
 };
+
+/** What every program's Ayarlar has beside the engine's sections. */
+const OWN_SETTINGS = Object.freeze([
+  { id: "display" as const, content: <TextSizeSettings /> },
+]);
 
 /** The first start's tour offer (4.4): set once it is answered, so it shows once. */
 const TOUR_OFFER_SEEN = "tour-offer";
@@ -226,7 +233,9 @@ const Inner = <Route extends RouteLike>({
           </>
         }
       >
-        <Fragment key={screen}>{children(navigation.route)}</Fragment>
+        <OwnSettingsSectionsContext.Provider value={OWN_SETTINGS}>
+          <Fragment key={screen}>{children(navigation.route)}</Fragment>
+        </OwnSettingsSectionsContext.Provider>
       </AppShell>
       <GuidedTourRunner<Route>
         tour={tours.find((tour) => tour.id === tourId) ?? null}

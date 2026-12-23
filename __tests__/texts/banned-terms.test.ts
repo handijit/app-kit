@@ -24,10 +24,9 @@ const SAMPLES = ["Örnek", 2, 3, 4] as const;
 
 /** The texts whose hole is a list of names. */
 const TAKES_NAMES = new Set(
-  ["BACKUP_TEXTS", "ENCRYPTION_TEXTS"].flatMap((name) => [
-    `${name}.backupMissing`,
-    `${name}.restoredMissing`,
-  ])
+  ["BACKUP_TEXTS", "ENCRYPTION_TEXTS"]
+    .flatMap((name) => [`${name}.backupMissing`, `${name}.restoredMissing`])
+    .concat("ERASE_TEXTS.missing")
 );
 
 /** Every text a default gives, with where it is, the sentences of functions filled with samples. */

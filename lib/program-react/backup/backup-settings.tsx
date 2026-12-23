@@ -24,6 +24,7 @@ import { RestoreContext } from "../program-context";
 import { ProgramNoticesContext } from "../program-notices";
 import { sayError } from "../say-error";
 import { BACKUP_KIND_LABELS, backupDates, backupSize } from "./backup-entry";
+import { EraseAll } from "./erase-all";
 import { RestoreDialogs, restoreWarnings, useRestore } from "./restore";
 
 /**
@@ -251,6 +252,7 @@ const BackupSettings = ({
       {encryption === null ? null : (
         <RecoveryCodeRenewal client={client} encryption={encryption} />
       )}
+      <EraseAll client={client} isEncrypted={encryption !== null} />
     </div>
   );
 };

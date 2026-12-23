@@ -34,6 +34,7 @@ import {
   BrowserWindow,
   dialog,
   powerMonitor,
+  session,
   shell,
   utilityProcess,
 } from "electron";
@@ -56,6 +57,7 @@ import {
   seenSchema,
 } from "./program-contract";
 import { createProgramEncryption } from "./program-encryption";
+import { createProgramErase } from "./program-erase";
 import { saveFile } from "./save-file";
 import { createProgramOpening } from "./program-opening";
 import { createProgramGuard } from "./program-guard";
@@ -67,6 +69,7 @@ import { createProgramWindows, windowPlacesSchema } from "./program-windows";
 import type { ProgramWindowOptions, ProgramWindows } from "./program-windows";
 import { createOutputHandlers } from "./program-outputs";
 import type { ProgramOutputs } from "./program-outputs";
+import { createProgramTextSize, textSizeSchema } from "./program-text-size";
 import { createWhatsAppHandlers } from "./program-whatsapp";
 
 /** Main's contract of a program: the program's channels (the license registers its own). */
@@ -290,12 +293,12 @@ const startProgram = async (
           vault: createSecretStore(),
           dataFile: join(folders.folder, options.encryption.databaseFile),
           open,
-          capacity: () => data.request({ type: "capacity" }),
+          capacity: () => client.request({ type: "capacity" }),
           rekey: async (dataKey) => {
             // A process that could not open the file again is left; the next one opens it.
-            await data.request({ ...init, dataKey }).catch(async (cause) => {
+            await client.request({ ...init, dataKey }).catch(async (cause) => {
               onError(cause);
-              await data.stop();
+              await client.stop();
             });
           },
           onError,
@@ -303,12 +306,12 @@ const startProgram = async (
   // Data that does not open (a damaged file) is a screen of the program, never a failed start.
   const opening = encryption ?? createProgramOpening({ open, onError });
   const healthOf = (): Promise<string | null> =>
-    data.request<{ health: string }>({ type: "manifest" }).then(
+    client.request<{ health: string }>({ type: "manifest" }).then(
       ({ health }) => health,
       () => null
     );
 
-  const data = createDataClient({
+  const client = createDataClient({
     spawn: () =>
       forkDataProcess(utilityProcess, paths.dataProcess, {
         serviceName: `${name} veri`,
@@ -321,6 +324,10 @@ const startProgram = async (
   });
   let frame: ProgramContext | null = null;
   let windows: ProgramWindows | null = null;
+  const textSize = createProgramTextSize({
+    store: () => ready().view,
+    isPage: (url) => (frame as ProgramContext).policy.isTrustedAppUrl(url),
+  });
   const leave = createLeaveQuestion({
     ask: async (page) => {
       const answer = faults === null ? undefined : testUnsavedAnswer();
@@ -356,6 +363,9 @@ const startProgram = async (
     readonly places: Awaited<
       ReturnType<typeof createSettingsStore<z.infer<typeof windowPlacesSchema>>>
     >;
+    readonly view: Awaited<
+      ReturnType<typeof createSettingsStore<z.infer<typeof textSizeSchema>>>
+    >;
     readonly backup: ReturnType<typeof createProgramBackup>;
     readonly scheduler: Scheduler;
   };
@@ -363,7 +373,34 @@ const startProgram = async (
   const ready = (): Parts => parts as Parts;
 
   const { license } = options;
-  const guard = createProgramGuard({ license, writes: options.writeChannels });
+  const guard = createProgramGuard({
+    license,
+    writes: [...options.writeChannels, "backup:erase-all"],
+  });
+
+  const erasure = createProgramErase({
+    data: client,
+    backup: () => ready().backup,
+    folder: folders.folder,
+    attachments: folders.attachments,
+    guard,
+    onWiped: async () => {
+      windows?.closeAll();
+      // The drafts and marks a page kept.
+      await session.defaultSession.clearStorageData({
+        storages: ["localstorage"],
+      });
+      const { settings, seen, places } = ready();
+      await settings.set(backupSettingsSchema.parse({}));
+      await seen.set({ seen: [] });
+      await places.set({ windows: {} });
+      await textSize.set("normal");
+    },
+    onErased: () => openData().catch(onError),
+    onError,
+  });
+  // What the pages, the jobs and the program's own channels reach: nothing writes during an erasure.
+  const data = erasure.hold(client);
 
   // What a page's calls reach: a test build's faults included.
   const pageData = faults === null ? data : faults.wrap(data);
@@ -427,6 +464,8 @@ const startProgram = async (
       };
       return changes.watch({
         ...opening.handlers,
+        ...textSize.handlers,
+        ...erasure.handlers,
         "program:unsaved": ({ isUnsaved }, { sender }) => {
           leave.report(isUnsaved, sender.id);
           return null;
@@ -497,6 +536,7 @@ const startProgram = async (
         // A printout's window has nothing to lose.
         const isFrame = (): boolean => started.getWindow() === window;
         const page = window.webContents.id;
+        textSize.watch(window);
         window.on("close", (event) => {
           // The other windows close with the program's own, so it asks about them too.
           if (leave.isHeld(() => window.close(), isFrame() ? undefined : page))
@@ -504,6 +544,7 @@ const startProgram = async (
         });
         window.on("closed", () => {
           leave.report(false, page);
+          textSize.forget(window);
           const own = started.getWindow();
           if (own === null || own === window) windows?.closeAll();
         });
@@ -518,7 +559,7 @@ const startProgram = async (
       // Neither waits for an answer: the installer already runs, the computer goes off anyway.
       autoUpdater.on("before-quit-for-update", leave.release);
       powerMonitor.on("shutdown", leave.release);
-      const [settings, jobs, seen, places] = await Promise.all([
+      const [settings, jobs, seen, places, view] = await Promise.all([
         createSettingsStore({
           schema: backupSettingsSchema,
           directory: folders.folder,
@@ -540,12 +581,17 @@ const startProgram = async (
           directory: userData,
           fileName: "windows.json",
         }),
+        createSettingsStore({
+          schema: textSizeSchema,
+          directory: userData,
+          fileName: "view.json",
+        }),
       ]);
       const attachments = options.backupAttachments?.(folders.attachments) ?? {
         directory: folders.attachments,
       };
       const backup = createProgramBackup({
-        data,
+        data: client,
         directory: folders.backups,
         program: {
           slug: product,
@@ -568,20 +614,21 @@ const startProgram = async (
       });
       scheduler.register(backup.job);
       for (const job of options.jobs?.(data) ?? []) scheduler.register(job);
-      parts = { settings, seen, places, backup, scheduler };
+      parts = { settings, seen, places, view, backup, scheduler };
 
       registerLicenseIpc({ license, policy: started.policy });
       openData = async () => {
-        await data.whenReady();
+        await client.whenReady();
+        await erasure.finish();
         // Every program's file is its company (ORTAK section 1): a new file is set up as the
         // registry's company before the program's own setup and the first screen.
-        await data.request({
+        await client.request({
           type: "op",
           channel: COMPANY_CHANNELS.ensure,
           input: { id: company.id, name: company.name },
           actorId: null,
         });
-        await options.setup?.(data);
+        await options.setup?.(client);
       };
       if (encryption === null) await opening.start();
       if (options.trayIcon !== undefined)
@@ -628,7 +675,7 @@ const startProgram = async (
       await scheduler.stop();
       // Data that never opened has nothing to back up, and its key would be waited for.
       if (opening.isOpen()) await backup.atClose();
-      await data.stop();
+      await client.stop();
     })()
       .catch(onError)
       .finally(() => {

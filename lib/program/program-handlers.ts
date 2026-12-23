@@ -19,7 +19,8 @@ import type { ProgramGuard } from "./program-guard";
 
 /**
  * The channels whose handlers are elsewhere: the documents' (`createDocumentHandlers`),
- * WhatsApp's (`createWhatsAppHandlers`), the unsaved work's (`createLeaveQuestion`), the outputs' (`createOutputHandlers`) and the encrypted
+ * WhatsApp's (`createWhatsAppHandlers`), the text size's (`createProgramTextSize`), the
+ * erasure's (`createEraseHandlers`), the unsaved work's (`createLeaveQuestion`), the outputs' (`createOutputHandlers`) and the encrypted
  * file's key's (`createProgramEncryption`).
  */
 type DocumentChannel =
@@ -28,6 +29,10 @@ type DocumentChannel =
   | "document:preview"
   | "external:whatsapp"
   | "program:unsaved"
+  | "program:text-size"
+  | "program:set-text-size"
+  | "backup:erase-all"
+  | "backup:erase-summary"
   | EncryptionChannel
   | OutputChannel;
 

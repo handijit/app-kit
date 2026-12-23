@@ -1,3 +1,4 @@
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -102,6 +103,7 @@ vi.mock("electron", () => ({
   app: m.app,
   autoUpdater: m.autoUpdater,
   powerMonitor: m.powerMonitor,
+  session: { defaultSession: { clearStorageData: async () => undefined } },
   BrowserWindow: class {
     readonly options: unknown;
     constructor(options: unknown) {
@@ -296,6 +298,12 @@ beforeEach(() => {
   m.license.isWritable.mockReturnValue(true);
 });
 
+/** The data client as `startProgram` gives it on: held during an erasure (8.16). */
+const HELD_DATA = expect.objectContaining({
+  request: expect.any(Function),
+  whenReady: m.data.whenReady,
+});
+
 describe("startProgram", () => {
   test("should open the company, the data process, the licence, the backup and the window", async () => {
     const setup = vi.fn(async () => undefined);
@@ -337,7 +345,7 @@ describe("startProgram", () => {
     expect(updater).toHaveBeenCalled();
     expect(program).toMatchObject({
       context: "context",
-      data: m.data,
+      data: HELD_DATA,
       backup: m.backup.service,
     });
     expect(await handlers()["program:info"]?.()).toEqual({
@@ -419,7 +427,7 @@ describe("startProgram", () => {
     const outputs = vi.fn(() => ({ titleOf }));
     await startProgram({ ...OPTIONS, outputs });
     expect(outputs).toHaveBeenCalledWith(
-      expect.objectContaining({ data: m.data })
+      expect.objectContaining({ data: HELD_DATA })
     );
     m.data.request.mockResolvedValueOnce({
       ok: true,
@@ -970,6 +978,63 @@ describe("startProgram's further windows (8.14)", () => {
   });
 });
 
+describe("startProgram's text size and erasure (8.16)", () => {
+  test("every page follows the size, and a first start's settings come back", async () => {
+    const erase = vi.fn(
+      async (_accepted: boolean, wipe: () => Promise<void>) => {
+        await wipe();
+        return [];
+      }
+    );
+    Object.assign(m.backup, { erase });
+    const folder = mkdtempSync(join(tmpdir(), "hd-start-"));
+    m.registry.paths.mockReturnValueOnce({
+      folder,
+      backups: join(folder, "backups"),
+      attachments: join(folder, "attachments"),
+    });
+    m.data.request.mockResolvedValue({ health: "ok" });
+    await startProgram(OPTIONS);
+    const { window, emit } = openFrame();
+    const setZoomFactor = vi.fn();
+    Object.assign(window, { isDestroyed: () => false });
+    Object.assign(window.webContents, {
+      getURL: () => "hd-app://app/",
+      setZoomFactor,
+    });
+    (
+      m as unknown as { context: { policy: Record<string, unknown> } }
+    ).context.policy["isTrustedAppUrl"] = () => true;
+    emit("did-navigate");
+    expect(setZoomFactor).toHaveBeenLastCalledWith(1);
+    await handlers()["program:set-text-size"]?.({ size: "small" });
+    expect(setZoomFactor).toHaveBeenLastCalledWith(0.9);
+    await handlers()["program:mark-seen"]?.({ key: "first-run" });
+    await handlers()["backup:save-settings"]?.({ autoEnabled: false });
+
+    m.license.isWritable.mockReturnValueOnce(false);
+    m.license.require.mockImplementationOnce(() => {
+      throw new LicenseError("READ_ONLY", "Lisans bitti.");
+    });
+    expect(await handlers()["backup:erase-all"]?.({})).toMatchObject({
+      erased: false,
+    });
+    expect(erase).not.toHaveBeenCalled();
+
+    expect(await handlers()["backup:erase-all"]?.({})).toEqual({
+      erased: true,
+    });
+    expect(setZoomFactor).toHaveBeenLastCalledWith(1);
+    expect(await handlers()["program:text-size"]?.()).toBe("normal");
+    expect(await handlers()["program:seen"]?.()).toEqual([]);
+    expect(await handlers()["backup:settings"]?.()).toMatchObject({
+      autoEnabled: true,
+    });
+    emit("closed");
+    m.data.request.mockResolvedValue({ ok: true, value: [] });
+  });
+});
+
 describe("startProgram's extension", () => {
   test("should merge the extension's contract and handlers, with what they reach", async () => {
     const { startApp } = await import("@handijitcom/electron/main");
@@ -1006,7 +1071,7 @@ describe("startProgram's extension", () => {
     expect(Object.keys(options.contract.invoke)).toContain("program:invoke");
     expect(Object.keys(options.contract.events)).toContain("outputs:done");
     expect(seen[0]).toMatchObject({
-      data: m.data,
+      data: HELD_DATA,
       dialog: m.dialog,
       folders: {
         folder: "/c1",

@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { useAppKit } from "../provider/app-kit-provider";
+import { OwnSettingsSectionsContext } from "../settings/own-sections";
 import { SectionCard } from "../settings/section-card";
 import type { SectionCardContent } from "../settings/section-card";
 import { SettingsLayout } from "../settings/settings-layout";
@@ -37,7 +38,8 @@ type SettingsPageProps = {
   title?: string;
   /**
    * The sections the program has, in any order: they are shown in the closed list's
-   * (`SETTINGS_SECTION_IDS`). Any other id throws.
+   * (`SETTINGS_SECTION_IDS`). Any other id throws. In `ProgramFrame` "Görünüm" is there by itself
+   * (8.16).
    */
   sections: readonly SettingsPageSection[];
   /** The section shown. */
@@ -99,7 +101,11 @@ const SettingsPage = ({
 }: SettingsPageProps): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.templates.settings;
-  const sections = namedSections(given);
+  const own = useContext(OwnSettingsSectionsContext);
+  const sections = namedSections([
+    ...given,
+    ...own.filter(({ id }) => given.every((section) => section.id !== id)),
+  ]);
   const isInShell = useInShell();
   const cardId = (id: string): string => `hd-settings-${id}`;
   // The card the pane keeps in view while the cards above it still grow (their data loads after

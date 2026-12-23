@@ -2498,10 +2498,12 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   bottom: calc(-1 * var(--app-settings-edge));
 }
 
+/* Clipped, never scrolled: the save is square while it sticks mid-card and takes the card's corners at its end. */
 .hd-settings-page__card {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow: clip;
 }
 
 .hd-settings-page__head {
@@ -2533,8 +2535,14 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   gap: calc(var(--hd-space-2) + 2px);
   padding: calc(var(--hd-space-3) + 2px) var(--hd-space-6);
   border-top: 1px solid var(--hd-border);
-  border-radius: 0 0 var(--hd-radius-md) var(--hd-radius-md);
   background: var(--hd-bg-raised);
+}
+
+/* Belge seçenekleri: what it means, the switches and the note stand one rhythm apart. */
+.hd-document-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-4);
 }
 
 /* Reports: groups of cards, three to a row. */
@@ -2716,25 +2724,14 @@ button.hd-wizard__step-button {
 }
 
 .hd-wizard__card {
+  position: relative;
   display: flex;
   flex-direction: column;
-}
-
-.hd-wizard__header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hd-space-1);
-  padding: var(--hd-space-6) 28px var(--hd-space-2);
-}
-
-.hd-wizard__title {
-  margin: 0;
-  font-size: var(--hd-type-title-4-size);
-  font-weight: var(--hd-type-title-4-weight);
 }
 
 .hd-wizard__description {
   margin: 0;
+  padding: var(--hd-space-6) 28px 0;
   color: var(--hd-text-2);
 }
 
@@ -2742,7 +2739,11 @@ button.hd-wizard__step-button {
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-3);
-  padding: var(--hd-space-4) 28px var(--hd-space-6);
+  padding: var(--hd-space-6) 28px;
+}
+
+.hd-wizard__description + .hd-wizard__fields {
+  padding-top: var(--hd-space-4);
 }
 
 .hd-wizard__problem {
@@ -2757,7 +2758,6 @@ button.hd-wizard__step-button {
   gap: calc(var(--hd-space-2) + 2px);
   padding: var(--hd-space-4) 28px;
   border-top: 1px solid var(--hd-border);
-  border-radius: 0 0 var(--hd-radius-md) var(--hd-radius-md);
   background: var(--hd-bg-raised);
 }
 

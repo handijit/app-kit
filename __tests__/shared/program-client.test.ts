@@ -142,6 +142,29 @@ describe("createProgramClient.run and seen", () => {
   });
 });
 
+describe("the text size and the erasure (8.16)", () => {
+  test("reach main over their channels, which the preload exposes", async () => {
+    const invoke = vi.fn<
+      (channel: string, input?: unknown) => Promise<unknown>
+    >(async () => undefined);
+    const client = createProgramClient({ invoke });
+    await client.textSize.get();
+    await client.textSize.set("large");
+    await client.backups.eraseSummary();
+    await client.backups.eraseAll();
+    await client.backups.eraseAll(true);
+    expect(invoke.mock.calls).toEqual([
+      ["program:text-size"],
+      ["program:set-text-size", { size: "large" }],
+      ["backup:erase-summary"],
+      ["backup:erase-all", { areMissingAccepted: false }],
+      ["backup:erase-all", { areMissingAccepted: true }],
+    ]);
+    for (const [channel] of invoke.mock.calls)
+      expect(Object.keys(PROGRAM_CHANNELS.invoke)).toContain(channel);
+  });
+});
+
 // 4.0 (ORTAK §8): no feature switches. A program has a module or it does not; the
 // user never turns one on or off, so neither the client nor main's channel list knows them.
 describe("no feature switches (4.0)", () => {

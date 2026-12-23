@@ -47,6 +47,13 @@ type WizardStep = {
   validate?: () => string | null | Promise<string | null>;
   /** "isteğe bağlı" beside its name. */
   isOptional?: boolean;
+  /** 8.16: what the step's primary button does ("Kabul et"), before the last step. Default "İleri". */
+  nextLabel?: string;
+  /**
+   * 8.16: the step's own button already writes to the company's file (in `validate`), so it is greyed
+   * with the reason while the program is read-only, as the finish is.
+   */
+  isWrite?: boolean;
 };
 
 type WizardProps = {
@@ -193,8 +200,9 @@ const Wizard = ({
       problemRef.current?.scrollIntoView({ block: "nearest" });
   }, [refusals]);
 
-  // The steps can be walked and read while the program is read-only; only the finish writes.
-  const isLocked = readOnly && isWrite && isLast;
+  // The steps can be walked and read while the program is read-only; the finish writes, and a step that says so.
+  const isWriting = isLast ? isWrite : step?.isWrite === true;
+  const isLocked = readOnly && isWriting;
   // What the sentence named may be put right: it goes, and the next İleri checks again.
   const onAnswer = (): void => {
     if (problem !== null && !isBusy) setProblem(null);
@@ -347,14 +355,13 @@ const Wizard = ({
           })}
         </ol>
         <section className="hd-wizard__card" aria-labelledby={headingId}>
-          <header className="hd-wizard__header">
-            <h2 id={headingId} className="hd-wizard__title">
-              {step?.label}
-            </h2>
-            {step?.description !== undefined && (
-              <p className="hd-wizard__description">{step.description}</p>
-            )}
-          </header>
+          {/* 8.16: the step's name is read in the steps above; the card's own is for a screen reader. */}
+          <h2 id={headingId} className="hd-visually-hidden">
+            {step?.label}
+          </h2>
+          {step?.description !== undefined && (
+            <p className="hd-wizard__description">{step.description}</p>
+          )}
           <div
             ref={bodyRef}
             className="hd-wizard__fields"
@@ -398,11 +405,13 @@ const Wizard = ({
               type="button"
               variant={UIVariant.PRIMARY}
               size={UISize.MEDIUM}
-              isWrite={isLast && isWrite}
+              isWrite={isWriting}
               isLoading={isBusy}
               onClick={forward}
             >
-              {isLast ? (finishLabel ?? words.finish) : words.next}
+              {isLast
+                ? (finishLabel ?? words.finish)
+                : (step?.nextLabel ?? words.next)}
             </WriteButton>
           </footer>
         </section>

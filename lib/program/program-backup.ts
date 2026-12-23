@@ -42,6 +42,15 @@ type ProgramBackup = {
   readonly job: Job;
   /** The backup at close: one automatic backup when they are on; never throws. */
   readonly atClose: () => Promise<BackupEntry | null>;
+  /**
+   * 8.16: runs `wipe` once a `before-reset` backup is written; no backup, no `wipe`. Answers the
+   * files the backup could not take: with some and `areMissingAccepted` false nothing is wiped. No
+   * other backup or restore runs meanwhile.
+   */
+  readonly erase: (
+    areMissingAccepted: boolean,
+    wipe: () => Promise<void>
+  ) => Promise<readonly string[]>;
 };
 
 /** The automatic backup's job id. */
@@ -90,6 +99,12 @@ const createProgramBackup = ({
   };
   return {
     service,
+    erase: (areMissingAccepted, wipe) =>
+      serial(async () => {
+        const { missing = [] } = await raw.create("before-reset");
+        if (missing.length === 0 || areMissingAccepted) await wipe();
+        return missing;
+      }),
     job: {
       id: BACKUP_JOB_ID,
       label: "Otomatik yedek",

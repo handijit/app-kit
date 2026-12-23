@@ -151,3 +151,35 @@ describe("createProgramBackup", () => {
     expect(await atClose()).toBeNull();
   });
 });
+
+describe("erase (8.16)", () => {
+  const program816 = () => ({
+    wipe: vi.fn(async () => undefined),
+    ...createProgramBackup({
+      data: { request: vi.fn() } as never,
+      directory: "/b",
+      program,
+      settings,
+      onError: vi.fn(),
+    }),
+  });
+
+  test("wipes once the backup is written", async () => {
+    const { wipe, erase } = program816();
+    raw.create.mockResolvedValueOnce({});
+    expect(await erase(false, wipe)).toEqual([]);
+    expect(raw.create).toHaveBeenCalledWith("before-reset");
+    expect(wipe).toHaveBeenCalledTimes(1);
+  });
+
+  test("wipes nothing when there is no backup, or one without all its files", async () => {
+    const { wipe, erase } = program816();
+    raw.create.mockRejectedValueOnce(new Error("full"));
+    await expect(erase(true, wipe)).rejects.toThrow("full");
+    raw.create.mockResolvedValue({ missing: ["a.pdf"] });
+    expect(await erase(false, wipe)).toEqual(["a.pdf"]);
+    expect(wipe).not.toHaveBeenCalled();
+    expect(await erase(true, wipe)).toEqual(["a.pdf"]);
+    expect(wipe).toHaveBeenCalledTimes(1);
+  });
+});

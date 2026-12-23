@@ -8,7 +8,17 @@ export {
   TOUR_OFFER_SEEN,
 } from "./program-react/program-frame";
 export { CompanyLogoSettings } from "./program-react/company-logo-settings";
+export {
+  DOCUMENT_CHOICE_CHANNELS,
+  DOCUMENT_CHOICE_TEXTS,
+  useDocumentChoiceSettings,
+} from "./program-react/settings/document-choice-settings";
 export { BackupSettings } from "./program-react/backup/backup-settings";
+export { ERASE_TEXTS } from "./program-react/backup/erase-all";
+export {
+  TEXT_SIZE_TEXTS,
+  TextSizeSettings,
+} from "./program-react/settings/text-size-settings";
 export { BACKUP_TEXTS } from "./program-react/backup/backup-texts";
 export { ENCRYPTION_TEXTS } from "./program-react/encryption/encryption-texts";
 export {
