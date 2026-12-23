@@ -179,6 +179,11 @@ type ProgramStartOverAnswer = {
 /** The page's `window.desktop`, as `@handijitcom/electron`'s preload exposes it. */
 type ProgramBridge = {
   readonly invoke: (channel: string, input?: unknown) => Promise<unknown>;
+  /** Listens to one of main's events (8.14, `program:changed`); returns the unsubscribe. */
+  readonly on?: (
+    channel: string,
+    listener: (payload: unknown) => void
+  ) => () => void;
 };
 
 /** The page's calls of a program's main. */

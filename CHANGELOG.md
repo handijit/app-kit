@@ -6,6 +6,29 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.14.0] - 2026-12-23
+
+### Added
+
+- A program may have further windows (a kitchen's screen on a second monitor): main's
+  `ProgramExtensionContext.openWindow({ id, path, title })` and `ProgramFrame`'s `windows`. Such a window
+  shows one screen without the menu and the top bar, under the same security rules, license, theme and
+  records; it remembers its place and closes with the program's own window.
+- Two windows on the same records: a write of one makes the others read again (`program:changed`).
+  `DataRoundContext` tells a list of its own to read again.
+
+### Changed
+
+- The least `@handijitcom/electron` is 2.6.1: a start goes on even when macOS never says that the window
+  is shown.
+- A system dialog (open, save) belongs to the window it was asked in.
+
+### Fixed
+
+- Ayarlar, the opening hours, the company's details and a record's form are drawn as saved before the
+  notice says so: a user who pressed the menu at that moment was asked about unsaved changes of saved
+  work.
+
 ## [8.13.3] - 2026-12-23
 
 ### Fixed

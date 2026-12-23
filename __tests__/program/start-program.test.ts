@@ -53,6 +53,7 @@ const m = vi.hoisted(() => {
     autoUpdater: { on: vi.fn() },
     powerMonitor: { on: vi.fn() },
     frame: { value: null as unknown },
+    created: [] as unknown[],
     utilityProcess: { fork: vi.fn() },
     registry: {
       list: vi.fn((): { id: string; name: string }[] => []),
@@ -73,6 +74,7 @@ const m = vi.hoisted(() => {
     license: {
       start: vi.fn(async () => void order.push("license")),
       isWritable: vi.fn((): boolean => true),
+      getState: vi.fn(() => ({ status: "active" })),
       require: vi.fn((): void => undefined),
     },
     scheduler: {
@@ -157,6 +159,13 @@ vi.mock("@handijitcom/electron/main", () => ({
       m.store(schema.parse({}))
   ),
   createTray: vi.fn(() => m.tray),
+  createWindowState: vi.fn(
+    async ({ store }: { store: { get: () => unknown } }) => ({
+      bounds: () => ({ width: 1200, height: 800, kept: store.get() }),
+      track: vi.fn(),
+    })
+  ),
+  createSecureWindow: vi.fn(() => m.created.shift()),
   startApp: vi.fn(
     async (options: {
       handlers: (
@@ -169,6 +178,7 @@ vi.mock("@handijitcom/electron/main", () => ({
         logger: { warn: vi.fn(), error: vi.fn() },
         policy: {},
         serialPort: "port",
+        emitter: { send: vi.fn() },
         showWindow: vi.fn(() => "window"),
         getWindow: vi.fn(() => m.frame.value),
         previewDocument: vi.fn((html: string) => `hd-doc://preview/${html}`),
@@ -233,14 +243,20 @@ const OPTIONS = {
 
 type Handlers = Record<string, (input?: unknown, event?: unknown) => unknown>;
 /** The program's window as main's listeners see it. */
-const openFrame = () => {
+const openFrame = (page = 1) => {
   const on = new Map<string, (event: { preventDefault: () => void }) => void>();
   const preventDefault = vi.fn();
   const window = {
     on: (name: string, listener: never) => on.set(name, listener),
     webContents: {
+      id: page,
       on: (name: string, listener: never) => on.set(name, listener),
     },
+    once: (name: string, listener: never) => on.set(`once ${name}`, listener),
+    isFocused: vi.fn(() => false),
+    isMinimized: () => false,
+    show: vi.fn(),
+    focus: vi.fn(),
     // Closing asks the listeners again, as Electron does.
     close: vi.fn(() => on.get("close")?.({ preventDefault })),
   };
@@ -256,11 +272,20 @@ const openFrame = () => {
     emit: (name: string) => on.get(name)?.({ preventDefault }),
   };
 };
-const reportUnsaved = (isUnsaved: boolean): unknown =>
-  handlers()["program:unsaved"]?.({ isUnsaved });
+/** A page's call as main hears it: from the program's own window unless said. */
+const from = (id: number) => ({ sender: { id } });
+const reportUnsaved = (isUnsaved: boolean, page = 1): unknown =>
+  handlers()["program:unsaved"]?.({ isUnsaved }, from(page));
 
 const handlers = (): Handlers =>
-  (m as unknown as { handlers: Handlers }).handlers;
+  Object.fromEntries(
+    Object.entries((m as unknown as { handlers: Handlers }).handlers).map(
+      ([name, handler]) => [
+        name,
+        (input?: unknown, event: unknown = from(1)) => handler(input, event),
+      ]
+    )
+  );
 
 beforeEach(() => {
   m.startResult.value = "context";
@@ -425,7 +450,7 @@ describe("startProgram", () => {
         handlers: () => ({ "outputs:excel": own }) as never,
       },
     });
-    expect(handlers()["outputs:excel"]?.()).toBe("own");
+    expect(await handlers()["outputs:excel"]?.()).toBe("own");
   });
 
   test("should wait for the scheduler, the backup and the data process at quit", async () => {
@@ -600,7 +625,7 @@ describe("startProgram", () => {
     await startProgram(OPTIONS);
     const quit = (): void =>
       m.listeners.get("before-quit")?.({ preventDefault: vi.fn() });
-    expect(reportUnsaved(true)).toBeNull();
+    expect(await reportUnsaved(true)).toBeNull();
     quit();
     // Electron asks again once its log is written: the question on screen is the one.
     quit();
@@ -630,7 +655,7 @@ describe("startProgram", () => {
     m.dialog.showMessageBox.mockClear();
     await startProgram(OPTIONS);
     const frame = openFrame();
-    const printout = openFrame();
+    const printout = openFrame(2);
     m.frame.value = frame.window;
     reportUnsaved(true);
     printout.window.close();
@@ -794,6 +819,157 @@ describe("startProgram", () => {
   });
 });
 
+describe("startProgram's further windows (8.14)", () => {
+  type Open = (options: {
+    id: string;
+    path: string;
+    title: string;
+  }) => Promise<unknown>;
+  const KITCHEN = { id: "kitchen", path: "/mutfak", title: "Mutfak ekranı" };
+  /** The program with its own window open, and a way to open further ones. */
+  const start = async (options: object = {}) => {
+    let openWindow: Open = async () => null;
+    await startProgram({
+      ...OPTIONS,
+      channels: ["records:list", "records:save"],
+      writeChannels: ["records:save", "kitchen:print"],
+      extension: {
+        contract: { invoke: {}, events: {} },
+        handlers: (context) => {
+          ({ openWindow } = context as unknown as { openWindow: Open });
+          return { "kitchen:print": () => null } as never;
+        },
+      },
+      ...options,
+    });
+    const own = openFrame(1);
+    m.frame.value = own.window;
+    const further = async (page: number, id = "kitchen") => {
+      const made = openFrame(page);
+      m.created.push(made.window);
+      await openWindow({ ...KITCHEN, id });
+      return made;
+    };
+    const { emitter } = (
+      m as unknown as {
+        context: { emitter: { send: ReturnType<typeof vi.fn> } };
+      }
+    ).context;
+    return {
+      own,
+      further,
+      open: (path: object) => openWindow({ ...KITCHEN, ...path }),
+      send: emitter.send,
+    };
+  };
+  const invoke = (channel: string, page: number) =>
+    handlers()["program:invoke"]?.({ channel, input: {} }, from(page));
+  const told = (send: ReturnType<typeof vi.fn>): unknown[] =>
+    send.mock.calls.map(([target]) => (target as { id: number }).id);
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 150));
+
+  test("should tell the other windows of a page's write, once for a row of them, and never of a read or a refusal", async () => {
+    const { further, send } = await start();
+    await invoke("records:save", 1);
+    await pause();
+    expect(send).not.toHaveBeenCalled();
+    await further(7);
+    await further(8, "bar");
+    await invoke("records:list", 1);
+    m.data.request.mockResolvedValueOnce({ ok: false, message: "Olmaz." });
+    await invoke("records:save", 1);
+    await pause();
+    expect(send).not.toHaveBeenCalled();
+    await Promise.all([1, 2, 3].map(() => invoke("records:save", 1)));
+    await pause();
+    expect(told(send)).toEqual([7, 8]);
+    expect(send).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "program:changed",
+      null
+    );
+    send.mockClear();
+    // The kitchen's own write, over an extension's channel, reaches the program's window too.
+    await handlers()["kitchen:print"]?.({}, from(7));
+    await pause();
+    expect(told(send)).toEqual([1, 8]);
+    send.mockClear();
+    m.frame.value = null;
+    await handlers()["backup:restore"]?.({ fileName: "a.zip" }, from(7));
+    await pause();
+    expect(told(send)).toEqual([8]);
+  });
+
+  test("should refuse the further window's writes with the license, as the program's own", async () => {
+    const { further } = await start();
+    await further(7);
+    m.license.isWritable.mockReturnValue(false);
+    m.license.require.mockImplementationOnce(() => {
+      throw new LicenseError("READ_ONLY", "Lisans geçerli değil.");
+    });
+    expect(await invoke("records:save", 7)).toMatchObject({
+      code: "READ_ONLY",
+    });
+  });
+
+  test("should open none while the license or the recovery code is still asked for", async () => {
+    const plain = await start();
+    m.license.getState.mockReturnValueOnce({ status: "activation-required" });
+    expect(await plain.open({})).toBeNull();
+    const locked = await start({ encryption: { databaseFile: "veri.db" } });
+    expect(await locked.open({})).toBeNull();
+  });
+
+  test("should close them with the program's own window, which asks about their work too", async () => {
+    m.dialog.showMessageBox.mockClear();
+    const { own, further } = await start();
+    const kitchen = await further(7);
+    reportUnsaved(true, 7);
+    m.dialog.showMessageBox.mockResolvedValueOnce({ response: 1 });
+    own.window.close();
+    expect(own.preventDefault).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(own.window.close).toHaveBeenCalledTimes(2));
+    expect(own.preventDefault).toHaveBeenCalledTimes(1);
+    own.emit("closed");
+    expect(kitchen.window.close).toHaveBeenCalledTimes(1);
+    expect(kitchen.preventDefault).not.toHaveBeenCalled();
+  });
+
+  test("should ask over the window that closes, about its own work only", async () => {
+    m.dialog.showMessageBox.mockClear();
+    const { own, further } = await start();
+    const kitchen = await further(7);
+    reportUnsaved(true, 1);
+    kitchen.window.close();
+    expect(m.dialog.showMessageBox).not.toHaveBeenCalled();
+    reportUnsaved(true, 7);
+    kitchen.window.close();
+    await vi.waitFor(() =>
+      expect(m.dialog.showMessageBox).toHaveBeenLastCalledWith(
+        kitchen.window,
+        expect.anything()
+      )
+    );
+    // Closed: its work is gone with it, the program's own window stays as it was.
+    kitchen.emit("closed");
+    expect(own.window.close).not.toHaveBeenCalled();
+  });
+
+  test("should show a dialog over the window it was asked in", async () => {
+    const { further } = await start();
+    const kitchen = await further(7);
+    m.dialog.showOpenDialog.mockResolvedValue({
+      canceled: true,
+      filePaths: [],
+    });
+    await handlers()["backup:restore"]?.({}, from(7));
+    expect(m.dialog.showOpenDialog.mock.lastCall?.[0]).toBe("window");
+    kitchen.window.isFocused.mockReturnValue(true);
+    await handlers()["backup:restore"]?.({}, from(7));
+    expect(m.dialog.showOpenDialog.mock.lastCall?.[0]).toBe(kitchen.window);
+  });
+});
+
 describe("startProgram's extension", () => {
   test("should merge the extension's contract and handlers, with what they reach", async () => {
     const { startApp } = await import("@handijitcom/electron/main");
@@ -838,7 +1014,7 @@ describe("startProgram's extension", () => {
         backups: "/c1/backups",
       },
     });
-    expect(handlers()["outputs:print"]?.()).toBe("window");
+    expect(await handlers()["outputs:print"]?.()).toBe("window");
     const { guard } = seen[0] as {
       guard: { check: (channel: string) => unknown };
     };

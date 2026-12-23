@@ -16,6 +16,7 @@ import {
   LicenseGate,
   useLicense,
 } from "@handijitcom/license/react";
+import { ToastHub } from "@handijitcom/ui";
 import { Fragment, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -34,6 +35,7 @@ import {
   useHasUnsavedWork,
   useNavigation,
   useProgramShortcuts,
+  WindowBack,
 } from "@handijitcom/app-kit/react";
 import type {
   AppShellProps,
@@ -104,6 +106,13 @@ type ProgramFrameProps<Route extends RouteLike> = {
    * program has those screens. Keep it stable (a module constant).
    */
   backupTexts?: OwnTexts<typeof BACKUP_TEXTS>;
+  /**
+   * 8.14: the screens of the program's further windows (main's `openWindow`), by path: `{ "/mutfak":
+   * { view: "kitchen" } }`. Such a window draws that screen without the menu, the top bar, the first
+   * start, the tours, the recovery code and the updater, which are the program's own window's; the
+   * license, the theme and the records are the same. Keep it stable (a module constant).
+   */
+  windows?: Readonly<Record<string, Route>>;
   /** The kit's words the program says its own way (7.2; `AppKitProvider`'s `labels`). */
   labels?: AppKitLabelOverrides;
   /** Draws the current screen. */
@@ -115,7 +124,7 @@ const TOUR_OFFER_SEEN = "tour-offer";
 
 type InnerProps<Route extends RouteLike> = Omit<
   ProgramFrameProps<Route>,
-  "initial" | "firstRun" | "labels" | "encryption" | "backupTexts"
+  "initial" | "firstRun" | "labels" | "encryption" | "backupTexts" | "windows"
 >;
 
 /** The first start's mark (3.1.1): set when it is done or skipped, so it shows once. */
@@ -259,6 +268,40 @@ const Inner = <Route extends RouteLike>({
   );
 };
 
+/** The path of a further window: main opens the program's own at "/". */
+const WINDOW_PATH = /^\/[a-z0-9][a-z0-9-]*$/;
+
+/** The screen of the further window this page is; null in the program's own. */
+const windowRouteOf = <Route extends RouteLike>(
+  windows: Readonly<Record<string, Route>> = {}
+): Route | null => {
+  const path = window.location.pathname;
+  if (!WINDOW_PATH.test(path)) return null;
+  if (!Object.hasOwn(windows, path))
+    throw new TypeError(
+      `ProgramFrame: no screen in \`windows\` for the window ${path}`
+    );
+  return windows[path] as Route;
+};
+
+/** A further window's screen (8.14): read-only with the license, as the program's own is. */
+const WindowScreen = <Route extends RouteLike>({
+  children,
+}: Pick<ProgramFrameProps<Route>, "children">): ReactElement => {
+  const { route } = useNavigation<Route>();
+  const license = useLicense();
+  return (
+    <ReadOnlyProvider notice={readOnlyNoticeOf(license)}>
+      <main className="hd-program-window">
+        <LicenseBanner />
+        <WindowBack />
+        <div className="hd-app-shell__content">{children(route)}</div>
+      </main>
+      <ToastHub placement="bottom-end" />
+    </ReadOnlyProvider>
+  );
+};
+
 /**
  * A Han Dijit desktop program's frame, the same in every program (AGENT_GUIDE §6): the update
  * gate and banner, the license's gate (the activation on a computer without a license), the
@@ -271,6 +314,7 @@ const ProgramFrame = <Route extends RouteLike>({
   labels,
   encryption,
   backupTexts,
+  windows,
   ...props
 }: ProgramFrameProps<Route>): ReactElement => {
   const client = useMemo(
@@ -295,8 +339,24 @@ const ProgramFrame = <Route extends RouteLike>({
   const logo = (
     <ProgramLogo glyph={props.glyph} size={56} label={`${props.name} logosu`} />
   );
+  const [windowRoute] = useState(() => windowRouteOf(windows));
+  // The page follows main's theme (light, dark or the system's), Ayarlar and the OS alike.
+  useEffect(() => syncTheme(), []);
+  const listen = props.bridge.on;
+  if (windowRoute !== null)
+    return (
+      <AppKitProvider {...(labels === undefined ? {} : { labels })}>
+        <ProgramStateProvider client={client} listen={listen}>
+          <NavigationProvider<Route> initial={windowRoute}>
+            <WindowScreen<Route>>{props.children}</WindowScreen>
+          </NavigationProvider>
+        </ProgramStateProvider>
+        <UnsavedWorkGuard />
+        <UnsavedWorkReport client={client} />
+      </AppKitProvider>
+    );
   const program = (
-    <ProgramStateProvider client={client}>
+    <ProgramStateProvider client={client} listen={listen}>
       <FirstRunGate firstRun={props.firstRun}>
         <NavigationProvider<Route> initial={initial}>
           <Inner<Route> {...props} />
@@ -304,8 +364,6 @@ const ProgramFrame = <Route extends RouteLike>({
       </FirstRunGate>
     </ProgramStateProvider>
   );
-  // The page follows main's theme (light, dark or the system's), Ayarlar and the OS alike.
-  useEffect(() => syncTheme(), []);
   return (
     <AppKitProvider {...(labels === undefined ? {} : { labels })}>
       <UpdateGate productName={props.name}>

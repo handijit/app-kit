@@ -35,7 +35,8 @@ const PROGRAM_CHANNELS = Object.freeze({
     "transfer:read-sheet": true,
     "transfer:read-text": true,
   } as const),
-  events: Object.freeze({}),
+  // 8.14: another window of the program wrote; what is on screen is read again.
+  events: Object.freeze({ "program:changed": true } as const),
 });
 
 export { PROGRAM_CHANNELS };

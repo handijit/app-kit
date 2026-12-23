@@ -1,6 +1,7 @@
 import { messageOf } from "@handijitcom/app-kit";
 import { LIST_COUNT_LIMIT } from "@handijitcom/engine-kit";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { DataRoundContext } from "@handijitcom/app-kit/react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import type { RecordRow } from "../client";
 import type { FilterValue, RecordClient, RecordQuery } from "../definition";
@@ -72,11 +73,13 @@ const toSent = (query: ListQuery, search: string): RecordQuery => ({
 const useRecordList = ({
   client,
   subscribe,
-  revision = 0,
+  revision: own = 0,
   initial,
   pageSize = 100,
   searchDelayMs = 120,
 }: RecordListOptions): RecordList => {
+  const round = useContext(DataRoundContext);
+  const revision = `${String(own)}.${String(round)}`;
   const [query, setQuery] = useState(initial);
   const [search, setSearchNow] = useState(initial.search);
   const [rows, setRows] = useState<readonly RecordRow[]>([]);
@@ -118,14 +121,14 @@ const useRecordList = ({
       ? LIST_COUNT_LIMIT
       : undefined;
   /** The first page this query, page size and reload ask for: loading until it answers. */
-  const token = `${key}|${String(pageSize)}|${String(generation)}|${String(revision)}`;
+  const token = `${key}|${String(pageSize)}|${String(generation)}|${revision}`;
   const isLoading = answered !== token || isPaging;
   const error = failure?.token === token ? failure.message : null;
 
   useEffect(() => {
     call.current += 1;
     const mine = call.current;
-    const asked = `${key}|${String(pageSize)}|${String(generation)}|${String(revision)}`;
+    const asked = `${key}|${String(pageSize)}|${String(generation)}|${revision}`;
     latest.current.client
       .list({
         ...(JSON.parse(key) as RecordQuery),

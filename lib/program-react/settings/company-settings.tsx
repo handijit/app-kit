@@ -11,6 +11,7 @@ import {
   toast,
 } from "@handijitcom/ui";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 
 import { CompanyLogoSettings } from "../company-logo-settings";
 import { withOwnTexts } from "../own-texts";
@@ -123,12 +124,16 @@ const useCompanySettings = ({
           FIELDS.map(([field]) => [field, form[field].trim() || null])
         ),
       });
-      setOwn((now) => ({
-        answer: edit.answer,
-        stored: saved,
-        // What was typed while it was saving stays.
-        form: now !== null && now.form !== form ? now.form : formOf(saved),
-      }));
+      // Drawn before the notice: whoever goes on as soon as it shows is not asked about saved work.
+      flushSync(() => {
+        setOwn((now) => ({
+          answer: edit.answer,
+          stored: saved,
+          // What was typed while it was saving stays.
+          form: now !== null && now.form !== form ? now.form : formOf(saved),
+        }));
+        setSaving(false);
+      });
       toast.success(words.saved);
     } catch (error) {
       const fields = error instanceof ProgramRefusalError ? error.fields : [];

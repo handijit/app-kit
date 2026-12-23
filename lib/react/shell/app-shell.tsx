@@ -29,6 +29,7 @@ import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { ChevronLeft, QuestionCircle } from "react-bootstrap-icons";
 
 import { hasOpenDialog } from "../platform/has-open-dialog";
+import { isBackKey } from "./back-key";
 import { FooterClearanceContext, useFooterRegistry } from "./footer-clearance";
 import { ShellBarContext } from "./shell-bar";
 import type { BarMode, ShellBarSlots } from "./shell-bar";
@@ -128,21 +129,6 @@ type AppShellProps<Route extends RouteLike> = {
   /** The screen. */
   children: ReactNode;
 };
-
-const isEditable = (target: EventTarget | null): boolean =>
-  target instanceof HTMLTextAreaElement ||
-  target instanceof HTMLSelectElement ||
-  (target instanceof HTMLInputElement &&
-    ![
-      "checkbox",
-      "radio",
-      "button",
-      "submit",
-      "reset",
-      "range",
-      "color",
-    ].includes(target.type)) ||
-  (target instanceof HTMLElement && target.isContentEditable);
 
 const matches = (event: KeyboardEvent, shortcut: ShellShortcut): boolean =>
   event.key.toLowerCase() === shortcut.key.toLowerCase() &&
@@ -291,13 +277,7 @@ const AppShell = <Route extends RouteLike>({
         }
         return;
       }
-      const isBack =
-        (event.altKey &&
-          !mod &&
-          event.key === "ArrowLeft" &&
-          !isEditable(event.target)) ||
-        (event.metaKey && !event.altKey && event.key === "[");
-      if (isBack) {
+      if (isBackKey(event)) {
         goBack();
         event.preventDefault();
         return;

@@ -25,6 +25,7 @@ export type {
   QueryArgs,
 } from "./react/data/create-data-hooks";
 export { createDataHooks, offsetPaging } from "./react/data/create-data-hooks";
+export { DataRoundContext } from "./react/data/data-round";
 export type { DiagnosticsPanelProps } from "./react/diagnostics/diagnostics-panel";
 export { DiagnosticsPanel } from "./react/diagnostics/diagnostics-panel";
 export type {
@@ -288,6 +289,7 @@ export type {
 } from "./react/shell/app-shell";
 export { AppShell } from "./react/shell/app-shell";
 export { SHELL_KEYS } from "./react/shell/shell-keys";
+export { WindowBack } from "./react/shell/window-back";
 export type { ProgramShortcut } from "./react/shell/program-shortcuts";
 export { programShortcutConflicts } from "./react/shell/program-shortcuts";
 export { useFooterClearance } from "./react/shell/footer-clearance";

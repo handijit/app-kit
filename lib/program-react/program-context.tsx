@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
-import type { ProgramClient } from "@handijitcom/app-kit";
-import { hasUnsavedWork } from "@handijitcom/app-kit/react";
+import type { ProgramBridge, ProgramClient } from "@handijitcom/app-kit";
+import { DataRoundContext, hasUnsavedWork } from "@handijitcom/app-kit/react";
 
 /** What a program's frame keeps for its screens: the client and the seen marks. */
 type ProgramState = {
@@ -41,9 +41,12 @@ const RestoreContext = createContext<RestoreState>({
 /** Loads the seen marks once. */
 const ProgramStateProvider = ({
   client,
+  listen,
   children,
 }: {
   client: ProgramClient;
+  /** The bridge's `on`: a write of the program's other window is heard over it (8.14). */
+  listen?: ProgramBridge["on"];
   children: ReactNode;
 }): ReactElement => {
   const [seen, setSeen] = useState<readonly string[] | null>(null);
@@ -52,6 +55,11 @@ const ProgramStateProvider = ({
   }, [client]);
   const [round, setRound] = useState(0);
   const [drawn, setDrawn] = useState(0);
+  // What is being typed stays, as after the window's own write: the loads read again.
+  useEffect(
+    () => listen?.("program:changed", () => setRound((value) => value + 1)),
+    [listen]
+  );
   const restore = useMemo(() => {
     const restored = (): void => setRound((value) => value + 1);
     return {
@@ -73,7 +81,9 @@ const ProgramStateProvider = ({
   return (
     <ProgramStateContext.Provider value={value}>
       <RestoreContext.Provider value={restore}>
-        {children}
+        <DataRoundContext.Provider value={round}>
+          {children}
+        </DataRoundContext.Provider>
       </RestoreContext.Provider>
     </ProgramStateContext.Provider>
   );

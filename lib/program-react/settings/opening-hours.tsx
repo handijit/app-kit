@@ -19,6 +19,7 @@ import {
 } from "@handijitcom/ui";
 import { useState } from "react";
 import type { ReactElement } from "react";
+import { flushSync } from "react-dom";
 
 import { useFormSave } from "../forms/use-form-save";
 import { withOwnTexts } from "../own-texts";
@@ -172,8 +173,12 @@ const useOpeningHours = ({
         await client.run(names.save, {
           hours: [...hours].sort((a, b) => a.day.localeCompare(b.day)),
         });
-        setTyped(null);
-        load.reload();
+        // Drawn before the notice: whoever goes on as soon as it shows is not asked about saved work.
+        flushSync(() => {
+          setTyped(null);
+          setSaving(false);
+          load.reload();
+        });
         toast.success(words.saved);
       });
       setSaving(false);

@@ -8,6 +8,7 @@ import {
 import { Alert, Button, Text, toast, UISize, UIVariant } from "@handijitcom/ui";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
+import { flushSync } from "react-dom";
 
 import { isRefusal, rowOf } from "../client";
 import type { RecordRow, RefOptions } from "../client";
@@ -261,13 +262,17 @@ const RecordForm = ({
       .then((saved) => {
         draft.clear();
         const title = titleOf(definition, saved);
-        toast.success(isNew ? words.created(title) : words.saved(title));
-        setBase({
-          id: saved.id,
-          version: saved.version,
-          values: valuesOf(definition, saved),
+        // Drawn before the notice: whoever goes on as soon as it shows is not asked about saved work.
+        flushSync(() => {
+          setBase({
+            id: saved.id,
+            version: saved.version,
+            values: valuesOf(definition, saved),
+          });
+          setValues(valuesOf(definition, saved));
+          setSaving(false);
         });
-        setValues(valuesOf(definition, saved));
+        toast.success(isNew ? words.created(title) : words.saved(title));
         onSaved({ row: saved, isNew, andNew });
       })
       .catch((cause: unknown) => {

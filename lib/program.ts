@@ -85,4 +85,5 @@ export type {
   ProgramExtensionContext,
   ProgramOptions,
 } from "./program/start-program";
+export type { ProgramWindowOptions } from "./program/program-windows";
 export { PROGRAM_IPC_CONTRACT, startProgram } from "./program/start-program";

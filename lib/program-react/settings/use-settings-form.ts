@@ -3,6 +3,7 @@ import { SETTINGS_CHANNELS } from "@handijitcom/engine-kit";
 import { toast } from "@handijitcom/ui";
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { useProgramClient } from "../program-context";
 import { sayError } from "../say-error";
@@ -107,6 +108,7 @@ const useSettingsForm = <Form>({
     setSaving(true);
     let { entries, stored } = edit;
     let key = "";
+    let isSaved = false;
     try {
       const before = write(stored);
       for (const [name, value] of Object.entries(write(form))) {
@@ -121,7 +123,7 @@ const useSettingsForm = <Form>({
         entries = { ...entries, [name]: { value, version: next } };
       }
       stored = form;
-      toast.success(savedText);
+      isSaved = true;
     } catch (error) {
       const fields = error instanceof ProgramRefusalError ? error.fields : [];
       const named = fields.flatMap(({ field, message }) =>
@@ -140,8 +142,12 @@ const useSettingsForm = <Form>({
       stored = formOf(entries);
     }
     // What was typed while it was saving stays.
-    setOwn((now) => ({ ...(now ?? edit), entries, stored }));
-    setSaving(false);
+    // Drawn before the notice: whoever goes on as soon as it shows is not asked about saved work.
+    flushSync(() => {
+      setOwn((now) => ({ ...(now ?? edit), entries, stored }));
+      setSaving(false);
+    });
+    if (isSaved) toast.success(savedText);
   };
   return {
     form: edit?.form ?? null,

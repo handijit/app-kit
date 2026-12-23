@@ -62,6 +62,9 @@ import { createProgramGuard } from "./program-guard";
 import type { ProgramGuard } from "./program-guard";
 import { createLeaveQuestion } from "./program-leave";
 import { createProgramHandlers } from "./program-handlers";
+import { createProgramChanges } from "./program-changes";
+import { createProgramWindows, windowPlacesSchema } from "./program-windows";
+import type { ProgramWindowOptions, ProgramWindows } from "./program-windows";
 import { createOutputHandlers } from "./program-outputs";
 import type { ProgramOutputs } from "./program-outputs";
 import { createWhatsAppHandlers } from "./program-whatsapp";
@@ -80,6 +83,17 @@ type ProgramExtensionContext = {
   readonly data: DataClient;
   /** The program's window (shown, created when none is open). */
   readonly window: () => BrowserWindow;
+  /**
+   * Opens another window of the program (8.14), a kitchen's screen on a second monitor: the page's
+   * `ProgramFrame` draws the screen its `windows` names for the path, without the menu and the top
+   * bar. One window per id, brought to the front when it is open; where it stood is kept, and it
+   * opens on the main display when that monitor is gone. It closes with the program's own window.
+   * Null while the records are not open or the computer has no license: only the program's own window
+   * asks for those.
+   */
+  readonly openWindow: (
+    options: ProgramWindowOptions
+  ) => Promise<BrowserWindow | null>;
   /** Electron's `dialog` (open and save dialogs). */
   readonly dialog: typeof dialog;
   /** The company's folders: its file, its attachments, its backups. */
@@ -306,13 +320,15 @@ const startProgram = async (
     logger: log,
   });
   let frame: ProgramContext | null = null;
+  let windows: ProgramWindows | null = null;
   const leave = createLeaveQuestion({
-    ask: async () => {
+    ask: async (page) => {
       const answer = faults === null ? undefined : testUnsavedAnswer();
       if (answer !== undefined) return answer;
       const words = DEFAULT_LABELS.unload;
       const { response } = await dialog.showMessageBox(
-        (frame as ProgramContext).showWindow(),
+        (page === undefined ? undefined : windows?.find(page)) ??
+          (frame as ProgramContext).showWindow(),
         {
           type: "warning",
           title: words.title,
@@ -336,6 +352,9 @@ const startProgram = async (
     >;
     readonly seen: Awaited<
       ReturnType<typeof createSettingsStore<z.infer<typeof seenSchema>>>
+    >;
+    readonly places: Awaited<
+      ReturnType<typeof createSettingsStore<z.infer<typeof windowPlacesSchema>>>
     >;
     readonly backup: ReturnType<typeof createProgramBackup>;
     readonly scheduler: Scheduler;
@@ -371,19 +390,45 @@ const startProgram = async (
     documentPreviews: true,
     serialPort: options.serialPort === true,
     handlers: (started) => {
+      const others = createProgramWindows({
+        preload: paths.preload,
+        policy: started.policy,
+        places: () => ready().places,
+        isReady: () =>
+          opening.isOpen() &&
+          license.getState().status !== "activation-required" &&
+          started.getWindow() !== null,
+        onError,
+      });
+      windows = others;
+      // A dialog belongs to the window it was asked in.
+      const asking = (): BrowserWindow =>
+        others.list().find((window) => window.isFocused()) ??
+        started.showWindow();
+      const changes = createProgramChanges({
+        writes: options.writeChannels,
+        tell: (writer) => {
+          const open = others.list();
+          if (open.length === 0) return;
+          for (const window of [started.getWindow(), ...open])
+            if (window !== null && window.webContents.id !== writer)
+              started.emitter.send(window.webContents, "program:changed", null);
+        },
+      });
       const reach: ProgramExtensionContext = {
         data,
         window: () => started.showWindow(),
+        openWindow: others.open,
         dialog,
         folders,
         guard,
         serialPort: started.serialPort,
         ...(encryption === null ? {} : { dataKey: encryption.key }),
       };
-      return {
+      return changes.watch({
         ...opening.handlers,
-        "program:unsaved": ({ isUnsaved }) => {
-          leave.report(isUnsaved);
+        "program:unsaved": ({ isUnsaved }, { sender }) => {
+          leave.report(isUnsaved, sender.id);
           return null;
         },
         // 7.2: the outputs, the export and an import's spreadsheet. They come first, so an engine
@@ -391,7 +436,7 @@ const startProgram = async (
         ...createOutputHandlers({
           data: pageData,
           dialog: dialog as never,
-          window: reach.window,
+          window: asking,
           documentsFolder: () => app.getPath("documents"),
           writeFile: saveFile,
           today: () => todayIso(Date.now(), timeZone),
@@ -406,7 +451,7 @@ const startProgram = async (
           createWindow: (title) =>
             new BrowserWindow({ ...DOCUMENT_WINDOW_OPTIONS, title }) as never,
           dialog,
-          window: () => started.showWindow(),
+          window: asking,
           documentsFolder: () => app.getPath("documents"),
           writeFile: saveFile,
           previewDocument: (html) => started.previewDocument(html),
@@ -428,7 +473,7 @@ const startProgram = async (
           channels: pageChannels,
           guard,
           dialog,
-          window: () => started.showWindow(),
+          window: asking,
           isDamaged: async () => (await healthOf()) === "corrupt",
           // Another computer's or an older version's data gets what every start gives it.
           onRestored: async () => {
@@ -443,7 +488,7 @@ const startProgram = async (
                 },
               }),
         }),
-      };
+      } as Handlers<typeof PROGRAM_IPC_CONTRACT>);
     },
     beforeWindow: async (started) => {
       logger = started.logger;
@@ -451,22 +496,29 @@ const startProgram = async (
       app.on("browser-window-created", (_event, window) => {
         // A printout's window has nothing to lose.
         const isFrame = (): boolean => started.getWindow() === window;
+        const page = window.webContents.id;
         window.on("close", (event) => {
-          if (isFrame() && leave.isHeld(() => window.close()))
+          // The other windows close with the program's own, so it asks about them too.
+          if (leave.isHeld(() => window.close(), isFrame() ? undefined : page))
             event.preventDefault();
+        });
+        window.on("closed", () => {
+          leave.report(false, page);
+          const own = started.getWindow();
+          if (own === null || own === window) windows?.closeAll();
         });
         // The question was asked above; the page's own (`beforeunload`) would only block the close.
         window.webContents.on("will-prevent-unload", (event) =>
           event.preventDefault()
         );
         window.webContents.on("render-process-gone", () => {
-          if (isFrame()) leave.report(false);
+          leave.report(false, page);
         });
       });
       // Neither waits for an answer: the installer already runs, the computer goes off anyway.
       autoUpdater.on("before-quit-for-update", leave.release);
       powerMonitor.on("shutdown", leave.release);
-      const [settings, jobs, seen] = await Promise.all([
+      const [settings, jobs, seen, places] = await Promise.all([
         createSettingsStore({
           schema: backupSettingsSchema,
           directory: folders.folder,
@@ -482,6 +534,11 @@ const startProgram = async (
           schema: seenSchema,
           directory: userData,
           fileName: "seen.json",
+        }),
+        createSettingsStore({
+          schema: windowPlacesSchema,
+          directory: userData,
+          fileName: "windows.json",
         }),
       ]);
       const attachments = options.backupAttachments?.(folders.attachments) ?? {
@@ -511,7 +568,7 @@ const startProgram = async (
       });
       scheduler.register(backup.job);
       for (const job of options.jobs?.(data) ?? []) scheduler.register(job);
-      parts = { settings, seen, backup, scheduler };
+      parts = { settings, seen, places, backup, scheduler };
 
       registerLicenseIpc({ license, policy: started.policy });
       openData = async () => {

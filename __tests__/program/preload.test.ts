@@ -54,6 +54,7 @@ describe("exposeProgramBridge", () => {
       (exposeBridge.mock.lastCall?.[0] as { events: Record<string, true> })
         .events
     ).toEqual({
+      "program:changed": true,
       "update:state-changed": true,
       "license:state-changed": true,
     });

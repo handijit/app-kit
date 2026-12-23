@@ -512,6 +512,18 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
 { contract, handlers: ({ data, window, dialog, folders, guard }) => handlers } })` and
   `exposeProgramBridge({ invoke: { "outputs:print": true } })`; a writing channel is named in
   `writeChannels` and its handler answers `guard.check(channel)`'s refusal.
+- Another window of the program (8.14), a kitchen's screen on a second monitor: a handler of the
+  extension calls `context.openWindow({ id: "kitchen", path: "/mutfak", title: "Mutfak ekranı" })`, and
+  the page's `ProgramFrame` names the path's screen: `windows={{ "/mutfak": { view: "kitchen" } }}`. The
+  window draws that screen without the menu and the top bar, with the same preload, URL rules, theme,
+  license (read-only with it) and records. One window per id: a second call brings it forward. Its place
+  is kept (`windows.json` in the program's data folder) and it opens on the main display when its monitor is
+  gone. The first start, the tours, the recovery code and the updater belong to the program's own window:
+  `openWindow` answers null while the records are not open or the license is asked for. It closes with
+  the program's own window, so it holds neither the backup at close nor an update; unsaved work in it is
+  asked about. A write of one window (a channel of `writeChannels`, a restore) makes the others read
+  again: every `useLoad` and every record list, nothing that is being typed. Once its screen has gone on to
+  another (a record's page) the window has its own Back.
 - Error and loading states in a test (2.2): a local build started with `--handijit-app-data` has a
   fault board in front of its data channels. The e2e sets one with `await setProgramTestFault(app,
 "order:list", "fail")` (the screen's error state) or `"hang"` (its loading state), photographs

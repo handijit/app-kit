@@ -273,7 +273,10 @@ const PROGRAM_CONTRACT = defineContract({
       output: savedFileSchema.extend({ text: z.string().nullable() }),
     },
   },
-  events: {},
+  events: {
+    // 8.14: another window of the program wrote; what is on screen is read again.
+    "program:changed": z.null(),
+  },
 });
 
 export {
