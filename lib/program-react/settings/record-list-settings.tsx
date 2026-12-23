@@ -10,7 +10,7 @@ import {
 import type { AnyRecordDefinition } from "@handijitcom/app-kit/records";
 import { recordChannelNames } from "@handijitcom/engine-kit";
 import type { RecordDefinition } from "@handijitcom/engine-kit";
-import { DataTable, Input, UIVariant } from "@handijitcom/ui";
+import { DataTable, formatNumber, Input, UIVariant } from "@handijitcom/ui";
 import type { DataTableColumn } from "@handijitcom/ui";
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
@@ -19,7 +19,7 @@ import { Search } from "react-bootstrap-icons";
 import { useEngine } from "../engine/engine-provider";
 import { ProgramRecordDialog } from "../engine/program-record-dialog";
 import type { ProgramRecordDialogProps } from "../engine/program-record-dialog";
-import { LIST_ROWS, useMoreList } from "../more-list";
+import { LIST_ROWS, shownText, useMoreList } from "../more-list";
 
 /** How long the typing pauses before the list is searched. */
 const SEARCH_PAUSE_MS = 250;
@@ -62,8 +62,7 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
   emptyMessage,
   filters,
   onChanged,
-  moreText = (shown, total) =>
-    `${String(total)} kayıttan ilk ${String(shown)} tanesi gösteriliyor.`,
+  moreText = (shown, total) => shownText(shown, formatNumber(total)),
   ...form
 }: RecordListSettingsProps<Row>): ReactElement => {
   const { recordOf } = useEngine();

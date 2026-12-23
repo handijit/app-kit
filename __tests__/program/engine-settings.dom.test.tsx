@@ -649,7 +649,7 @@ describe("MessageDialog", () => {
 describe("RecordListSettings", () => {
   const rows = [product("p1", { name: "Çay" }), product("p2", { name: null })];
   /** A list of 450 as the engine's channel answers it: by cursor, searched on the server. */
-  const LONG = Array.from({ length: 450 }, (_, at) =>
+  const LONG = Array.from({ length: 250 }, (_, at) =>
     product(`p${String(at)}`, { name: `Ürün ${String(at + 1)}` })
   );
   const pageOf = (input: unknown) => {
@@ -708,7 +708,7 @@ describe("RecordListSettings", () => {
     const onChanged = vi.fn();
     const program = await setup({}, { onChanged, filters: { active: [true] } });
     expect(program.inputs("products:list")).toEqual([
-      { limit: 200, filters: { active: [true] } },
+      { limit: 100, filters: { active: [true] } },
     ]);
     expect(await violationsInBothThemes()).toEqual([]);
     fireEvent.click(screen.getByText("Çay"));
@@ -817,23 +817,21 @@ describe("RecordListSettings", () => {
 
   test("should bring the rest of a list longer than it shows", async () => {
     await setup({ "products:list": pageOf });
-    expect(drawn()).toBe(200);
-    expect(
-      screen.getByText("450 kayıttan ilk 200 tanesi gösteriliyor.")
-    ).toBeTruthy();
+    expect(drawn()).toBe(100);
+    expect(screen.getByText("250 kayıttan ilk 100 tanesi")).toBeTruthy();
     expect(await violationsInBothThemes()).toEqual([]);
     await press("Daha fazla göster");
-    expect(drawn()).toBe(400);
+    expect(drawn()).toBe(200);
     await press("Daha fazla göster");
-    expect(drawn()).toBe(450);
-    expect(screen.getByText("Ürün 450")).toBeTruthy();
-    expect(screen.queryByText(/gösteriliyor/)).toBeNull();
+    expect(drawn()).toBe(250);
+    expect(screen.getByText("Ürün 250")).toBeTruthy();
+    expect(screen.queryByText(/tanesi/)).toBeNull();
     expect(screen.queryByText("Daha fazla göster")).toBeNull();
     // What was on the screen stays there after a save.
     await press("Ürün ekle");
     type(/Ürün adı/, "Ayran");
     await press("Kaydet");
-    expect(drawn()).toBe(450);
+    expect(drawn()).toBe(250);
     expect(screen.getByLabelText("Ürünler içinde ara")).toBeTruthy();
   });
 
@@ -844,19 +842,19 @@ describe("RecordListSettings", () => {
       });
     };
     const program = await setup({ "products:list": pageOf });
-    type("Ürünler içinde ara", " Ürün 449 ");
+    type("Ürünler içinde ara", " Ürün 249 ");
     await pause();
     expect(drawn()).toBe(1);
     expect(program.inputs("products:list").at(-1)).toEqual({
-      limit: 200,
-      search: "Ürün 449",
+      limit: 100,
+      search: "Ürün 249",
     });
     type("Ürünler içinde ara", "yok");
     await pause();
     expect(screen.getByText("Aramaya uyan kayıt yok.")).toBeTruthy();
     type("Ürünler içinde ara", "");
     await pause();
-    expect(drawn()).toBe(200);
+    expect(drawn()).toBe(100);
   });
 
   test("should have no search box for a short list", async () => {

@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from "react";
 import { useAppKit } from "../provider/app-kit-provider";
 
 type MoreRowsProps = {
-  /** What is on the screen ("640 randevu, ilk 200 gösteriliyor"). */
+  /** What is on the screen ("232 kayıttan ilk 100 tanesi"). */
   children: ReactNode;
   /** Reads the next rows; none when every row is on the screen. */
   onMore?: (() => void) | undefined;
@@ -22,7 +22,7 @@ const MoreRows = ({ children, onMore }: MoreRowsProps): ReactElement => {
       {onMore !== undefined && (
         <Button
           type="button"
-          variant={UIVariant.SECONDARY}
+          variant={UIVariant.GHOST}
           size={UISize.SMALL}
           onClick={onMore}
         >

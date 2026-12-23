@@ -6,6 +6,16 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.15.1] - 2026-12-23
+
+### Changed
+
+- The line under a long list reads the same in every program: "232 kayıttan ilk 100 tanesi" with "Daha
+  fazla göster" as plain text beside it, and "232 kayıt" once all of it is on the screen. `ListCount` no
+  longer draws `noun` (deprecated); `RecordListSettings` and `HomePage` follow.
+- A list shows 100 rows at first (`LIST_ROWS`); `useMoreList` takes another `pageSize` in its fourth
+  argument.
+
 ## [8.15.0] - 2026-12-23
 
 ### Added

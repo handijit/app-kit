@@ -1,5 +1,6 @@
 import { totalText } from "@handijitcom/app-kit";
 import { MoreRows } from "@handijitcom/app-kit/react";
+import { formatNumber } from "@handijitcom/ui";
 import { useState } from "react";
 import type { ReactElement } from "react";
 
@@ -28,15 +29,18 @@ type MoreList<Row, Extra = unknown> = {
   readonly more?: () => void;
 };
 
-/** The rows a list reads at a time. */
-const LIST_ROWS = 200;
+/** The rows a list shows at first, and brings with each "Daha fazla göster". */
+const LIST_ROWS = 100;
+/** The rows `readAll` reads at a time. */
+const READ_ROWS = 200;
 
 /** A list's rows from the first on, page by page, until there are `most` of them. */
 const readPages = async <Row, Extra>(
   call: <T>(channel: string, input?: unknown) => Promise<T>,
   channel: string,
   input: Input,
-  most: number
+  size: number,
+  most = size
 ): Promise<ListedRows<Row> & Extra & { readonly hasMore: boolean }> => {
   const rows: Row[] = [];
   let place: Input = {};
@@ -44,7 +48,7 @@ const readPages = async <Row, Extra>(
     const page = await call<Answer<Row> & Extra>(channel, {
       ...input,
       ...place,
-      limit: LIST_ROWS,
+      limit: size,
     });
     rows.push(...page.rows);
     const { nextCursor } = page;
@@ -70,31 +74,39 @@ const readAll = async <Row,>(
   channel: string,
   input: Input = {}
 ): Promise<readonly Row[]> =>
-  (await readPages<Row, unknown>(call, channel, input, Infinity)).rows;
+  (await readPages<Row, unknown>(call, channel, input, READ_ROWS, Infinity))
+    .rows;
 
 /**
- * A list that grows (8.15): its first 200 rows, and 200 more with each `more`. A reload keeps what is
+ * A list that grows (8.15): its first `pageSize` rows (100), and as many more with each `more`. A reload keeps what is
  * on the screen; another channel or input (a tab, a search) starts over. `keys` read it again.
  * A null `channel` reads nothing (a tab that is no list).
  */
 const useMoreList = <Row, Extra = unknown>(
   channel: string | null,
   input: Input = {},
-  keys: readonly unknown[] = []
+  keys: readonly unknown[] = [],
+  { pageSize = LIST_ROWS }: { readonly pageSize?: number } = {}
 ): MoreList<Row, Extra> => {
   const { call } = useEngine();
   const question = JSON.stringify([channel, input]);
-  const [asked, setAsked] = useState({ question, most: LIST_ROWS });
-  const most = asked.question === question ? asked.most : LIST_ROWS;
+  const [asked, setAsked] = useState({ question, most: pageSize });
+  const most = asked.question === question ? asked.most : pageSize;
   const load = useLoad(
     async () =>
       channel === null
         ? null
         : {
             channel,
-            page: await readPages<Row, Extra>(call, channel, input, most),
+            page: await readPages<Row, Extra>(
+              call,
+              channel,
+              input,
+              pageSize,
+              most
+            ),
           },
-    [question, most, ...keys]
+    [question, pageSize, most, ...keys]
   );
   // The rows of another channel (the tab before) are not drawn with this one's columns.
   const data = load.data?.channel === channel ? load.data.page : null;
@@ -102,32 +114,33 @@ const useMoreList = <Row, Extra = unknown>(
     ...load,
     data,
     ...(data?.hasMore === true
-      ? { more: () => setAsked({ question, most: most + LIST_ROWS }) }
+      ? { more: () => setAsked({ question, most: most + pageSize }) }
       : {}),
   };
 };
 
+/** How much of a list is on the screen. */
+const shownText = (shown: number, total: string): string =>
+  `${total} kayıttan ilk ${formatNumber(shown)} tanesi`;
+
 /**
- * The line under a list (8.15): "640 müşteri", or "640 müşteri, ilk 200 satır" with "Daha fazla
- * göster". A `ListPage`'s `footer.count`, a `TableCard`'s `footer`.
+ * The line under a list (8.15): "232 kayıttan ilk 100 tanesi" with "Daha fazla göster", then
+ * "232 kayıt": the same words in every program. A `ListPage`'s `footer.count`, a `TableCard`'s `footer`.
  */
 const ListCount = ({
   list: { data, more },
-  noun,
 }: {
   readonly list: Pick<MoreList<unknown>, "data" | "more">;
-  /** What is counted, in the user's word ("müşteri"). */
-  readonly noun: string;
+  /** @deprecated 8.15.1: not drawn; every program counts "kayıt". */
+  readonly noun?: string;
 }): ReactElement | null =>
   data === null ? null : (
     <MoreRows onMore={more}>
-      {`${totalText(data)} ${noun}${
-        data.rows.length < data.total
-          ? `, ilk ${String(data.rows.length)} satır`
-          : ""
-      }`}
+      {data.rows.length < data.total
+        ? shownText(data.rows.length, totalText(data))
+        : `${totalText(data)} kayıt`}
     </MoreRows>
   );
 
 export type { ListedRows, MoreList };
-export { LIST_ROWS, ListCount, readAll, useMoreList };
+export { LIST_ROWS, ListCount, readAll, shownText, useMoreList };

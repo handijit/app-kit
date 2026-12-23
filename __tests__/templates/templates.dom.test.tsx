@@ -89,7 +89,7 @@ describe("HomePage", () => {
     rerender(<HomePage {...page} />);
     expect(screen.getAllByText(/^34 ABC/)).toHaveLength(HOME_LIST_LIMIT);
     expect(
-      screen.getByText("12 işten ilk 10 tanesi gösteriliyor.")
+      screen.getByText("12 işten ilk 10 tanesi")
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Daha fazla göster" }));
     expect(screen.getAllByText(/^34 ABC/)).toHaveLength(12);

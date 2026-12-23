@@ -28,7 +28,7 @@ const press = async (name: string): Promise<void> => {
   await settle();
 };
 
-const LONG = Array.from({ length: 450 }, (_, at) => at);
+const LONG = Array.from({ length: 232 }, (_, at) => at);
 /** A channel of an engine's own, read by offset. */
 const byOffset = (input: unknown) => {
   const { limit, offset = 0 } = input as Ask;
@@ -57,7 +57,7 @@ const List = (): ReactElement => {
     <>
       <output>{list.data?.rows.at(-1)}</output>
       <p>{`held ${String(list.data?.held)}`}</p>
-      <ListCount list={list} noun="hareket" />
+      <ListCount list={list} />
       <button onClick={list.reload}>reload</button>
       <button onClick={() => setTab("two")}>tab</button>
       <button
@@ -76,7 +76,7 @@ const List = (): ReactElement => {
 const setup = async (answer: unknown) => {
   const program = programWith({ "till.list": answer });
   renderEngine(program, <List />);
-  expect(screen.queryByText(/hareket/)).toBeNull();
+  expect(screen.queryByText(/kayıt/)).toBeNull();
   await settle();
   return program;
 };
@@ -88,16 +88,16 @@ describe("useMoreList and ListCount", () => {
     ["by cursor", byCursor],
   ])("should bring the rest of a list read %s", async (_name, answer) => {
     await setup(answer);
-    expect(screen.getByText("450 hareket, ilk 200 satır")).toBeTruthy();
-    expect(last()).toBe("199");
+    expect(screen.getByText("232 kayıttan ilk 100 tanesi")).toBeTruthy();
+    expect(last()).toBe("99");
     await press("Daha fazla göster");
-    expect(screen.getByText("450 hareket, ilk 400 satır")).toBeTruthy();
+    expect(screen.getByText("232 kayıttan ilk 200 tanesi")).toBeTruthy();
     await press("Daha fazla göster");
-    expect(last()).toBe("449");
-    expect(screen.getByText("450 hareket")).toBeTruthy();
+    expect(last()).toBe("231");
+    expect(screen.getByText("232 kayıt")).toBeTruthy();
     expect(screen.queryByText("Daha fazla göster")).toBeNull();
     await press("all");
-    expect(screen.getByText("all 450")).toBeTruthy();
+    expect(screen.getByText("all 232")).toBeTruthy();
   });
 
   test("should keep what is on the screen over a reload, and start over with another question", async () => {
@@ -105,12 +105,28 @@ describe("useMoreList and ListCount", () => {
     expect(screen.getByText("held 7")).toBeTruthy();
     await press("Daha fazla göster");
     await press("reload");
-    expect(last()).toBe("399");
-    await press("tab");
     expect(last()).toBe("199");
+    await press("tab");
+    expect(last()).toBe("99");
     expect(program.inputs("till.list").at(-1)).toEqual({
       tab: "two",
-      limit: 200,
+      limit: 100,
+    });
+  });
+
+  test("should read a page of the size asked for", async () => {
+    const Few = (): ReactElement => {
+      const list = useMoreList<number>("till.list", {}, [], { pageSize: 20 });
+      return <ListCount list={list} />;
+    };
+    const program = programWith({ "till.list": byOffset });
+    renderEngine(program, <Few />);
+    await settle();
+    await press("Daha fazla göster");
+    expect(screen.getByText("232 kayıttan ilk 40 tanesi")).toBeTruthy();
+    expect(program.inputs("till.list").at(-1)).toEqual({
+      limit: 20,
+      offset: 20,
     });
   });
 
@@ -153,11 +169,11 @@ describe("useMoreList and ListCount", () => {
   // Rows deleted meanwhile, or a channel that counts what it does not give.
   test("should stop at an empty page, whatever the total says", async () => {
     await setup((input: unknown) => ({
-      rows: (input as Ask).offset === undefined ? LONG.slice(0, 200) : [],
-      total: 450,
+      rows: (input as Ask).offset === undefined ? LONG.slice(0, 100) : [],
+      total: 232,
     }));
     await press("Daha fazla göster");
-    expect(last()).toBe("199");
+    expect(last()).toBe("99");
     expect(screen.queryByText("Daha fazla göster")).toBeNull();
   });
 });

@@ -200,7 +200,7 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     nextUp: "Sırada ne var?",
     showAll: "Tümü",
     shown: (shown, total) =>
-      `${String(total)} işten ilk ${String(shown)} tanesi gösteriliyor.`,
+      `${String(total)} işten ilk ${String(shown)} tanesi`,
     nextUpEmpty: "Bekleyen iş yok.",
     tiles: "Bugünün özeti",
     open: "Listeyi gör",
