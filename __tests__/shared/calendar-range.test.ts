@@ -167,8 +167,10 @@ describe("rangeTitle", () => {
     expect(rangeTitle("week", "2026-11-30")).toBe("30 Kasım – 6 Aralık 2026");
   });
 
-  test("should title a week across two years with the later year", () => {
-    expect(rangeTitle("week", "2026-12-31")).toBe("28 Aralık – 3 Ocak 2027");
+  test("should title a week across two years with both", () => {
+    expect(rangeTitle("week", "2026-12-31")).toBe(
+      "28 Aralık 2026 – 3 Ocak 2027"
+    );
   });
 });
 
@@ -251,7 +253,7 @@ describe("a timeline's ranges (7.2)", () => {
     expect(days[13]?.date).toBe("2026-11-22");
     expect(rangeTitle("twoWeeks", "2026-11-12")).toBe("9–22 Kasım 2026");
     expect(rangeTitle("twoWeeks", "2026-12-24")).toBe(
-      "21 Aralık – 3 Ocak 2027"
+      "21 Aralık 2026 – 3 Ocak 2027"
     );
     expect(shiftRange("twoWeeks", "2026-11-12", 1)).toBe("2026-11-26");
     expect(shiftRange("twoWeeks", "2026-11-12", -1)).toBe("2026-10-29");

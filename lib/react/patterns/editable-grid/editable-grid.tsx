@@ -128,6 +128,17 @@ const EditableGrid = <Row,>({
   const closing = useRef(false);
   /** The editor closed by a key: the cursor's cell takes the focus back from the page. */
   const refocus = useRef(false);
+  // The page's shortcut pressed in an open cell: handed on after the render that holds its value.
+  const [passed, setPassed] = useState<{
+    readonly cell: Element | null;
+    readonly init: KeyboardEventInit;
+  } | null>(null);
+  useEffect(() => {
+    if (passed === null) return;
+    passed.cell?.dispatchEvent(
+      new window.KeyboardEvent("keydown", passed.init)
+    );
+  }, [passed]);
   const base = useId();
   const hasTotals = columns.some((column) => column.total !== undefined);
   const template = useMemo(
@@ -208,7 +219,8 @@ const EditableGrid = <Row,>({
     else move(current.row - 1, lastCol);
   };
 
-  const apply = (changes: GridChange<Row>[]): void => {
+  /** Hands the changes over; `after` runs once they are taken, and not when they are refused. */
+  const apply = (changes: GridChange<Row>[], after?: () => void): void => {
     if (changes.length === 0) return;
     const keys = changes.map((change) =>
       cellId(change.rowKey, change.columnKey)
@@ -220,6 +232,7 @@ const EditableGrid = <Row,>({
     );
     void Promise.resolve()
       .then(() => onChange(changes))
+      .then(() => after?.())
       .catch((cause: unknown) => {
         const message = cause instanceof Error ? cause.message : String(cause);
         setFailures((all) => ({
@@ -230,7 +243,7 @@ const EditableGrid = <Row,>({
   };
 
   /** Reads the editor's text into the cell; false when the cell refused it. */
-  const commit = (text: string): boolean => {
+  const commit = (text: string, after?: () => void): boolean => {
     const column = columns[current.col] as GridColumn<Row>;
     const row = rows[current.row] as Row;
     const parsed = (column.edit as NonNullable<GridColumn<Row>["edit"]>).parse(
@@ -244,9 +257,17 @@ const EditableGrid = <Row,>({
       return false;
     }
     setEditing(null);
-    apply([
-      { row, rowKey: rowKey(row), columnKey: column.key, value: parsed.value },
-    ]);
+    apply(
+      [
+        {
+          row,
+          rowKey: rowKey(row),
+          columnKey: column.key,
+          value: parsed.value,
+        },
+      ],
+      after
+    );
     return true;
   };
 
@@ -274,6 +295,31 @@ const EditableGrid = <Row,>({
     }
     if (event.key !== "Enter" && event.key !== "Tab") return;
     event.preventDefault();
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      // The page's shortcut (Mod+Enter saves) waits for the cell: run at once, it would save the
+      // page without what was just typed.
+      const { ctrlKey, metaKey, shiftKey, altKey, code } = event;
+      const cell = event.currentTarget.closest("[data-cell]");
+      const pass = (): void => {
+        setPassed({
+          cell,
+          init: {
+            key: "Enter",
+            code,
+            ctrlKey,
+            metaKey,
+            shiftKey,
+            altKey,
+            bubbles: true,
+            cancelable: true,
+          },
+        });
+      };
+      closing.current = true;
+      refocus.current = true;
+      if (!commit(text, pass)) refocus.current = false;
+      return;
+    }
     closing.current = true;
     refocus.current = true;
     if (!commit(text)) {
@@ -324,6 +370,8 @@ const EditableGrid = <Row,>({
         return;
       case "Enter":
       case "F2":
+        // Mod+Enter is the page's.
+        if (mod) return;
         handled();
         startEditing();
         return;

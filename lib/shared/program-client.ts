@@ -109,6 +109,9 @@ type ProgramSavedFile = {
   readonly error: string | null;
 };
 
+/** A text file the user picked: `fileName` null when cancelled, `text` null when it was not read. */
+type ProgramTextFile = ProgramSavedFile & { readonly text: string | null };
+
 /** A spreadsheet the user picked, as its cells cross to the page. */
 type ProgramSheets = ProgramSavedFile & {
   readonly sheets: readonly {
@@ -290,6 +293,15 @@ type ProgramClient = {
     readonly readSheet: (options?: {
       readonly withTime?: boolean;
     }) => Promise<ProgramSheets>;
+    /**
+     * 8.13: a UTF-8 text file the user picks (a calendar's .ics), at most 50 MB, read as it is without
+     * its byte order mark. Only the extensions named here (without the dot) are read.
+     */
+    readonly readText: (options: {
+      readonly extensions: readonly string[];
+      /** The dialog's title. */
+      readonly title?: string;
+    }) => Promise<ProgramTextFile>;
   };
   readonly whatsapp: {
     /**
@@ -390,6 +402,7 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
         options === undefined
           ? invoke("transfer:read-sheet")
           : invoke("transfer:read-sheet", options),
+      readText: (options) => invoke("transfer:read-text", options),
     },
     whatsapp: {
       open: (message) => invoke("external:whatsapp", message),
@@ -414,6 +427,7 @@ export type {
   ProgramRestoreAnswer,
   ProgramSavedFile,
   ProgramSheets,
+  ProgramTextFile,
   ProgramStartOverAnswer,
   ProgramWhatsAppAnswer,
 };

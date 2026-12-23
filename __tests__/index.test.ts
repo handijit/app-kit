@@ -221,6 +221,7 @@ const REACT = [
   "useFooterClearance",
   "useInPanel",
   "useInShell",
+  "useLanding",
   "useLeaveGuard",
   "useLossQuestion",
   "useNavigation",

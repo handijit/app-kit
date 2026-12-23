@@ -33,6 +33,7 @@ const PROGRAM_CHANNELS = Object.freeze({
     "outputs:save-file": true,
     "transfer:export-excel": true,
     "transfer:read-sheet": true,
+    "transfer:read-text": true,
   } as const),
   events: Object.freeze({}),
 });

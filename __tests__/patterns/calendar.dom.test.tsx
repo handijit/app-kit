@@ -709,7 +709,7 @@ describe("CalendarBoard timeline", () => {
     ).toEqual(["2 hafta", "Ay"]);
     expect(await violationsInBothThemes()).toEqual([]);
     press("PageDown");
-    expect(title()).toBe("21 Aralık – 3 Ocak 2027");
+    expect(title()).toBe("21 Aralık 2026 – 3 Ocak 2027");
     press("t");
     // There is no day view here.
     press("d");

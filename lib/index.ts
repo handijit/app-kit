@@ -186,6 +186,7 @@ export type {
   ProgramRecoveryCode,
   ProgramRestoreAnswer,
   ProgramSheets,
+  ProgramTextFile,
   ProgramWhatsAppAnswer,
 } from "./shared/program-client";
 export {

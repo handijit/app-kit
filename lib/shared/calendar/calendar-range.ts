@@ -109,7 +109,10 @@ const shiftRange = (view: RangeView, anchor: string, delta: number): string => {
   return `${String(target.getUTCFullYear()).padStart(4, "0")}-${String(target.getUTCMonth() + 1).padStart(2, "0")}-01`;
 };
 
-/** The range's heading: "12 Kasım 2026", "9–15 Kasım 2026", "Kasım 2026". */
+/**
+ * The range's heading: "12 Kasım 2026", "9–15 Kasım 2026", "Kasım 2026"; over the turn of a year
+ * each end says its own: "21 Aralık 2026 – 3 Ocak 2027".
+ */
 const rangeTitle = (view: RangeView, anchor: string): string => {
   const year = anchor.slice(0, 4);
   const month = (date: string): string =>
@@ -119,9 +122,12 @@ const rangeTitle = (view: RangeView, anchor: string): string => {
   if (view === "month") return `${month(anchor)} ${year}`;
   const first = weekStart(anchor);
   const last = addDays(first, DAY_COUNTS[view] - 1);
-  return monthOf(first) === monthOf(last)
-    ? `${String(dayOf(first))}–${String(dayOf(last))} ${month(last)} ${last.slice(0, 4)}`
-    : `${String(dayOf(first))} ${month(first)} – ${String(dayOf(last))} ${month(last)} ${last.slice(0, 4)}`;
+  const lastYear = last.slice(0, 4);
+  const end = `${String(dayOf(last))} ${month(last)} ${lastYear}`;
+  if (monthOf(first) === monthOf(last)) return `${String(dayOf(first))}–${end}`;
+  const firstYear = first.slice(0, 4);
+  const start = `${String(dayOf(first))} ${month(first)}`;
+  return `${start}${firstYear === lastYear ? "" : ` ${firstYear}`} – ${end}`;
 };
 
 /** An event as the overlap check reads it: local wall clock text, `YYYY-MM-DDTHH:MM`. */

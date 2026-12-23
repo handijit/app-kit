@@ -6,6 +6,27 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.13.0] - 2026-12-23
+
+### Added
+
+- `client.transfer.readText({ extensions, title })`: a UTF-8 text file the user picks (a calendar's
+  `.ics`), at most 50 MB, without its byte order mark. Only the extensions named are read, and the
+  path stays in main.
+- `useLanding()`: `land(route, how?)` opens what a finished save leads to only for whoever is still on
+  the screen that saved; whoever opened another page meanwhile is not pulled back.
+
+### Fixed
+
+- `EditableGrid` leaves Mod+Enter to the page's shortcut, which it took for "edit this cell"; an open
+  cell is saved first, and a refused one stops it.
+
+### Changed
+
+- `SalesRegister` sets its payments in two columns: the first across, the others side by side, a last one
+  alone across. A till with four of them keeps its buttons on a low screen.
+- A calendar's heading over the turn of a year says both: "21 Aralık 2026 – 3 Ocak 2027".
+
 ## [8.12.2] - 2026-12-23
 
 ### Fixed

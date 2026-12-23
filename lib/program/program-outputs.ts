@@ -7,6 +7,7 @@ import type { Handlers } from "@handijitcom/electron/main";
 
 import type { PROGRAM_CONTRACT } from "./program-contract";
 import type { ProgramGuard } from "./program-guard";
+import { readTextFile } from "./read-text-file";
 import { refusalOf } from "./refusal-of";
 import { safeFileName } from "./safe-file-name";
 
@@ -16,7 +17,8 @@ type OutputChannel =
   | "outputs:excel"
   | "outputs:save-file"
   | "transfer:export-excel"
-  | "transfer:read-sheet";
+  | "transfer:read-sheet"
+  | "transfer:read-text";
 
 /** An output of a record, as the page asks for it. */
 type OutputItem = {
@@ -119,7 +121,7 @@ const bytesOf = (file: MadeFile): Uint8Array =>
  * record, or several merged into one) handed to the page as printable HTML (`DocumentPreview`
  * shows, prints and saves it as a PDF; a roll has no height of its own), an output's tables
  * written as Excel or CSV, the file an operation makes (an e-invoice's XML), the records' export
- * and the spreadsheet of an import's dry run. Files are chosen in the system's dialogs; their
+ * and the spreadsheet of an import's dry run, or a text file the page reads itself. Files are chosen in the system's dialogs; their
  * paths stay in main. A refusal of the data process, and a file that could not be written, come
  * back as their sentence (`error`); only a cancelled dialog answers nothing.
  */
@@ -137,6 +139,18 @@ const createOutputHandlers = <Window>({
   Handlers<typeof PROGRAM_CONTRACT>,
   OutputChannel
 > => {
+  /** The file the user picks; undefined for a closed dialog. */
+  const pick = async (
+    title: string,
+    filter: { name: string; extensions: string[] }
+  ): Promise<string | undefined> => {
+    const chosen = await dialog.showOpenDialog(window(), {
+      title,
+      filters: [filter],
+      properties: ["openFile"],
+    });
+    return chosen.canceled ? undefined : chosen.filePaths[0];
+  };
   const op = async <T>(
     channel: string,
     input: unknown,
@@ -247,17 +261,10 @@ const createOutputHandlers = <Window>({
       );
     },
     "transfer:read-sheet": async (options) => {
-      const chosen = await dialog.showOpenDialog(window(), {
-        title: "İçe aktarılacak dosyayı seçin",
-        filters: [
-          {
-            name: "Excel ya da CSV",
-            extensions: ["xlsx", "xls", "csv", "txt"],
-          },
-        ],
-        properties: ["openFile"],
+      const path = await pick("İçe aktarılacak dosyayı seçin", {
+        name: "Excel ya da CSV",
+        extensions: ["xlsx", "xls", "csv", "txt"],
       });
-      const path = chosen.canceled ? undefined : chosen.filePaths[0];
       if (path === undefined) return { ...CANCELLED, sheets: [] };
       const request = { type: "read-sheet", path, maxRows: MAX_IMPORT_ROWS };
       const read = await data.request<ReadResult>(request as never);
@@ -272,6 +279,17 @@ const createOutputHandlers = <Window>({
             }))
           : [],
         error: read.ok ? null : read.message,
+      };
+    },
+    "transfer:read-text": async ({ extensions, title = "Dosyayı seçin" }) => {
+      const path = await pick(title, {
+        name: extensions.map((name) => name.toUpperCase()).join(", "),
+        extensions,
+      });
+      if (path === undefined) return { ...CANCELLED, text: null };
+      return {
+        fileName: basename(path),
+        ...(await readTextFile(path, extensions)),
       };
     },
   };

@@ -261,6 +261,17 @@ const PROGRAM_CONTRACT = defineContract({
         ),
       }),
     },
+    // 8.13: a text file the user picks (a calendar's .ics), read whole for the page.
+    "transfer:read-text": {
+      input: z.object({
+        extensions: z
+          .array(z.string().regex(/^[a-z0-9]{1,10}$/iu))
+          .min(1)
+          .max(10),
+        title: z.string().min(1).max(120).optional(),
+      }),
+      output: savedFileSchema.extend({ text: z.string().nullable() }),
+    },
   },
   events: {},
 });

@@ -1,4 +1,8 @@
-import { describe, expect, test, vi } from "vitest";
+import { mkdtempSync, rmSync, truncateSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterAll, describe, expect, test, vi } from "vitest";
 
 import {
   createOutputHandlers,
@@ -6,6 +10,11 @@ import {
   OUTPUT_ERRORS,
 } from "../../lib/program/program-outputs";
 import type { ProgramOutputs } from "../../lib/program/program-outputs";
+import { PROGRAM_CONTRACT } from "../../lib/program/program-contract";
+import {
+  MAX_TEXT_FILE_MB,
+  TEXT_FILE_ERRORS,
+} from "../../lib/program/read-text-file";
 
 const SHEET = {
   html: "<p>Fatura</p>",
@@ -387,4 +396,114 @@ describe("transfer", () => {
       error: null,
     });
   });
+});
+
+describe("transfer:read-text", () => {
+  const folder = mkdtempSync(join(tmpdir(), "app-kit-metin-"));
+  afterAll(() => rmSync(folder, { recursive: true }));
+  const CALENDAR = "BEGIN:VCALENDAR\r\nSUMMARY:Şule Öğüt\r\nEND:VCALENDAR\r\n";
+  const made = (name: string, content: string | Uint8Array): string => {
+    const path = join(folder, name);
+    writeFileSync(path, content);
+    return path;
+  };
+  const pick = async (
+    path: string | null,
+    input: object = { extensions: ["ics"] }
+  ) => {
+    const { run, dialog } = setup({});
+    dialog.showOpenDialog.mockResolvedValueOnce({
+      canceled: path === null,
+      filePaths: path === null ? [] : [path],
+    });
+    return { answer: await run("transfer:read-text", input), dialog };
+  };
+
+  test("should read the picked file as it is, and tell the page its name alone", async () => {
+    const { answer, dialog } = await pick(made("oda.ics", CALENDAR));
+    expect(answer).toEqual({
+      fileName: "oda.ics",
+      text: CALENDAR,
+      error: null,
+    });
+    expect(dialog.showOpenDialog).toHaveBeenCalledWith("window", {
+      title: "Dosyayı seçin",
+      filters: [{ name: "ICS", extensions: ["ics"] }],
+      properties: ["openFile"],
+    });
+    const titled = await pick(made("bos.txt", ""), {
+      extensions: ["ics", "txt"],
+      title: "Takvim dosyasını seçin",
+    });
+    expect(titled.answer).toEqual({
+      fileName: "bos.txt",
+      text: "",
+      error: null,
+    });
+    expect(titled.dialog.showOpenDialog.mock.lastCall).toMatchObject([
+      "window",
+      {
+        title: "Takvim dosyasını seçin",
+        filters: [{ name: "ICS, TXT", extensions: ["ics", "txt"] }],
+      },
+    ]);
+  });
+
+  test("should answer nothing for a closed dialog", async () => {
+    expect((await pick(null)).answer).toEqual({
+      fileName: null,
+      text: null,
+      error: null,
+    });
+  });
+
+  test("should leave the byte order mark out and take a name in capitals", async () => {
+    const { answer } = await pick(made("ODA2.ICS", `\uFEFF${CALENDAR}`));
+    expect(answer).toMatchObject({ fileName: "ODA2.ICS", text: CALENDAR });
+  });
+
+  test("should refuse a file over the limit, and read one at it", async () => {
+    const path = made("buyuk.ics", "");
+    truncateSync(path, MAX_TEXT_FILE_MB * 1024 * 1024 + 1);
+    expect((await pick(path)).answer).toEqual({
+      fileName: "buyuk.ics",
+      text: null,
+      error: TEXT_FILE_ERRORS.tooLarge,
+    });
+    truncateSync(path, MAX_TEXT_FILE_MB * 1024 * 1024);
+    expect((await pick(path)).answer).toMatchObject({ error: null });
+  });
+
+  test("should read no extension but those asked for", async () => {
+    const path = made("gizli.txt", "gizli");
+    expect((await pick(path)).answer).toEqual({
+      fileName: "gizli.txt",
+      text: null,
+      error: "Bu dosya türü burada okunamaz. .ics uzantılı bir dosya seçin.",
+    });
+    expect((await pick(made("ics", "gizli"))).answer).toMatchObject({
+      text: null,
+    });
+  });
+
+  test("should say so when the text is not UTF-8 or the file is gone", async () => {
+    const latin = made("eski.ics", new Uint8Array([0x53, 0xfe, 0x6c]));
+    expect((await pick(latin)).answer).toMatchObject({
+      text: null,
+      error: TEXT_FILE_ERRORS.encoding,
+    });
+    expect((await pick(join(folder, "yok.ics"))).answer).toMatchObject({
+      text: null,
+      error: TEXT_FILE_ERRORS.unreadable,
+    });
+  });
+
+  test.each([[[]], [["*"]], [["../ics"]], [[".ics"]]])(
+    "should take no extensions like %j",
+    (extensions) => {
+      const { input } = PROGRAM_CONTRACT.invoke["transfer:read-text"];
+      expect(input.safeParse({ extensions }).success).toBe(false);
+      expect(input.safeParse({ extensions: ["ics"] }).success).toBe(true);
+    }
+  );
 });

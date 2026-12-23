@@ -1017,7 +1017,6 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 
 .hd-companies__actions,
 .hd-document__actions,
-.hd-sales__payments,
 .hd-comparison__bar,
 .hd-comparison__footer,
 .hd-dashboard__bar {
@@ -1776,9 +1775,16 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   font-weight: var(--hd-font-weight-bold);
 }
 
+/* The first across, the others two by two, a last one alone across. */
 .hd-sales__payments {
-  flex-direction: column;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hd-space-2);
+}
+
+.hd-sales__payments > :first-child,
+.hd-sales__payments > :last-child:nth-child(even) {
+  grid-column: 1 / -1;
 }
 
 /* ------------------------------------------------------------- Document editor */

@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
-import { EditableGrid } from "../../lib/react";
+import { EditableGrid, useShortcuts } from "../../lib/react";
 import type {
   CellParse,
   EditableGridProps,
@@ -157,6 +157,69 @@ const settle = async (): Promise<void> => {
     await Promise.resolve();
   });
 };
+
+describe("EditableGrid under a page's Mod+Enter", () => {
+  /** What the page would save: the cell as it stands when the shortcut runs. */
+  const setup = (props: Props = {}) => {
+    const saved: (string | null)[] = [];
+    const Screen = (): ReactElement => {
+      const onKeyDown = useShortcuts([
+        {
+          shortcut: "Mod+Enter",
+          run: () => saved.push(cell(1, 1).textContent),
+        },
+      ]);
+      return (
+        <div onKeyDown={onKeyDown}>
+          <Sheet {...props} />
+        </div>
+      );
+    };
+    renderPattern(<Screen />);
+    focusCell(1, 1);
+    return saved;
+  };
+  const type = (text: string): void => {
+    press("7");
+    fireEvent.change(editor() as HTMLInputElement, { target: { value: text } });
+  };
+  const wait = (): Promise<void> =>
+    act(async () => {
+      await new Promise((done) => setTimeout(done, 5));
+    });
+
+  test("should run it from a cell, which stays as it is", () => {
+    const saved = setup();
+    press("Enter", { ctrlKey: true });
+    expect(saved).toEqual([""]);
+    expect(editor()).toBeNull();
+  });
+
+  test("should save the open cell first, then run it once", async () => {
+    const saved = setup();
+    type("75");
+    press("Enter", { ctrlKey: true });
+    expect(saved).toEqual([]);
+    await wait();
+    expect(saved).toEqual(["75"]);
+    expect(editor()).toBeNull();
+    expect(active()).toBe("1:1");
+    expect(document.activeElement).toBe(cell(1, 1));
+  });
+
+  test("should not run it when the cell or the program refuses the value", async () => {
+    const saved = setup({ reject: new Error("Kaydedilemedi") });
+    type("750");
+    press("Enter", { ctrlKey: true });
+    await wait();
+    expect(editor()).not.toBeNull();
+    fireEvent.change(editor() as HTMLInputElement, { target: { value: "75" } });
+    press("Enter", { ctrlKey: true });
+    await wait();
+    expect(saved).toEqual([]);
+    expect(screen.getByText(/Kaydedilemedi/)).toBeTruthy();
+  });
+});
 
 describe("EditableGrid", () => {
   test("should draw a named grid with its heads, row headers and totals", async () => {
