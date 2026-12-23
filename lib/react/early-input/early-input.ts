@@ -26,6 +26,8 @@ type HeldKey = {
   ctrlKey: boolean;
   altKey: boolean;
   metaKey: boolean;
+  /** The key was kept down: it types on, but presses a button once. */
+  repeat: boolean;
 };
 
 type EarlyInputOptions = {
@@ -106,6 +108,21 @@ const isShortcut = (event: KeyFacts): boolean =>
     event.altKey ||
     /^F\d{1,2}$/.test(event.key));
 
+/** What the keyboard presses, and which of its two keys does. */
+const PRESSED: Readonly<Record<string, string>> = {
+  Enter: 'button, a[href], summary, input:is([type="button"], [type="submit"])',
+  " ": 'button, summary, input:is([type="button"], [type="submit"], [type="checkbox"], [type="radio"])',
+};
+
+/** Whether the browser would press the element with this key: it does so for a person's key only. */
+const isPressedBy = (element: HTMLElement, key: HeldKey): boolean =>
+  !key.repeat &&
+  !key.ctrlKey &&
+  !key.altKey &&
+  !key.metaKey &&
+  PRESSED[key.key] !== undefined &&
+  element.matches(PRESSED[key.key] as string);
+
 const holdOf = (event: KeyboardEvent): HeldKey => ({
   key: event.key,
   code: event.code,
@@ -114,6 +131,7 @@ const holdOf = (event: KeyboardEvent): HeldKey => ({
   ctrlKey: event.ctrlKey,
   altKey: event.altKey,
   metaKey: event.metaKey,
+  repeat: event.repeat,
 });
 
 /** Inserts `text` at the field's caret, as typing does (React's `onChange` sees it). */
@@ -224,6 +242,7 @@ const createEarlyInput = ({
       ctrlKey: key.ctrlKey,
       altKey: key.altKey,
       metaKey: key.metaKey,
+      repeat: key.repeat,
       bubbles: true,
       cancelable: true,
     });
@@ -235,7 +254,11 @@ const createEarlyInput = ({
     } finally {
       replaying = false;
     }
-    if (!event.defaultPrevented && typesCharacter(key) && isTypingTarget(field))
+    // What took the key, or moved the focus with it, has done its work.
+    if (event.defaultPrevented) return;
+    if (isPressedBy(field, key)) {
+      if (doc.activeElement === field) field.click();
+    } else if (typesCharacter(key) && isTypingTarget(field))
       insertText(field, key.key);
   };
 
@@ -256,9 +279,11 @@ const createEarlyInput = ({
       state = "idle";
       return;
     }
-    // Characters go in one after another; a key that acts (Enter, Escape, a shortcut) waits
+    // Characters go in one after another; a key that acts (Enter, Escape, a shortcut, a button's Space) waits
     // for the screen to take the characters before it, and the next key waits for its work.
-    if (!typesCharacter(next)) {
+    const isPress =
+      next.key === " " && !isTypingTarget(target.document.activeElement);
+    if (!typesCharacter(next) || isPress) {
       defer(() => {
         handOne(next);
         defer(handOver);

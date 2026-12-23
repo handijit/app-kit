@@ -642,6 +642,96 @@ describe("createEarlyInput", () => {
   });
 });
 
+describe("a held key on what the keyboard presses", () => {
+  /** Holds `keys` while the screen opens, gives `html` the focus, and hands them over. */
+  const handed = (
+    html: string,
+    keys: readonly (string | [string, KeyboardEventInit])[]
+  ) => {
+    const element = add<HTMLElement>(html);
+    const clicked = vi.fn((event: Event) => event.preventDefault());
+    element.addEventListener("click", clicked);
+    holder.arm();
+    // Something is held already, so that Enter waits its turn too.
+    press(document.body, "x");
+    for (const key of keys)
+      if (typeof key === "string") press(document.body, key);
+      else press(document.body, ...key);
+    element.focus();
+    holder.release();
+    flush();
+    return clicked;
+  };
+
+  test.each([
+    ["Enter", "<button>Nakit</button>"],
+    [" ", "<button>Nakit</button>"],
+    [" ", '<button role="radio">Nakit</button>'],
+    ["Enter", '<a href="#x">Aç</a>'],
+    [" ", '<input type="checkbox">'],
+    [" ", '<input type="radio">'],
+    ["Enter", '<input type="submit">'],
+  ])("should press it once with %j: %s", (key, html) => {
+    expect(handed(html, [key])).toHaveBeenCalledTimes(1);
+  });
+
+  test.each<[string, string | [string, KeyboardEventInit]]>([
+    ['<input type="checkbox">', "Enter"],
+    ['<a href="#x">Aç</a>', " "],
+    ['<div tabindex="0">Satır</div>', "Enter"],
+    ["<button disabled>Nakit</button>", "Enter"],
+    ["<button>Nakit</button>", "a"],
+    ["<button>Nakit</button>", ["Enter", { ctrlKey: true }]],
+    ["<button>Nakit</button>", ["Enter", { altKey: true }]],
+    ["<button>Nakit</button>", ["Enter", { metaKey: true }]],
+    ["<button>Nakit</button>", ["Enter", { repeat: true }]],
+  ])("should not press %s with %j", (html, key) => {
+    expect(handed(html, [key])).not.toHaveBeenCalled();
+  });
+
+  test("should tick a check box that has the focus", () => {
+    const box = add<HTMLInputElement>('<input type="checkbox">');
+    holder.arm();
+    press(document.body, " ");
+    box.focus();
+    holder.release();
+    flush();
+    expect(box.checked).toBe(true);
+  });
+
+  test("should leave a key its own handler took, or that moved the focus, alone", () => {
+    const took = (event: KeyboardEvent): void => {
+      if (event.key === "Enter") event.preventDefault();
+    };
+    document.addEventListener("keydown", took);
+    expect(handed("<button>Nakit</button>", ["Enter"])).not.toHaveBeenCalled();
+    document.removeEventListener("keydown", took);
+    const other = add<HTMLButtonElement>("<button>Kart</button>");
+    const moves = (event: KeyboardEvent): void => {
+      if (event.key === "Enter") other.focus();
+    };
+    document.addEventListener("keydown", moves);
+    expect(handed("<button>Nakit</button>", ["Enter"])).not.toHaveBeenCalled();
+    document.removeEventListener("keydown", moves);
+  });
+
+  test("should let a button's work end before the next key", () => {
+    const button = add<HTMLButtonElement>("<button>Yeni</button>");
+    const field = add<HTMLInputElement>("<input>");
+    button.addEventListener("click", () => {
+      // The dialog it opens takes the focus with its render.
+      queue.unshift(() => field.focus());
+    });
+    holder.arm();
+    press(document.body, " ");
+    type(document.body, "Ada");
+    button.focus();
+    holder.release();
+    flush();
+    expect(field.value).toBe("Ada");
+  });
+});
+
 describe("createEarlyInput with its defaults", () => {
   test("should listen on the window and hand over two tasks later", () => {
     const own = createEarlyInput();

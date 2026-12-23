@@ -136,6 +136,9 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  /* Room for the focus ring of what stands at either edge, which the pane cut. */
+  margin-inline: calc(-1 * var(--hd-space-1));
+  padding-inline: var(--hd-space-1);
   overflow: auto;
   /* 4.1.1 (one content width): this is the pane that scrolls; it keeps the scrollbar's room
      on every screen, so a long one is as wide as a short one with classic scrollbars. */

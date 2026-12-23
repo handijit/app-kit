@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.13.1] - 2026-12-23
+
+### Fixed
+
+- Enter or Space pressed while a screen or a dialog was still opening presses the button, the choice,
+  the check box or the link that has the focus by then, once: the key was held and then lost.
+- The focus ring of a field at the edge of the page is whole; the scrolling pane cut its side.
+
 ## [8.13.0] - 2026-12-23
 
 ### Added
