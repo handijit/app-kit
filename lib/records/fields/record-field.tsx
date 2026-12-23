@@ -147,7 +147,7 @@ const controlOf = (
           value={text}
           maxLength={field.maxLength}
           isAutoSize
-          maxRows={8}
+          maxRows={16}
           onChange={(event) => onChange(event.target.value)}
         />
       ) : (

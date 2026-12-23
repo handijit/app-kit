@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.13.2] - 2026-12-23
+
+### Fixed
+
+- A long text field grows up to sixteen lines before it scrolls (it was eight), so a text of several
+  headings is seen whole in its dialog.
+
 ## [8.13.1] - 2026-12-23
 
 ### Fixed
