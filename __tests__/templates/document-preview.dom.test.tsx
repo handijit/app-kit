@@ -41,6 +41,19 @@ const preview = (props: Partial<DocumentPreviewProps> = {}) =>
   );
 
 describe("DocumentPreview (1.10)", () => {
+  test("shows the program's notice over the document", () => {
+    preview({ notice: <button type="button">Yeni fiş kes</button> });
+    const notice = screen.getByRole("button", { name: "Yeni fiş kes" });
+    const frame = screen.getByTitle("Fatura 2026-0042 önizlemesi");
+    expect(
+      notice.compareDocumentPosition(frame) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    // The dialog still opens on Yazdır: Enter prints.
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Yazdır" })
+    );
+  });
+
   test("ignores a second action while main works, then takes the next one", async () => {
     let finish: (answer: { printed: boolean; error: null }) => void = () => {};
     const onPrint = vi.fn(

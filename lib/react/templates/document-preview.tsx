@@ -7,7 +7,7 @@ import {
   UIVariant,
 } from "@handijitcom/ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { FileEarmarkPdf, Printer } from "react-bootstrap-icons";
 
 import { useAppKit } from "../provider/app-kit-provider";
@@ -53,6 +53,11 @@ type DocumentPreviewProps = {
    * written into the frame without its scripts, under its own policy.
    */
   loadPreview?: (html: string) => Promise<string>;
+  /**
+   * What the program says over the document: the record changed after the slip was issued, with the
+   * button that issues a new one (`<Alert action>`).
+   */
+  notice?: ReactNode;
   testId?: string;
 };
 
@@ -144,6 +149,7 @@ const DocumentPreview = ({
   onPrint,
   onSavePdf,
   loadPreview,
+  notice,
   testId,
 }: DocumentPreviewProps): ReactElement => {
   const { labels } = useAppKit();
@@ -247,6 +253,7 @@ const DocumentPreview = ({
     >
       <div className="hd-document-preview">
         {problem !== null && <Alert tone="danger">{problem}</Alert>}
+        {notice}
         {loadPreview === undefined ? (
           <DocumentFrame
             title={words.preview(title)}

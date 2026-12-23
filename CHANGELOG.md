@@ -22,6 +22,7 @@ All notable changes to this package are documented here. The format follows
   what one of the program's documents prints is shown.
 - `WizardStep.nextLabel`: what a step's primary button does ("Kabul et"); `WizardStep.isWrite`: a step whose
   own button already writes is greyed while the program is read-only.
+- `DocumentPreview` `notice`: what the program says over the document ("Güncel bilgilerle yeni fiş kes").
 
 ### Changed
 

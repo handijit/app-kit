@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { DataError } from "@handijitcom/data";
+import type { DataRequester } from "@handijitcom/data/node";
 import { describe, expect, test, vi } from "vitest";
 
 const files = vi.hoisted(() => ({ held: "" }));
@@ -236,7 +237,7 @@ describe("an erasure cut short", () => {
 });
 
 describe("what else reaches the records meanwhile", () => {
-  test.each([
+  test.each<[string, () => Promise<string[]>, boolean]>([
     ["waits and is refused once they are gone", async () => [], false],
     [
       "waits and goes on when nothing was deleted",
@@ -253,7 +254,10 @@ describe("what else reaches the records meanwhile", () => {
       },
     });
     const request = vi.fn(async () => "yazıldı");
-    const held = hold({ request: request as never, name: "ortak" });
+    const held = hold({
+      request: request as unknown as DataRequester["request"],
+      name: "ortak",
+    });
     expect(held.name).toBe("ortak");
     const work = run();
     await vi.waitFor(async () => {
