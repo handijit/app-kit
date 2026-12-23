@@ -20,7 +20,8 @@ const BUDGETS = {
   // 7.2: the timeline, payment lines, debtors, signature and tour targets (71.32 kB measured).
   // 8.12: 82.02 kB on the runner, whose gzip packs a little looser than a Mac's.
   // 8.13: useLanding, Mod+Enter that keeps the cell being typed in an EditableGrid (82.67 kB measured).
-  "build/react.mjs": 83_500,
+  // 8.14: a window's own Back (83.5 kB measured on GitHub).
+  "build/react.mjs": 84_500,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   "build/records.mjs": 42_400,
