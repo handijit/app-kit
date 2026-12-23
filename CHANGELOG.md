@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.15.2] - 2026-12-23
+
+### Fixed
+
+- `WhatsAppDialog` (and `MessageDialog`) without a ready text that fits opens with an empty message instead
+  of failing; what was sent then has the id "".
+
 ## [8.15.1] - 2026-12-23
 
 ### Changed

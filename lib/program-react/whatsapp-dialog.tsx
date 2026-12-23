@@ -25,7 +25,10 @@ type WhatsAppText = {
   readonly text: string;
 };
 
-/** What was handed on: the text chosen and its words as the user left them. */
+/**
+ * What was handed on: the text chosen and its words as the user left them. The id is empty when there
+ * was no ready text and the user wrote the message.
+ */
 type WhatsAppSent = { readonly id: string; readonly text: string };
 
 type WhatsAppDialogProps = {
@@ -35,7 +38,7 @@ type WhatsAppDialogProps = {
   readonly title?: string;
   /** The person written to: the name and the phone as it is kept (null: none on the card). */
   readonly recipient: { readonly name: string; readonly phone: string | null };
-  /** The ready texts that fit (one or more); a choice is drawn for two or more. */
+  /** The ready texts that fit; a choice is drawn for two or more, and without one the user writes. */
   readonly texts: readonly WhatsAppText[];
   /** The text chosen first; default the first. */
   readonly initialTextId?: string;
@@ -92,11 +95,9 @@ const WhatsAppDialog = ({
 }: WhatsAppDialogProps): ReactElement => {
   const client = useProgramClient();
   const words = WHATSAPP_DIALOG_TEXTS;
-  const first =
-    texts.find((each) => each.id === initialTextId) ??
-    (texts[0] as WhatsAppText);
-  const [chosen, setChosen] = useState(first.id);
-  const [message, setMessage] = useState(first.text);
+  const first = texts.find((each) => each.id === initialTextId) ?? texts.at(0);
+  const [chosen, setChosen] = useState(first?.id ?? "");
+  const [message, setMessage] = useState(first?.text ?? "");
   // The message's problem (under the field) and WhatsApp's (the dialog's own line).
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);

@@ -206,6 +206,23 @@ describe("WhatsAppDialog", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  test("should open with an empty message when no ready text fits", async () => {
+    const onOpened = vi.fn();
+    const { invoke, onClose } = setup({ texts: [], onOpened });
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(message().value).toBe("");
+    fireEvent.click(openButton());
+    expect(await screen.findByText(WHATSAPP_DIALOG_TEXTS.empty)).toBeTruthy();
+    expect(invoke).not.toHaveBeenCalledWith(
+      "external:whatsapp",
+      expect.anything()
+    );
+    fireEvent.change(message(), { target: { value: "Merhaba" } });
+    fireEvent.click(openButton());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onOpened).toHaveBeenCalledWith({ id: "", text: "Merhaba" });
+  });
+
   test("should ignore a choice that is not one of its texts", () => {
     setup();
     // ChipGroup answers null when the chosen chip is pressed again.
