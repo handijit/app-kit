@@ -236,6 +236,27 @@ describe("Wizard", () => {
   });
 
   // Guard: under a step longer than the window the sentence was never seen, and İleri seemed dead.
+  test("should begin a step on its first field, a choice too, but not a disabled one", () => {
+    renderWizard({
+      steps: [
+        {
+          ...(STEPS[0] as WizardStep),
+          render: () => (
+            <>
+              <input type="hidden" />
+              <input aria-label="Belge no" disabled />
+              <button type="button" role="combobox" aria-label="Tedarikçi" />
+              <input type="date" aria-label="Tarih" />
+            </>
+          ),
+        },
+      ],
+    });
+    expect(document.activeElement).toBe(
+      screen.getByRole("combobox", { name: "Tedarikçi" })
+    );
+  });
+
   test("should bring the sentence into sight when no field is marked", async () => {
     const seen = vi.fn();
     vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(seen);

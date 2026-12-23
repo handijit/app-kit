@@ -6,6 +6,17 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.13.3] - 2026-12-23
+
+### Fixed
+
+- A file the user saves (Excel, CSV, XML, PDF) is written whole or not at all: a full disk or a
+  program that stops halfway leaves the file that was there as it was, and never a half-written one.
+  Its permissions stay, a link is written through, a read-only file is refused.
+- `Wizard`: a step opens on its first field when that is a choice (`Combobox`, `Select`) too, and
+  passes over a disabled one.
+- `Wizard`: the sentence that keeps a step is brought into sight on a busy computer as well.
+
 ## [8.13.2] - 2026-12-23
 
 ### Fixed

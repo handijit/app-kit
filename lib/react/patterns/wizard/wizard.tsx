@@ -105,6 +105,17 @@ const WIZARD_KEYS: readonly KeyBinding[] = [
   },
 ];
 
+/** Where typing may begin in a step: ui's choices are buttons with the role of a combobox. */
+const FIRST_FIELD = [
+  "input:not([type=hidden])",
+  "select",
+  "textarea",
+  "[role=combobox]",
+]
+  .map((field) => `${field}:not(:disabled)`)
+  .concat("[contenteditable='true']")
+  .join(", ");
+
 /** What answers a step by a press, not by typing: its button, choice, option or file. */
 const ANSWERS =
   "button, a, select, [role=option], [role=radio], [role=checkbox], [role=switch]";
@@ -137,6 +148,8 @@ const Wizard = ({
   const [ownIndex, setOwnIndex] = useState(0);
   const index = Math.max(0, Math.min(stepIndex ?? ownIndex, steps.length - 1));
   const [problem, setProblem] = useState<string | null>(null);
+  /** How many times a check kept the step. */
+  const [refusals, setRefusals] = useState(0);
   const [isBusy, setBusy] = useState(false);
   const isOnScreen = useOnScreen();
   const [isAsking, setAsking] = useState(false);
@@ -170,12 +183,15 @@ const Wizard = ({
   };
 
   useEffect(() => {
-    bodyRef.current
-      ?.querySelector<HTMLElement>(
-        "input, select, textarea, [contenteditable='true']"
-      )
-      ?.focus();
+    bodyRef.current?.querySelector<HTMLElement>(FIRST_FIELD)?.focus();
   }, [index]);
+  // 6.0 (TASARIM §5): the first field the check marked takes the focus. No field marked: the sentence
+  // is all that says why the step stays, and in a step longer than the window it is under the fold.
+  // Only once both are drawn: a busy computer draws them later than a timer runs.
+  useEffect(() => {
+    if (refusals > 0 && !focusFirstInvalid(bodyRef.current))
+      problemRef.current?.scrollIntoView({ block: "nearest" });
+  }, [refusals]);
 
   // The steps can be walked and read while the program is read-only; only the finish writes.
   const isLocked = readOnly && isWrite && isLast;
@@ -192,13 +208,7 @@ const Wizard = ({
       .then(async (missing) => {
         if (missing !== null) {
           setProblem(missing);
-          // 6.0 (TASARIM §5): the first field the check marked takes the focus.
-          setTimeout(() => {
-            // No field marked: the sentence is all that says why the step stays, and in a step
-            // longer than the window it is under the fold.
-            if (!focusFirstInvalid(bodyRef.current))
-              problemRef.current?.scrollIntoView({ block: "nearest" });
-          }, 0);
+          setRefusals((count) => count + 1);
           return;
         }
         if (!isLast) {

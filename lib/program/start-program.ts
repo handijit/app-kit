@@ -39,8 +39,6 @@ import {
 } from "electron";
 import { z } from "zod";
 
-import { writeFile } from "node:fs/promises";
-
 import { createProgramBackup } from "./program-backup";
 import {
   createTestFaults,
@@ -58,6 +56,7 @@ import {
   seenSchema,
 } from "./program-contract";
 import { createProgramEncryption } from "./program-encryption";
+import { saveFile } from "./save-file";
 import { createProgramOpening } from "./program-opening";
 import { createProgramGuard } from "./program-guard";
 import type { ProgramGuard } from "./program-guard";
@@ -394,7 +393,7 @@ const startProgram = async (
           dialog: dialog as never,
           window: reach.window,
           documentsFolder: () => app.getPath("documents"),
-          writeFile: (path, bytes) => writeFile(path, bytes),
+          writeFile: saveFile,
           today: () => todayIso(Date.now(), timeZone),
           channels: pageChannels,
           guard,
@@ -409,7 +408,7 @@ const startProgram = async (
           dialog,
           window: () => started.showWindow(),
           documentsFolder: () => app.getPath("documents"),
-          writeFile: (path, bytes) => writeFile(path, bytes),
+          writeFile: saveFile,
           previewDocument: (html) => started.previewDocument(html),
         }),
         // 7.1: WhatsApp with a ready text; a test build records the link and opens nothing.
