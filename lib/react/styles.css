@@ -3421,9 +3421,12 @@ button.hd-wizard__step-button {
   white-space: nowrap;
 }
 
-/* A settings list longer than it shows (7.2). */
-.hd-record-list__more {
-  margin: var(--hd-space-2) 0 0;
+/* What a long list shows of itself, and the button that brings the rest (8.15). */
+.hd-more-rows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2) var(--hd-space-4);
   color: var(--hd-text-2);
 }
 

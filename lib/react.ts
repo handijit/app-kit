@@ -82,6 +82,8 @@ export {
 } from "./react/navigation/navigation";
 export { useLanding } from "./react/navigation/use-landing";
 export { useOpen } from "./react/navigation/use-open";
+export type { MoreRowsProps } from "./react/layout/more-rows";
+export { MoreRows } from "./react/layout/more-rows";
 export type {
   ContentCardProps,
   TableCardProps,

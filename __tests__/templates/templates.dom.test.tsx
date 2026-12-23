@@ -80,6 +80,22 @@ describe("HomePage", () => {
     />
   );
 
+  test("brings the rest of the waiting rows when there is no list to go to", () => {
+    const { rerender } = renderUi(home(vi.fn()));
+    // Its own list is the way to them.
+    expect(screen.queryByText("Daha fazla göster")).toBeNull();
+    const page = { ...home(vi.fn()).props } as Parameters<typeof HomePage>[0];
+    delete page.onShowAll;
+    rerender(<HomePage {...page} />);
+    expect(screen.getAllByText(/^34 ABC/)).toHaveLength(HOME_LIST_LIMIT);
+    expect(
+      screen.getByText("12 işten ilk 10 tanesi gösteriliyor.")
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Daha fazla göster" }));
+    expect(screen.getAllByText(/^34 ABC/)).toHaveLength(12);
+    expect(screen.queryByText(/gösteriliyor/)).toBeNull();
+  });
+
   test("answers what to do now: one primary, counted tiles, ten waiting rows; every button works", async () => {
     const spy = vi.fn();
     renderUi(home(spy));

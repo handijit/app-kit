@@ -17,6 +17,8 @@ type TemplateLabels = {
     nextUp: string;
     /** The link to the whole list under it. */
     showAll: string;
+    /** 8.15: under a list longer than it shows, when there is no link to the whole. */
+    shown: (shown: number, total: number) => string;
     /** The line of an empty list. */
     nextUpEmpty: string;
     /** The accessible name of the counted tiles. */
@@ -35,6 +37,8 @@ type TemplateLabels = {
     clearFilter: string;
     /** The line of an empty filtered result. */
     filteredEmpty: string;
+    /** 8.15: brings the rows of a list that are not on the screen yet. */
+    showMore: string;
     /** The status tabs' accessible name. */
     tabs: string;
   };
@@ -195,6 +199,8 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     title: "Bugün",
     nextUp: "Sırada ne var?",
     showAll: "Tümü",
+    shown: (shown, total) =>
+      `${String(total)} işten ilk ${String(shown)} tanesi gösteriliyor.`,
     nextUpEmpty: "Bekleyen iş yok.",
     tiles: "Bugünün özeti",
     open: "Listeyi gör",
@@ -205,6 +211,7 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     filter: "Süz",
     clearFilter: "Süzgeci temizle",
     filteredEmpty: "Bu süzgece uyan kayıt yok.",
+    showMore: "Daha fazla göster",
     tabs: "Durumlar",
   },
   record: { tabs: "Kayıt bölümleri", moreActions: "Diğer işlemler" },

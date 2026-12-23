@@ -6,12 +6,13 @@ import {
   UIVariant,
 } from "@handijitcom/ui";
 import type { StatusTone } from "@handijitcom/ui";
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import { ChevronRight } from "react-bootstrap-icons";
 
 import { WriteButton } from "../read-only/write-button";
 import { isWriteAction } from "../read-only/write-lock";
+import { MoreRows } from "../layout/more-rows";
 import { PatternState } from "../patterns/pattern-state";
 import { useAppKit } from "../provider/app-kit-provider";
 import { ShellBar, useInShell } from "../shell/shell-bar";
@@ -120,7 +121,8 @@ const HomePage = ({
 }: HomePageProps): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.templates.home;
-  const rows = nextUp.slice(0, HOME_LIST_LIMIT);
+  const [isWhole, setWhole] = useState(false);
+  const rows = isWhole ? nextUp : nextUp.slice(0, HOME_LIST_LIMIT);
   const nextId = useId();
   const isInShell = useInShell();
   const primary = (
@@ -269,6 +271,11 @@ const HomePage = ({
                   </li>
                 ))}
               </ul>
+            )}
+            {nextUp.length > rows.length && onShowAll === undefined && (
+              <MoreRows onMore={() => setWhole(true)}>
+                {words.shown(rows.length, nextUp.length)}
+              </MoreRows>
             )}
           </section>
           {aside !== undefined && <div className="hd-home__aside">{aside}</div>}

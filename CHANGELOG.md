@@ -6,6 +6,23 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.15.0] - 2026-12-23
+
+### Added
+
+- `RecordListSettings`: a list longer than 200 rows is searched on the server and its rest comes with
+  "Daha fazla göster". Until now only its first 200 rows could be reached. A shorter list looks as before.
+- `useMoreList` and `ListCount`: a list that grows, 200 rows at a time, over a record's list (`cursor`) or a
+  channel of your own (`offset`), and the line under it with its count and "Daha fazla göster". `readAll`
+  reads every row for a choice or an act over all of them; `LIST_ROWS` is the page.
+- `MoreRows`: the line and the button alone, for a list read another way. Labels
+  `templates.list.showMore` and `templates.home.shown`.
+
+### Fixed
+
+- `HomePage`: with more than ten waiting rows and no `onShowAll`, the rows after the tenth were dropped
+  without a word; now it says so and brings them.
+
 ## [8.14.0] - 2026-12-23
 
 ### Added

@@ -648,6 +648,28 @@ describe("MessageDialog", () => {
 
 describe("RecordListSettings", () => {
   const rows = [product("p1", { name: "Çay" }), product("p2", { name: null })];
+  /** A list of 450 as the engine's channel answers it: by cursor, searched on the server. */
+  const LONG = Array.from({ length: 450 }, (_, at) =>
+    product(`p${String(at)}`, { name: `Ürün ${String(at + 1)}` })
+  );
+  const pageOf = (input: unknown) => {
+    const {
+      cursor,
+      limit,
+      search = "",
+    } = input as {
+      cursor?: string;
+      limit: number;
+      search?: string;
+    };
+    const found = LONG.filter((row) => String(row["name"]).includes(search));
+    const next = Number(cursor ?? 0) + limit;
+    return {
+      rows: found.slice(next - limit, next),
+      total: found.length,
+      nextCursor: next < found.length ? String(next) : null,
+    };
+  };
   const setup = async (
     answers: Record<string, unknown> = {},
     props: object = {}
@@ -748,15 +770,98 @@ describe("RecordListSettings", () => {
     expect(screen.getByRole("dialog", { name: "Yeni ürün" })).toBeTruthy();
   });
 
-  test("should say how many it shows of a longer list", async () => {
-    await setup({ "products:list": { rows, total: 240 } });
+  test("should search a page's tab in its card", async () => {
+    const { container } = renderEngine(
+      programWith({ "products:list": pageOf }),
+      <NavigationProvider<{ view: string }> initial={{ view: "stock" }}>
+        <AppShell<{ view: string }>
+          brand={{ name: "Stok Takip" }}
+          groups={[
+            {
+              id: "main",
+              items: [{ id: "stock", label: "Stok", route: { view: "stock" } }],
+            },
+          ]}
+        >
+          <ListPage
+            title="Stok"
+            panel={
+              <RecordListSettings
+                record="product"
+                label="Ürünler"
+                addLabel="Yeni ürün"
+                columns={[
+                  {
+                    key: "name",
+                    label: "Ad",
+                    render: (row) => String(row["name"]),
+                  },
+                ]}
+                emptyMessage="Henüz ürün yok."
+                fields={["name"]}
+              />
+            }
+          />
+        </AppShell>
+      </NavigationProvider>
+    );
+    await settle();
     expect(
-      screen.getByText("240 kayıttan ilk 2 tanesi gösteriliyor.")
+      container
+        .querySelector(".hd-card__head")
+        ?.contains(screen.getByLabelText("Ürünler içinde ara"))
+    ).toBe(true);
+  });
+
+  const drawn = (): number => screen.getAllByText(/^Ürün \d+$/).length;
+
+  test("should bring the rest of a list longer than it shows", async () => {
+    await setup({ "products:list": pageOf });
+    expect(drawn()).toBe(200);
+    expect(
+      screen.getByText("450 kayıttan ilk 200 tanesi gösteriliyor.")
     ).toBeTruthy();
+    expect(await violationsInBothThemes()).toEqual([]);
+    await press("Daha fazla göster");
+    expect(drawn()).toBe(400);
+    await press("Daha fazla göster");
+    expect(drawn()).toBe(450);
+    expect(screen.getByText("Ürün 450")).toBeTruthy();
+    expect(screen.queryByText(/gösteriliyor/)).toBeNull();
+    expect(screen.queryByText("Daha fazla göster")).toBeNull();
+    // What was on the screen stays there after a save.
     await press("Ürün ekle");
     type(/Ürün adı/, "Ayran");
     await press("Kaydet");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(drawn()).toBe(450);
+    expect(screen.getByLabelText("Ürünler içinde ara")).toBeTruthy();
+  });
+
+  test("should search a long list on the server, and only a long one", async () => {
+    const pause = async () => {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      });
+    };
+    const program = await setup({ "products:list": pageOf });
+    type("Ürünler içinde ara", " Ürün 449 ");
+    await pause();
+    expect(drawn()).toBe(1);
+    expect(program.inputs("products:list").at(-1)).toEqual({
+      limit: 200,
+      search: "Ürün 449",
+    });
+    type("Ürünler içinde ara", "yok");
+    await pause();
+    expect(screen.getByText("Aramaya uyan kayıt yok.")).toBeTruthy();
+    type("Ürünler içinde ara", "");
+    await pause();
+    expect(drawn()).toBe(200);
+  });
+
+  test("should have no search box for a short list", async () => {
+    await setup();
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
   test("should say a failed read instead of an empty list", async () => {
