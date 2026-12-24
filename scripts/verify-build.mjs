@@ -44,6 +44,8 @@ const ALLOWED_IMPORTS = {
     /^@handijitcom\/electron(\/main)?$/,
     /^@handijitcom\/engine-kit$/,
     /^@handijitcom\/license(\/main)?$/,
+    // 8.18.1: a receipt roll's length, measured in the window it prints from.
+    /^@handijitcom\/print\/electron$/,
   ],
   // 3.0: no Electron, license or program logo (a domain's screens, a web panel).
   react: [...PAGE, ...DATA_CONTRACT],

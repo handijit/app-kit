@@ -6,6 +6,21 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.18.1] - 2026-12-24
+
+### Fixed
+
+- **A receipt prints as long as its content.** `document:print` and `document:save-pdf` gave a receipt roll A4's
+  297 mm: a short slip left a hand's length of blank paper and a long one was cut into two pages. Both channels now
+  measure a page under 100 mm wide that says no height, or the theme's nominal 297 (`loadHtmlRoll` of
+  `@handijitcom/print` 1.6). Receipts merged into one document each take a page as long as the longest. A4, A5 and
+  labels print as before.
+- A window whose document could not be loaded is closed.
+
+### Changed
+
+- `/program` needs the peer `@handijitcom/print` `^1.6.0` (optional for the other entries); every program has it.
+
 ## [8.18.0] - 2026-12-24
 
 ### Added

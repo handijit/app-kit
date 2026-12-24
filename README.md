@@ -495,7 +495,9 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
   `LICENSE_SECTION` of `SettingsPage`: the holder, the key's last four
   symbols, the state, the last day ("Süresiz"), the last check and "Şimdi denetle".
 - Documents: every program prints and saves doc-template's HTML through `document:print` and
-  `document:save-pdf` (`{ html, title, widthMm?, heightMm?, fileName }`, A4 unless given); a page
+  `document:save-pdf` (`{ html, title, widthMm?, heightMm?, fileName }`, A4 unless given). A receipt
+  roll (under 100 mm wide, no height or the theme's nominal 297) is as long as its content; receipts
+  merged into one document each take a page as long as the longest (`@handijitcom/print` 1.6); a page
   spreads `useDocumentActions()` into `DocumentPreview` for its Yazdır and PDF kaydet, and its
   preview (2.4: `document:preview`, main's one-time `hd-doc://` address under the document's own
   policy, so its inline styles apply and no script of it runs).

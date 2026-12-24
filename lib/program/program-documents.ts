@@ -1,6 +1,8 @@
 import { basename, join } from "node:path";
 
 import type { Handlers } from "@handijitcom/electron/main";
+import { loadHtmlRoll } from "@handijitcom/print/electron";
+import type { PrintDebugger } from "@handijitcom/print/electron";
 import type { z } from "zod";
 
 import { safeFileName } from "./safe-file-name";
@@ -34,8 +36,13 @@ type DocumentWindow = {
     readonly printToPDF: (options: {
       printBackground: boolean;
       pageSize: { width: number; height: number };
-      margins: { marginType: "none" };
+      margins:
+        | { marginType: "none" }
+        | { top: number; bottom: number; left: number; right: number };
+      preferCSSPageSize?: boolean;
     }) => Promise<Uint8Array>;
+    /** Measures a receipt roll's length (`loadHtmlRoll`); every `BrowserWindow` has it. */
+    readonly debugger?: PrintDebugger;
   };
 };
 
@@ -80,6 +87,25 @@ const DOCUMENT_CSP =
 const MICRONS_PER_MM = 1000;
 const MM_PER_INCH = 25.4;
 
+/** The length of a sheet whose request gives none: A4's. */
+const SHEET_HEIGHT_MM = 297;
+/** Receipt rolls are 58 to 80 mm wide; the narrowest sheet (A5) is 148. */
+const WIDEST_ROLL_MM = 100;
+
+/**
+ * The page's height, or null for a receipt roll, which prints as long as its content. A roll says
+ * no height, or 297: the theme's nominal length of a roll, never a receipt's own. A label says its
+ * height.
+ */
+const heightOf = ({
+  widthMm,
+  heightMm = SHEET_HEIGHT_MM,
+}: {
+  widthMm: number;
+  heightMm?: number | undefined;
+}): number | null =>
+  widthMm < WIDEST_ROLL_MM && heightMm === SHEET_HEIGHT_MM ? null : heightMm;
+
 const PRINT_FAILED =
   "Belge yazdırılamadı. Yazıcının açık ve bağlı olduğunu kontrol edip yeniden deneyin.";
 const PDF_FAILED =
@@ -93,26 +119,48 @@ const withPolicy = (html: string): string => {
     : `<!doctype html><html><head>${meta}</head><body>${html}</body></html>`;
 };
 
-/** Opens the document in a hidden window that cannot navigate or open another. */
-const openDocument = async (
+/** A hidden window that cannot navigate or open another. */
+const openWindow = (
   createWindow: DocumentHandlersOptions<unknown>["createWindow"],
-  title: string,
-  html: string
-): Promise<DocumentWindow> => {
+  title: string
+): DocumentWindow => {
   const window = createWindow(title);
   window.webContents.on("will-navigate", (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  await window.loadURL(
-    `data:text/html;charset=utf-8,${encodeURIComponent(withPolicy(html))}`
-  );
   return window;
+};
+
+/** Loads the document and returns its page height: as given, or a roll's measured one. */
+const loadDocument = async (
+  window: DocumentWindow,
+  {
+    html,
+    ...page
+  }: { html: string; widthMm: number; heightMm?: number | undefined }
+): Promise<{ heightMm: number; isRoll: boolean }> => {
+  const document = withPolicy(html);
+  const heightMm = heightOf(page);
+  if (heightMm === null) {
+    return {
+      heightMm: await loadHtmlRoll(window, {
+        html: document,
+        widthMm: page.widthMm,
+      }),
+      isRoll: true,
+    };
+  }
+  await window.loadURL(
+    `data:text/html;charset=utf-8,${encodeURIComponent(document)}`
+  );
+  return { heightMm, isRoll: false };
 };
 
 /**
  * The built-in document channels every program gets (`document:print`, `document:save-pdf`): a
  * document's HTML (doc-template's) printed through the system's print dialog, the printer chosen
  * there, or saved as a PDF where the user chooses, both at the document's page size in
- * millimetres (A4 210 × 297 unless given: an 80 mm receipt, a label). Neither writes the
+ * millimetres (A4 210 × 297 unless given). A receipt roll (`heightOf`) is as long as its content,
+ * and receipts merged into one document each stand on a page as long as the longest. Neither writes the
  * program's data, so the read-only mode keeps them open (ORTAK section 11).
  */
 const createDocumentHandlers = <Window>({
@@ -135,16 +183,17 @@ const createDocumentHandlers = <Window>({
   }: PrintRequest): Promise<{ printed: boolean; error: string | null }> => {
     let document: DocumentWindow | null = null;
     try {
-      document = await openDocument(createWindow as never, title, html);
-      const opened = document;
+      const opened = openWindow(createWindow, title);
+      document = opened;
+      const page = await loadDocument(opened, { html, widthMm, heightMm });
       return await new Promise((done) => {
         opened.webContents.print(
           {
             silent: false,
             printBackground: true,
             pageSize: {
-              width: widthMm * MICRONS_PER_MM,
-              height: heightMm * MICRONS_PER_MM,
+              width: Math.round(widthMm * MICRONS_PER_MM),
+              height: Math.round(page.heightMm * MICRONS_PER_MM),
             },
           },
           (success, reason) =>
@@ -183,18 +232,18 @@ const createDocumentHandlers = <Window>({
       return { fileName: null, error: null };
     let document: DocumentWindow | null = null;
     try {
-      document = await openDocument(
-        createWindow as never,
-        title ?? fileName,
-        html
-      );
-      const bytes = await document.webContents.printToPDF({
+      const opened = openWindow(createWindow, title ?? fileName);
+      document = opened;
+      const page = await loadDocument(opened, { html, widthMm, heightMm });
+      const bytes = await opened.webContents.printToPDF({
         printBackground: true,
         pageSize: {
           width: widthMm / MM_PER_INCH,
-          height: heightMm / MM_PER_INCH,
+          height: page.heightMm / MM_PER_INCH,
         },
         margins: { marginType: "none" },
+        // The roll's own margins are in the page rule the loader wrote.
+        ...(page.isRoll ? { preferCSSPageSize: true } : {}),
       });
       await writeFile(chosen.filePath, bytes);
       return { fileName: basename(chosen.filePath), error: null };

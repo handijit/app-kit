@@ -25,10 +25,13 @@ const backupSettingsSchema = z.object({
   missing: z.array(z.string()).readonly().default([]),
 });
 
-/** A document's page in millimetres: A4 (210 × 297) unless given (an 80 mm receipt, a label). */
+/**
+ * A document's page in millimetres: A4's width unless given; without a height, A4's for a sheet
+ * and the content's for a receipt roll (`pageOf`).
+ */
 const pageSize = {
   widthMm: z.number().positive().max(2000).default(210),
-  heightMm: z.number().positive().max(5000).default(297),
+  heightMm: z.number().positive().max(5000).optional(),
 };
 
 /** A document to print: doc-template's HTML, the job's title, the page. */

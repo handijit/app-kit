@@ -5,6 +5,10 @@ import {
   DOCUMENT_CSP,
   DOCUMENT_WINDOW_OPTIONS,
 } from "../../lib/program/program-documents";
+import {
+  documentPdfSchema,
+  documentPrintSchema,
+} from "../../lib/program/program-contract";
 
 type Printed = { success: boolean; reason: string };
 
@@ -45,6 +49,30 @@ const fakeWindow = (
     },
   };
   return { window, listeners, openHandler: () => openHandler };
+};
+
+/** The DevTools protocol of a window whose content is `heights` CSS px tall, one per receipt. */
+const debuggerOf = (heights: readonly number[]) => {
+  let isAttached = false;
+  const answers = (nodeId: number): Record<string, unknown> => ({
+    "Page.getLayoutMetrics": {
+      cssContentSize: { height: heights.reduce((sum, h) => sum + h, 0) },
+    },
+    "DOM.getDocument": { root: { nodeId: 0 } },
+    "DOM.querySelectorAll": { nodeIds: heights.map((_, index) => index) },
+    "DOM.getBoxModel": { model: { height: heights[nodeId] } },
+  });
+  return {
+    attach: () => {
+      isAttached = true;
+    },
+    detach: () => {
+      isAttached = false;
+    },
+    isAttached: () => isAttached,
+    sendCommand: async (method: string, params?: Record<string, unknown>) =>
+      answers(Number(params?.["nodeId"]))[method] ?? {},
+  };
 };
 
 const setup = (
@@ -92,6 +120,117 @@ const DOC = {
   widthMm: 80,
   heightMm: 200,
 };
+
+describe("a receipt roll's length", () => {
+  /** What each channel is asked: parsed by its own schema, as the bridge does. */
+  const sizes = async (
+    request: Record<string, unknown>,
+    heights: readonly number[]
+  ) => {
+    const { handlers, window } = setup();
+    Object.assign(window.webContents, { debugger: debuggerOf(heights) });
+    const asked = { html: DOC.html, title: "Fiş", ...request };
+    expect(
+      await handlers["document:print"](
+        documentPrintSchema.parse(asked) as never,
+        {} as never
+      )
+    ).toEqual({ printed: true, error: null });
+    window.webContents.printToPDF.mockClear();
+    expect(
+      await handlers["document:save-pdf"](
+        documentPdfSchema.parse({ ...asked, fileName: "fis" }) as never,
+        {} as never
+      )
+    ).toMatchObject({ error: null });
+    const print = window.webContents.print.mock.calls[0]?.[0] as {
+      pageSize: { width: number; height: number };
+    };
+    const pdf = (
+      window.webContents.printToPDF.mock.calls as unknown as [
+        {
+          pageSize: { width: number; height: number };
+          preferCSSPageSize?: boolean;
+        },
+      ][]
+    ).at(-1)?.[0];
+    const mm = (inches = 0): number => Math.round(inches * 254) / 10;
+    return {
+      print: [print.pageSize.width / 1000, print.pageSize.height / 1000],
+      pdf: [mm(pdf?.pageSize.width), mm(pdf?.pageSize.height)],
+      isByRule: pdf?.preferCSSPageSize ?? false,
+    };
+  };
+
+  test("sentinel: a receipt that says no height, or the theme's 297, is as long as its content", async () => {
+    // 378 px is 100.1 mm, 1 mm to spare and the roll's 3 + 3 mm margins.
+    const short = { print: [80, 107.1], pdf: [80, 107.1], isByRule: true };
+    expect(await sizes({ widthMm: 80 }, [378])).toEqual(short);
+    expect(await sizes({ widthMm: 80, heightMm: 297 }, [378])).toEqual(short);
+    // Longer than 297 mm: still one page.
+    expect(await sizes({ widthMm: 80, heightMm: 297 }, [1890])).toMatchObject({
+      print: [80, 507.1],
+      pdf: [80, 507.1],
+    });
+    expect(await sizes({ widthMm: 58 }, [378])).toMatchObject({
+      pdf: [58, 107.1],
+    });
+    // Merged: the longest receipt's length, not all of theirs.
+    expect(await sizes({ widthMm: 80 }, [200, 378, 100])).toEqual(short);
+  });
+
+  test("sentinel: a sheet without a height is A4's, and a sheet or label with one keeps it", async () => {
+    const page = (width: number, height: number) => ({
+      print: [width, height],
+      pdf: [width, height],
+      isByRule: false,
+    });
+    expect(await sizes({}, [378])).toEqual(page(210, 297));
+    expect(await sizes({ widthMm: 210 }, [378])).toEqual(page(210, 297));
+    expect(await sizes({ widthMm: 148, heightMm: 210 }, [378])).toEqual(
+      page(148, 210)
+    );
+    expect(await sizes({ widthMm: 50, heightMm: 30 }, [378])).toEqual(
+      page(50, 30)
+    );
+    expect(await sizes({ widthMm: 80, heightMm: 50 }, [378])).toEqual(
+      page(80, 50)
+    );
+  });
+
+  test("should say so when no window opens or the roll cannot be measured", async () => {
+    const { handlers } = setup();
+    const roll = documentPrintSchema.parse({
+      html: "x",
+      title: "Fiş",
+      widthMm: 80,
+    });
+    expect(
+      await handlers["document:print"](roll as never, {} as never)
+    ).toMatchObject({ printed: false, error: expect.any(String) });
+    const closed = createDocumentHandlers({
+      createWindow: () => {
+        throw new Error("no window");
+      },
+      dialog: {
+        showSaveDialog: async () => ({ canceled: false, filePath: "/d/a.pdf" }),
+      },
+      window: () => "main",
+      documentsFolder: () => "/d",
+      writeFile: async () => undefined,
+      previewDocument: () => "hd-doc://preview/x",
+    });
+    expect(
+      await closed["document:print"](roll as never, {} as never)
+    ).toMatchObject({ printed: false, error: expect.any(String) });
+    expect(
+      await closed["document:save-pdf"](
+        { ...roll, fileName: "a" } as never,
+        {} as never
+      )
+    ).toMatchObject({ fileName: null, error: expect.any(String) });
+  });
+});
 
 describe("the document channels", () => {
   test("should keep the hidden window sandboxed, script-free and in place", async () => {
@@ -161,7 +300,7 @@ describe("the document channels", () => {
     expect(
       await failing.handlers["document:print"](DOC as never, {} as never)
     ).toMatchObject({ printed: false });
-    expect(failing.window.destroy).not.toHaveBeenCalled();
+    expect(failing.window.destroy).toHaveBeenCalled();
   });
 
   test("should save a PDF at the page size where the user chooses", async () => {
