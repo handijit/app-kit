@@ -11,7 +11,6 @@ import type {
   AnyRecordDefinition,
   FieldDef,
   RecordClient,
-  RowOf,
 } from "../definition";
 import { RecordField } from "../fields/record-field";
 import type { FieldRenderer } from "../fields/record-field";
@@ -27,6 +26,7 @@ import {
 } from "../fields/values";
 import type { FormValues } from "../fields/values";
 import type { RefDisplay, RefLabels } from "../list/use-ref-labels";
+import { checkValues } from "./check-values";
 import { useFormRefNames } from "./use-form-ref-names";
 import type { RecordTerms } from "../terms";
 import { useRecordTexts } from "../texts";
@@ -252,35 +252,17 @@ const RecordFormDialog = ({
 
   /** The save as a promise, so ui's `FormDialog` moves the focus to a field main refused too. */
   const submit = (): void | Promise<void> => {
-    const checked: Record<string, string> = {};
-    for (const key of shown) {
-      const field = fieldOf(key);
-      if (field.readOnly === true) continue;
-      const problem = fieldProblem(
-        field,
-        labelOf(key),
-        values[key],
-        texts.validation,
-        terms.label
-      );
-      if (problem !== null) checked[key] = problem;
-    }
-    let rest: string[] = [];
-    if (Object.keys(checked).length === 0 && definition.rules !== undefined) {
-      const candidate = {
-        id: row?.id ?? "",
-        version: row?.version ?? 0,
-        created_at: row?.created_at ?? "",
-        updated_at: row?.updated_at ?? "",
-        deleted_at: null,
-        ...valuesToSave(definition, values),
-      } as RowOf;
-      const placed = place(
-        definition.rules(candidate, { isNew: row === null, previous: row })
-      );
-      Object.assign(checked, placed.fields);
-      rest = placed.rest;
-    }
+    const { fields: checked, issues } = checkValues({
+      definition,
+      terms,
+      texts: texts.validation,
+      values,
+      row,
+      keys: shown,
+    });
+    const placed = place(issues);
+    Object.assign(checked, placed.fields);
+    const { rest } = placed;
     if (Object.keys(checked).length > 0 || rest.length > 0) {
       setProblems(checked);
       setFormProblem(rest.length > 0 ? rest.join(" ") : null);

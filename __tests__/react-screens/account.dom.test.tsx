@@ -175,6 +175,30 @@ describe("StatementTable", () => {
     expect(text).not.toContain("TL");
   });
 
+  test.each([
+    [false, ["Tarih", "Belge", "Borç", "Ödenen", "Kalan borç"]],
+    [true, ["Tarih", "Belge", "Ödenen", "Alacak", "Kalan"]],
+  ])(
+    "names its columns for whose account it is (supplier: %s)",
+    (isSupplier, names) => {
+      renderUi(
+        <StatementTable
+          rows={ROWS(vi.fn())}
+          range={{ from: "2026-11-01", to: "2026-12-15" }}
+          onRangeChange={vi.fn()}
+          onPrint={vi.fn()}
+          isSupplier={isSupplier}
+        />
+      );
+      const headings = screen.getAllByRole("columnheader");
+      expect(headings.map((heading) => heading.textContent)).toEqual(names);
+      // A movement and what it adds up to are never typed over.
+      expect(
+        headings.map((heading) => heading.getAttribute("data-ui-edit"))
+      ).toEqual([null, null, "log", "log", "computed"]);
+    }
+  );
+
   test("a year of a busy account draws the rows in sight only", () => {
     renderUi(
       <main>

@@ -39,6 +39,11 @@ type RecordTexts = {
     to: string;
     actions: string;
   };
+  /** A cell of a list edited in place (8.20). */
+  cells: {
+    /** The value was changed elsewhere since the list was read; `value` is what it is now. */
+    changed: (value: string) => string;
+  };
   form: {
     newTitle: (one: string) => string;
     /** The first tab of a detail with tabs: the record's own fields. */
@@ -249,6 +254,10 @@ const RECORD_TEXTS: RecordTexts = {
     from: "En az",
     to: "En çok",
     actions: "Kayıt işlemleri",
+  },
+  cells: {
+    changed: (value) =>
+      `Bu değer siz yazarken değişti (şimdi: ${value}). Sizinki kalsın isterseniz yeniden kaydedin.`,
   },
   form: {
     newTitle: (one) => `Yeni ${one}`,

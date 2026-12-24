@@ -25,7 +25,8 @@ const BUDGETS = {
   "build/react.mjs": 88_500,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
-  "build/records.mjs": 42_400,
+  // 8.20: a list's cells from the definition (42.06 kB measured).
+  "build/records.mjs": 43_500,
   // 3.0: a program's frame and hooks, out of /react.
   // 7.1: WhatsAppDialog and its sentences (6.92 kB measured).
   // 7.2: the engine provider, printouts, messages, settings and the first start (17.34 kB measured).

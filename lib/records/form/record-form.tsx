@@ -16,7 +16,6 @@ import type {
   FieldDef,
   RecordClient,
   AnyRecordDefinition,
-  RowOf,
 } from "../definition";
 import { DraftNotice } from "../drafts/draft-notice";
 import type { DraftStore } from "../drafts/draft-store";
@@ -37,6 +36,7 @@ import {
 } from "../fields/values";
 import type { FormValues } from "../fields/values";
 import type { RefDisplay, RefLabels } from "../list/use-ref-labels";
+import { checkValues } from "./check-values";
 import { useFormRefNames } from "./use-form-ref-names";
 import type { RecordTerms } from "../terms";
 import { useRecordTexts } from "../texts";
@@ -167,38 +167,18 @@ const RecordForm = ({
   const labelOf = (key: string): string => terms.label(fieldOf(key).label);
 
   const check = (next: FormValues): { fields: Problems; form: string[] } => {
-    const fields: Problems = {};
-    for (const [key, field] of Object.entries(definition.fields)) {
-      if (field.readOnly === true || !isAsked(field, next)) continue;
-      const problem = fieldProblem(
-        fieldOf(key, next),
-        labelOf(key),
-        next[key],
-        texts.validation,
-        terms.label
-      );
-      if (problem !== null) fields[key] = problem;
-    }
+    const { fields, issues } = checkValues({
+      definition,
+      terms,
+      texts: texts.validation,
+      values: next,
+      row,
+    });
     const form: string[] = [];
-    // The domain's own rule runs here too, so its sentence comes before main is asked.
-    if (Object.keys(fields).length === 0 && definition.rules !== undefined) {
-      const candidate = {
-        id: row?.id ?? "",
-        version: row?.version ?? 0,
-        created_at: row?.created_at ?? "",
-        updated_at: row?.updated_at ?? "",
-        deleted_at: null,
-        ...valuesToSave(definition, next),
-      } as RowOf;
-      for (const issue of definition.rules(candidate, {
-        isNew: row === null,
-        previous: row,
-      })) {
-        if (issue.field in definition.fields)
-          fields[issue.field] ??= issue.message;
-        else form.push(issue.message);
-      }
-    }
+    for (const issue of issues)
+      if (issue.field in definition.fields)
+        fields[issue.field] ??= issue.message;
+      else form.push(issue.message);
     return { fields, form };
   };
 

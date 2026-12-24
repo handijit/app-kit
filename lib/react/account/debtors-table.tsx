@@ -115,6 +115,7 @@ const DebtorsTable = ({
       key: "balance",
       label: words.debit,
       isNumeric: true,
+      readOnly: "computed",
       isAlwaysVisible: true,
       render: (row) => {
         const owed = words.owes(
@@ -138,6 +139,7 @@ const DebtorsTable = ({
       key: "late",
       label: words.overdue,
       isNumeric: true,
+      readOnly: "computed",
       render: (row) =>
         row.overdueDays > 0 ? (
           <StatusBadge tone="danger">

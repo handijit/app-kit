@@ -48,6 +48,7 @@ export {
   usePrintouts,
 } from "./program-react/engine/printouts";
 export type { ProgramRecordDialogProps } from "./program-react/engine/program-record-dialog";
+export { useProgramRecordCells } from "./program-react/engine/program-record-cells";
 export { ProgramRecordDialog } from "./program-react/engine/program-record-dialog";
 export type { ProgramSearchProps } from "./program-react/engine/program-search";
 export { ProgramSearch } from "./program-react/engine/program-search";

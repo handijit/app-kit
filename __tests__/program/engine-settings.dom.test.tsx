@@ -811,6 +811,78 @@ describe("RecordListSettings", () => {
     expect(program.inputs("products:list")).toHaveLength(2);
   });
 
+  test("should edit a field's column in place, and open the record from its name", async () => {
+    const onChanged = vi.fn();
+    const row = product("p1", { name: "Çay", phone: null, stock: 10_000 });
+    const text = (key: string) => (shown: Record<string, unknown>) =>
+      String(shown[key] ?? "–");
+    const program = await setup(
+      {
+        "products:list": { rows: [row], total: 1 },
+        "products:get": { ok: true, row },
+      },
+      {
+        onChanged,
+        columns: [
+          { key: "name", label: "Ad", render: text("name") },
+          { key: "phone", label: "Telefon", render: text("phone") },
+          {
+            key: "stock",
+            label: "Stok",
+            render: text("stock"),
+            readOnly: "log",
+          },
+          { key: "created_by", label: "Ekleyen", render: text("created_by") },
+          { key: "open_jobs", label: "Açık iş", render: () => "2" },
+        ],
+      }
+    );
+    expect(
+      screen
+        .getAllByRole("columnheader")
+        .map((heading) => heading.getAttribute("data-ui-edit"))
+    ).toEqual(["page", "yes", "log", "computed", null]);
+    expect(await violationsInBothThemes()).toEqual([]);
+    await press(/^Telefon /);
+    const field = screen.getByRole("textbox", { name: "Telefon" });
+    fireEvent.change(field, { target: { value: "0532 123 45 67" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await settle();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(program.inputs("products:save")).toEqual([
+      expect.objectContaining({ id: "p1", phone: "+905321234567" }),
+    ]);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(program.inputs("products:list")).toHaveLength(2);
+    await press("Çay");
+    expect(screen.getByRole("dialog", { name: "Çay" })).toBeTruthy();
+    await press("Vazgeç");
+    // A cell that is not edited opens the record too.
+    fireEvent.click(screen.getByRole("cell", { name: "2" }));
+    await settle();
+    expect(screen.getByRole("dialog", { name: "Çay" })).toBeTruthy();
+  });
+
+  test("should leave a name the column draws itself, or an empty one, as it is", async () => {
+    await setup(
+      {},
+      {
+        columns: [
+          {
+            key: "name",
+            label: "Ad",
+            render: (row: Record<string, unknown>) =>
+              row["name"] === null ? "" : <strong>Çay</strong>,
+          },
+        ],
+      }
+    );
+    expect(screen.getByText("Çay").closest("button")).toBeNull();
+    expect(within(screen.getByRole("table")).queryAllByRole("button")).toEqual(
+      []
+    );
+  });
+
   test("should put its button where the page's primary stands, in a page's tab", async () => {
     const { container } = renderEngine(
       programWith({ "products:list": { rows, total: 2 } }),

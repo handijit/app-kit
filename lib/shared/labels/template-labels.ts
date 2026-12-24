@@ -151,6 +151,8 @@ type TemplateLabels = {
     debit: string;
     credit: string;
     balance: string;
+    /** The same three columns of an account with a supplier (8.20): paid to them, billed by them, left. */
+    supplier: { debit: string; credit: string; balance: string };
     statementEmpty: string;
     collect: string;
     amount: string;
@@ -292,6 +294,7 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     debit: "Borç",
     credit: "Ödenen",
     balance: "Kalan borç",
+    supplier: { debit: "Ödenen", credit: "Alacak", balance: "Kalan" },
     statementEmpty: "Bu tarih aralığında hareket yok.",
     collect: "Tahsil et",
     amount: "Tutar",

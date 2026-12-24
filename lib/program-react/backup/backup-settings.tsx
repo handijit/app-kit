@@ -125,6 +125,7 @@ const BackupSettings = ({
       key: "size",
       label: "Boyut",
       isNumeric: true,
+      readOnly: "computed",
       render: (entry) => backupSize(entry.size),
     },
     {

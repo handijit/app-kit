@@ -6,6 +6,25 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.20.0] - 2026-12-24
+
+### Added
+
+- **A list's cells are edited in place, from the record's definition.** `useProgramRecordCells(record)` (program-react)
+  and `useRecordCells` (records) give a `DataTable` column its `edit` or, where a cell must stay closed, `readOnly`
+  with the reason: a field main fills, a final document, the record's name, a long text or a list. A cell is checked
+  by the form's own check and saved through the record's `save` channel; a value changed elsewhere meanwhile is said,
+  not written over.
+- `RecordListSettings`: a column whose `key` is a field of the record takes these cells by itself (its own `edit` or
+  `readOnly` wins), and the record's name is a link that opens it.
+- `StatementTable isSupplier`: a supplier's account reads "Ödenen", "Alacak", "Kalan", as its printed statement does.
+- app-kit's own tables (the statement, the debtors, the backups) say why their numbers are not edited.
+- The Turkish words of ui's editable cells (`dataTable.edit`, `saveFailed`, `unreadable`, `removeRow`).
+
+### Changed
+
+- Needs `@handijitcom/ui` 4.24.1.
+
 ## [8.19.3] - 2026-12-24
 
 ### Fixed

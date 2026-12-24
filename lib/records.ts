@@ -1,5 +1,11 @@
 export type { AnyRecordDefinition } from "./records/definition";
 export type {
+  CellRow,
+  RecordCell,
+  RecordCellsOptions,
+} from "./records/cells/record-cells";
+export { useRecordCells } from "./records/cells/record-cells";
+export type {
   ImportSheet,
   ImportSheetPart,
   RecordFiles,

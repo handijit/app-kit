@@ -37,6 +37,10 @@ const APP_KIT_UI_LABELS: UiLabels = {
     empty: "Kayıt yok.",
     loading: "Yükleniyor",
     columns: "Sütunlar",
+    edit: "Düzenlemek için basın",
+    saveFailed: "Kaydedilemedi. Yeniden deneyin.",
+    unreadable: "Bu değer okunamadı; yeniden yazın.",
+    removeRow: "Satırı kaldır",
   },
   appShell: {
     skipToContent: "İçeriğe geç",

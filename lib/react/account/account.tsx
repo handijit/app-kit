@@ -176,6 +176,11 @@ type StatementTableProps = {
   onExport?: (range: StatementRange) => void;
   /** The account's currency code; default "TRY". The rows' amounts are in its minor unit. */
   currency?: string;
+  /**
+   * The account is a supplier's (8.20): the columns read "Ödenen", "Alacak", "Kalan" (what was paid
+   * to them, what they billed), as their printed statement does.
+   */
+  isSupplier?: boolean;
   title?: string;
   isLoading?: boolean;
   error?: string | null;
@@ -201,6 +206,7 @@ const StatementTable = ({
   onPrint,
   onExport,
   currency = LIRA,
+  isSupplier = false,
   title,
   isLoading = false,
   error = null,
@@ -210,6 +216,7 @@ const StatementTable = ({
   testId,
 }: StatementTableProps): ReactElement => {
   const words = useAppKit().labels.templates.account;
+  const { debit, credit, balance } = isSupplier ? words.supplier : words;
   const columns: DataTableColumn<StatementRow>[] = [
     {
       key: "date",
@@ -232,19 +239,22 @@ const StatementTable = ({
     },
     {
       key: "debit",
-      label: words.debit,
+      label: debit,
       isMoney: true,
+      readOnly: "log",
       render: (row) => (row.debit === 0 ? "" : moneyOf(row.debit, currency)),
     },
     {
       key: "credit",
-      label: words.credit,
+      label: credit,
       isMoney: true,
+      readOnly: "log",
       render: (row) => (row.credit === 0 ? "" : moneyOf(row.credit, currency)),
     },
     {
       key: "balance",
-      label: words.balance,
+      label: balance,
+      readOnly: "computed",
       // Words, not a bare amount ("1.200,00 TL borçlu"): numeric for its place, not money.
       isNumeric: true,
       isAlwaysVisible: true,
