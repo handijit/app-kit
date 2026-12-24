@@ -407,8 +407,9 @@ const KanbanBoard = ({
                             aria-describedby={
                               canDrag ? `${base}-help` : undefined
                             }
+                            // Pressed only while it is held: a card is no toggle.
                             aria-pressed={
-                              canDrag ? picked?.cardId === card.id : undefined
+                              picked?.cardId === card.id || undefined
                             }
                             draggable={canDrag && card.isLocked !== true}
                             onDragStart={(event) => {

@@ -142,7 +142,7 @@ describe("KanbanBoard", () => {
     expect(card("a").textContent).toBe("34 AB 123Fren");
     expect(card("c").textContent).toBe("35 EF 789Bugün 14:00");
     expect(card("b").dataset.tone).toBe("danger");
-    expect(card("a").getAttribute("aria-pressed")).toBe("false");
+    expect(card("a").getAttribute("aria-pressed")).toBeNull();
     expect(card("a").draggable).toBe(true);
     expect(card("e").draggable).toBe(false);
     const help = document.getElementById(
@@ -292,7 +292,21 @@ describe("KanbanBoard", () => {
     expect(onMove).toHaveBeenCalledWith("a", "done", 0);
     expect(status()).toBe("34 AB 123 Teslim sütununa bırakıldı");
     expect(titlesIn("Teslim")).toEqual(["a", "e"]);
-    expect(card("a").getAttribute("aria-pressed")).toBe("false");
+    expect(card("a").getAttribute("aria-pressed")).toBeNull();
+  });
+
+  test("should say pressed only while a card is held", () => {
+    renderPattern(<Board />);
+    const pressed = () => [...document.querySelectorAll("[aria-pressed]")];
+    expect(pressed()).toEqual([]);
+    focusOn(card("a"));
+    press(" ");
+    expect(card("a").getAttribute("aria-pressed")).toBe("true");
+    expect(pressed()).toHaveLength(1);
+    expect(status()).toBe("34 AB 123 alındı, Bekliyor sütununda");
+    press(" ");
+    expect(pressed()).toEqual([]);
+    expect(status()).toBe("34 AB 123 Bekliyor sütununa bırakıldı");
   });
 
   test("should drop a picked card with Enter too", () => {
@@ -325,7 +339,7 @@ describe("KanbanBoard", () => {
     press("ArrowRight");
     focusOn(card("b"));
     expect(titlesIn("Bekliyor")).toEqual(["a", "b", "c"]);
-    expect(card("a").getAttribute("aria-pressed")).toBe("false");
+    expect(card("a").getAttribute("aria-pressed")).toBeNull();
   });
 
   test("should say why a refused move cannot be made", () => {
@@ -354,7 +368,7 @@ describe("KanbanBoard", () => {
     renderPattern(<Board />);
     focusOn(card("e"));
     press(" ");
-    expect(card("e").getAttribute("aria-pressed")).toBe("false");
+    expect(card("e").getAttribute("aria-pressed")).toBeNull();
     expect(status()).toBe("");
   });
 

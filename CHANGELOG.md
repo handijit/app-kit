@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.19.1] - 2026-12-24
+
+### Fixed
+
+- `KanbanBoard`: a card carries `aria-pressed` only while the keyboard holds it. Every movable card said "not pressed",
+  so a screen reader announced it as a switch. Picking up, moving and putting down are announced as before.
+
 ## [8.19.0] - 2026-12-24
 
 ### Added
