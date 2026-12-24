@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.18.2] - 2026-12-24
+
 ### Fixed
 
 - Ayarlar › Görünüm: going to another section within a second of choosing a text size no longer scrolls back. The
