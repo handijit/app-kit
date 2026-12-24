@@ -2773,6 +2773,8 @@ button.hd-wizard__step-button {
   gap: calc(var(--hd-space-2) + 2px);
   padding: var(--hd-space-4) 28px;
   border-top: 1px solid var(--hd-border);
+  border-radius: 0 0 calc(var(--hd-radius-md) - 1px)
+    calc(var(--hd-radius-md) - 1px);
   background: var(--hd-bg-raised);
 }
 

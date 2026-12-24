@@ -202,6 +202,8 @@ type RecordTexts = {
     keyed: string;
     unchanged: string;
     errors: (count: string) => string;
+    /** 8.21: rows that go in with a value rounded or left out. */
+    warnings: (count: string) => string;
     errorRow: (row: string, field: string | null, message: string) => string;
     moreErrors: (count: string) => string;
     hasErrors: (count: string) => string;
@@ -418,6 +420,8 @@ const RECORD_TEXTS: RecordTexts = {
     keyed: "Programdaki kaydı günceller",
     unchanged: "Aynısı programda var, değişiklik yok",
     errors: (count) => `${count} satırda sorun var`,
+    warnings: (count) =>
+      `${count} satırda bir değer dosyadakinden farklı alınacak`,
     errorRow: (row, field, message) =>
       field === null
         ? `Satır ${row}: ${message}`

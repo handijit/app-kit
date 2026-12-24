@@ -658,6 +658,44 @@ describe("ImportWizard: the rest of its paths", () => {
     expect(products.calls.importPreview).toHaveBeenCalledTimes(2);
   });
 
+  test("should say what goes in otherwise than the file says it, and not of a row left out", async () => {
+    const { products } = setup();
+    await cellOf("Ayran");
+    const row = {
+      id: null,
+      issues: [],
+      warnings: [{ field: "stock", message: "Stok takibi kapalı." }],
+    };
+    products.calls.importPreview.mockResolvedValueOnce({
+      createCount: 1,
+      updateCount: 1,
+      errorCount: 0,
+      warningCount: 3,
+      rows: [
+        { ...row, row: 2, action: "create" },
+        { ...row, row: 3, action: "update" },
+        { ...row, row: 4, action: "skip" },
+      ],
+    });
+    grid().focus();
+    ctrl("o");
+    fireEvent.click(screen.getByRole("button", { name: T.importing.pick }));
+    await flush();
+    next();
+    await flush();
+    next();
+    await flush();
+    const said = screen.getByRole("region", {
+      name: T.importing.warnings("2"),
+    });
+    expect(
+      [...said.querySelectorAll("li")].map(({ textContent }) => textContent)
+    ).toEqual([
+      T.importing.errorRow("2", "Stok", "Stok takibi kapalı."),
+      T.importing.errorRow("3", "Stok", "Stok takibi kapalı."),
+    ]);
+  });
+
   test("should say why main refused a commit and show its report; an undo with skipped rows, and a failed one", async () => {
     const { products } = setup();
     await cellOf("Ayran");

@@ -33,6 +33,8 @@ onAddLines`) adds the rows a longer paste needs; the rest of the paste is writte
 - `NewRecordPage`: a new record on one screen (TASARIM §3, `yeni-kayit`): the needed fields, `more` in a closed "Diğer
   bilgiler" that opens when `hasMoreProblem`, `summary` (a total) at the foot beside the one button. A `Wizard` of one
   step draws no "Adım 1 / 1"; `Wizard footerNote` is the last step's middle of the foot.
+- An import's preview lists what goes in otherwise than the file says it (`warnings`: a rounded number, a value left
+  out); only what kept a row out was shown.
 - `RecordPage stagesAt="beside"`: the stages as one thin line under the actions.
 - The words a screen reader says for a `Timeline`'s events are Turkish in every program.
 

@@ -144,11 +144,16 @@
   font-weight: var(--hd-font-weight-semibold);
 }
 
-.hd-record-import__errors {
+.hd-record-import__errors,
+.hd-record-import__warnings {
   padding: var(--hd-space-3);
-  border: 1px solid var(--hd-danger-line);
+  border: 1px solid var(--hd-warning-line);
   border-radius: var(--hd-radius-sm);
   background: var(--hd-bg-inset);
+}
+
+.hd-record-import__errors {
+  border-color: var(--hd-danger-line);
 }
 
 .hd-record-import__alike {

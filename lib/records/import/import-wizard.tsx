@@ -98,20 +98,69 @@ const exampleOf = (sheet: ImportSheet, column: number): string => {
   return "";
 };
 
+/** A sentence about a row's field, as the preview lists it. */
+type RowNote = {
+  key: string;
+  row: number;
+  field: string | null;
+  message: string;
+};
+
+const notesOf = (
+  rows: RecordImportReport["rows"],
+  notes: "issues" | "warnings"
+): RowNote[] =>
+  rows.flatMap((row) =>
+    row[notes].map((note, index) => ({
+      key: `${String(row.row)}:${String(index)}`,
+      row: row.row,
+      field: note.field === "" ? null : note.field,
+      message: note.message,
+    }))
+  );
+
 /** Every problem of a dry run, one per row and field, in the sheet's order. */
-const problemsOf = (
-  report: RecordImportReport
-): { key: string; row: number; field: string | null; message: string }[] =>
-  report.rows
-    .filter((row) => row.action === "error")
-    .flatMap((row) =>
-      row.issues.map((issue, index) => ({
-        key: `${String(row.row)}:${String(index)}`,
-        row: row.row,
-        field: issue.field === "" ? null : issue.field,
-        message: issue.message,
-      }))
-    );
+const problemsOf = ({ rows }: RecordImportReport): RowNote[] =>
+  notesOf(
+    rows.filter(({ action }) => action === "error"),
+    "issues"
+  );
+
+/** What the import changes or leaves out on the way in (a rounded number) of the rows it writes. */
+const warningsOf = ({ rows }: RecordImportReport): RowNote[] =>
+  notesOf(
+    rows.filter(({ action }) => action === "create" || action === "update"),
+    "warnings"
+  );
+
+/** The preview's list of what it says of the rows, the first of a long one. */
+const RowNotes = ({
+  title,
+  notes,
+  tone,
+  rowOf,
+  moreOf,
+}: {
+  title: string;
+  notes: readonly RowNote[];
+  tone: "errors" | "warnings";
+  rowOf: (note: RowNote) => string;
+  moreOf: (count: number) => string;
+}): ReactElement => (
+  <section className={`hd-record-import__${tone}`} aria-label={title}>
+    <h3 className="hd-record-import__heading">{title}</h3>
+    <ul className="hd-record-import__list">
+      {notes.slice(0, SHOWN_ERRORS).map((note) => (
+        <li key={note.key}>{rowOf(note)}</li>
+      ))}
+    </ul>
+    {notes.length > SHOWN_ERRORS && (
+      <p className="hd-record-import__text">
+        {moreOf(notes.length - SHOWN_ERRORS)}
+      </p>
+    )}
+  </section>
+);
 
 /** The column a picker lists: "B · Ürün adı". */
 const columnLabel = (
@@ -363,6 +412,13 @@ const ImportSteps = ({
       render: () => {
         // The mapping step has run the dry run before this step opens.
         const report = preview as RecordImportReport;
+        const warnings = warningsOf(report);
+        const sentenceOf = ({ row, field, message }: RowNote): string =>
+          words.errorRow(
+            count(row),
+            field === null ? null : labelOf(field),
+            message
+          );
         return (
           <div className="hd-record-import">
             <p className="hd-record-import__summary">
@@ -373,36 +429,24 @@ const ImportSteps = ({
               )}
             </p>
             {report.errorCount > 0 && (
-              <section
-                className="hd-record-import__errors"
-                aria-label={words.errors(count(report.errorCount))}
-              >
-                <h3 className="hd-record-import__heading">
-                  {words.errors(count(report.errorCount))}
-                </h3>
-                <ul className="hd-record-import__list">
-                  {problemsOf(report)
-                    .slice(0, SHOWN_ERRORS)
-                    .map((problem) => (
-                      <li key={problem.key}>
-                        {words.errorRow(
-                          count(problem.row),
-                          problem.field === null
-                            ? null
-                            : labelOf(problem.field),
-                          problem.message
-                        )}
-                      </li>
-                    ))}
-                </ul>
-                {problemsOf(report).length > SHOWN_ERRORS && (
-                  <p className="hd-record-import__text">
-                    {words.moreErrors(
-                      count(problemsOf(report).length - SHOWN_ERRORS)
-                    )}
-                  </p>
+              <RowNotes
+                title={words.errors(count(report.errorCount))}
+                notes={problemsOf(report)}
+                tone="errors"
+                rowOf={sentenceOf}
+                moreOf={(rest) => words.moreErrors(count(rest))}
+              />
+            )}
+            {warnings.length > 0 && (
+              <RowNotes
+                title={words.warnings(
+                  count(new Set(warnings.map(({ row }) => row)).size)
                 )}
-              </section>
+                notes={warnings}
+                tone="warnings"
+                rowOf={sentenceOf}
+                moreOf={(rest) => words.moreErrors(count(rest))}
+              />
             )}
             {alike.length > 0 && (
               <ImportAlike
