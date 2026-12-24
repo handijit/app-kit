@@ -482,6 +482,20 @@ describe("useRecordCells", () => {
       );
     });
 
+    test("should offer only what its filters let through, and keep the name of a value they leave out", async () => {
+      const working = vi.fn(async () => [{ value: "p2", label: "Can" }]);
+      const refLabels = vi.fn(async () => new Map([["p1", "Ayşe Kaya"]]));
+      setup(["owner"], {
+        options: working,
+        refLabels,
+        refFilters: { owner: { active: true } },
+      });
+      await open("owner");
+      expect(working).toHaveBeenCalledWith("person", "", { active: true });
+      expect(screen.getByRole("combobox").textContent).toBe("Ayşe Kaya");
+      expect(screen.getByRole("option", { name: "Can" })).toBeTruthy();
+    });
+
     test("should name its value from the row, or read it, and never show an id", async () => {
       const none = vi.fn(async () => []);
       const refLabels = vi.fn(async () => new Map([["p1", "Ayşe Kaya"]]));

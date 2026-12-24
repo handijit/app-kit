@@ -42,6 +42,7 @@ import type {
   RecordPrintRequest,
 } from "./definition";
 import type { DraftStore } from "./drafts/draft-store";
+import type { RefFilters } from "./fields/ref-filters";
 import type { FieldRenderer } from "./fields/record-field";
 import { isFinal } from "./final";
 import { displayValue, inRecordCurrency } from "./fields/values";
@@ -79,6 +80,8 @@ type RecordScreenProps = {
   files?: RecordFiles;
   /** The choices of the `ref` fields and filters. */
   options?: RefOptions;
+  /** 8.21: which records the references offer, by field key (`{ owner: { active: true } }`). */
+  refFilters?: RefFilters;
   /** The names of the records the `ref` fields point at, for rows that do not carry them. */
   refLabels?: RefLabels;
   /** Tells the list that rows changed elsewhere (another window, a sync); returns the unsubscribe. */
@@ -197,6 +200,7 @@ const RecordScreenContent = ({
   invoke,
   files = {},
   options,
+  refFilters,
   refLabels,
   subscribe,
   revision,
@@ -661,6 +665,7 @@ const RecordScreenContent = ({
       terms={terms}
       client={client}
       options={options}
+      refFilters={refFilters}
       refDisplay={refDisplay}
       {...(refLabels === undefined ? {} : { refLabels })}
       row={row}
@@ -748,6 +753,7 @@ const RecordScreenContent = ({
                 isTrash={isTrash}
                 isReadOnly={isReadOnly}
                 options={options}
+                refFilters={refFilters}
                 fields={canWrite ? (definition.bulk?.update ?? []) : []}
                 onUpdate={updateRows}
                 onPrint={

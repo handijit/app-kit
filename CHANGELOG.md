@@ -18,6 +18,11 @@ Takes `@handijitcom/data` 2.19.0 and `@handijitcom/ui` 4.25.0.
 - `EditableGrid`: Ctrl+D (⌘D) takes the cell above, read as if it were typed. `onAddRows(count)` (`DocumentEditor
 onAddLines`) adds the rows a longer paste needs; the rest of the paste is written as they come. Without it the grid
   says how many pasted lines found no row; they were dropped without a word.
+- `refFilters`: which records a reference offers, in a form and in a list's cell alike. `EngineProvider refFilters={{
+"crm.visit-plan": { owner: { active: true } } }}` says it once for every form and cell of a record;
+  `useProgramRecordCells`, `ProgramRecordDialog` and `RecordListSettings` take their own over it. A table field's column
+  is `lines.product`. The filters are those of the referenced record's list. A value held already keeps its name when it
+  no longer fits (someone who left); a key that is no reference throws.
 - `RecordPage stagesAt="beside"`: the stages as one thin line under the actions.
 
 ### Changed

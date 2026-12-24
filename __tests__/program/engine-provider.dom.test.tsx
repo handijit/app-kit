@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import {
   DayStart,
+  EngineProvider,
   PRINTOUT_TEXTS,
   PrintoutProvider,
   ProgramRecordDialog,
@@ -13,11 +14,13 @@ import {
 } from "../../lib/program-react";
 import type { Engine, Printouts } from "../../lib/program-react";
 import { ReadOnlyProvider, useNavigation, useOpen } from "../../lib/react";
-import { product } from "../records/support/products";
+import { product, term } from "../records/support/products";
 import { violationsInBothThemes } from "../support/dom";
 import {
   press,
+  PROFILE,
   programWith,
+  RECORDS,
   refusal,
   renderEngine,
   renderProgram,
@@ -393,6 +396,54 @@ describe("ProgramRecordDialog", () => {
     expect(program.inputs("party.supplier:list")).toContainEqual(
       expect.objectContaining({ search: "riz", limit: 20 })
     );
+  });
+
+  test.each([
+    ["the engine's filters", undefined, { active: true }],
+    ["its own over them", { supplier: { city: "Rize" } }, { city: "Rize" }],
+  ])("should offer the records of %s", async (_, own, filters) => {
+    const program = programWith(answers);
+    renderEngine(
+      program,
+      <EngineProvider
+        profile={PROFILE}
+        terms={term}
+        records={RECORDS}
+        refFilters={{ products: { supplier: { active: true } } }}
+      >
+        <ProgramRecordDialog
+          record="product"
+          row={product("p1", { name: "Çay", supplier: "s1" })}
+          title="Çay"
+          fields={["name", "supplier"]}
+          refFilters={own}
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+        />
+      </EngineProvider>
+    );
+    await searchIn(screen.getByLabelText(/Tedarikçi/), "riz");
+    expect(program.inputs("party.supplier:list")).toContainEqual(
+      expect.objectContaining({ search: "riz", filters })
+    );
+  });
+
+  test("should refuse a filter of a field that is no reference", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(() =>
+      renderEngine(
+        programWith({}),
+        <ProgramRecordDialog
+          record="product"
+          title="x"
+          fields={["name"]}
+          refFilters={{ name: { active: true } }}
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+        />
+      )
+    ).toThrow('"name" is not a reference of "product"');
+    vi.restoreAllMocks();
   });
 
   test("should open over a reference that is gone", async () => {

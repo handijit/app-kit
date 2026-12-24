@@ -15,6 +15,8 @@ import type { ReactElement, ReactNode } from "react";
 import type { RefOption, RefOptions } from "../client";
 import type { FieldDef, TextRef } from "../definition";
 import { useRecordTexts } from "../texts";
+import { filteredOptions } from "./ref-filters";
+import type { RefFilters } from "./ref-filters";
 import { RefListPicker } from "./ref-list-picker";
 import { RowsEditor } from "./rows-editor";
 import { useRefSearch } from "./use-ref-search";
@@ -49,6 +51,8 @@ type RecordFieldProps = {
   displays?: Readonly<Record<string, string>>;
   /** The choices of a `ref` field. */
   options?: RefOptions;
+  /** 8.21: which records the references offer, by field key (`{ owner: { active: true } }`). */
+  refFilters?: RefFilters;
   /** Read-only for this form (the Trash, the read-only mode). */
   isReadOnly?: boolean;
 };
@@ -96,7 +100,7 @@ const RefControl = ({
     props.field.record,
     props.value,
     props.display,
-    props.options,
+    filteredOptions(props.options, props.refFilters, props.name),
     words.nameLoading
   );
   // The first choices are there when the list opens.
@@ -280,7 +284,7 @@ const controlOf = (
           record={field.record}
           value={Array.isArray(value) ? (value as string[]) : []}
           onChange={onChange}
-          search={props.options}
+          search={filteredOptions(props.options, props.refFilters, name)}
           names={props.displays}
           label={props.label}
           control={control}
@@ -302,6 +306,7 @@ const controlOf = (
           isReadOnly={isReadOnly}
           names={props.displays}
           options={props.options}
+          refFilters={props.refFilters}
           cell={controlOf}
         />
       );

@@ -484,12 +484,14 @@ describe("RecordFormDialog", () => {
         initial: { parts: [{ part: "p1", count: 2 }] },
         options,
         refLabels,
+        refFilters: { "parts.part": { active: true } },
       })
     );
     await flush();
     await flush();
     expect(refLabels).toHaveBeenCalledWith("supplier", ["p1"]);
-    expect(options).toHaveBeenCalledWith("supplier", "");
+    // Once for the row's column: only the records its filter lets through are offered.
+    expect(options.mock.calls).toEqual([["supplier", "", { active: true }]]);
     expect(screen.getAllByText("Boya 6.0").length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain("p1");
   });

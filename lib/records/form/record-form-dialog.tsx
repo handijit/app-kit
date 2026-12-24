@@ -7,6 +7,7 @@ import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { isRefusal, rowOf } from "../client";
 import type { RecordRow, RefOptions } from "../client";
+import type { RefFilters } from "../fields/ref-filters";
 import type {
   AnyRecordDefinition,
   FieldDef,
@@ -95,6 +96,8 @@ type RecordFormDialogProps = {
   spans?: Readonly<Record<string, FormGridSpan>>;
   /** The choices of `ref` fields. */
   options?: RefOptions;
+  /** 8.21: which records the references offer, by field key (`{ owner: { active: true } }`). */
+  refFilters?: RefFilters;
   /** The program's own editors of some fields. */
   renderField?: Readonly<Record<string, FieldRenderer>>;
   /** A `ref` field's display text in the row; default main's `<field>__display`. */
@@ -144,6 +147,7 @@ const RecordFormDialog = ({
   size,
   spans = {},
   options,
+  refFilters,
   renderField = {},
   refDisplay = ownDisplay,
   refLabels,
@@ -326,6 +330,7 @@ const RecordFormDialog = ({
                 displays={refNames.displays(key)}
                 resolve={terms.label}
                 options={options}
+                refFilters={refFilters}
                 isReadOnly={field.readOnly === true}
                 render={renderField[key]}
               />

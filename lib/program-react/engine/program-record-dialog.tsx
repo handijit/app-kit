@@ -19,6 +19,7 @@ type ProgramRecordDialogProps = Pick<
   | "spans"
   | "renderField"
   | "refDisplay"
+  | "refFilters"
   | "testId"
 > & {
   /** The record: its definition's id or its channels' base (`party.account`). */
@@ -41,9 +42,10 @@ const ProgramRecordDialog = ({
   row = null,
   submitLabel = "Kaydet",
   testId = `record-dialog-${record}`,
+  refFilters,
   ...form
 }: ProgramRecordDialogProps): ReactElement => {
-  const parts = useRecordParts(record);
+  const parts = useRecordParts(record, refFilters);
   return (
     <RecordFormDialog
       isOpen

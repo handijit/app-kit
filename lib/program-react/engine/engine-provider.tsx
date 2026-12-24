@@ -1,6 +1,7 @@
 import type { ProgramClient } from "@handijitcom/app-kit";
 import type {
   AnyRecordDefinition,
+  RefFilters,
   TermLookup,
 } from "@handijitcom/app-kit/records";
 import { recordChannelNames } from "@handijitcom/engine-kit";
@@ -19,24 +20,34 @@ type EngineSource<Profile extends ProgramProfile> = {
   readonly terms: TermLookup;
   /** The engine's record definitions, for its lists, dialogs and imports. */
   readonly records: readonly AnyRecordDefinition[];
+  /**
+   * 8.21: which records the references offer, by record (its id or its channels' base) and field:
+   * `{ "crm.visit-plan": { owner: { active: true } } }`. One place for every form and every cell of
+   * the record, so the two never offer different ones.
+   */
+  readonly refFilters?: Readonly<Record<string, RefFilters>>;
 };
 
 /** What every screen of an engine reaches. */
-type Engine<Profile extends ProgramProfile = ProgramProfile> =
-  EngineSource<Profile> &
-    Printouts & {
-      readonly client: ProgramClient;
-      /** An operation's value; a refusal throws `ProgramRefusalError`. */
-      readonly call: <T>(channel: string, input?: unknown) => Promise<T>;
-      /** A word of the engine as the sector says it ("İş emri", "Araç"). */
-      readonly term: (key: string) => string;
-      /** The same word inside a sentence ("iş emri", "aracı"). */
-      readonly lower: (key: string) => string;
-      /** Whether the program has a module (its profile's, fixed at build time). */
-      readonly has: (module: Profile["modules"][number]) => boolean;
-      /** A record's definition by its id or its channels' base (`party.account`). */
-      readonly recordOf: (record: string) => AnyRecordDefinition | undefined;
-    };
+type Engine<Profile extends ProgramProfile = ProgramProfile> = Omit<
+  EngineSource<Profile>,
+  "refFilters"
+> &
+  Printouts & {
+    /** The filters of a record's references (`refFilters`), however the record is named. */
+    readonly refFiltersOf: (record: string) => RefFilters | undefined;
+    readonly client: ProgramClient;
+    /** An operation's value; a refusal throws `ProgramRefusalError`. */
+    readonly call: <T>(channel: string, input?: unknown) => Promise<T>;
+    /** A word of the engine as the sector says it ("İş emri", "Araç"). */
+    readonly term: (key: string) => string;
+    /** The same word inside a sentence ("iş emri", "aracı"). */
+    readonly lower: (key: string) => string;
+    /** Whether the program has a module (its profile's, fixed at build time). */
+    readonly has: (module: Profile["modules"][number]) => boolean;
+    /** A record's definition by its id or its channels' base (`party.account`). */
+    readonly recordOf: (record: string) => AnyRecordDefinition | undefined;
+  };
 
 const EngineContext = createContext<Engine | null>(null);
 
@@ -49,12 +60,18 @@ const Provider = <Profile extends ProgramProfile>({
   profile,
   terms,
   records,
+  refFilters,
   children,
 }: EngineSource<Profile> & { children: ReactNode }): ReactElement => {
   const client = useProgramClient();
   const printouts = usePrintouts();
   const value = useMemo((): Engine<Profile> => {
     const term = (key: string): string => terms(key) ?? key;
+    const recordOf = (record: string): AnyRecordDefinition | undefined =>
+      records.find(
+        (definition) =>
+          definition.id === record || baseOf(definition) === record
+      );
     return {
       profile,
       terms,
@@ -65,13 +82,15 @@ const Provider = <Profile extends ProgramProfile>({
       term,
       lower: (key) => term(key).toLocaleLowerCase("tr-TR"),
       has: (module) => profile.modules.includes(module),
-      recordOf: (record) =>
-        records.find(
-          (definition) =>
-            definition.id === record || baseOf(definition) === record
-        ),
+      recordOf,
+      refFiltersOf: (record) => {
+        const definition = recordOf(record);
+        return definition === undefined
+          ? undefined
+          : (refFilters?.[definition.id] ?? refFilters?.[baseOf(definition)]);
+      },
     };
-  }, [client, printouts, profile, records, terms]);
+  }, [client, printouts, profile, records, refFilters, terms]);
   return (
     <EngineContext.Provider value={value as unknown as Engine}>
       {children}
@@ -82,8 +101,8 @@ const Provider = <Profile extends ProgramProfile>({
 /**
  * An engine's screens under app-kit's `ProgramFrame` (7.2): the program's client, the sector's
  * words, the profile's modules, the record definitions and the printouts, one place for each. An
- * engine with more to share (its own words, its hooks) wraps this one. Keep `terms` and `records`
- * stable (module constants, `useMemo`).
+ * engine with more to share (its own words, its hooks) wraps this one. Keep `terms`, `records`
+ * and `refFilters` stable (module constants, `useMemo`).
  */
 const EngineProvider = <Profile extends ProgramProfile>({
   children,

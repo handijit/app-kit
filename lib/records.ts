@@ -76,4 +76,5 @@ export {
   RecordTextsProvider,
   useRecordTexts,
 } from "./records/texts";
+export type { RefFilter, RefFilters } from "./records/fields/ref-filters";
 export { titleOf } from "./records/title";

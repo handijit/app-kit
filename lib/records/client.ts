@@ -32,7 +32,9 @@ type RefOption = { value: string; label: string; description?: string };
 /** The rows of the record a `ref` field names that match what was typed (`record` is its definition's id). */
 type RefOptions = (
   record: string,
-  search: string
+  search: string,
+  /** 8.21: the field's own filters (`refFilters`), as the referenced record's list takes them. */
+  filters?: Readonly<Record<string, unknown>>
 ) => Promise<readonly RefOption[]>;
 
 /** A spreadsheet main read for an import: the header row and the data rows as they cross IPC. */

@@ -46,7 +46,7 @@ type ListedRow = Readonly<Record<string, unknown>> & { readonly id: string };
 
 type RecordListSettingsProps<Row extends ListedRow> = Pick<
   ProgramRecordDialogProps,
-  "fields" | "omitted" | "initial" | "spans" | "renderField"
+  "fields" | "omitted" | "initial" | "spans" | "renderField" | "refFilters"
 > & {
   /** The record: its definition's id or its channels' base (`workorder.type`). */
   record: string;
@@ -116,7 +116,10 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
     page.reload();
     onChanged?.();
   };
-  const cells = useProgramRecordCells<Row>(record, { onChanged: changed });
+  const cells = useProgramRecordCells<Row>(record, {
+    onChanged: changed,
+    ...(form.refFilters === undefined ? {} : { refFilters: form.refFilters }),
+  });
   const { client, terms } = useRecordParts(record);
   const texts = useRecordTexts().remove;
   const isRemoving = useRef(false);

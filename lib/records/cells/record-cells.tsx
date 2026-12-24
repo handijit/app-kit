@@ -19,6 +19,8 @@ import type {
   FieldDef,
   RecordClient,
 } from "../definition";
+import { filteredOptions } from "../fields/ref-filters";
+import type { RefFilters } from "../fields/ref-filters";
 import { useRefSearch } from "../fields/use-ref-search";
 import {
   digitsOf,
@@ -54,6 +56,8 @@ type RecordCellsOptions = {
   client: Pick<RecordClient, "get" | "save">;
   /** The choices of `ref` fields. */
   options?: RefOptions;
+  /** 8.21: which records the references offer, by field key (`{ owner: { active: true } }`). */
+  refFilters?: RefFilters;
   /** The names of the records `ref` fields point at. */
   refLabels?: RefLabels;
   /**
@@ -150,6 +154,7 @@ const useRecordCells = <Row extends CellRow = CellRow>({
   terms,
   client,
   options,
+  refFilters,
   refLabels,
   canWrite = true,
   onChanged,
@@ -314,7 +319,9 @@ const useRecordCells = <Row extends CellRow = CellRow>({
                   field={field}
                   draw={searchCell<Row>}
                   slot={slot}
-                  options={options}
+                  options={
+                    filteredOptions(options, refFilters, key) as RefOptions
+                  }
                   refLabels={refLabels}
                   onSave={save}
                 />

@@ -13,6 +13,8 @@ import { PlusLg, Trash } from "react-bootstrap-icons";
 import type { RefOptions } from "../client";
 import type { FieldDef, TextRef } from "../definition";
 import { useRecordTexts } from "../texts";
+import { filteredOptions } from "./ref-filters";
+import type { RefFilters } from "./ref-filters";
 import { emptyRow, MAX_ROWS, rowsProblems } from "./values";
 import type { RowsField, RowsRow } from "./values";
 
@@ -51,6 +53,8 @@ type RowsEditorProps = {
   names?: Readonly<Record<string, string>>;
   /** The choices of a reference column. */
   options?: RefOptions;
+  /** Which records a column offers, by `<field>.<column>`. */
+  refFilters?: RefFilters | undefined;
   cell: CellControl;
 };
 
@@ -88,6 +92,7 @@ const RowsEditor = ({
   isReadOnly,
   names = {},
   options,
+  refFilters,
   cell,
 }: RowsEditorProps): ReactElement => {
   const texts = useRecordTexts();
@@ -218,7 +223,11 @@ const RowsEditor = ({
                             resolve,
                             isReadOnly,
                             display: names[row[column] as string],
-                            options,
+                            options: filteredOptions(
+                              options,
+                              refFilters,
+                              `${name}.${column}`
+                            ),
                           },
                           cellControl
                         )

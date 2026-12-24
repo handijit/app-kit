@@ -12,6 +12,7 @@ import { flushSync } from "react-dom";
 
 import { isRefusal, rowOf } from "../client";
 import type { RecordRow, RefOptions } from "../client";
+import type { RefFilters } from "../fields/ref-filters";
 import type {
   FieldDef,
   RecordClient,
@@ -51,6 +52,8 @@ type RecordFormProps = {
   client: Pick<RecordClient, "save" | "get" | "restore">;
   /** The choices of the form's `ref` fields. */
   options?: RefOptions;
+  /** 8.21: which records the references offer, by field key (`{ owner: { active: true } }`). */
+  refFilters?: RefFilters;
   /** The record to edit; null writes a new one. */
   row: RecordRow | null;
   onSaved: (saved: SavedRecord) => void;
@@ -95,6 +98,7 @@ const RecordForm = ({
   terms,
   client,
   options,
+  refFilters,
   row,
   onSaved,
   onRestored,
@@ -470,6 +474,7 @@ const RecordForm = ({
                 displays={refNames.displays(key)}
                 resolve={terms.label}
                 options={options}
+                refFilters={refFilters}
                 isReadOnly={locked || field.readOnly === true}
                 render={renderField[key]}
               />

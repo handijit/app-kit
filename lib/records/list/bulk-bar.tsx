@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import type { RefOptions } from "../client";
+import type { RefFilters } from "../fields/ref-filters";
 import type { FieldDef, AnyRecordDefinition } from "../definition";
 import { RecordField } from "../fields/record-field";
 import { fieldProblem } from "../fields/values";
@@ -18,6 +19,8 @@ type BulkBarProps = {
   isTrash: boolean;
   isReadOnly: boolean;
   options?: RefOptions;
+  /** 8.21: which records the references offer, by field key (`{ owner: { active: true } }`). */
+  refFilters?: RefFilters;
   /** The fields "Alanı güncelle" offers (the definition's `bulk.update`); none hides it. */
   fields: readonly string[];
   onUpdate: (field: string, value: unknown) => Promise<void>;
@@ -41,6 +44,7 @@ const BulkBar = ({
   isTrash,
   isReadOnly,
   options,
+  refFilters,
   fields,
   onUpdate,
   onPrint,
@@ -186,6 +190,7 @@ const BulkBar = ({
             error={problem}
             resolve={terms.label}
             options={options}
+            refFilters={refFilters}
           />
         )}
       </Modal>
