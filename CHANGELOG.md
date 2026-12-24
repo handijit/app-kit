@@ -30,6 +30,9 @@ onAddLines`) adds the rows a longer paste needs; the rest of the paste is writte
 - `more` of `RecordFormDialog`, `ProgramRecordDialog` and `RecordListSettings`: the fields seldom asked stand in a closed
   "Diğer bilgiler" under the others, which opens by itself when one of them has a problem. `hints` says a field's own
   line in one form; `useVatRateHint()` is a card's: "Boş bırakılırsa %20, Firma ayarından."
+- `NewRecordPage`: a new record on one screen (TASARIM §3, `yeni-kayit`): the needed fields, `more` in a closed "Diğer
+  bilgiler" that opens when `hasMoreProblem`, `summary` (a total) at the foot beside the one button. A `Wizard` of one
+  step draws no "Adım 1 / 1"; `Wizard footerNote` is the last step's middle of the foot.
 - `RecordPage stagesAt="beside"`: the stages as one thin line under the actions.
 - The words a screen reader says for a `Timeline`'s events are Turkish in every program.
 

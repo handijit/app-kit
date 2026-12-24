@@ -244,6 +244,8 @@ export {
   SALES_KEYS,
   SalesRegister,
 } from "./react/patterns/sales-register/sales-register";
+export type { NewRecordPageProps } from "./react/patterns/new-record/new-record-page";
+export { NewRecordPage } from "./react/patterns/new-record/new-record-page";
 export type { WizardProps, WizardStep } from "./react/patterns/wizard/wizard";
 export { Wizard, WIZARD_KEYS } from "./react/patterns/wizard/wizard";
 export type { HasOpenDialogOptions } from "./react/platform/has-open-dialog";

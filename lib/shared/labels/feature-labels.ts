@@ -114,6 +114,8 @@ type FeatureLabels = {
     /** The wizard's foot: the name of the step after this one (2.0). */
     nextStep: (name: string) => string;
     optional: string;
+    /** A new record's closed section (8.21). */
+    more: string;
   };
   dashboard: { label: string; refresh: string };
   /** Records that look like the one being written (7.2). */
@@ -328,6 +330,7 @@ const DEFAULT_FEATURE_LABELS: FeatureLabels = {
     step: (index, count) => `Adım ${index} / ${count}`,
     nextStep: (name) => `Sonraki adım: ${name}`,
     optional: "isteğe bağlı",
+    more: "Diğer bilgiler",
   },
   dashboard: { label: "Pano", refresh: "Yenile" },
   duplicates: {

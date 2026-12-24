@@ -151,6 +151,7 @@ const REACT = [
   "ListPage",
   "MoreRows",
   "NavigationProvider",
+  "NewRecordPage",
   "OwnSettingsSectionsContext",
   "PHOTO_TAGS",
   "Page",

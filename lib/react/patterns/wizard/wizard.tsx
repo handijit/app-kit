@@ -84,6 +84,8 @@ type WizardProps = {
    * finish is greyed with the reason while the program is read-only. Default true.
    */
   isWrite?: boolean;
+  /** 8.21: what the last step's foot says in the middle (a total). */
+  footerNote?: ReactNode;
   testId?: string;
 };
 
@@ -148,6 +150,7 @@ const Wizard = ({
   onRetry,
   isDirty = false,
   isWrite = true,
+  footerNote,
   testId,
 }: WizardProps): ReactElement => {
   const { labels, locale } = useAppKit();
@@ -304,56 +307,59 @@ const Wizard = ({
       */}
       {isInShell && <ShellBar title={title} actions={cancelButton} />}
       <div className="hd-wizard" data-testid={testId} onKeyDown={onKeyDown}>
-        <ol className="hd-wizard__steps" aria-label={words.steps}>
-          {steps.map((item, position) => {
-            const state =
-              position < index
-                ? "done"
-                : position === index
-                  ? "current"
-                  : "next";
-            const content = (
-              <>
-                <span className="hd-wizard__mark" aria-hidden="true">
-                  {state === "done" ? <Check2 /> : position + 1}
-                </span>
-                <span className="hd-wizard__step-text">
-                  <span className="hd-wizard__count">
-                    {words.step(
-                      (position + 1).toLocaleString(locale),
-                      steps.length.toLocaleString(locale)
-                    )}
+        {/* One step is no list of steps: "Adım 1 / 1" says nothing. */}
+        {steps.length > 1 && (
+          <ol className="hd-wizard__steps" aria-label={words.steps}>
+            {steps.map((item, position) => {
+              const state =
+                position < index
+                  ? "done"
+                  : position === index
+                    ? "current"
+                    : "next";
+              const content = (
+                <>
+                  <span className="hd-wizard__mark" aria-hidden="true">
+                    {state === "done" ? <Check2 /> : position + 1}
                   </span>
-                  <span className="hd-wizard__step-name">
-                    {item.isOptional === true
-                      ? `${item.label} (${words.optional})`
-                      : item.label}
+                  <span className="hd-wizard__step-text">
+                    <span className="hd-wizard__count">
+                      {words.step(
+                        (position + 1).toLocaleString(locale),
+                        steps.length.toLocaleString(locale)
+                      )}
+                    </span>
+                    <span className="hd-wizard__step-name">
+                      {item.isOptional === true
+                        ? `${item.label} (${words.optional})`
+                        : item.label}
+                    </span>
                   </span>
-                </span>
-              </>
-            );
-            return (
-              <li
-                key={item.id}
-                className="hd-wizard__step"
-                data-state={state}
-                aria-current={state === "current" ? "step" : undefined}
-              >
-                {state === "done" && canJump ? (
-                  <button
-                    type="button"
-                    className="hd-wizard__step-button"
-                    onClick={() => go(position)}
-                  >
-                    {content}
-                  </button>
-                ) : (
-                  <span className="hd-wizard__step-button">{content}</span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+                </>
+              );
+              return (
+                <li
+                  key={item.id}
+                  className="hd-wizard__step"
+                  data-state={state}
+                  aria-current={state === "current" ? "step" : undefined}
+                >
+                  {state === "done" && canJump ? (
+                    <button
+                      type="button"
+                      className="hd-wizard__step-button"
+                      onClick={() => go(position)}
+                    >
+                      {content}
+                    </button>
+                  ) : (
+                    <span className="hd-wizard__step-button">{content}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
         <section className="hd-wizard__card" aria-labelledby={headingId}>
           {/* 8.16: the step's name is read in the steps above; the card's own is for a screen reader. */}
           <h2 id={headingId} className="hd-visually-hidden">
@@ -399,7 +405,9 @@ const Wizard = ({
               )}
             </span>
             <span className="hd-wizard__next">
-              {nextStep === undefined ? "" : words.nextStep(nextStep.label)}
+              {nextStep === undefined
+                ? footerNote
+                : words.nextStep(nextStep.label)}
             </span>
             <WriteButton
               type="button"
