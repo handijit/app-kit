@@ -49,6 +49,12 @@ export type {
   ScaledFormatOptions,
   TimeZoneOptions,
 } from "./shared/format/create-format";
+export {
+  companyVatRate,
+  isVatRate,
+  VAT_RATE_MAX,
+  VAT_RATE_SETTING,
+} from "./shared/vat-rate";
 export { isDevelopment } from "./shared/platform/is-development";
 export { createFormat } from "./shared/format/create-format";
 export {

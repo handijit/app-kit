@@ -16,6 +16,7 @@ import {
   SAMPLE_TEXTS,
   SampleSettings,
   useCompanySettings,
+  useCompanyVatRate,
   DOCUMENT_CHOICE_CHANNELS,
   DOCUMENT_CHOICE_TEXTS,
   useDocumentChoiceSettings,
@@ -182,6 +183,119 @@ describe("useCompanySettings", () => {
     expect(program.inputs("core.company.save")[1]).toEqual(
       expect.objectContaining({ version: 5 })
     );
+  });
+
+  describe("KDV oranı", () => {
+    const KEY = "company.vat_rate";
+    const LABEL = /^KDV oranı/;
+    const withRate = (value: unknown, version: number | null = null) => ({
+      "core.settings.get": { [KEY]: { value, version } },
+      "core.company.save": { ...COMPANY, version: 5 },
+    });
+    const saves = (program: { inputs: (channel: string) => unknown[] }) => [
+      program.inputs("core.settings.save"),
+      program.inputs("core.company.save").length,
+    ];
+
+    test("should show the program's rate and save another alone, over the version read", async () => {
+      let version = 0;
+      const program = await setup({
+        ...withRate(2000),
+        "core.settings.save": () => (version += 1),
+      });
+      expect(valueOf(LABEL)).toBe("20");
+      expect(state()).toBe("clean");
+      expect(await violationsInBothThemes()).toEqual([]);
+      type(LABEL, "10");
+      expect(state()).toBe("dirty");
+      await press("Kaydet");
+      expect(state()).toBe("clean");
+      type(LABEL, "0");
+      await press("Kaydet");
+      expect(saves(program)).toEqual([
+        [
+          { key: KEY, value: 1000 },
+          { key: KEY, value: 0, version: 1 },
+        ],
+        0,
+      ]);
+      expect(screen.getAllByText("Firma bilgileri kaydedildi.")).toBeTruthy();
+    });
+
+    test("should save it with the details when both changed", async () => {
+      const program = await setup({
+        ...withRate(0, 3),
+        "core.settings.save": 4,
+      });
+      expect(valueOf(LABEL)).toBe("0");
+      type(LABEL, "1");
+      type(/Firma adı/, "Yeni");
+      await press("Kaydet");
+      expect(saves(program)).toEqual([
+        [{ key: KEY, value: 100, version: 3 }],
+        1,
+      ]);
+    });
+
+    test("should not take an empty rate for %0", async () => {
+      const program = await setup(withRate(2000));
+      type(LABEL, "");
+      await press("Kaydet");
+      expect(
+        screen.getByText("KDV oranını yazın. KDV yoksa 0 yazın.")
+      ).toBeTruthy();
+      expect(saves(program)).toEqual([[], 0]);
+    });
+
+    test("should keep what was typed over another window's change, then save over it", async () => {
+      let version = 1;
+      const program = await setup({
+        "core.settings.get": () => ({ [KEY]: { value: 2000, version } }),
+        "core.settings.save": (input: unknown) =>
+          (input as { version: number }).version === version
+            ? version + 1
+            : CONFLICT,
+      });
+      version = 2;
+      type(LABEL, "8");
+      await press("Kaydet");
+      await settle();
+      expect(valueOf(LABEL)).toBe("8");
+      expect(state()).toBe("dirty");
+      await press("Kaydet");
+      expect(program.inputs("core.settings.save").at(-1)).toEqual({
+        key: KEY,
+        value: 800,
+        version: 2,
+      });
+      expect(state()).toBe("clean");
+    });
+
+    test.each([
+      ["gives no rate", { [KEY]: { value: null, version: null } }],
+      [
+        "has no settings",
+        {
+          ...refusal("Bu işlem bu programda yok.", [], "FORBIDDEN"),
+          details: { reason: "channelUnknown" },
+        },
+      ],
+    ])("should not be there when the engine %s", async (_, answer) => {
+      await setup({ "core.settings.get": answer });
+      expect(valueOf(/Firma adı/)).toBe("Yılmaz Ltd.");
+      expect(screen.queryByLabelText(LABEL)).toBeNull();
+    });
+
+    test("should say so when it cannot be read", async () => {
+      await setup({ "core.settings.get": refusal("Okunamadı.") });
+      expect(screen.getByText("Okunamadı.")).toBeTruthy();
+    });
+
+    test("should be there for a page to show", async () => {
+      const Shown = (): ReactElement => <p>{String(useCompanyVatRate())}</p>;
+      renderProgram(programWith(withRate(1000)), <Shown />);
+      expect(await screen.findByText("1000")).toBeTruthy();
+    });
   });
 
   test("should start empty in a new file and need the name", async () => {
@@ -1068,7 +1182,10 @@ describe("RecordListSettings", () => {
   test("should say why a removed row does not come back", async () => {
     await setup(
       {
-        "products:remove": { ok: true, row: { ...product("p1", {}), version: 8 } },
+        "products:remove": {
+          ok: true,
+          row: { ...product("p1", {}), version: 8 },
+        },
         "products:restore": refusal("Bu kod artık başka bir üründe."),
       },
       { canRemove: true }

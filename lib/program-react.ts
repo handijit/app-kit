@@ -81,6 +81,7 @@ export type {
 } from "./program-react/forms/use-form-save";
 export { useFormSave } from "./program-react/forms/use-form-save";
 export { sayError } from "./program-react/say-error";
+export { useCompanyVatRate } from "./program-react/settings/vat-rate";
 export type { NumberSetting } from "./program-react/settings/number-settings";
 export { useNumberSettings } from "./program-react/settings/number-settings";
 export type {

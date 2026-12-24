@@ -23,6 +23,10 @@ onAddLines`) adds the rows a longer paste needs; the rest of the paste is writte
   `useProgramRecordCells`, `ProgramRecordDialog` and `RecordListSettings` take their own over it. A table field's column
   is `lines.product`. The filters are those of the referenced record's list. A value held already keeps its name when it
   no longer fits (someone who left); a key that is no reference throws.
+- Ayarlar › Firma › "KDV oranı": one rate for every line whose card and group have none, filled in with the program's own
+  until the user writes another; %0 is a rate. The engine gives the program's rate as the default of `VAT_RATE_SETTING`
+  in its `createSettingStore` and reads it with `companyVatRate(settings)` when a line is written; a page shows it with
+  `useCompanyVatRate()`. Without a default the field is not there.
 - `RecordPage stagesAt="beside"`: the stages as one thin line under the actions.
 
 ### Changed

@@ -1,4 +1,4 @@
-import { ProgramRefusalError } from "@handijitcom/app-kit";
+import { ProgramRefusalError, VAT_RATE_MAX } from "@handijitcom/app-kit";
 import { PatternState } from "@handijitcom/app-kit/react";
 import { COMPANY_CHANNELS } from "@handijitcom/engine-kit";
 import type { CompanyDetails } from "@handijitcom/engine-kit";
@@ -8,6 +8,7 @@ import {
   FormGrid,
   FormGridItem,
   Input,
+  PercentInput,
   toast,
 } from "@handijitcom/ui";
 import { useState } from "react";
@@ -20,6 +21,8 @@ import { useProgramClient } from "../program-context";
 import { sayError } from "../say-error";
 import { useLoad } from "../use-load";
 import type { SettingsSectionState } from "./use-settings-form";
+import { readVatRate, saveVatRate } from "./vat-rate";
+import type { VatRateEntry } from "./vat-rate";
 
 type CompanyField = Exclude<keyof CompanyDetails, "version">;
 type CompanyForm = Readonly<Record<CompanyField, string>>;
@@ -38,6 +41,10 @@ const COMPANY_SETTINGS_TEXTS = Object.freeze({
   postal_code: "Posta kodu",
   first_name: "Sahibin adı",
   last_name: "Sahibin soyadı",
+  vat_rate: "KDV oranı",
+  vatHint:
+    "Kartında ya da grubunda ayrı oran olmayan ürün ve hizmetlerde kullanılır. Değiştirirseniz yeni kayıtlarda geçerli olur.",
+  vatRequired: "KDV oranını yazın. KDV yoksa 0 yazın.",
   nameRequired: "Firma adını yazın.",
   saved: "Firma bilgileri kaydedildi.",
 });
@@ -80,7 +87,8 @@ const formOf = (company: CompanyDetails | null): CompanyForm =>
  * Ayarlar › Firma, the same in every program (7.2, ORTAK §15): the company and its logo that head
  * every printout, over engine-kit's company channels. Spread into the page's section:
  * `{ id: "company", ...useCompanySettings() }`. A refusal (a tax number that does
- * not check) stands under its field.
+ * not check) stands under its field. "KDV oranı" (8.21) is there when the engine gives a default for
+ * `VAT_RATE_SETTING`, filled in with it until the user writes another.
  */
 const useCompanySettings = ({
   channels,
@@ -106,18 +114,75 @@ const useCompanySettings = ({
       ? own
       : { answer: load.data, stored: load.data, form: formOf(load.data) };
   const { stored, form } = edit;
+  const vat = useLoad(() => readVatRate(client), []);
+  const [ownVat, setOwnVat] = useState<{
+    readonly answer: VatRateEntry | null;
+    readonly stored: VatRateEntry | null;
+    readonly rate: number | null;
+  } | null>(null);
+  const vatEdit =
+    ownVat !== null && ownVat.answer === vat.data
+      ? ownVat
+      : { answer: vat.data, stored: vat.data, rate: vat.data?.value ?? null };
+  const isVatChanged = vatEdit.rate !== (vatEdit.stored?.value ?? null);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const [isSaving, setSaving] = useState(false);
   const before = formOf(stored);
-  const isReady = !load.isLoading && load.error === null;
+  const loadError = load.error ?? vat.error;
+  const isLoading = load.isLoading || vat.isLoading;
+  const isReady = !isLoading && loadError === null;
+  const isChanged = FIELDS.some(([field]) => form[field] !== before[field]);
+  /** Saves the rate over the version read; one saved elsewhere meanwhile is asked for once more. */
+  const saveRate = async (rate: number): Promise<void> => {
+    try {
+      const stored = await saveVatRate(
+        client,
+        rate,
+        vatEdit.stored?.version ?? null
+      );
+      flushSync(() => {
+        setOwnVat((now) => ({
+          answer: vatEdit.answer,
+          stored,
+          // What was typed while it was saving stays.
+          rate: now !== null && now.rate !== rate ? now.rate : rate,
+        }));
+      });
+    } catch (error) {
+      if (
+        error instanceof ProgramRefusalError &&
+        (error.code === "VERSION_CONFLICT" ||
+          error.fields.some(({ field }) => field === "version"))
+      )
+        setOwnVat({
+          ...vatEdit,
+          stored: await readVatRate(client).catch(() => vatEdit.stored),
+        });
+      throw error;
+    }
+  };
   const save = async (): Promise<void> => {
-    if (form.name.trim() === "") {
-      setErrors({ name: words.nameRequired });
+    const missing = {
+      ...(form.name.trim() === "" ? { name: words.nameRequired } : {}),
+      ...(vatEdit.stored !== null && vatEdit.rate === null
+        ? { vat_rate: words.vatRequired }
+        : {}),
+    };
+    if (Object.keys(missing).length > 0) {
+      setErrors(missing);
       return;
     }
     setErrors({});
     setSaving(true);
     try {
+      if (isVatChanged) {
+        await saveRate(vatEdit.rate as number);
+        if (!isChanged && stored !== null) {
+          flushSync(() => setSaving(false));
+          toast.success(words.saved);
+          return;
+        }
+      }
       const saved = await client.run<CompanyRow>(names.save, {
         ...(stored === null ? {} : { version: stored.version }),
         ...Object.fromEntries(
@@ -157,14 +222,17 @@ const useCompanySettings = ({
   };
   const isOwner = form.tax_number.replace(/\s/g, "").length === 11;
   return {
-    isDirty: isReady && FIELDS.some(([field]) => form[field] !== before[field]),
+    isDirty: isReady && (isChanged || isVatChanged),
     isSaving,
     onSave: save,
     content: (
       <PatternState
-        isLoading={load.isLoading}
-        error={load.error}
-        onRetry={load.reload}
+        isLoading={isLoading}
+        error={loadError}
+        onRetry={() => {
+          load.reload();
+          vat.reload();
+        }}
       >
         <FormGrid>
           {FIELDS.filter(
@@ -196,6 +264,25 @@ const useCompanySettings = ({
               </Field>
             </FormGridItem>
           ))}
+          {vatEdit.stored !== null && (
+            <FormGridItem span={6}>
+              <Field
+                label={words.vat_rate}
+                isRequired
+                hint={words.vatHint}
+                error={errors["vat_rate"]}
+              >
+                {(props) => (
+                  <PercentInput
+                    {...props}
+                    value={vatEdit.rate}
+                    max={VAT_RATE_MAX}
+                    onChange={(rate) => setOwnVat({ ...vatEdit, rate })}
+                  />
+                )}
+              </Field>
+            </FormGridItem>
+          )}
           <FormGridItem span={12}>
             {/* Printed only (ORTAK §15): its own save, at once; not part of this form. */}
             <CompanyLogoSettings />
