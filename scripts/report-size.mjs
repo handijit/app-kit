@@ -33,13 +33,15 @@ const BUDGETS = {
   // 7.7: the program's own shortcuts in the frame (25.02 kB measured).
   // 8.14: the further windows of a program (31.87 kB measured).
   // 8.19: Ctrl+N in the frame (38.15 kB measured).
-  "build/program-react.mjs": 40_000,
+  // 8.21: a list's "Sil", the company's VAT rate, the forms kept closed (41.46 kB measured).
+  "build/program-react.mjs": 42_000,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).
   // 7.2: the payment lines, the signature and the month timeline (11.41 kB measured).
   // 8.13: the payments two by two, over 8.12.2's month on a low window (12.95 kB measured).
-  "build/styles.css": 13_500,
+  // 8.21: the new record's one screen, the stages beside the actions (13.63 kB measured).
+  "build/styles.css": 13_900,
   // 8.6: the import's table and the rows editor's own scroll (1.40 kB measured).
   "build/records.css": 1_550,
 };
