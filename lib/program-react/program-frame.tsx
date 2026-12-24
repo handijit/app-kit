@@ -17,7 +17,14 @@ import {
   useLicense,
 } from "@handijitcom/license/react";
 import { toast, ToastHub } from "@handijitcom/ui";
-import { Fragment, useContext, useEffect, useMemo, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import {
@@ -37,6 +44,7 @@ import {
   useHasUnsavedWork,
   useNavigation,
   useProgramShortcuts,
+  useRefusedRoutes,
   WindowBack,
 } from "@handijitcom/app-kit/react";
 import type {
@@ -86,6 +94,13 @@ type ProgramFrameProps<Route extends RouteLike> = {
    * Ctrl+N is not a key of its own.
    */
   newRecordKey?: boolean;
+  /**
+   * The screens that are a form from the start (`new-receipt`), whose buttons are `WriteButton`s.
+   * While the program is read-only no way opens one: a key, a help article's link, a notice's
+   * button or a search hit says why, in the greyed button's words, and the open screen stays. One
+   * already open stays, to be read; a guided tour shows it. Keep it stable (a module function).
+   */
+  isWriteRoute?: (route: Route) => boolean;
   /** The global search in the top bar. */
   search?: ReactNode;
   /** The help panel's articles (TASARIM section 11); none: no Yardım. */
@@ -148,26 +163,62 @@ const NEW_RECORD_KEY = Object.freeze({
 });
 const NO_NEW_RECORD = "Bu ekranda yeni kayıt yok";
 
-/** The program's keys with Ctrl+N; `lockedText`: why nothing is written now, null when it can be. */
-const withNewRecordKey = (
-  shortcuts: readonly ProgramShortcut[],
-  lockedText: () => string | null
-): readonly ProgramShortcut[] => {
+type Say = (text: string | null) => void;
+
+/** Says why a key or a link did nothing; asked again and again, it says it once. */
+const createSay = (): Say => {
   let notice: number | undefined;
-  return [
-    {
-      ...NEW_RECORD_KEY,
-      run: () => {
-        const outcome = pressNewRecord();
-        // Pressed again and again, it says it once.
-        if (notice !== undefined) toast.dismiss(notice);
-        notice = undefined;
-        const text = outcome === "none" ? NO_NEW_RECORD : lockedText();
-        if (outcome !== "pressed" && text !== null) notice = toast.info(text);
+  return (text) => {
+    if (notice !== undefined) toast.dismiss(notice);
+    notice = text === null ? undefined : toast.info(text);
+  };
+};
+
+/** The program's keys, a writing one locked by `lockedText`: why nothing is written now, or null. */
+const lockWrites = (
+  shortcuts: readonly ProgramShortcut[],
+  lockedText: string | null,
+  say: Say
+): readonly ProgramShortcut[] =>
+  lockedText === null
+    ? shortcuts
+    : shortcuts.map((shortcut) =>
+        shortcut.writes === true
+          ? { ...shortcut, run: () => say(lockedText) }
+          : shortcut
+      );
+
+/** Ctrl+N of the frame: it presses the open screen's own button, or says why it does not. */
+const newRecordShortcut = (
+  lockedText: string | null,
+  say: Say
+): ProgramShortcut => ({
+  ...NEW_RECORD_KEY,
+  run: () => {
+    const outcome = pressNewRecord();
+    if (outcome === "pressed") say(null);
+    else say(outcome === "none" ? NO_NEW_RECORD : lockedText);
+  },
+});
+
+/** Keeps the forms closed while the program is read-only; `isOff`: a tour is showing one. */
+const useLockedForms = <Route extends RouteLike>(
+  isWriteRoute: ((route: Route) => boolean) | undefined,
+  lockedText: string | null,
+  say: Say,
+  isOff = false
+): void => {
+  useRefusedRoutes<Route>(
+    useCallback(
+      (route) => {
+        if (isOff || lockedText === null || isWriteRoute?.(route) !== true)
+          return false;
+        say(lockedText);
+        return true;
       },
-    },
-    ...shortcuts,
-  ];
+      [isOff, isWriteRoute, lockedText, say]
+    )
+  );
 };
 
 type InnerProps<Route extends RouteLike> = Omit<
@@ -237,6 +288,7 @@ const Inner = <Route extends RouteLike>({
   settings,
   shortcuts: ownShortcuts = NO_SHORTCUTS,
   newRecordKey = false,
+  isWriteRoute,
   search,
   help,
   helpScreenOf,
@@ -255,13 +307,15 @@ const Inner = <Route extends RouteLike>({
   const { labels } = useAppKit();
   const readOnly = readOnlyNoticeOf(license);
   const lockedText = readOnly?.tooltip ?? null;
+  const [say] = useState(createSay);
   const shortcuts = useMemo(
-    () =>
-      newRecordKey
-        ? withNewRecordKey(ownShortcuts, () => lockedText)
-        : ownShortcuts,
-    [lockedText, newRecordKey, ownShortcuts]
+    () => [
+      ...(newRecordKey ? [newRecordShortcut(lockedText, say)] : []),
+      ...lockWrites(ownShortcuts, lockedText, say),
+    ],
+    [lockedText, newRecordKey, ownShortcuts, say]
   );
+  useLockedForms(isWriteRoute, lockedText, say, tourId !== null);
   useProgramShortcuts(shortcuts);
   return (
     <ReadOnlyProvider notice={readOnly}>
@@ -346,12 +400,18 @@ const windowRouteOf = <Route extends RouteLike>(
 
 /** A further window's screen (8.14): read-only with the license, as the program's own is. */
 const WindowScreen = <Route extends RouteLike>({
+  isWriteRoute,
   children,
-}: Pick<ProgramFrameProps<Route>, "children">): ReactElement => {
+}: Pick<
+  ProgramFrameProps<Route>,
+  "children" | "isWriteRoute"
+>): ReactElement => {
   const { route } = useNavigation<Route>();
-  const license = useLicense();
+  const readOnly = readOnlyNoticeOf(useLicense());
+  const [say] = useState(createSay);
+  useLockedForms(isWriteRoute, readOnly?.tooltip ?? null, say);
   return (
-    <ReadOnlyProvider notice={readOnlyNoticeOf(license)}>
+    <ReadOnlyProvider notice={readOnly}>
       <main className="hd-program-window">
         <LicenseBanner />
         <WindowBack />
@@ -412,7 +472,13 @@ const ProgramFrame = <Route extends RouteLike>({
       <AppKitProvider {...(labels === undefined ? {} : { labels })}>
         <ProgramStateProvider client={client} listen={listen}>
           <NavigationProvider<Route> initial={windowRoute}>
-            <WindowScreen<Route>>{props.children}</WindowScreen>
+            <WindowScreen<Route>
+              {...(props.isWriteRoute === undefined
+                ? {}
+                : { isWriteRoute: props.isWriteRoute })}
+            >
+              {props.children}
+            </WindowScreen>
           </NavigationProvider>
         </ProgramStateProvider>
         <UnsavedWorkGuard />

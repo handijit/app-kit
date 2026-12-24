@@ -36,6 +36,10 @@ onAddLines`) adds the rows a longer paste needs; the rest of the paste is writte
 - An import's preview lists what goes in otherwise than the file says it (`warnings`: a rounded number, a value left
   out); only what kept a row out was shown.
 - `RecordPage stagesAt="beside"`: the stages as one thin line under the actions.
+- `ProgramFrame isWriteRoute`: the screens that are a form from the start. While the program is read-only no way opens
+  one (a key, a help article's link, a notice's button, a search hit): why is said in the greyed button's words and the
+  open screen stays. A program's own key that opens a form in a window is marked `writes: true`. `useRefusedRoutes` is
+  the navigation's part of it. They opened a form nothing could be saved from.
 - The words a screen reader says for a `Timeline`'s events are Turkish in every program.
 
 ### Changed

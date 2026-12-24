@@ -9,7 +9,14 @@ import { SHELL_KEYS } from "./shell-keys";
  * is a function key or has Ctrl, ⌘ or Alt (a plain key is typed there), and never behind an open
  * dialog; a screen that takes the same key itself comes first.
  */
-type ProgramShortcut = KeyBinding & Omit<ShortcutAction, "shortcut">;
+type ProgramShortcut = KeyBinding &
+  Omit<ShortcutAction, "shortcut"> & {
+    /**
+     * It opens a form or writes (Yeni rezervasyon, Kapıdan gelen): while the program is read-only
+     * the key says why, in the greyed button's words, and does nothing else.
+     */
+    writes?: boolean;
+  };
 
 /** The keys the frame itself takes, beside `SHELL_KEYS`: the help, and the sections by number. */
 const FRAME_KEYS: readonly KeyBinding[] = [

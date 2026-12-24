@@ -83,6 +83,7 @@ import {
   RecordPage,
   SettingsPage,
   useAppKit,
+  useNavigation,
   useReadOnly,
   useUnsavedWork,
   WriteButton,
@@ -501,6 +502,123 @@ describe("ProgramFrame", () => {
         /program\.new-record, own\.new/
       );
       quiet.mockRestore();
+    });
+  });
+
+  describe("a read-only program opens no form (8.21)", () => {
+    afterEach(() => act(() => toast.clear()));
+    const WHY = "Yalnız okunur.";
+    const isForm = (route: Route): boolean => route.view === "new-receipt";
+
+    const Screen = ({ route }: { route: Route }): ReactElement => {
+      const { navigate } = useNavigation<Route>();
+      return (
+        <div data-testid="screen">
+          <p>{`ekran ${route.view}`}</p>
+          <button onClick={() => navigate({ view: "new-receipt" })}>
+            bildirimden aç
+          </button>
+          <button onClick={() => navigate({ view: "orders" })}>liste</button>
+        </div>
+      );
+    };
+    const walkIn = vi.fn();
+    const frame = (
+      props: Partial<Parameters<typeof ProgramFrame<Route>>[0]> = {}
+    ): ReactElement => (
+      <ProgramFrame<Route>
+        name="Han Dijit Referans"
+        glyph="bookmarked-page"
+        bridge={bridge()}
+        initial={{ view: "today" }}
+        items={items}
+        isWriteRoute={isForm}
+        shortcuts={[
+          {
+            id: "walk-in",
+            shortcut: "F3",
+            label: "Kapıdan gelen",
+            run: walkIn,
+            writes: true,
+          },
+          { id: "till", shortcut: "F4", label: "Kasa", run: walkIn },
+        ]}
+        help={[
+          {
+            id: "receipt",
+            title: "Mal kabul",
+            summary: "Gelen malı yazın.",
+            body: "",
+            route: { view: "new-receipt" },
+          },
+        ]}
+        {...props}
+      >
+        {(route) => <Screen route={route} />}
+      </ProgramFrame>
+    );
+
+    test("should say why, once, and keep the open screen", async () => {
+      mocks.state.value = { status: "expired" };
+      walkIn.mockClear();
+      render(frame());
+      await screen.findByText("ekran today");
+      fireEvent.click(screen.getByText("bildirimden aç"));
+      fireEvent.click(screen.getByText("bildirimden aç"));
+      fireEvent.keyDown(document.body, { key: "F3" });
+      await waitFor(() => expect(screen.getAllByText(WHY)).toHaveLength(1));
+      expect(screen.getByText("ekran today")).toBeTruthy();
+      expect(walkIn).not.toHaveBeenCalled();
+      // What writes nothing goes on as it did.
+      fireEvent.keyDown(document.body, { key: "F4" });
+      expect(walkIn).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByText("liste"));
+      expect(screen.getByText("ekran orders")).toBeTruthy();
+      // A help article's link is one of the ways.
+      fireEvent.click(screen.getAllByText("Yardım")[0] as HTMLElement);
+      fireEvent.click(await screen.findByText("Mal kabul"));
+      fireEvent.click(await screen.findByText("Bu ekrana git"));
+      expect(screen.getByText("ekran orders")).toBeTruthy();
+    });
+
+    test("should open them while the program is written in, and keep one that is open", async () => {
+      mocks.state.value = { status: "active" };
+      walkIn.mockClear();
+      const { rerender } = render(frame());
+      await screen.findByText("ekran today");
+      fireEvent.keyDown(document.body, { key: "F3" });
+      expect(walkIn).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByText("bildirimden aç"));
+      expect(screen.getByText("ekran new-receipt")).toBeTruthy();
+      mocks.state.value = { status: "expired" };
+      rerender(frame());
+      expect(screen.getByText("ekran new-receipt")).toBeTruthy();
+      expect(screen.queryByText(WHY)).toBeNull();
+    });
+
+    test("should let a guided tour show the form", async () => {
+      mocks.state.value = { status: "expired" };
+      render(
+        frame({
+          bridge: { ...bridge(), invoke: vi.fn(async () => []) as never },
+          tours: [
+            {
+              id: "receipt",
+              title: "Mal kabul turu",
+              steps: [
+                {
+                  title: "Form",
+                  text: "Gelen mal burada yazılır.",
+                  route: { view: "new-receipt" },
+                },
+              ],
+            } as never,
+          ],
+        })
+      );
+      fireEvent.click(await screen.findByText("Turu başlat"));
+      expect(await screen.findByText("ekran new-receipt")).toBeTruthy();
+      expect(screen.queryByText(WHY)).toBeNull();
     });
   });
 

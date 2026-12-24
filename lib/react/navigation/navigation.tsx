@@ -5,13 +5,17 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import type { ReactElement, ReactNode } from "react";
 
-import { armEarlyInput } from "../early-input/early-input-store";
+import {
+  armEarlyInput,
+  releaseEarlyInput,
+} from "../early-input/early-input-store";
 import { useEarlyInput } from "../early-input/use-early-input";
 import { useUnsavedWork } from "../unsaved-work/unsaved-work";
 
@@ -68,6 +72,8 @@ type Pending<Route extends RouteLike> = {
 /** The context's value: the public navigation and which guard stopped the pending move. */
 type InternalNavigation = Navigation<RouteLike> & {
   pendingBlocker: (() => boolean) | null;
+  /** Sets which routes are not opened now (`useRefusedRoutes`); null: every route opens. */
+  setRefusal: (refuses: ((route: RouteLike) => boolean) | null) => void;
 };
 
 const NavigationContext = createContext<InternalNavigation | null>(null);
@@ -87,6 +93,7 @@ const NavigationProvider = <Route extends RouteLike>({
   const [pending, setPending] = useState<Pending<Route> | null>(null);
   const pendingRef = useRef<Pending<Route> | null>(null);
   const blockers = useRef(new Set<() => boolean>());
+  const refusal = useRef<((route: RouteLike) => boolean) | null>(null);
   const options = useRef({ maxDepth, isSame });
   useEffect(() => {
     options.current = { maxDepth, isSame };
@@ -115,8 +122,18 @@ const NavigationProvider = <Route extends RouteLike>({
   );
 
   const navigate = useCallback(
-    (route: Route) => attempt({ kind: "navigate", route }),
+    (route: Route) => {
+      // The open screen stays as it is, and what is typed reaches it.
+      if (refusal.current?.(route) === true) releaseEarlyInput();
+      else attempt({ kind: "navigate", route });
+    },
     [attempt]
+  );
+  const setRefusal = useCallback<InternalNavigation["setRefusal"]>(
+    (refuses) => {
+      refusal.current = refuses;
+    },
+    []
   );
   const replace = useCallback(
     (route: Route) => apply({ kind: "replace", route }),
@@ -159,6 +176,7 @@ const NavigationProvider = <Route extends RouteLike>({
       proceed,
       stay,
       addBlocker,
+      setRefusal,
     }),
     [
       route,
@@ -170,6 +188,7 @@ const NavigationProvider = <Route extends RouteLike>({
       proceed,
       stay,
       addBlocker,
+      setRefusal,
     ]
   );
   return (
@@ -245,6 +264,21 @@ const useOptionalLeaveGuard = (
   };
 };
 
+/**
+ * While mounted, `navigate` does not open a route `refuses` returns true for: whatever asked (a
+ * key, a help article's link, a notice's button, a search hit), the open screen stays. `refuses`
+ * says why to the user. The latest one is asked, at the move itself.
+ */
+const useRefusedRoutes = <Route extends RouteLike>(
+  refuses: (route: Route) => boolean
+): void => {
+  const { setRefusal } = useNavigation() as InternalNavigation;
+  useLayoutEffect(() => {
+    setRefusal(refuses as (route: RouteLike) => boolean);
+    return () => setRefusal(null);
+  }, [refuses, setRefusal]);
+};
+
 /** The provider and hooks typed for a program's own `Route` union. */
 type TypedNavigation<Route extends RouteLike> = {
   NavigationProvider: (props: NavigationProviderProps<Route>) => ReactElement;
@@ -318,4 +352,5 @@ export {
   useNavigation,
   useOptionalLeaveGuard,
   useOptionalNavigation,
+  useRefusedRoutes,
 };
