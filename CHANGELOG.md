@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.19.3] - 2026-12-24
+
+### Fixed
+
+- A `ListPage`'s counted tabs no longer move the first time a list is opened on a computer: every counted tab has
+  room for five digits from the start, whatever its count comes to. The number of digits a count last had is not kept
+  on the computer any more. A tab that says a larger `countDigits` keeps that.
+
 ## [8.19.2] - 2026-12-24
 
 ### Fixed

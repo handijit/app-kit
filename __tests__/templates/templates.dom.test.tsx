@@ -295,8 +295,12 @@ describe("ListPage", () => {
     expect(drawn()).toEqual(["Açık", "Tümü", "Kurallar"]);
   });
 
-  test("a tab keeps the room of the digits its count had at the last opening", () => {
-    const open = (count: number | null): void => {
+  test("a counted tab has the same room before its count comes and after, of 1, 3 or 5 digits", () => {
+    const rooms = (
+      count: number | null,
+      more: { countDigits?: number } = {}
+    ): string[] => {
+      cleanup();
       renderUi(
         <AppKitProvider>
           <ListPage
@@ -308,7 +312,8 @@ describe("ListPage", () => {
                   label: "Borçlu",
                   count: count === null ? null : 7,
                 },
-                { id: "all", label: "Tümü", count },
+                { id: "all", label: "Tümü", count, ...more },
+                { id: "rules", label: "Kurallar" },
               ],
               activeId: "all",
               onChange: vi.fn(),
@@ -321,49 +326,26 @@ describe("ListPage", () => {
           </ListPage>
         </AppKitProvider>
       );
-    };
-    const rooms = (): string[] =>
-      screen
-        .getAllByRole("tab")
-        .map((tab) =>
-          (
-            tab.querySelector("[class*=slot]") as HTMLElement
-          ).style.getPropertyValue("--ui-status-tab-digits")
-        );
-    const reopened = (count: number | null): void => {
-      cleanup();
-      open(count);
-    };
-    open(null);
-    expect(rooms()).toEqual(["", ""]);
-    reopened(1340);
-    // The next opening: the room is there, the number is not.
-    reopened(null);
-    expect(rooms()).toEqual(["", "4"]);
-    expect(screen.getAllByRole("tab")[1]?.textContent).toBe("Tümü");
-    // Only digits are kept, no count.
-    expect(localStorage.getItem("hd-tab-digits")).not.toContain("1340");
-
-    reopened(12);
-    reopened(null);
-    expect(rooms()).toEqual(["", ""]);
-
-    // What cannot be read or written leaves ui's own room.
-    for (const text of ["{", "null", "3"]) {
-      localStorage.setItem("hd-tab-digits", text);
-      reopened(null);
-      expect(rooms()).toEqual(["", ""]);
-    }
-    const full = vi
-      .spyOn(Storage.prototype, "setItem")
-      .mockImplementation(() => {
-        throw new Error("full");
+      return screen.getAllByRole("tab").map((tab) => {
+        const slot = tab.querySelector<HTMLElement>("[class*=slot]");
+        return slot === null
+          ? "none"
+          : slot.style.getPropertyValue("--ui-status-tab-digits");
       });
-    reopened(500);
-    full.mockRestore();
-    reopened(null);
-    expect(rooms()).toEqual(["", ""]);
-    localStorage.clear();
+    };
+    // The very first opening on a computer: the room is there, the number is not.
+    expect(rooms(null)).toEqual(["5", "5", "none"]);
+    expect(screen.getAllByRole("tab")[1]?.textContent).toBe("Tümü");
+    for (const count of [7, 340, 50_000]) {
+      expect(rooms(count)).toEqual(["5", "5", "none"]);
+      expect(screen.getAllByRole("tab")[1]?.textContent).toBe(
+        `Tümü${String(count)}`
+      );
+    }
+    // A list that is known to hold more says so.
+    expect(rooms(null, { countDigits: 7 })).toEqual(["5", "7", "none"]);
+    // Nothing is kept on the computer for it.
+    expect(localStorage.length).toBe(0);
   });
 
   test.each([
