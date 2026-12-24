@@ -6,6 +6,11 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Ayarlar › Görünüm: going to another section within a second of choosing a text size no longer scrolls back. The
+  page holds the pressed button only until the person's next press, wheel or key.
+
 ## [8.18.1] - 2026-12-24
 
 ### Fixed

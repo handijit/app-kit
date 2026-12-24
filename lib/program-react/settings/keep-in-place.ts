@@ -1,3 +1,6 @@
+/** What a person does next: from then on the page is theirs to move. */
+const NEXT_MOVES = ["pointerdown", "wheel", "keydown"] as const;
+
 /** How long a page may take to settle in its new size. */
 const SETTLE_MS = 1_000;
 
@@ -21,7 +24,7 @@ const scrollerOf = (element: Element): Element => {
 
 /**
  * Holds an element where it is in the window while the page changes size around it, so the button just
- * pressed stays under the pointer. Call it before the change.
+ * pressed stays under the pointer; the person's next press, wheel or key lets go. Call it before the change.
  */
 const keepInPlace = (element: Element): void => {
   const before = placeOf(element);
@@ -34,11 +37,18 @@ const keepInPlace = (element: Element): void => {
   watcher.observe(document.documentElement);
   watcher.observe(element);
   window.addEventListener("resize", hold);
-  setTimeout(() => {
-    hold();
+  const letGo = (): void => {
+    clearTimeout(settled);
     watcher.disconnect();
     window.removeEventListener("resize", hold);
+    for (const move of NEXT_MOVES)
+      window.removeEventListener(move, letGo, true);
+  };
+  const settled = setTimeout(() => {
+    hold();
+    letGo();
   }, SETTLE_MS);
+  for (const move of NEXT_MOVES) window.addEventListener(move, letGo, true);
 };
 
 export { keepInPlace, SETTLE_MS };

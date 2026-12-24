@@ -140,6 +140,27 @@ describe("the pressed size stays where it is", () => {
     expect(scroller.scrollTop).toBe(100);
     scroller.scrollTop = 0;
   });
+
+  test.each(["pointerdown", "wheel", "keydown"])(
+    "sentinel: lets go at the person's next %s: the section they went to stays where it is",
+    (move) => {
+      vi.useFakeTimers();
+      render(<button type="button">Büyük</button>);
+      const button = screen.getByRole("button");
+      const scroller = document.documentElement;
+      let top = 200;
+      vi.spyOn(button, "getBoundingClientRect").mockImplementation(
+        () => ({ top: top - scroller.scrollTop }) as DOMRect
+      );
+      scroller.scrollTop = 0;
+      keepInPlace(button);
+      fireEvent(button, new Event(move, { bubbles: true }));
+      top = 900;
+      fireEvent(window, new Event("resize"));
+      vi.advanceTimersByTime(SETTLE_MS);
+      expect(scroller.scrollTop).toBe(0);
+    }
+  );
 });
 
 describe("Tüm verileri sil", () => {
