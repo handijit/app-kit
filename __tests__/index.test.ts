@@ -248,6 +248,7 @@ const REACT = [
   "useOptionalNavigation",
   "useProgramShortcuts",
   "useReadOnly",
+  "useRefusedRoutes",
   "useReleaseEarlyInput",
   "useShortcuts",
   "useUnsavedWork",
