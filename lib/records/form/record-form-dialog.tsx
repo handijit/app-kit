@@ -359,14 +359,16 @@ const RecordFormDialog = ({
         {shown.filter((key) => !more.includes(key)).map(drawn)}
         {closed.length > 0 && (
           <FormGridItem span={12}>
-            <Disclosure
-              variant="plain"
-              summary={words.more}
-              isOpen={isMoreOpen}
-              onOpenChange={setMoreOpen}
-            >
-              <FormGrid>{closed.map(drawn)}</FormGrid>
-            </Disclosure>
+            <div className="hd-new-record__more">
+              <Disclosure
+                variant="plain"
+                summary={words.more}
+                isOpen={isMoreOpen}
+                onOpenChange={setMoreOpen}
+              >
+                <FormGrid>{closed.map(drawn)}</FormGrid>
+              </Disclosure>
+            </div>
           </FormGridItem>
         )}
       </FormGrid>

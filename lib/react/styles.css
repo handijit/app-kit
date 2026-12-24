@@ -2761,21 +2761,44 @@ button.hd-wizard__step-button {
   padding-top: var(--hd-space-4);
 }
 
+/* Scrolled to, it stands above the foot that sticks there. */
 .hd-wizard__problem {
   padding: 0 28px var(--hd-space-4);
+  scroll-margin-block-end: 5rem;
+}
+
+/* The closed section's own padding is outside the fields: its name and fields line up with them. */
+.hd-new-record__more {
+  margin-inline: calc(-1 * var(--hd-space-4));
 }
 
 .hd-wizard__footer {
   position: sticky;
   bottom: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: calc(var(--hd-space-2) + 2px);
   padding: var(--hd-space-4) 28px;
+  container-type: scroll-state;
+}
+
+/* Its ground: the card's corners at the card's end, square while it sticks and the card goes on. */
+.hd-wizard__footer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   border-top: 1px solid var(--hd-border);
   border-radius: 0 0 calc(var(--hd-radius-md) - 1px)
     calc(var(--hd-radius-md) - 1px);
   background: var(--hd-bg-raised);
+}
+
+@container scroll-state(stuck: bottom) {
+  .hd-wizard__footer::before {
+    border-radius: 0;
+  }
 }
 
 .hd-wizard__start {

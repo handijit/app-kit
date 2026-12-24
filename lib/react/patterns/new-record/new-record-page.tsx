@@ -68,14 +68,16 @@ const NewRecordPage = ({
             <>
               {children}
               {more !== undefined && (
-                <Disclosure
-                  variant="plain"
-                  summary={moreLabel ?? words.more}
-                  isOpen={isMoreOpen || hasMoreProblem}
-                  onOpenChange={setMoreOpen}
-                >
-                  {more}
-                </Disclosure>
+                <div className="hd-new-record__more">
+                  <Disclosure
+                    variant="plain"
+                    summary={moreLabel ?? words.more}
+                    isOpen={isMoreOpen || hasMoreProblem}
+                    onOpenChange={setMoreOpen}
+                  >
+                    {more}
+                  </Disclosure>
+                </div>
               )}
             </>
           ),
