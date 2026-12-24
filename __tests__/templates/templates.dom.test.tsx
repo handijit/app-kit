@@ -116,9 +116,49 @@ describe("HomePage", () => {
     expect(screen.getByText("12.450 TL")).toBeTruthy();
     expectNoRawKeys();
     expect(expectNoDeadButtons(document.body, spy)).toBe(
-      1 + 3 + 1 + 2 * HOME_LIST_LIMIT
+      1 + 3 + 1 + HOME_LIST_LIMIT
     );
     expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("a waiting row without a step of its own is opened by its title, one link and no second button", () => {
+    const open = vi.fn();
+    renderUi(
+      home(vi.fn(), { nextUp: [{ id: "x", title: "IE000038", onOpen: open }] })
+    );
+    const row = screen.getByText("IE000038").closest("li") as HTMLElement;
+    const link = within(row).getByRole("button");
+    expect(link.textContent).toBe("IE000038");
+    expect(link.hasAttribute("data-ui-record-link")).toBe(true);
+    // A button of the page's tab order: the browser presses it on Enter and Space.
+    expect(link.tagName).toBe("BUTTON");
+    link.focus();
+    expect(document.activeElement).toBe(link);
+    fireEvent.click(link);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  test("every waiting row can be opened: one with an empty title keeps its button", () => {
+    const open = vi.fn();
+    const step = vi.fn();
+    renderUi(
+      home(vi.fn(), {
+        nextUp: [
+          { id: "x", title: " ", meta: "Yanıt bekliyor", onOpen: open },
+          {
+            id: "y",
+            title: "IE000039",
+            onOpen: open,
+            action: { label: "Ara", onClick: step },
+          },
+        ],
+      })
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Aç" }));
+    fireEvent.click(screen.getByRole("button", { name: "IE000039" }));
+    expect(open).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    expect(step).toHaveBeenCalledTimes(1);
   });
 
   test("an empty list says what to do and offers it; without an action it says so alone", () => {

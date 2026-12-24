@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.20.1] - 2026-12-24
+
+### Fixed
+
+- `HomePage`: a waiting row without an `action` no longer has a second way to the same place, an "Aç" button. Its title
+  opens the record and looks like the link it is, by mouse and by keyboard. A row with an empty title keeps the button:
+  it has no link. **A guided tour or a test that points at that "Aç" now points at the row's title.**
+
 ## [8.20.0] - 2026-12-24
 
 ### Added

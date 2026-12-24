@@ -2339,22 +2339,12 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   border-top: 1px solid var(--hd-border);
 }
 
+/* ui's RecordLink, the row's largest text; its colour, hover and focus ring are the link's. */
 .hd-home__row-title {
   flex-shrink: 0;
   min-width: 104px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--hd-text);
-  font: inherit;
   font-size: var(--hd-type-title-5-size);
   font-weight: var(--hd-font-weight-semibold);
-  text-align: start;
-  cursor: pointer;
-}
-
-.hd-home__row-title:hover {
-  color: var(--hd-primary-text);
 }
 
 .hd-home__row-meta {

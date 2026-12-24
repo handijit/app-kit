@@ -63,7 +63,7 @@ type HomeListItem = {
   status?: { label: string; tone: StatusTone };
   /** Opens the record. */
   onOpen: () => void;
-  /** The row's own next step; without it the row's end is the way into the record. */
+  /** The row's own next step; without it the title alone is the way into the record (8.20.1). */
   action?: HomeAction;
 };
 
@@ -211,13 +211,14 @@ const HomePage = ({
               <ul className="hd-home__list">
                 {rows.map((item) => (
                   <li key={item.id} className="hd-home__row">
-                    <button
-                      type="button"
-                      className="hd-home__row-title"
-                      onClick={item.onOpen}
-                    >
-                      {item.title}
-                    </button>
+                    {item.title.trim() !== "" && (
+                      <RecordLink
+                        className="hd-home__row-title"
+                        onOpen={item.onOpen}
+                      >
+                        {item.title}
+                      </RecordLink>
+                    )}
                     {item.status !== undefined && (
                       <StatusBadge
                         tone={item.status.tone}
@@ -249,7 +250,8 @@ const HomePage = ({
                       ))}
                       {item.meta}
                     </span>
-                    {item.action === undefined ? (
+                    {/* A row with no name has no link: its button is the only way in. */}
+                    {item.action === undefined && item.title.trim() === "" && (
                       <Button
                         type="button"
                         variant={UIVariant.SECONDARY}
@@ -259,7 +261,8 @@ const HomePage = ({
                       >
                         {words.openRecord}
                       </Button>
-                    ) : (
+                    )}
+                    {item.action !== undefined && (
                       <WriteButton
                         type="button"
                         variant={UIVariant.SECONDARY}
