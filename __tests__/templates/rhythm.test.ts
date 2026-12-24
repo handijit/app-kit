@@ -23,6 +23,7 @@ const ruleOf = (selector: string): string => {
 };
 
 const STACKS = [
+  ".hd-wizard__fields",
   ".hd-tpl",
   ".hd-record__layout",
   ".hd-record__main",

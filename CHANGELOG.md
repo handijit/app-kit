@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.21.1] - 2026-12-25
+
+### Fixed
+
+- The blocks of a wizard's step and of a new record's page stand 16 px apart (`--app-rhythm`), as on every other page;
+  they stood 12 px apart.
+
 ## [8.21.0] - 2026-12-24
 
 Takes `@handijitcom/data` 2.19.0 and `@handijitcom/ui` 4.25.0.
