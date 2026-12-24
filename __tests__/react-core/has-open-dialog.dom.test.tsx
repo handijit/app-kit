@@ -50,6 +50,17 @@ describe("hasOpenDialog", () => {
     tour.remove();
   });
 
+  test("should be true while a native dialog of a program is open", () => {
+    const screen = document.createElement("dialog");
+    document.body.append(screen);
+    expect(hasOpenDialog()).toBe(false);
+    screen.showModal();
+    expect(hasOpenDialog()).toBe(true);
+    screen.close();
+    expect(hasOpenDialog()).toBe(false);
+    screen.remove();
+  });
+
   test("should be false for a non-modal dialog drawn outside ui", () => {
     const popover = appendDialog({ role: "dialog" });
     expect(hasOpenDialog()).toBe(false);

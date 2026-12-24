@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.19.2] - 2026-12-24
+
+### Fixed
+
+- The program's keys (Ctrl+N, Ctrl+K, Ctrl+1–9 …) wait behind a program's own whole screen drawn as a native
+  `<dialog>`, such as PDKS's Giriş ekranı: `hasOpenDialog` did not count it, so a form could open under it.
+
 ## [8.19.1] - 2026-12-24
 
 ### Fixed
