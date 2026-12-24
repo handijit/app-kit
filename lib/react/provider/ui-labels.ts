@@ -42,6 +42,13 @@ const APP_KIT_UI_LABELS: UiLabels = {
     unreadable: "Bu değer okunamadı; yeniden yazın.",
     removeRow: "Satırı kaldır",
   },
+  appliedFilters: {
+    title: "Süzgeç",
+    remove: (group, value) =>
+      `${group === "" ? value : `${group}: ${value}`} süzgecini kaldır`,
+    clearAll: "Süzgeçleri temizle",
+    more: (count) => `+${String(count)} süzgeç daha`,
+  },
   appShell: {
     skipToContent: "İçeriğe geç",
     navigation: "Bölümler",

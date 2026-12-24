@@ -265,6 +265,15 @@
   vertical-align: top;
 }
 
+/* The rows' own button: as wide as it is, at the table's edge. */
+.hd-record-rows__table th:not([data-kind]) {
+  width: 1%;
+}
+
+.hd-record-rows__table :is(th:not([data-kind]), td:not(:has(~ td))) {
+  padding-inline-end: 0;
+}
+
 .hd-record-rows__required {
   color: var(--hd-text-2);
   font-weight: normal;
