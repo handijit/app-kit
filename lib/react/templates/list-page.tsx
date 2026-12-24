@@ -19,6 +19,7 @@ import { PatternState } from "../patterns/pattern-state";
 import { ShellBar, useInShell } from "../shell/shell-bar";
 import { useAppKit } from "../provider/app-kit-provider";
 import { WriteButton } from "../read-only/write-button";
+import { isNewRecordAction } from "../keymap/new-record";
 import { isWriteAction, useWriteLock } from "../read-only/write-lock";
 import { hasUnsavedWork } from "../unsaved-work/unsaved-work";
 import {
@@ -38,6 +39,8 @@ type ListAction = {
    * Default true, but for a print action ("… yazdır", "PDF").
    */
   isWrite?: boolean;
+  /** 8.19: whether Ctrl+N presses it. Default: a label that begins with "Yeni". */
+  isNew?: boolean;
 };
 
 type ListSearch = {
@@ -170,6 +173,7 @@ const ListPage = ({
         variant={UIVariant.PRIMARY}
         size={UISize.MEDIUM}
         isWrite={isWriteAction(primaryAction)}
+        isNew={isNewRecordAction(primaryAction)}
         onClick={primaryAction.onClick}
       >
         {primaryAction.label}

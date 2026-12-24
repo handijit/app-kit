@@ -21,7 +21,8 @@ const BUDGETS = {
   // 8.12: 82.02 kB on the runner, whose gzip packs a little looser than a Mac's.
   // 8.13: useLanding, Mod+Enter that keeps the cell being typed in an EditableGrid (82.67 kB measured).
   // 8.14: a window's own Back (83.5 kB measured on GitHub).
-  "build/react.mjs": 85_600,
+  // 8.19: Ctrl+N presses the open screen's "Yeni …" button (85.90 kB measured).
+  "build/react.mjs": 88_500,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   "build/records.mjs": 42_400,
@@ -30,7 +31,8 @@ const BUDGETS = {
   // 7.2: the engine provider, printouts, messages, settings and the first start (17.34 kB measured).
   // 7.7: the program's own shortcuts in the frame (25.02 kB measured).
   // 8.14: the further windows of a program (31.87 kB measured).
-  "build/program-react.mjs": 38_000,
+  // 8.19: Ctrl+N in the frame (38.15 kB measured).
+  "build/program-react.mjs": 40_000,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).

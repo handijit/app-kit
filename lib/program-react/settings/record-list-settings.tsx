@@ -90,6 +90,7 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
   const add = (
     <WriteButton
       type="button"
+      isNew
       variant={isPagesTab ? UIVariant.PRIMARY : UIVariant.SECONDARY}
       onClick={() => setDialog({ row: null })}
     >

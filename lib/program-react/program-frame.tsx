@@ -16,7 +16,7 @@ import {
   LicenseGate,
   useLicense,
 } from "@handijitcom/license/react";
-import { ToastHub } from "@handijitcom/ui";
+import { toast, ToastHub } from "@handijitcom/ui";
 import { Fragment, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -29,6 +29,7 @@ import {
   TourOffer,
   NavigationProvider,
   OwnSettingsSectionsContext,
+  pressNewRecord,
   programShortcutConflicts,
   ReadOnlyProvider,
   UnsavedWorkGuard,
@@ -78,6 +79,13 @@ type ProgramFrameProps<Route extends RouteLike> = {
    * (`programShortcutConflicts`).
    */
   shortcuts?: readonly ProgramShortcut[];
+  /**
+   * 8.19: Ctrl+N presses the open screen's own "Yeni …" button: a template's main action whose label
+   * begins with "Yeni" or is marked `isNew`, a `RecordListSettings`' button, a `WriteButton isNew`. A
+   * screen without one says so; behind an open window the key does nothing. For a program whose
+   * Ctrl+N is not a key of its own.
+   */
+  newRecordKey?: boolean;
   /** The global search in the top bar. */
   search?: ReactNode;
   /** The help panel's articles (TASARIM section 11); none: no Yardım. */
@@ -126,8 +134,41 @@ const OWN_SETTINGS = Object.freeze([
   { id: "display" as const, content: <TextSizeSettings /> },
 ]);
 
+const NO_SHORTCUTS: readonly ProgramShortcut[] = Object.freeze([]);
+
 /** The first start's tour offer (4.4): set once it is answered, so it shows once. */
 const TOUR_OFFER_SEEN = "tour-offer";
+
+/** Ctrl+N, as the program's other keys are kept and listed. */
+const NEW_RECORD_KEY = Object.freeze({
+  id: "program.new-record",
+  shortcut: "Mod+N",
+  label: "Açık ekranda yeni kayıt",
+  group: "Program",
+});
+const NO_NEW_RECORD = "Bu ekranda yeni kayıt yok";
+
+/** The program's keys with Ctrl+N; `lockedText`: why nothing is written now, null when it can be. */
+const withNewRecordKey = (
+  shortcuts: readonly ProgramShortcut[],
+  lockedText: () => string | null
+): readonly ProgramShortcut[] => {
+  let notice: number | undefined;
+  return [
+    {
+      ...NEW_RECORD_KEY,
+      run: () => {
+        const outcome = pressNewRecord();
+        // Pressed again and again, it says it once.
+        if (notice !== undefined) toast.dismiss(notice);
+        notice = undefined;
+        const text = outcome === "none" ? NO_NEW_RECORD : lockedText();
+        if (outcome !== "pressed" && text !== null) notice = toast.info(text);
+      },
+    },
+    ...shortcuts,
+  ];
+};
 
 type InnerProps<Route extends RouteLike> = Omit<
   ProgramFrameProps<Route>,
@@ -194,7 +235,8 @@ const Inner = <Route extends RouteLike>({
   glyph,
   items,
   settings,
-  shortcuts = [],
+  shortcuts: ownShortcuts = NO_SHORTCUTS,
+  newRecordKey = false,
   search,
   help,
   helpScreenOf,
@@ -211,9 +253,18 @@ const Inner = <Route extends RouteLike>({
   const offered = tours.find((tour) => tour.id === (offerTour ?? tours[0]?.id));
   const helpScreen = helpScreenOf?.(navigation.route);
   const { labels } = useAppKit();
+  const readOnly = readOnlyNoticeOf(license);
+  const lockedText = readOnly?.tooltip ?? null;
+  const shortcuts = useMemo(
+    () =>
+      newRecordKey
+        ? withNewRecordKey(ownShortcuts, () => lockedText)
+        : ownShortcuts,
+    [lockedText, newRecordKey, ownShortcuts]
+  );
   useProgramShortcuts(shortcuts);
   return (
-    <ReadOnlyProvider notice={readOnlyNoticeOf(license)}>
+    <ReadOnlyProvider notice={readOnly}>
       <AppShell<Route>
         brand={{
           name,
@@ -338,8 +389,12 @@ const ProgramFrame = <Route extends RouteLike>({
   const updater = useMemo(() => createAskingUpdater(), []);
   // Before anything loads, so the program's first run or test meets it.
   const conflicts = useMemo(
-    () => programShortcutConflicts(props.shortcuts ?? []),
-    [props.shortcuts]
+    () =>
+      programShortcutConflicts([
+        ...(props.newRecordKey === true ? [NEW_RECORD_KEY] : []),
+        ...(props.shortcuts ?? []),
+      ]),
+    [props.newRecordKey, props.shortcuts]
   );
   if (conflicts.length > 0)
     throw new TypeError(

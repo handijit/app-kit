@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.19.0] - 2026-12-24
+
+### Added
+
+- **Ctrl+N presses the open screen's own "Yeni …" button** (`ProgramFrame newRecordKey`; off by default, so a program
+  whose Ctrl+N is a key of its own keeps it). It presses the first one in reading order that can be pressed, a
+  record's open tab before its next step: the main action of a `ListPage` or `HomePage` and a `RecordPage`'s next step
+  whose label begins with "Yeni" (or that say `isNew`), the button of a `RecordListSettings`, a `WriteButton isNew`. A
+  screen without one says "Bu ekranda yeni kayıt yok"; in a read-only program the key says why. Behind an open window
+  it does nothing, so a form opens once. Yardım lists it. A program of its own frame has `pressNewRecord` from
+  `/react`.
+
 ## [8.18.2] - 2026-12-24
 
 ### Fixed

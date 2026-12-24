@@ -11,6 +11,7 @@ import type { CSSProperties, ReactElement, ReactNode } from "react";
 import { ChevronRight } from "react-bootstrap-icons";
 
 import { WriteButton } from "../read-only/write-button";
+import { isNewRecordAction } from "../keymap/new-record";
 import { isWriteAction } from "../read-only/write-lock";
 import { MoreRows } from "../layout/more-rows";
 import { PatternState } from "../patterns/pattern-state";
@@ -43,6 +44,8 @@ type HomeAction = {
    * Default: the page's main action does (unless it prints), a row's does not.
    */
   isWrite?: boolean;
+  /** 8.19: whether Ctrl+N presses the page's main action. Default: a label that begins with "Yeni". */
+  isNew?: boolean;
 };
 
 /** A row of the waiting work. */
@@ -131,6 +134,7 @@ const HomePage = ({
       variant={UIVariant.PRIMARY}
       size={UISize.MEDIUM}
       isWrite={isWriteAction(primaryAction)}
+      isNew={isNewRecordAction(primaryAction)}
       startIcon={primaryAction.icon}
       onClick={primaryAction.onClick}
     >

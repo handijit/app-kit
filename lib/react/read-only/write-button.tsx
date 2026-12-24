@@ -1,6 +1,7 @@
 import { Button, Tooltip } from "@handijitcom/ui";
 import type { ComponentProps, ReactElement, Ref } from "react";
 
+import { NEW_RECORD_ATTRIBUTE } from "../keymap/new-record";
 import { useReadOnly } from "./read-only-provider";
 
 type WriteButtonProps = ComponentProps<typeof Button> & {
@@ -11,6 +12,8 @@ type WriteButtonProps = ComponentProps<typeof Button> & {
    * actions alike: it stays open while the program is read-only. Default true.
    */
   isWrite?: boolean;
+  /** 8.19: the screen's "Yeni …" button: Ctrl+N presses it (`ProgramFrame newRecordKey`). */
+  isNew?: boolean;
 };
 
 /**
@@ -22,8 +25,10 @@ const WriteButton = ({
   disabled,
   ref,
   isWrite = true,
-  ...props
+  isNew = false,
+  ...given
 }: WriteButtonProps): ReactElement => {
+  const props = isNew ? { ...given, [NEW_RECORD_ATTRIBUTE]: "" } : given;
   const readOnly = useReadOnly();
   if (readOnly === null || !isWrite)
     return <Button type="button" ref={ref} disabled={disabled} {...props} />;

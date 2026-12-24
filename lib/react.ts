@@ -263,6 +263,7 @@ export {
   useReadOnly,
 } from "./react/read-only/read-only-provider";
 export type { WriteButtonProps } from "./react/read-only/write-button";
+export { pressNewRecord } from "./react/keymap/new-record";
 export { WriteButton } from "./react/read-only/write-button";
 export type { WriteFormDialogProps } from "./react/read-only/write-form-dialog";
 export { WriteFormDialog } from "./react/read-only/write-form-dialog";

@@ -213,6 +213,7 @@ const REACT = [
   "layerUiLabels",
   "offsetPaging",
   "prepareLogo",
+  "pressNewRecord",
   "programShortcutConflicts",
   "releaseEarlyInput",
   "resetLossAcceptance",

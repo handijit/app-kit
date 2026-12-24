@@ -12,6 +12,7 @@ import { CardScope, ContentCard } from "../layout/content-card";
 import { PatternState } from "../patterns/pattern-state";
 import { useAppKit } from "../provider/app-kit-provider";
 import { useWriteLock } from "../read-only/write-lock";
+import { isNewRecordAction, NEW_RECORD_ATTRIBUTE } from "../keymap/new-record";
 import { ShellBar } from "../shell/shell-bar";
 import { TabDraftContext, useTabLeave } from "../unsaved-work/leave-question";
 
@@ -22,7 +23,11 @@ import { TabDraftContext, useTabLeave } from "../unsaved-work/leave-question";
 type RecordAction = MenuItem & { isWrite?: boolean };
 
 /** The record's next step (7.3): `isWrite` greys it with the reason while the program is read-only. */
-type RecordNextStep = NextStep & { isWrite?: boolean };
+type RecordNextStep = NextStep & {
+  isWrite?: boolean;
+  /** 8.19: whether Ctrl+N presses it. Default: a label that begins with "Yeni". */
+  isNew?: boolean;
+};
 
 /** A tab of the record (2–7). */
 type RecordTab = {
@@ -138,7 +143,13 @@ const RecordPage = ({
     </div>
   );
   return (
-    <section className="hd-tpl hd-tpl--record" data-testid={testId}>
+    <section
+      className="hd-tpl hd-tpl--record"
+      data-testid={testId}
+      {...(nextStep !== undefined && isNewRecordAction(nextStep)
+        ? { [NEW_RECORD_ATTRIBUTE]: nextStep.label }
+        : {})}
+    >
       {back !== undefined && (
         <ShellBar crumb={{ back, current: reference ?? title }} />
       )}

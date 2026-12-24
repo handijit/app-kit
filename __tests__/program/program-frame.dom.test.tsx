@@ -1,3 +1,4 @@
+import { toast } from "@handijitcom/ui";
 import {
   act,
   fireEvent,
@@ -8,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   syncTheme: vi.fn(() => () => undefined),
@@ -77,10 +78,15 @@ import {
   useTakenBack,
 } from "../../lib/program-react";
 import {
+  HomePage,
+  ListPage,
+  RecordPage,
   SettingsPage,
   useAppKit,
   useReadOnly,
   useUnsavedWork,
+  WriteButton,
+  WriteFormDialog,
 } from "../../lib/react";
 import type { ProgramShortcut } from "../../lib/react";
 
@@ -259,6 +265,243 @@ describe("ProgramFrame", () => {
       )
     ).toThrow(/ProgramFrame: shortcuts that clash: .*shell\.search, find/);
     quiet.mockRestore();
+  });
+
+  describe("Ctrl+N (8.19)", () => {
+    // The notices outlive a test's tree.
+    afterEach(() => act(() => toast.clear()));
+
+    const frame = (
+      page: ReactNode,
+      props: Partial<Parameters<typeof ProgramFrame<Route>>[0]> = {}
+    ): ReactElement => (
+      <ProgramFrame<Route>
+        name="Han Dijit Referans"
+        glyph="bookmarked-page"
+        bridge={bridge()}
+        initial={{ view: "today" }}
+        items={items}
+        newRecordKey
+        {...props}
+      >
+        {() => <div data-testid="screen">{page}</div>}
+      </ProgramFrame>
+    );
+    const press = (): void => {
+      fireEvent.keyDown(document.body, { key: "n", ctrlKey: true });
+    };
+    const list = (label: string, onClick: () => void, isNew?: boolean) => (
+      <ListPage
+        title="Kişiler"
+        primaryAction={{
+          label,
+          onClick,
+          ...(isNew === undefined ? {} : { isNew }),
+        }}
+        panel={<p>Satır</p>}
+      />
+    );
+    const NONE = "Bu ekranda yeni kayıt yok";
+
+    test("should press the open screen's own button, the page's main one first", async () => {
+      mocks.state.value = { status: "active" };
+      const main = vi.fn();
+      const inner = vi.fn();
+      const { rerender } = render(
+        frame(
+          <>
+            {list("Yeni kişi", main)}
+            <WriteButton isNew onClick={inner}>
+              Yeni not
+            </WriteButton>
+          </>
+        )
+      );
+      await screen.findByTestId("screen");
+      press();
+      expect(main).toHaveBeenCalledTimes(1);
+      expect(inner).not.toHaveBeenCalled();
+      // Another main action leaves the key to the "Yeni …" button; an action can say it is one.
+      rerender(
+        frame(
+          <>
+            {list("Okumaları al", main)}
+            <WriteButton isNew onClick={inner}>
+              Yeni not
+            </WriteButton>
+          </>
+        )
+      );
+      press();
+      expect(inner).toHaveBeenCalledTimes(1);
+      rerender(frame(list("İzin yaz", main, true)));
+      press();
+      expect(main).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText(NONE)).toBeNull();
+    });
+
+    test("should press Bugün's main action and a record's next step", async () => {
+      mocks.state.value = { status: "active" };
+      const run = vi.fn();
+      const { rerender } = render(
+        frame(
+          <HomePage
+            title="Bugün"
+            primaryAction={{ label: "Yeni fırsat", onClick: run }}
+            tiles={[]}
+            nextUp={[]}
+          />
+        )
+      );
+      await screen.findByTestId("screen");
+      press();
+      expect(run).toHaveBeenCalledTimes(1);
+      const record = (label: string): ReactElement => (
+        <RecordPage
+          title="Yeni Hayat Ltd."
+          nextStep={{ label, onClick: run }}
+          tabs={[{ id: "a", label: "Genel", content: <p>Yeni Hayat Ltd.</p> }]}
+        />
+      );
+      rerender(frame(record("Yeni teklif")));
+      press();
+      expect(run).toHaveBeenCalledTimes(2);
+      // The open tab's own button goes before the page's next step.
+      const inTab = vi.fn();
+      rerender(
+        frame(
+          <RecordPage
+            title="Yeni Hayat Ltd."
+            nextStep={{ label: "Yeni teklif", onClick: run }}
+            tabs={[
+              {
+                id: "people",
+                label: "Yetkililer",
+                content: (
+                  <WriteButton isNew onClick={inTab}>
+                    Yeni yetkili
+                  </WriteButton>
+                ),
+              },
+            ]}
+          />
+        )
+      );
+      press();
+      expect(inTab).toHaveBeenCalledTimes(1);
+      expect(run).toHaveBeenCalledTimes(2);
+      // A record's own name that begins with "Yeni" is no button of the key.
+      rerender(frame(record("Teklifi gönder")));
+      press();
+      expect(run).toHaveBeenCalledTimes(2);
+      expect(await screen.findByText(NONE)).toBeTruthy();
+    });
+
+    test("should say once that a screen makes nothing new, and list the key in Yardım", async () => {
+      mocks.state.value = { status: "active" };
+      const hidden = vi.fn();
+      render(
+        frame(
+          <div hidden>
+            <WriteButton isNew onClick={hidden}>
+              Yeni not
+            </WriteButton>
+          </div>,
+          {
+            help: [
+              { id: "a", title: "Sipariş", summary: "Dört adım.", body: "" },
+            ],
+          }
+        )
+      );
+      await screen.findByTestId("screen");
+      press();
+      press();
+      await waitFor(() => expect(screen.getAllByText(NONE)).toHaveLength(1));
+      expect(hidden).not.toHaveBeenCalled();
+      fireEvent.click(screen.getAllByText("Yardım")[0] as HTMLElement);
+      expect(await screen.findByText("Açık ekranda yeni kayıt")).toBeTruthy();
+    });
+
+    test("should do nothing behind an open window, so a form opens once", async () => {
+      mocks.state.value = { status: "active" };
+      const opens = vi.fn();
+      const Page = (): ReactElement => {
+        const [isOpen, setOpen] = useState(false);
+        return (
+          <>
+            {list("Yeni kişi", () => {
+              opens();
+              setOpen(true);
+            })}
+            <WriteFormDialog
+              isOpen={isOpen}
+              onClose={() => setOpen(false)}
+              title="Kişi"
+              submitLabel="Kaydet"
+              onSubmit={() => undefined}
+            >
+              <input aria-label="Ad" />
+            </WriteFormDialog>
+          </>
+        );
+      };
+      render(frame(<Page />));
+      await screen.findByTestId("screen");
+      press();
+      const field = await screen.findByLabelText("Ad");
+      fireEvent.keyDown(field, { key: "n", ctrlKey: true });
+      press();
+      expect(opens).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(NONE)).toBeNull();
+    });
+
+    test("should say why nothing is written while the program is read-only", async () => {
+      mocks.state.value = { status: "expired" };
+      const run = vi.fn();
+      const { unmount } = render(frame(list("Yeni kişi", run)));
+      await screen.findByTestId("screen");
+      press();
+      expect(await screen.findByText("Yalnız okunur.")).toBeTruthy();
+      expect(run).not.toHaveBeenCalled();
+      unmount();
+      // Greyed for the screen's own reason: the button says it, the key adds nothing.
+      mocks.state.value = { status: "active" };
+      render(
+        frame(
+          <WriteButton isNew disabled onClick={run}>
+            Yeni not
+          </WriteButton>
+        )
+      );
+      await screen.findByTestId("screen");
+      press();
+      expect(run).not.toHaveBeenCalled();
+      expect(screen.queryByText(NONE)).toBeNull();
+    });
+
+    test("should leave the key to a program that does not take it, and refuse a second one", async () => {
+      mocks.state.value = { status: "active" };
+      const run = vi.fn();
+      const own = [
+        { id: "own.new", shortcut: "Mod+N", label: "Yeni randevu", run },
+      ];
+      const { unmount } = render(
+        frame(list("Yeni kişi", vi.fn()), {
+          newRecordKey: false,
+          shortcuts: own,
+        })
+      );
+      await screen.findByTestId("screen");
+      press();
+      expect(run).toHaveBeenCalledTimes(1);
+      unmount();
+      const quiet = vi.spyOn(console, "error").mockReturnValue(undefined);
+      expect(() => render(frame(null, { shortcuts: own }))).toThrow(
+        /program\.new-record, own\.new/
+      );
+      quiet.mockRestore();
+    });
   });
 
   // 7.15: the restore's own screen tells the others that they hold old data, on view or not.
