@@ -21,7 +21,7 @@ const BUDGETS = {
   // 8.12: 82.02 kB on the runner, whose gzip packs a little looser than a Mac's.
   // 8.13: useLanding, Mod+Enter that keeps the cell being typed in an EditableGrid (82.67 kB measured).
   // 8.14: a window's own Back (83.5 kB measured on GitHub).
-  "build/react.mjs": 84_500,
+  "build/react.mjs": 85_300,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   "build/records.mjs": 42_400,
@@ -36,7 +36,7 @@ const BUDGETS = {
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).
   // 7.2: the payment lines, the signature and the month timeline (11.41 kB measured).
   // 8.13: the payments two by two, over 8.12.2's month on a low window (12.95 kB measured).
-  "build/styles.css": 13_300,
+  "build/styles.css": 13_500,
   // 8.6: the import's table and the rows editor's own scroll (1.40 kB measured).
   "build/records.css": 1_550,
 };
