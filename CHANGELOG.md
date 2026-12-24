@@ -31,6 +31,7 @@ onAddLines`) adds the rows a longer paste needs; the rest of the paste is writte
   "Diğer bilgiler" under the others, which opens by itself when one of them has a problem. `hints` says a field's own
   line in one form; `useVatRateHint()` is a card's: "Boş bırakılırsa %20, Firma ayarından."
 - `RecordPage stagesAt="beside"`: the stages as one thin line under the actions.
+- The words a screen reader says for a `Timeline`'s events are Turkish in every program.
 
 ### Changed
 
