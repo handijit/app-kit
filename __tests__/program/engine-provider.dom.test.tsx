@@ -1,3 +1,4 @@
+import { defineRecord } from "@handijitcom/engine-kit";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -426,6 +427,64 @@ describe("ProgramRecordDialog", () => {
     expect(program.inputs("party.supplier:list")).toContainEqual(
       expect.objectContaining({ search: "riz", filters })
     );
+  });
+
+  test("should offer them in a table field's column, and know no filter of a record it has not", async () => {
+    const ORDER = defineRecord({
+      id: "order",
+      module: "stok",
+      class: "main",
+      channel: "orders",
+      terms: { one: "order", many: "order.plural" },
+      fields: {
+        name: { kind: "text", label: "Ad", required: true, search: true },
+        lines: {
+          kind: "rows",
+          label: "Satırlar",
+          columns: {
+            product: {
+              kind: "ref",
+              record: "product",
+              display: "name",
+              label: "Ürün",
+            },
+            note: { kind: "text", label: "Not" },
+          },
+        },
+      },
+      title: "name",
+      list: {
+        columns: [{ field: "name" }],
+        defaultSort: { field: "name", direction: "asc" },
+      },
+    } as never) as (typeof RECORDS)[number];
+    const engine = probe(useEngine);
+    const dialog = (key: string): ReactElement => (
+      <EngineProvider
+        profile={PROFILE}
+        terms={term}
+        records={[...RECORDS, ORDER]}
+      >
+        <engine.Probe />
+        <ProgramRecordDialog
+          record="order"
+          title="Yeni sipariş"
+          fields={["name"]}
+          refFilters={{ [key]: { active: true } }}
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+        />
+      </EngineProvider>
+    );
+    const { unmount } = renderEngine(programWith({}), dialog("lines.product"));
+    expect(screen.getByLabelText(/^Ad/)).toBeTruthy();
+    expect(engine.read().refFiltersOf("unknown")).toBeUndefined();
+    unmount();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(() => renderEngine(programWith({}), dialog("lines.note"))).toThrow(
+      '"lines.note" is not a reference of "order"'
+    );
+    vi.restoreAllMocks();
   });
 
   test("should refuse a filter of a field that is no reference", () => {

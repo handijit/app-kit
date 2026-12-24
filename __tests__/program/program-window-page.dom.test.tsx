@@ -191,6 +191,34 @@ describe("ProgramFrame in a further window (8.14)", () => {
     quiet.mockRestore();
   });
 
+  test("should open no form while the program is read-only, and say why", async () => {
+    const Ways = (): ReactElement => {
+      const { navigate } = useNavigation<Route>();
+      return (
+        <button onClick={() => navigate({ view: "new-ticket" })}>
+          Yeni fiş
+        </button>
+      );
+    };
+    mocks.license.value = { status: "expired" };
+    render(
+      frame(
+        bridgeWith(),
+        { isWriteRoute: ({ view }) => view === "new-ticket" },
+        (route) => (
+          <>
+            <h1>{route.view}</h1>
+            <Ways />
+          </>
+        )
+      )
+    );
+    await settle();
+    fireEvent.click(screen.getByText("Yeni fiş"));
+    expect(screen.getByRole("heading").textContent).toBe("kitchen");
+    expect(await screen.findByText("Yalnız okunur.")).toBeTruthy();
+  });
+
   test("should have a way back once its screen has gone on to another", async () => {
     const Ticket = (): ReactElement => {
       const { navigate } = useNavigation<Route>();

@@ -272,6 +272,52 @@ describe("useCompanySettings", () => {
       expect(state()).toBe("clean");
     });
 
+    test("should keep what was typed while the rate was saving", async () => {
+      let finish: (version: number) => void = () => undefined;
+      await setup({
+        ...withRate(2000),
+        "core.settings.save": () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      });
+      type(LABEL, "10");
+      await press("Kaydet");
+      type(LABEL, "1");
+      await act(async () => finish(1));
+      await settle();
+      expect(valueOf(LABEL)).toBe("1");
+      expect(state()).toBe("dirty");
+    });
+
+    test.each([
+      ["a refusal of another kind", refusal("Oran yazılamadı.")],
+      [
+        "a version refused by its field",
+        refusal("Kayıt değişmiş.", [
+          { field: "version", message: "Kayıt değişmiş." },
+        ]),
+      ],
+    ])("should keep the rate typed after %s", async (_, answer) => {
+      let reads = 0;
+      const program = await setup({
+        "core.settings.get": () => {
+          reads += 1;
+          return reads === 1
+            ? { [KEY]: { value: 2000, version: 1 } }
+            : refusal("Okunamadı.");
+        },
+        "core.settings.save": answer,
+      });
+      type(LABEL, "8");
+      await press("Kaydet");
+      await settle();
+      expect(valueOf(LABEL)).toBe("8");
+      expect(state()).toBe("dirty");
+      expect(program.inputs("core.settings.save")).toHaveLength(1);
+      expect(program.inputs("core.company.save")).toEqual([]);
+    });
+
     test.each([
       ["gives no rate", { [KEY]: { value: null, version: null } }],
       [
@@ -1206,6 +1252,28 @@ describe("RecordListSettings", () => {
     await press("Sil: Çay");
     await press("Geri al");
     expect(screen.getByText(/Bu kod artık başka bir üründe\./)).toBeTruthy();
+  });
+
+  test("should offer a reference's own records in its form", async () => {
+    const program = await setup(
+      { "party.supplier:list": { rows: [{ id: "s1", name: "Rize Çay" }] } },
+      {
+        fields: ["name", "supplier"],
+        refFilters: { supplier: { active: true } },
+      }
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Çay" }));
+    await settle();
+    fireEvent.click(screen.getByLabelText(/Tedarikçi/));
+    await act(async () => {
+      fireEvent.change(document.activeElement as Element, {
+        target: { value: "riz" },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    expect(program.inputs("party.supplier:list")).toContainEqual(
+      expect.objectContaining({ search: "riz", filters: { active: true } })
+    );
   });
 
   test("should have no search box for a short list", async () => {

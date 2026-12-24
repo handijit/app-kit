@@ -696,6 +696,36 @@ describe("ImportWizard: the rest of its paths", () => {
     ]);
   });
 
+  test("should list the first of many such rows and count the rest", async () => {
+    const { products } = setup();
+    await cellOf("Ayran");
+    products.calls.importPreview.mockResolvedValueOnce({
+      createCount: 53,
+      updateCount: 0,
+      errorCount: 0,
+      warningCount: 53,
+      rows: Array.from({ length: 53 }, (_, index) => ({
+        row: 2 + index,
+        action: "create" as const,
+        id: null,
+        issues: [],
+        warnings: [{ field: "stock", message: "Stok takibi kapalı." }],
+      })),
+    });
+    grid().focus();
+    ctrl("o");
+    fireEvent.click(screen.getByRole("button", { name: T.importing.pick }));
+    await flush();
+    next();
+    await flush();
+    next();
+    await flush();
+    expect(
+      screen.getByRole("region", { name: T.importing.warnings("53") })
+    ).toBeTruthy();
+    expect(screen.getByText(T.importing.moreErrors("3"))).toBeTruthy();
+  });
+
   test("should say why main refused a commit and show its report; an undo with skipped rows, and a failed one", async () => {
     const { products } = setup();
     await cellOf("Ayran");
