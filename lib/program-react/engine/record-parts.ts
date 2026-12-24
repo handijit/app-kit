@@ -19,11 +19,8 @@ const UNREAD = "Adı okunamadı";
 type Named = Readonly<Record<string, unknown>> & { readonly id: string };
 
 type RecordParts = Required<
-  Pick<
-    RecordCellsOptions,
-    "definition" | "terms" | "client" | "options" | "refLabels"
-  >
->;
+  Pick<RecordCellsOptions, "definition" | "terms" | "options" | "refLabels">
+> & { client: ReturnType<typeof createRecordClient> };
 
 /**
  * What a form or a list's cells need of a record over the engine's definitions: its words, its

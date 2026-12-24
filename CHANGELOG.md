@@ -6,6 +6,26 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.21.0] - 2026-12-24
+
+Takes `@handijitcom/data` 2.19.0 and `@handijitcom/ui` 4.25.0.
+
+### Added
+
+- `RecordListSettings canRemove`: "Sil" at the end of a row, done at once and taken back with "Geri al" in its notice,
+  as on a record screen; what main refuses is said. A function says which rows have it. `rowActions` puts a row's own
+  buttons before it. An engine's own small list with a remove button can go.
+- `EditableGrid`: Ctrl+D (⌘D) takes the cell above, read as if it were typed. `onAddRows(count)` (`DocumentEditor
+onAddLines`) adds the rows a longer paste needs; the rest of the paste is written as they come. Without it the grid
+  says how many pasted lines found no row; they were dropped without a word.
+- `RecordPage stagesAt="beside"`: the stages as one thin line under the actions.
+
+### Changed
+
+- An Excel or CSV file is built in the data process: a long list (160.000 rows took 2,3 s) no longer holds the window.
+- While a recovery code opens the records, the page says so after 0,3 s and asks not to close the program after 2 s;
+  only the button turned.
+
 ## [8.20.1] - 2026-12-24
 
 ### Fixed

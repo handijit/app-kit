@@ -53,6 +53,11 @@ type RecordPageProps = {
   stages?: readonly RecordStage[];
   currentStageId?: string;
   /**
+   * 8.21: `beside` draws the stages as one thin line at the right under the actions, for a record
+   * of few stages; default `below`, bars across the head card.
+   */
+  stagesAt?: "below" | "beside";
+  /**
    * The way to the list: its name ("İş emirleri"), in the top bar's crumb. It opens that list,
    * not the screen before: with every reference a link a record is reached from anywhere,
    * and "Müşteriler" that goes back to an order says one thing and does another (4.2).
@@ -97,6 +102,7 @@ const RecordPage = ({
   meta,
   stages,
   currentStageId,
+  stagesAt,
   back,
   reference,
   nextStep,
@@ -160,6 +166,7 @@ const RecordPage = ({
           meta={meta}
           stages={stages}
           currentStageId={currentStageId}
+          stagesAt={stagesAt}
           isSticky={false}
           actions={
             <NextStepBar

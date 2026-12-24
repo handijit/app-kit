@@ -182,6 +182,8 @@ type FeatureLabels = {
     instructions: string;
     invalid: (column: string, message: string) => string;
     pasted: (count: string) => string;
+    /** The lines of a paste that found no row. */
+    notPasted: (count: string) => string;
     rowHeader: string;
   };
   returnEntry: {
@@ -401,9 +403,11 @@ const DEFAULT_FEATURE_LABELS: FeatureLabels = {
   },
   grid: {
     instructions:
-      "Hücreye yazın; Enter kaydeder ve alt satıra geçer, Tab yandakine, Esc vazgeçer. Excel'den yapıştırabilirsiniz.",
+      "Hücreye yazın; Enter kaydeder ve alt satıra geçer, Tab yandakine, Esc vazgeçer, Ctrl+D üstteki hücreyi alır. Excel'den yapıştırabilirsiniz.",
     invalid: (column, message) => `${column}: ${message}`,
     pasted: (count) => `${count} hücre yapıştırıldı`,
+    notPasted: (count) =>
+      `Son ${count} satır yapıştırılmadı: tabloda o kadar satır yok.`,
     rowHeader: "Satır",
   },
   returnEntry: {

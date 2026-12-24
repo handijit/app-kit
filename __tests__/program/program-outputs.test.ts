@@ -22,7 +22,8 @@ const SHEET = {
   widthMm: 210,
   heightMm: 297,
 };
-const TABLES = [{ name: "Cariler", columns: [], rows: [] }];
+/** The file as the data process built it. */
+const FILE = new Uint8Array([0x50, 0x4b]);
 
 const setup = (
   answers: Record<string, unknown>,
@@ -164,10 +165,10 @@ describe("outputs:excel", () => {
   const item = { output: "statement", record: "r1" };
 
   test("should write the tables as Excel, or as CSV when asked", async () => {
-    const { run, dialog, writeFile } = setup({
+    const { run, dialog, request, writeFile } = setup({
       "outputs.excel": {
         ok: true,
-        value: { fileName: "ekstre: 2026.xlsx", tables: TABLES },
+        value: { fileName: "ekstre: 2026.xlsx", tables: FILE },
       },
     });
     expect(await run("outputs:excel", item)).toEqual({
@@ -179,13 +180,18 @@ describe("outputs:excel", () => {
       defaultPath: "/Belgeler/ekstre 2026.xlsx",
       filters: [{ name: "Excel", extensions: ["xlsx"] }],
     });
-    expect([...(writeFile.mock.lastCall?.[1] ?? [])].slice(0, 2)).toEqual([
-      0x50, 0x4b,
-    ]);
+    expect(writeFile.mock.lastCall?.[1]).toBe(FILE);
+    // Guard: main built the file and its window hung for seconds on a long list.
+    expect(request.mock.lastCall?.[0]).toMatchObject({
+      sheet: { format: "xlsx", at: ["value", "tables"] },
+    });
     await run("outputs:excel", { ...item, params: { format: "csv" } });
     expect(dialog.showSaveDialog.mock.lastCall?.[1]).toMatchObject({
       title: "CSV dosyasını kaydedin",
       filters: [{ name: "CSV", extensions: ["csv"] }],
+    });
+    expect(request.mock.lastCall?.[0]).toMatchObject({
+      sheet: { format: "csv" },
     });
   });
 
@@ -205,7 +211,7 @@ describe("outputs:excel", () => {
       const { run, dialog, writeFile } = setup({
         "outputs.excel": {
           ok: true,
-          value: { fileName: "a.xlsx", tables: TABLES },
+          value: { fileName: "a.xlsx", tables: FILE },
         },
       });
       dialog.showSaveDialog.mockResolvedValueOnce(chosen);
@@ -222,7 +228,7 @@ describe("outputs:excel", () => {
     const { run, writeFile } = setup({
       "outputs.excel": {
         ok: true,
-        value: { fileName: "a.xlsx", tables: TABLES },
+        value: { fileName: "a.xlsx", tables: FILE },
       },
     });
     writeFile.mockRejectedValueOnce(new Error("EBUSY"));
@@ -304,7 +310,7 @@ describe("outputs:save-file", () => {
 describe("transfer", () => {
   test("should export every kind or those named, under the day's name", async () => {
     const { run, request } = setup({
-      "transfer.export.tables": { ok: true, value: TABLES },
+      "transfer.export.tables": { ok: true, value: FILE },
     });
     expect(await run("transfer:export-excel")).toEqual({
       fileName: "aktarim-2026-12-22.xlsx",

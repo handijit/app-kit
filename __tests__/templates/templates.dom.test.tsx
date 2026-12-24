@@ -490,6 +490,13 @@ describe("RecordPage", () => {
     />
   );
 
+  test("draws the stages under the actions on request (8.21)", () => {
+    renderUi(record(vi.fn(), { stagesAt: "beside" }));
+    const next = screen.getByRole("button", { name: "Onaya gönder" });
+    const stages = screen.getByText("Kabul").closest("ol");
+    expect(stages?.parentElement?.contains(next)).toBe(true);
+  });
+
   test("the identity, the next step, ⋯ with delete last, the tabs and the side; every button works", async () => {
     const spy = vi.fn();
     renderUi(record(spy));

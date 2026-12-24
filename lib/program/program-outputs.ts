@@ -2,7 +2,6 @@ import { basename, extname, join } from "node:path";
 
 import { wireRows } from "@handijitcom/data";
 import type { ReadResult } from "@handijitcom/data";
-import { exportTables } from "@handijitcom/data/sheet";
 import type { Handlers } from "@handijitcom/electron/main";
 
 import type { PROGRAM_CONTRACT } from "./program-contract";
@@ -154,9 +153,17 @@ const createOutputHandlers = <Window>({
   const op = async <T>(
     channel: string,
     input: unknown,
-    fallback: string
+    fallback: string,
+    /** The tables to build into a file there: main stays free however long the list is (8.21). */
+    sheet?: { readonly format: "xlsx" | "csv"; readonly at: readonly string[] }
   ): Promise<{ readonly value: T } | { readonly error: string }> => {
-    const request = { type: "op", channel, input, actorId: null };
+    const request = {
+      type: "op",
+      channel,
+      input,
+      actorId: null,
+      ...(sheet === undefined ? {} : { sheet }),
+    };
     const answer = await data
       .request<Answer<T>>(request as never)
       .catch((error: unknown): Answer<T> => {
@@ -214,20 +221,21 @@ const createOutputHandlers = <Window>({
       };
     },
     "outputs:excel": async (item) => {
-      const file = await op<{ fileName: string; tables: unknown[] }>(
-        "outputs.excel",
-        item,
-        OUTPUT_ERRORS.file
-      );
-      if ("error" in file) return refused(file.error);
       // A report may be asked for as CSV (`params.format`); every other output is Excel.
       const isCsv = item.params?.["format"] === "csv";
       const format = isCsv ? "csv" : "xlsx";
+      const file = await op<{ fileName: string; tables: Uint8Array }>(
+        "outputs.excel",
+        item,
+        OUTPUT_ERRORS.file,
+        { format, at: ["value", "tables"] }
+      );
+      if ("error" in file) return refused(file.error);
       return save(
         isCsv ? "CSV dosyasını kaydedin" : "Excel dosyasını kaydedin",
         file.value.fileName,
         { name: isCsv ? "CSV" : "Excel", extension: format },
-        () => exportTables(file.value.tables as never, format)
+        () => file.value.tables
       );
     },
     "outputs:save-file": async ({ channel, input, title }) => {
@@ -247,17 +255,18 @@ const createOutputHandlers = <Window>({
       );
     },
     "transfer:export-excel": async ({ kinds }) => {
-      const tables = await op<unknown[]>(
+      const file = await op<Uint8Array>(
         "transfer.export.tables",
         kinds === undefined ? {} : { kinds },
-        OUTPUT_ERRORS.file
+        OUTPUT_ERRORS.file,
+        { format: "xlsx", at: ["value"] }
       );
-      if ("error" in tables) return refused(tables.error);
+      if ("error" in file) return refused(file.error);
       return save(
         "Excel dosyasını kaydedin",
         `aktarim-${today()}`,
         { name: "Excel", extension: "xlsx" },
-        () => exportTables(tables.value as never, "xlsx")
+        () => file.value
       );
     },
     "transfer:read-sheet": async (options) => {

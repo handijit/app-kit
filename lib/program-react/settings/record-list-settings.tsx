@@ -1,3 +1,4 @@
+import { failureText } from "@handijitcom/app-kit";
 import {
   MoreRows,
   PatternState,
@@ -7,7 +8,11 @@ import {
   useInShell,
   WriteButton,
 } from "@handijitcom/app-kit/react";
-import type { AnyRecordDefinition } from "@handijitcom/app-kit/records";
+import type {
+  AnyRecordDefinition,
+  RecordRow,
+} from "@handijitcom/app-kit/records";
+import { rowOf, titleOf, useRecordTexts } from "@handijitcom/app-kit/records";
 import { recordChannelNames } from "@handijitcom/engine-kit";
 import type { RecordDefinition } from "@handijitcom/engine-kit";
 import {
@@ -15,21 +20,26 @@ import {
   formatNumber,
   Input,
   RecordLink,
+  toast,
+  UISize,
   UIVariant,
 } from "@handijitcom/ui";
 import type { DataTableColumn } from "@handijitcom/ui";
-import { useEffect, useState } from "react";
-import type { ReactElement } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { Search } from "react-bootstrap-icons";
 
 import { useEngine } from "../engine/engine-provider";
 import { ProgramRecordDialog } from "../engine/program-record-dialog";
 import { useProgramRecordCells } from "../engine/program-record-cells";
 import type { ProgramRecordDialogProps } from "../engine/program-record-dialog";
+import { useRecordParts } from "../engine/record-parts";
 import { LIST_ROWS, shownText, useMoreList } from "../more-list";
 
 /** How long the typing pauses before the list is searched. */
 const SEARCH_PAUSE_MS = 250;
+/** How long the notice with "Geri al" stays after a delete, as on a record screen. */
+const UNDO_MS = 10_000;
 const NOT_FOUND = "Aramaya uyan kayıt yok.";
 
 type ListedRow = Readonly<Record<string, unknown>> & { readonly id: string };
@@ -53,6 +63,13 @@ type RecordListSettingsProps<Row extends ListedRow> = Pick<
   onChanged?: () => void;
   /** Said under a list longer than it shows, beside "Daha fazla göster". */
   moreText?: (shown: number, total: number) => string;
+  /**
+   * 8.21: "Sil" at the end of a row: done at once and taken back from its notice, as on a record
+   * screen. What main refuses is said in its words. A function: which rows have it.
+   */
+  canRemove?: boolean | ((row: Row) => boolean);
+  /** 8.21: a row's own buttons, before "Sil". */
+  rowActions?: (row: Row) => ReactNode;
 };
 
 /**
@@ -72,6 +89,8 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
   filters,
   onChanged,
   moreText = (shown, total) => shownText(shown, formatNumber(total)),
+  canRemove = false,
+  rowActions,
   ...form
 }: RecordListSettingsProps<Row>): ReactElement => {
   const { recordOf } = useEngine();
@@ -93,12 +112,81 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
       ...(search === "" ? {} : { search }),
     }
   );
-  const cells = useProgramRecordCells<Row>(record, {
-    onChanged: () => {
-      page.reload();
-      onChanged?.();
-    },
-  });
+  const changed = (): void => {
+    page.reload();
+    onChanged?.();
+  };
+  const cells = useProgramRecordCells<Row>(record, { onChanged: changed });
+  const { client, terms } = useRecordParts(record);
+  const texts = useRecordTexts().remove;
+  const isRemoving = useRef(false);
+  const restore = async (row: RecordRow, name: string): Promise<void> => {
+    try {
+      rowOf(await client.restore({ id: row.id, version: row.version }));
+      toast.success(texts.restored(name));
+    } catch (cause) {
+      toast.error(failureText(texts.restoreFailed, cause));
+    }
+    changed();
+  };
+  const nameOf = (row: Row): string =>
+    titleOf(definition, row as unknown as RecordRow) || label;
+  const remove = async (row: Row): Promise<void> => {
+    // A second press while the first is on its way would be refused for the row's new version.
+    if (isRemoving.current) return;
+    isRemoving.current = true;
+    const name = nameOf(row);
+    try {
+      const gone = rowOf(
+        await client.remove({ id: row.id, version: Number(row["version"]) })
+      );
+      toast.success(texts.done(terms.one, name), {
+        duration: UNDO_MS,
+        action: {
+          label: texts.undo,
+          onClick: () => void restore(gone, name),
+        },
+      });
+    } catch (cause) {
+      toast.error(failureText(texts.failed, cause));
+    }
+    isRemoving.current = false;
+    changed();
+  };
+  const hasRemove = (row: Row): boolean =>
+    typeof canRemove === "function" ? canRemove(row) : canRemove;
+  const actions: DataTableColumn<Row>[] =
+    canRemove === false && rowActions === undefined
+      ? []
+      : [
+          {
+            key: "actions",
+            srLabel: "İşlemler",
+            align: "end",
+            isPrintHidden: true,
+            render: (row) => (
+              // The row under it opens on a click.
+              <span
+                className="hd-list__row-actions"
+                role="presentation"
+                onClick={(event) => event.stopPropagation()}
+              >
+                {rowActions?.(row)}
+                {hasRemove(row) && (
+                  <WriteButton
+                    type="button"
+                    variant={UIVariant.GHOST}
+                    size={UISize.SMALL}
+                    aria-label={`${texts.action}: ${nameOf(row)}`}
+                    onClick={() => void remove(row)}
+                  >
+                    {texts.action}
+                  </WriteButton>
+                )}
+              </span>
+            ),
+          },
+        ];
   const rows = page.data?.rows ?? [];
   const total = page.data?.total ?? 0;
   // A page's tab has its "Yeni …" where every page has it: the top bar.
@@ -187,7 +275,7 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
             getRowKey={(row) => row.id}
             onRowActivate={(row) => setDialog({ row })}
             emptyMessage={search === "" ? emptyMessage : NOT_FOUND}
-            columns={columns.map(editable)}
+            columns={[...columns.map(editable), ...actions]}
           />
         </PatternState>
       </TableCard>
@@ -204,8 +292,7 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null);
-            page.reload();
-            onChanged?.();
+            changed();
           }}
         />
       )}

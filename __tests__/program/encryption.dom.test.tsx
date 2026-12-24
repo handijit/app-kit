@@ -33,6 +33,7 @@ import {
   ENCRYPTION_TEXTS as T,
   ProgramFrame,
 } from "../../lib/program-react";
+import { RecoveryCodeForm } from "../../lib/program-react/encryption/recovery-code-form";
 
 const CODE = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG";
 const READY = { status: "ready", isMemoryLow: false };
@@ -190,6 +191,29 @@ describe("the screens of an encrypted program", () => {
     expect(calls).toContainEqual(["encryption:unlock", { recoveryCode: CODE }]);
     // The file has outgrown the memory: said over every screen.
     expect(screen.getByText(T.lowMemory)).toBeTruthy();
+  });
+
+  test("should say that the records open while a code is tried for long", async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    render(
+      <RecoveryCodeForm
+        texts={T}
+        submitLabel={T.unlock}
+        onSubmit={() => new Promise((resolve) => (answer = resolve as never))}
+      />
+    );
+    vi.useFakeTimers();
+    type(T.codeLabel, CODE);
+    fireEvent.click(screen.getByRole("button", { name: T.unlock }));
+    // A code refused at once flashes nothing.
+    expect(screen.queryByRole("status")).toBeNull();
+    act(() => void vi.advanceTimersByTime(2000));
+    expect(screen.getByRole("status").textContent).toBe(
+      `${T.opening}${T.openingLong}`
+    );
+    await act(async () => answer("Kod yanlış."));
+    expect(screen.queryByText(T.opening)).toBeNull();
+    expect(screen.getByText("Kod yanlış.")).toBeTruthy();
   });
 
   test.each([

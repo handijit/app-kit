@@ -62,6 +62,12 @@ type EditableGridProps<Row> = {
   enterMoves?: "down" | "right";
   /** Adds a row when Enter or ↓ leaves the last one (a document's lines). */
   onAddRow?: () => void;
+  /**
+   * 8.21: adds this many rows, for a paste longer than the rows below the active cell. The rest of
+   * the paste is written once `rows` carry them. Without it the lines that did not fit are said
+   * under the grid.
+   */
+  onAddRows?: (count: number) => void | Promise<void>;
   /** Removes the active row on ⌘⌫ / Ctrl+Backspace. */
   onRemoveRow?: (row: Row) => void;
   /** A row drawn muted (a document's rejected line): still read and moved through. */
@@ -92,8 +98,8 @@ const cellClass = (align: keyof typeof CELL_CLASSES | undefined): string =>
  * The `izgara` pattern and the inline editing of `liste-ayrinti`: a sheet a person fills from
  * the keyboard alone (15 exam results in a minute, a week of availability, a document's lines).
  * Arrows move; typing, Enter or F2 edits; Enter saves and goes down (or right), Tab right,
- * Shift+Enter up, Escape drops the edit; Delete clears; a paste from a spreadsheet fills the
- * cells from the active one on. A cell refuses what its `parse` refuses, and says why. Not
+ * Shift+Enter up, Escape drops the edit; Delete clears; Ctrl+D takes the cell above (8.21); a
+ * paste from a spreadsheet fills the cells from the active one on. A cell refuses what its `parse` refuses, and says why. Not
  * virtualised: a few hundred rows.
  */
 const EditableGrid = <Row,>({
@@ -105,6 +111,7 @@ const EditableGrid = <Row,>({
   errors = {},
   enterMoves = "down",
   onAddRow,
+  onAddRows,
   onRemoveRow,
   isRowMuted,
   isReadOnly = false,
@@ -124,6 +131,12 @@ const EditableGrid = <Row,>({
   const [announcement, setAnnouncement] = useState("");
   const gridRef = useRef<HTMLDivElement>(null);
   const pendingAdd = useRef(false);
+  /** The lines of a paste whose rows are not there yet, and the column they start in. */
+  const waiting = useRef<{ lines: readonly string[]; col: number } | null>(
+    null
+  );
+  /** What a paste left out, said until the next edit. */
+  const [leftOut, setLeftOut] = useState<string | null>(null);
   /** The editor is closing by a key (Enter, Tab, Escape): its blur saves nothing more. */
   const closing = useRef(false);
   /** The editor closed by a key: the cursor's cell takes the focus back from the page. */
@@ -222,6 +235,7 @@ const EditableGrid = <Row,>({
   /** Hands the changes over; `after` runs once they are taken, and not when they are refused. */
   const apply = (changes: GridChange<Row>[], after?: () => void): void => {
     if (changes.length === 0) return;
+    setLeftOut(null);
     const keys = changes.map((change) =>
       cellId(change.rowKey, change.columnKey)
     );
@@ -375,6 +389,22 @@ const EditableGrid = <Row,>({
         handled();
         startEditing();
         return;
+      case "d":
+      case "D":
+        // Ctrl+D: the cell above, read as if it were typed here.
+        if (mod && !event.shiftKey && !event.altKey) {
+          handled();
+          if (current.row > 0 && editable(current.row, current.col))
+            commit(
+              (
+                (columns[current.col] as GridColumn<Row>).edit as NonNullable<
+                  GridColumn<Row>["edit"]
+                >
+              ).text(rows[current.row - 1] as Row)
+            );
+          return;
+        }
+        break;
       case "Delete":
       case "Backspace":
         if (
@@ -392,27 +422,27 @@ const EditableGrid = <Row,>({
         commit("");
         return;
       default:
-        if ([...event.key].length === 1 && !mod && !event.altKey) {
-          handled();
-          startEditing(event.key);
-        }
+    }
+    if ([...event.key].length === 1 && !mod && !event.altKey) {
+      handled();
+      startEditing(event.key);
     }
   };
 
-  const onPaste = (event: ClipboardEvent<HTMLDivElement>): void => {
-    if (editing !== null || isReadOnly) return;
-    const text = event.clipboardData.getData("text/plain");
-    if (text === "") return;
-    event.preventDefault();
-    const lines = text.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n");
+  /** Writes pasted lines into the rows from `from` on; the lines without a row come back. */
+  const fill = (
+    lines: readonly string[],
+    from: number,
+    col: number
+  ): readonly string[] => {
     const changes: GridChange<Row>[] = [];
     const refused: Record<string, string> = {};
-    lines.forEach((line, lineIndex) => {
-      const rowIndex = current.row + lineIndex;
-      if (rowIndex >= rowCount) return;
+    const fitting = lines.slice(0, Math.max(0, rowCount - from));
+    fitting.forEach((line, lineIndex) => {
+      const rowIndex = from + lineIndex;
       const row = rows[rowIndex] as Row;
       line.split("\t").forEach((piece, pieceIndex) => {
-        const colIndex = current.col + pieceIndex;
+        const colIndex = col + pieceIndex;
         if (colIndex >= columns.length || !editable(rowIndex, colIndex)) return;
         const column = columns[colIndex] as GridColumn<Row>;
         const parsed = (
@@ -432,7 +462,46 @@ const EditableGrid = <Row,>({
     apply(changes);
     setFailures((all) => ({ ...all, ...refused }));
     setAnnouncement(words.pasted(changes.length.toLocaleString(locale)));
+    return lines.slice(fitting.length);
   };
+
+  const onPaste = (event: ClipboardEvent<HTMLDivElement>): void => {
+    if (editing !== null || isReadOnly) return;
+    const text = event.clipboardData.getData("text/plain");
+    if (text === "") return;
+    event.preventDefault();
+    setLeftOut(null);
+    const left = fill(
+      text.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n"),
+      current.row,
+      current.col
+    );
+    waiting.current = null;
+    if (left.length === 0) return;
+    const sayLeft = (): void => {
+      waiting.current = null;
+      setLeftOut(words.notPasted(left.length.toLocaleString(locale)));
+    };
+    if (onAddRows === undefined) {
+      sayLeft();
+      return;
+    }
+    waiting.current = { lines: left, col: current.col };
+    void Promise.resolve()
+      .then(() => onAddRows(left.length))
+      .catch(sayLeft);
+  };
+
+  // The rows a paste asked for have come, all of them or some: its next lines go into them.
+  const filledCount = useRef(rowCount);
+  useEffect(() => {
+    const from = filledCount.current;
+    filledCount.current = rowCount;
+    if (waiting.current === null || rowCount <= from) return;
+    const { lines, col } = waiting.current;
+    const left = fill(lines, from, col);
+    waiting.current = left.length === 0 ? null : { lines: left, col };
+  });
 
   return (
     <PatternState
@@ -586,6 +655,11 @@ const EditableGrid = <Row,>({
             </div>
           )}
         </div>
+        {leftOut !== null && (
+          <p className="hd-grid__error" role="alert">
+            {leftOut}
+          </p>
+        )}
         <p className="hd-visually-hidden" role="status">
           {announcement}
         </p>

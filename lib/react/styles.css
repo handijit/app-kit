@@ -2400,6 +2400,12 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   min-width: 260px;
 }
 
+.hd-list__row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
 .hd-list__tools {
   display: flex;
   flex-shrink: 0;

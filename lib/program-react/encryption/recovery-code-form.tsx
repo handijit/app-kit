@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactElement, ReactNode } from "react";
 
 import type { EncryptionTexts } from "./encryption-context";
+import { Opening } from "./opening";
 
 type RecoveryCodeFormProps = {
   texts: EncryptionTexts;
@@ -70,6 +71,8 @@ const RecoveryCodeForm = ({
           />
         )}
       </Field>
+      {/* The first opening on a new computer reads every record: a button that turns says nothing. */}
+      {isWorking && <Opening texts={texts} />}
       <div className="hd-app-key__actions">
         {children}
         <Button

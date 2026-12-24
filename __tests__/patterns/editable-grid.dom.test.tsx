@@ -646,6 +646,125 @@ describe("EditableGrid", () => {
     expect(screen.getByRole("status").textContent).toBe("3 hücre yapıştırıldı");
   });
 
+  const LINES = "1\ta\n2\tb\n3\tc\n4\td";
+  const paste = (row: number, text: string): void => {
+    fireEvent.paste(cell(row, 1), {
+      clipboardData: { getData: () => text },
+    });
+  };
+
+  test("should say how many pasted lines found no row", async () => {
+    const onChange = vi.fn();
+    renderSheet({ onChange });
+    focusCell(1, 1);
+    paste(1, LINES);
+    await settle();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Son 2 satır yapıştırılmadı: tabloda o kadar satır yok."
+    );
+    expect(await violationsInBothThemes()).toEqual([]);
+    // The next edit has nothing left out.
+    press("5");
+    press("Enter");
+    await settle();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("should ask for the rows a longer paste needs and fill them as they come", async () => {
+    const onAddRows = vi.fn();
+    const onChange = vi.fn();
+    const added = (count: number): Result[] =>
+      Array.from({ length: count }, (_, at) => ({
+        id: `n${String(at)}`,
+        name: "Yeni",
+        score: null,
+        note: "",
+      }));
+    const Sheet = (): ReactElement => {
+      const [count, setCount] = useState(0);
+      const [failure, setFailure] = useState<string | null>(null);
+      return (
+        <>
+          <button onClick={() => setCount((all) => all + 1)}>gelsin</button>
+          <button onClick={() => setFailure("olmadı")}>bozulsun</button>
+          <EditableGrid<Result>
+            label="Satırlar"
+            columns={COLUMNS}
+            rows={[...RESULTS, ...added(count)]}
+            rowKey={(row) => row.id}
+            onChange={onChange}
+            onAddRows={(wanted) => {
+              onAddRows(wanted);
+              return failure === null
+                ? undefined
+                : Promise.reject(new Error(failure));
+            }}
+          />
+        </>
+      );
+    };
+    renderPattern(<Sheet />);
+    focusCell(2, 1);
+    paste(2, LINES);
+    await settle();
+    expect(onAddRows).toHaveBeenCalledWith(3);
+    onChange.mockClear();
+    const come = async (): Promise<void> => {
+      fireEvent.click(screen.getByText("gelsin"));
+      await settle();
+    };
+    await come();
+    await come();
+    await come();
+    await come();
+    const written = onChange.mock.calls.flatMap(
+      ([changes]) => changes as GridChange<Result>[]
+    );
+    expect(
+      written.map(({ rowKey, columnKey, value }) => [rowKey, columnKey, value])
+    ).toEqual([
+      ["n0", "score", 2],
+      ["n0", "note", "b"],
+      ["n1", "score", 3],
+      ["n1", "note", "c"],
+      ["n2", "score", 4],
+      ["n2", "note", "d"],
+    ]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Rows that cannot be added are said, and nothing waits for later ones.
+    fireEvent.click(screen.getByText("bozulsun"));
+    focusCell(6, 1);
+    paste(6, "5\n6");
+    await settle();
+    expect(screen.getByRole("alert").textContent).toMatch(/^Son 1 satır/);
+    onChange.mockClear();
+    await come();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("should take the cell above on Ctrl+D", async () => {
+    const onChange = vi.fn();
+    renderSheet({ onChange });
+    focusCell(1, 1);
+    press("d", { ctrlKey: true });
+    await settle();
+    expect(cell(1, 1).textContent).toBe("80");
+    // The first row has none above, a locked cell stays, and with Shift it is another key.
+    for (const [row, col] of [
+      [0, 1],
+      [2, 1],
+    ] as const) {
+      focusCell(row, col);
+      expect(press("D", { metaKey: true })).toBe(false);
+    }
+    focusCell(1, 2);
+    expect(press("d", { ctrlKey: true, shiftKey: true })).toBe(true);
+    await settle();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    press("d");
+    expect(cell(1, 2).querySelector("input")?.value).toBe("d");
+  });
+
   test("should apply nothing from a paste it refuses whole and clear a refusal once the cell takes a value", async () => {
     const onChange = vi.fn();
     renderSheet({ onChange });

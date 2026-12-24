@@ -1012,6 +1012,72 @@ describe("RecordListSettings", () => {
     expect(drawn()).toBe(100);
   });
 
+  test("should remove a row at once and bring it back from its notice", async () => {
+    const onChanged = vi.fn();
+    const answer = (input: unknown) => ({
+      ok: true,
+      row: {
+        ...product("p1", { name: "Çay" }),
+        ...(input as object),
+        version: 8,
+      },
+    });
+    const program = await setup(
+      { "products:remove": answer, "products:restore": answer },
+      {
+        onChanged,
+        canRemove: (row: { id: string }) => row.id === "p1",
+        rowActions: () => <button>Kopyala</button>,
+      }
+    );
+    expect(await violationsInBothThemes()).toEqual([]);
+    expect(screen.getAllByRole("button", { name: "Kopyala" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^Sil: / })).toHaveLength(1);
+    // Pressed twice, it is asked for once; the row under it does not open.
+    fireEvent.click(screen.getByRole("button", { name: "Sil: Çay" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sil: Çay" }));
+    await settle();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(program.inputs("products:remove")).toEqual([
+      { id: "p1", version: rows[0]?.["version"] },
+    ]);
+    expect(screen.getByText("Ürün silindi: Çay")).toBeTruthy();
+    expect(program.inputs("products:list")).toHaveLength(2);
+    await press("Geri al");
+    expect(program.inputs("products:restore")).toEqual([
+      { id: "p1", version: 8 },
+    ]);
+    expect(screen.getByText("Geri getirildi: Çay")).toBeTruthy();
+    expect(program.inputs("products:list")).toHaveLength(3);
+    expect(onChanged).toHaveBeenCalledTimes(2);
+  });
+
+  test("should say why a row is not removed, or not brought back", async () => {
+    await setup(
+      {
+        "products:remove": refusal("Bu ürün bir satışta kullanılmış."),
+      },
+      { canRemove: true }
+    );
+    await press("Sil: Çay");
+    expect(screen.getByText(/Bu ürün bir satışta kullanılmış\./)).toBeTruthy();
+    // A row without a name is called by the list's.
+    expect(screen.getByRole("button", { name: "Sil: Ürünler" })).toBeTruthy();
+  });
+
+  test("should say why a removed row does not come back", async () => {
+    await setup(
+      {
+        "products:remove": { ok: true, row: { ...product("p1", {}), version: 8 } },
+        "products:restore": refusal("Bu kod artık başka bir üründe."),
+      },
+      { canRemove: true }
+    );
+    await press("Sil: Çay");
+    await press("Geri al");
+    expect(screen.getByText(/Bu kod artık başka bir üründe\./)).toBeTruthy();
+  });
+
   test("should have no search box for a short list", async () => {
     await setup();
     expect(screen.queryByRole("searchbox")).toBeNull();

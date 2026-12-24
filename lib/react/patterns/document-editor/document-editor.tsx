@@ -72,6 +72,8 @@ type DocumentEditorProps<Line> = {
   onLinesChange: (changes: readonly GridChange<Line>[]) => void | Promise<void>;
   /** A new empty line (Enter or ↓ under the last one, or the button). */
   onAddLine?: () => void;
+  /** 8.21: this many empty lines, for a paste longer than the document (`EditableGrid onAddRows`). */
+  onAddLines?: (count: number) => void | Promise<void>;
   onRemoveLine?: (line: Line) => void;
   /** Messages the engine keeps on cells (stock short, a price below cost). */
   lineErrors?: Readonly<Record<string, string>>;
@@ -139,6 +141,7 @@ const DocumentEditor = <Line,>({
   lineKey,
   onLinesChange,
   onAddLine,
+  onAddLines,
   onRemoveLine,
   lineErrors,
   isLineMuted,
@@ -214,6 +217,7 @@ const DocumentEditor = <Line,>({
               onChange={onLinesChange}
               errors={lineErrors}
               onAddRow={isLocked || isReadOnly ? undefined : onAddLine}
+              onAddRows={onAddLines}
               onRemoveRow={isLocked || isReadOnly ? undefined : onRemoveLine}
               isRowMuted={isLineMuted}
               isReadOnly={isLocked || isReadOnly}

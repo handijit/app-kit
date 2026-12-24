@@ -20,40 +20,11 @@ import type { Restored } from "../backup/restore";
 import { ProgramNoticesContext } from "../program-notices";
 import { EncryptionContext } from "./encryption-context";
 import type { EncryptionTexts } from "./encryption-context";
+import { Opening } from "./opening";
 import { RecoveryCodeForm } from "./recovery-code-form";
 import { RecoveryCodeSteps } from "./recovery-code-steps";
 
-/** Work shorter than this shows no waiting state (TASARIM section 3). */
-const QUIET_MS = 300;
-
 const OPEN: ProgramEncryptionState = { status: "off" };
-
-/** From here on the user wonders whether the program hangs. */
-const LONG_MS = 2000;
-
-const Waiting = ({
-  texts,
-}: {
-  texts: EncryptionTexts;
-}): ReactElement | null => {
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const timers = [QUIET_MS, LONG_MS].map((delay, index) =>
-      setTimeout(() => setStep(index + 1), delay)
-    );
-    return () => timers.forEach(clearTimeout);
-  }, []);
-  if (step === 0) return null;
-  return (
-    <>
-      <div role="status">
-        <p className="hd-app-key__text">{texts.opening}</p>
-        {step === 2 && <p className="hd-app-key__note">{texts.openingLong}</p>}
-      </div>
-      <Skeleton height={40} />
-    </>
-  );
-};
 
 /** From here on the room left is a matter of days or weeks. */
 const ALMOST_FULL_PERCENT = 95;
@@ -291,7 +262,11 @@ const EncryptionGate = ({
           />
         );
       default:
-        return <Waiting texts={texts} />;
+        return (
+          <Opening texts={texts}>
+            <Skeleton height={40} />
+          </Opening>
+        );
     }
   };
   return (
