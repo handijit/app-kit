@@ -1,9 +1,10 @@
+import { isProgramRefusal } from "@handijitcom/app-kit";
 import type {
   ProgramOutputItem,
   ProgramPrintable,
   ProgramSavedFile,
 } from "@handijitcom/app-kit";
-import { DocumentPreview } from "@handijitcom/app-kit/react";
+import { DocumentPreview, useReadOnly } from "@handijitcom/app-kit/react";
 import { toast } from "@handijitcom/ui";
 import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
@@ -13,6 +14,12 @@ import type { OwnTexts } from "../own-texts";
 import { useProgramClient } from "../program-context";
 import { sayError } from "../say-error";
 import { useDocumentActions } from "../use-document-actions";
+
+/** A document waiting to be shown, and what it was rendered of (nothing for one laid out elsewhere). */
+type Queued = {
+  readonly document: ProgramPrintable;
+  readonly items: readonly ProgramOutputItem[];
+};
 
 /** What a screen does with a record's outputs. */
 type Printouts = {
@@ -38,6 +45,7 @@ const PRINTOUT_TEXTS = Object.freeze({
   renderFailed: "Belge hazırlanamadı. Yeniden deneyin.",
   fileFailed: "Dosya yazılamadı. Yeniden deneyin.",
   saved: (fileName: string) => `${fileName} kaydedildi.`,
+  keepFailed: "Belge verildi ama kopyası saklanamadı. Yeniden yazdırın.",
 });
 
 const PrintoutContext = createContext<Printouts | null>(null);
@@ -46,6 +54,10 @@ const PrintoutContext = createContext<Printouts | null>(null);
  * Yazdır, toplu yazdır and Excel over main's output channels (7.2), for every screen under it: the
  * documents wait in a queue and are shown one after the other in `DocumentPreview`. A refusal is
  * said in its own sentence. Needs `ProgramFrame` above it; `EngineProvider` brings it.
+ *
+ * A document only looked at follows its record. Once it is printed or saved as a PDF it was handed
+ * out: the engine's `outputs.keep` (`{ items }`) keeps it as it was given. An engine without that
+ * operation keeps its documents itself; a read-only program keeps nothing.
  */
 const PrintoutProvider = ({
   texts,
@@ -55,22 +67,40 @@ const PrintoutProvider = ({
   children: ReactNode;
 }): ReactElement => {
   const client = useProgramClient();
-  const documentActions = useDocumentActions();
-  const [queue, setQueue] = useState<readonly ProgramPrintable[]>([]);
+  const { onPrint, onSavePdf, loadPreview } = useDocumentActions();
+  const isReadOnly = useReadOnly() !== null;
+  const [queue, setQueue] = useState<readonly Queued[]>([]);
   // Each document has its own preview: one's failure does not stand over the next.
   const [shown, setShown] = useState(0);
-  const preview = queue[0] ?? null;
+  const [first] = queue;
+  const preview = first?.document ?? null;
+  const keep = async (): Promise<void> => {
+    if (isReadOnly || first === undefined || first.items.length === 0) return;
+    const { keepFailed } = withOwnTexts(PRINTOUT_TEXTS, texts);
+    try {
+      const answer = await client.call("outputs.keep", { items: first.items });
+      if (
+        isProgramRefusal(answer) &&
+        answer.details?.["reason"] !== "channelUnknown"
+      )
+        toast.error(answer.message);
+    } catch (error) {
+      toast.error(sayError(error, keepFailed));
+    }
+  };
   const value = useMemo((): Printouts => {
     const words = withOwnTexts(PRINTOUT_TEXTS, texts);
-    const show = (document: ProgramPrintable): void =>
-      setQueue((current) => [...current, document]);
+    const add = (
+      document: ProgramPrintable,
+      items: readonly ProgramOutputItem[]
+    ): void => setQueue((current) => [...current, { document, items }]);
     const render = async (
       items: readonly ProgramOutputItem[]
     ): Promise<void> => {
       try {
         const { document, error } = await client.outputs.render(items);
         if (document === null) toast.error(error ?? words.renderFailed);
-        else show(document);
+        else add(document, items);
       } catch (error) {
         toast.error(sayError(error, words.renderFailed));
       }
@@ -94,7 +124,7 @@ const PrintoutProvider = ({
       printMerged: async (items) => {
         if (items.length > 0) await render(items);
       },
-      show,
+      show: (document) => add(document, []),
       excel: (item) => save(() => client.outputs.excel(item)),
       saveFile: (request) => save(() => client.outputs.saveFile(request)),
     };
@@ -119,7 +149,17 @@ const PrintoutProvider = ({
               : { heightMm: preview.heightMm }),
           }}
           fileName={preview.title}
-          {...documentActions}
+          onPrint={async (document) => {
+            const answer = await onPrint(document);
+            if (answer.printed) await keep();
+            return answer;
+          }}
+          onSavePdf={async (document) => {
+            const answer = await onSavePdf(document);
+            if (answer.fileName !== null) await keep();
+            return answer;
+          }}
+          loadPreview={loadPreview}
           testId="document-preview"
         />
       )}

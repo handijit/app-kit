@@ -189,6 +189,89 @@ describe("PrintoutProvider", () => {
     ]);
   });
 
+  describe("a document handed out", () => {
+    const rendered = {
+      "outputs:render": { document: laidOut("Fiş"), error: null },
+      "document:print": { printed: true, error: null },
+      "document:save-pdf": { fileName: "Fiş.pdf", error: null },
+    };
+
+    test("should be kept once it is printed or saved, never when it was only looked at", async () => {
+      const { program, printouts } = setup({ ...rendered, "outputs.keep": {} });
+      await act(() => printouts.print(item("a")));
+      await press("Kapat");
+      expect(program.inputs("outputs.keep")).toEqual([]);
+      await act(() => printouts.printMerged([item("a"), item("b")]));
+      await press("Yazdır");
+      await press("PDF kaydet");
+      expect(program.inputs("outputs.keep")).toEqual([
+        { items: [item("a"), item("b")] },
+        { items: [item("a"), item("b")] },
+      ]);
+    });
+
+    test("should not be kept when nothing came out", async () => {
+      const { program, printouts } = setup({
+        ...rendered,
+        "document:print": { printed: false, error: null },
+        "document:save-pdf": { fileName: null, error: null },
+      });
+      await act(() => printouts.print(item("a")));
+      await press("Yazdır");
+      await press("PDF kaydet");
+      expect(program.inputs("outputs.keep")).toEqual([]);
+    });
+
+    test("should say that its copy was not kept, but not for an engine without the operation", async () => {
+      const answers: unknown[] = [
+        {
+          ...refusal("Bu işlem bu programda yok.", [], "FORBIDDEN"),
+          details: { reason: "channelUnknown", channel: "outputs.keep" },
+        },
+        refusal("Kayıt bulunamadı.", [], "NOT_FOUND"),
+      ];
+      const { program, printouts } = setup({
+        ...rendered,
+        "outputs.keep": () => {
+          const next = answers.shift();
+          if (next === undefined) throw new Error("ipc");
+          return next;
+        },
+      });
+      await act(() => printouts.print(item("a")));
+      await press("Yazdır");
+      expect(program.inputs("outputs.keep")).toHaveLength(1);
+      expect(screen.queryByText("Bu işlem bu programda yok.")).toBeNull();
+      await press("Yazdır");
+      expect(screen.getByText("Kayıt bulunamadı.")).toBeTruthy();
+      await press("Yazdır");
+      expect(screen.getByText(PRINTOUT_TEXTS.keepFailed)).toBeTruthy();
+    });
+
+    test("should not be kept by a program that takes no writes", async () => {
+      const program = programWith({
+        "document:preview": { url: "about:blank" },
+        ...rendered,
+      });
+      const { Probe, read } = probe(() => usePrintouts());
+      renderProgram(
+        program,
+        <ReadOnlyProvider
+          notice={{ tooltip: "Lisans geçerli değil." } as never}
+        >
+          <PrintoutProvider>
+            <Probe />
+          </PrintoutProvider>
+        </ReadOnlyProvider>
+      );
+      const printouts = read();
+      await act(() => printouts.print(item("a")));
+      await press("Yazdır");
+      expect(program.inputs("document:print")).toHaveLength(1);
+      expect(program.inputs("outputs.keep")).toEqual([]);
+    });
+  });
+
   test("should say why a document could not be made", async () => {
     const answers = [
       { document: null, error: "Kayıt bulunamadı." },

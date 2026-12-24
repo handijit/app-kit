@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
 import { useState } from "react";
 import type { ReactElement } from "react";
 import type { SettingsSectionId } from "../../lib/react";
@@ -287,6 +293,77 @@ describe("ListPage", () => {
 
     rerender(list([5, 47], { error: "Yüklenemedi." }, "b"));
     expect(drawn()).toEqual(["Açık", "Tümü", "Kurallar"]);
+  });
+
+  test("a tab keeps the room of the digits its count had at the last opening", () => {
+    const open = (count: number | null): void => {
+      renderUi(
+        <AppKitProvider>
+          <ListPage
+            title="Müşteriler"
+            tabs={{
+              items: [
+                {
+                  id: "few",
+                  label: "Borçlu",
+                  count: count === null ? null : 7,
+                },
+                { id: "all", label: "Tümü", count },
+              ],
+              activeId: "all",
+              onChange: vi.fn(),
+            }}
+            search={{ value: "", onChange: vi.fn(), placeholder: "Ara" }}
+            empty={{ title: "Yok" }}
+            isLoading={count === null}
+          >
+            <p>tablo</p>
+          </ListPage>
+        </AppKitProvider>
+      );
+    };
+    const rooms = (): string[] =>
+      screen
+        .getAllByRole("tab")
+        .map((tab) =>
+          (
+            tab.querySelector("[class*=slot]") as HTMLElement
+          ).style.getPropertyValue("--ui-status-tab-digits")
+        );
+    const reopened = (count: number | null): void => {
+      cleanup();
+      open(count);
+    };
+    open(null);
+    expect(rooms()).toEqual(["", ""]);
+    reopened(1340);
+    // The next opening: the room is there, the number is not.
+    reopened(null);
+    expect(rooms()).toEqual(["", "4"]);
+    expect(screen.getAllByRole("tab")[1]?.textContent).toBe("Tümü");
+    // Only digits are kept, no count.
+    expect(localStorage.getItem("hd-tab-digits")).not.toContain("1340");
+
+    reopened(12);
+    reopened(null);
+    expect(rooms()).toEqual(["", ""]);
+
+    // What cannot be read or written leaves ui's own room.
+    for (const text of ["{", "null", "3"]) {
+      localStorage.setItem("hd-tab-digits", text);
+      reopened(null);
+      expect(rooms()).toEqual(["", ""]);
+    }
+    const full = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("full");
+      });
+    reopened(500);
+    full.mockRestore();
+    reopened(null);
+    expect(rooms()).toEqual(["", ""]);
+    localStorage.clear();
   });
 
   test.each([

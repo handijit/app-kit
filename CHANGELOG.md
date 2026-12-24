@@ -6,6 +6,22 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.18.0] - 2026-12-24
+
+### Added
+
+- **A document only looked at follows its record; one handed out is kept as it was given** (ORTAK §15). After a
+  successful Yazdır or PDF kaydet, `PrintoutProvider` calls the engine's `outputs.keep` with what the document was
+  rendered of (`{ items }`). An engine that adds the operation (a write: `outputs.merge(items)`) renders with
+  `{ keep: false }` in `outputs.render` and `outputs.merge`. An engine without it behaves as before; a read-only
+  program does not call it. New text: `PRINTOUT_TEXTS.keepFailed`.
+
+### Fixed
+
+- A status tab with a count of three digits or more no longer widens when its count first comes: the computer
+  keeps how many digits it had at the last opening (never the count itself), and the tab keeps that room. With ui
+  4.23.1.
+
 ## [8.17.0] - 2026-12-24
 
 ### Fixed
