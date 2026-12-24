@@ -95,6 +95,24 @@ describe("RecordFormDialog", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  test("keeps the fields seldom asked closed until one of them has a problem", async () => {
+    render(
+      dialog({
+        fields: ["code", "price", "name"],
+        more: ["name"],
+        hints: { code: "Boşsa sıradaki numara." },
+      })
+    );
+    const part = screen.getByText("Diğer bilgiler").closest("details");
+    expect(part?.open).toBe(false);
+    expect(part?.contains(screen.getByLabelText(/Ürün adı/))).toBe(true);
+    expect(part?.contains(screen.getByLabelText("Ürün kodu"))).toBe(false);
+    screen.getByText("Boşsa sıradaki numara.");
+    fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
+    await flush();
+    expect(part?.open).toBe(true);
+  });
+
   test("shows a missing value under its field and clears it once it is written", async () => {
     render(dialog());
 

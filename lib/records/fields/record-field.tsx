@@ -53,6 +53,8 @@ type RecordFieldProps = {
   options?: RefOptions;
   /** 8.21: which records the references offer, by field key (`{ owner: { active: true } }`). */
   refFilters?: RefFilters;
+  /** 8.21: the line under the field in this form, in place of its definition's `help`. */
+  hint?: string;
   /** Read-only for this form (the Trash, the read-only mode). */
   isReadOnly?: boolean;
 };
@@ -340,7 +342,9 @@ const RecordField = ({
     error !== undefined &&
     rowsProblems(field, props.value, texts.validation, props.resolve).length >
       0;
-  const hint = field.help === undefined ? undefined : props.resolve(field.help);
+  const hint =
+    props.hint ??
+    (field.help === undefined ? undefined : props.resolve(field.help));
   // A value nobody types here reads as text, not as a box that refuses typing; "–" for none.
   // A switch, a `rows` table and a `ref-list`'s names have read-only forms of their own.
   if (

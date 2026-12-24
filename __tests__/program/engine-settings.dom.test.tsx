@@ -17,6 +17,7 @@ import {
   SampleSettings,
   useCompanySettings,
   useCompanyVatRate,
+  useVatRateHint,
   DOCUMENT_CHOICE_CHANNELS,
   DOCUMENT_CHOICE_TEXTS,
   useDocumentChoiceSettings,
@@ -295,6 +296,18 @@ describe("useCompanySettings", () => {
       const Shown = (): ReactElement => <p>{String(useCompanyVatRate())}</p>;
       renderProgram(programWith(withRate(1000)), <Shown />);
       expect(await screen.findByText("1000")).toBeTruthy();
+    });
+
+    test("should be said under a card's own rate, or its group's instead", async () => {
+      const Hints = (): ReactElement => (
+        <>
+          <p>{useVatRateHint({ rate: 1000, source: "company" })}</p>
+          <p>{useVatRateHint({ rate: 100, source: "group" })}</p>
+        </>
+      );
+      renderProgram(programWith(withRate(1000)), <Hints />);
+      await screen.findByText("Boş bırakılırsa %10, Firma ayarından.");
+      screen.getByText("Boş bırakılırsa %1, grubundan.");
     });
   });
 

@@ -318,6 +318,7 @@ const PROGRAM_REACT = [
   "usePrintouts",
   "useSettingsForm",
   "useTakenBack",
+  "useVatRateHint",
 ] as const;
 
 const RECORDS = [

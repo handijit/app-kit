@@ -27,6 +27,9 @@ onAddLines`) adds the rows a longer paste needs; the rest of the paste is writte
   until the user writes another; %0 is a rate. The engine gives the program's rate as the default of `VAT_RATE_SETTING`
   in its `createSettingStore` and reads it with `companyVatRate(settings)` when a line is written; a page shows it with
   `useCompanyVatRate()`. Without a default the field is not there.
+- `more` of `RecordFormDialog`, `ProgramRecordDialog` and `RecordListSettings`: the fields seldom asked stand in a closed
+  "Diğer bilgiler" under the others, which opens by itself when one of them has a problem. `hints` says a field's own
+  line in one form; `useVatRateHint()` is a card's: "Boş bırakılırsa %20, Firma ayarından."
 - `RecordPage stagesAt="beside"`: the stages as one thin line under the actions.
 
 ### Changed

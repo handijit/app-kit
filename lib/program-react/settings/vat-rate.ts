@@ -5,6 +5,7 @@ import {
 } from "@handijitcom/app-kit";
 import type { ProgramClient } from "@handijitcom/app-kit";
 import { SETTINGS_CHANNELS } from "@handijitcom/engine-kit";
+import { formatPercent } from "@handijitcom/ui";
 
 import { useProgramClient } from "../program-context";
 import { useLoad } from "../use-load";
@@ -61,5 +62,22 @@ const useCompanyVatRate = (): number | null => {
   return useLoad(() => readVatRate(client), []).data?.value ?? null;
 };
 
-export { readVatRate, saveVatRate, useCompanyVatRate };
-export type { VatRateEntry };
+/** The rate a card takes when its own is empty, as domain-product answers it (`vat.sale`). */
+type TakenVatRate = { readonly rate: number | null; readonly source: string };
+
+/**
+ * The line under a card form's VAT rate (8.21): what an empty one means, "Boş bırakılırsa %20, Firma
+ * ayarından." `taken` is what the open card takes now: a group's rate is said as the group's.
+ * Undefined in a program without VAT.
+ */
+const useVatRateHint = (taken?: TakenVatRate | null): string | undefined => {
+  const company = useCompanyVatRate();
+  if (taken?.source === "group" && taken.rate !== null)
+    return `Boş bırakılırsa ${formatPercent(taken.rate / 100)}, grubundan.`;
+  return company === null
+    ? undefined
+    : `Boş bırakılırsa ${formatPercent(company / 100)}, Firma ayarından.`;
+};
+
+export { readVatRate, saveVatRate, useCompanyVatRate, useVatRateHint };
+export type { TakenVatRate, VatRateEntry };

@@ -64,6 +64,8 @@ type RecordTexts = {
     /** Above a final document's fields (a document's `final` field has a value). */
     finalNotice: string;
     choose: string;
+    /** 8.21: the closed part of a dialog, with the fields seldom asked. */
+    more: string;
     searchChoice: string;
     noChoice: string;
     clear: string;
@@ -280,6 +282,7 @@ const RECORD_TEXTS: RecordTexts = {
     finalNotice:
       "Bu belge kesinleşti; değiştirilemez ve silinemez. Düzeltmek için iptal ya da iade belgesi kesin.",
     choose: "Seçin",
+    more: "Diğer bilgiler",
     nameLoading: "Yükleniyor…",
     searchChoice: "Ara",
     noChoice: "Eşleşen kayıt yok",

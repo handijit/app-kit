@@ -1,6 +1,6 @@
 import { failureText, isDevelopment } from "@handijitcom/app-kit";
 import { WriteFormDialog } from "@handijitcom/app-kit/react";
-import { FormGrid, FormGridItem, toast } from "@handijitcom/ui";
+import { Disclosure, FormGrid, FormGridItem, toast } from "@handijitcom/ui";
 import type { FormGridSpan } from "@handijitcom/ui";
 import { useEffect, useState } from "react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
@@ -92,6 +92,13 @@ type RecordFormDialogProps = {
    * reason written beside it (TASARIM §4): a program's own editor that needs the room.
    */
   size?: ComponentProps<typeof WriteFormDialog>["size"];
+  /**
+   * 8.21: the fields of `fields` seldom asked (a card's VAT rate): in a closed "Diğer bilgiler"
+   * under the others, which opens by itself when one of them has a problem.
+   */
+  more?: readonly string[];
+  /** 8.21: a field's line in this form, in place of its definition's `help`. */
+  hints?: Readonly<Record<string, string>>;
   /** The grid span of some fields, instead of the one their kind takes. */
   spans?: Readonly<Record<string, FormGridSpan>>;
   /** The choices of `ref` fields. */
@@ -145,6 +152,8 @@ const RecordFormDialog = ({
   footerNote,
   submitLabel,
   size,
+  more = [],
+  hints = {},
   spans = {},
   options,
   refFilters,
@@ -201,6 +210,7 @@ const RecordFormDialog = ({
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [formProblem, setFormProblem] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
+  const [isMoreOpen, setMoreOpen] = useState(false);
 
   const fieldOf = (key: string, on: FormValues = values): FieldDef =>
     inRecordCurrency(definition, key, on);
@@ -217,7 +227,14 @@ const RecordFormDialog = ({
         : undefined);
   const labelOf = (key: string): string => terms.label(fieldOf(key).label);
 
+  /** The problems under their fields; one in the closed part opens it. */
+  const showProblems = (found: Record<string, string>): void => {
+    setProblems(found);
+    if (more.some((key) => found[key] !== undefined)) setMoreOpen(true);
+  };
+
   const close = (): void => {
+    setMoreOpen(false);
     setValues(opened);
     setProblems({});
     setFormProblem(null);
@@ -268,7 +285,7 @@ const RecordFormDialog = ({
     Object.assign(checked, placed.fields);
     const { rest } = placed;
     if (Object.keys(checked).length > 0 || rest.length > 0) {
-      setProblems(checked);
+      showProblems(checked);
       setFormProblem(rest.length > 0 ? rest.join(" ") : null);
       return;
     }
@@ -294,11 +311,35 @@ const RecordFormDialog = ({
         const placed = isRefusal(cause)
           ? place(cause.fields)
           : { fields: {}, rest: [] };
-        setProblems(placed.fields);
+        showProblems(placed.fields);
         setFormProblem(failureText(words.saveFailed, cause));
       });
   };
 
+  const closed = shown.filter((key) => more.includes(key));
+  const drawn = (key: string): ReactElement => {
+    const field = fieldOf(key);
+    return (
+      <FormGridItem key={key} span={spans[key] ?? spanOf(field)}>
+        <RecordField
+          name={key}
+          field={field}
+          label={labelOf(key)}
+          value={values[key]}
+          onChange={(value) => change(key, value)}
+          error={problems[key]}
+          display={refNames.display(key)}
+          displays={refNames.displays(key)}
+          resolve={terms.label}
+          options={options}
+          refFilters={refFilters}
+          hint={hints[key]}
+          isReadOnly={field.readOnly === true}
+          render={renderField[key]}
+        />
+      </FormGridItem>
+    );
+  };
   return (
     <WriteFormDialog
       isOpen={isOpen}
@@ -315,28 +356,19 @@ const RecordFormDialog = ({
       testId={testId}
     >
       <FormGrid>
-        {shown.map((key) => {
-          const field = fieldOf(key);
-          return (
-            <FormGridItem key={key} span={spans[key] ?? spanOf(field)}>
-              <RecordField
-                name={key}
-                field={field}
-                label={labelOf(key)}
-                value={values[key]}
-                onChange={(value) => change(key, value)}
-                error={problems[key]}
-                display={refNames.display(key)}
-                displays={refNames.displays(key)}
-                resolve={terms.label}
-                options={options}
-                refFilters={refFilters}
-                isReadOnly={field.readOnly === true}
-                render={renderField[key]}
-              />
-            </FormGridItem>
-          );
-        })}
+        {shown.filter((key) => !more.includes(key)).map(drawn)}
+        {closed.length > 0 && (
+          <FormGridItem span={12}>
+            <Disclosure
+              variant="plain"
+              summary={words.more}
+              isOpen={isMoreOpen}
+              onOpenChange={setMoreOpen}
+            >
+              <FormGrid>{closed.map(drawn)}</FormGrid>
+            </Disclosure>
+          </FormGridItem>
+        )}
       </FormGrid>
     </WriteFormDialog>
   );
