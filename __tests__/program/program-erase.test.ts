@@ -3,6 +3,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   writeFileSync,
 } from "node:fs";
 import type * as FileSystem from "node:fs/promises";
@@ -32,8 +33,9 @@ import {
 
 type Refusal = { code: string; message: string };
 /** A computer: its folder and its records outlive the program that runs on it. */
-const computer = () => {
-  const folder = mkdtempSync(join(tmpdir(), "hd-erase-"));
+const computer = (
+  folder: string = mkdtempSync(join(tmpdir(), "hd-erase-"))
+) => {
   const attachments = join(folder, "ekler");
   mkdirSync(attachments);
   writeFileSync(join(attachments, "a.jpg"), "x");
@@ -125,6 +127,26 @@ describe("Tüm verileri sil", () => {
     expect(stateOf(on)).toEqual(EMPTY);
     expect(readdirSync(on.folder)).toEqual(["ekler"]);
     expect(onErased).toHaveBeenCalledTimes(1);
+  });
+
+  test("leaves the license's record and secret, beside the companies, as they were", async () => {
+    const userData = mkdtempSync(join(tmpdir(), "hd-user-data-"));
+    const kept = {
+      "license.json": '{"key":"stays"}',
+      [join("secrets", "license.clock.bin")]: "encrypted",
+    };
+    mkdirSync(join(userData, "secrets"));
+    for (const [name, text] of Object.entries(kept))
+      writeFileSync(join(userData, name), text);
+    const folder = join(userData, "companies", "firma");
+    mkdirSync(folder, { recursive: true });
+    const on = computer(folder);
+
+    expect(await programOn(on).run()).toEqual({ erased: true });
+
+    expect(stateOf(on)).toEqual(EMPTY);
+    for (const [name, text] of Object.entries(kept))
+      expect(readFileSync(join(userData, name), "utf8")).toBe(text);
   });
 
   test.each([
