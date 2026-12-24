@@ -133,6 +133,11 @@ const RefCell = <Row extends CellRow>({
           clearLabel: words.clear,
         },
         onSave,
+        set: (row, value, option): Row => ({
+          ...row,
+          [name]: value,
+          [`${name}__display`]: option?.label ?? null,
+        }),
       }).draw(slot)}
     </div>
   );

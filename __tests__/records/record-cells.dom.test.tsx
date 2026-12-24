@@ -482,6 +482,61 @@ describe("useRecordCells", () => {
       );
     });
 
+    test("should be chosen in a new row, which keeps its name", async () => {
+      const onSave = vi.fn<(row: CellRow) => Promise<null>>(async () => null);
+      const Drafts = (): ReactElement => {
+        const cells = useRecordCells<CellRow>({
+          definition: JOB,
+          terms: recordTerms(JOB),
+          client: { get: vi.fn(), save: vi.fn() } as never,
+          options,
+        });
+        const drafts = useDraftRows<CellRow>({
+          blank: () => ({ ...ROW, id: "new", owner: null }),
+          onSave,
+        });
+        return (
+          <>
+            <button type="button" onClick={drafts.add}>
+              Satır ekle
+            </button>
+            <DataTable<CellRow>
+              label="İşler"
+              rows={[]}
+              draftRows={drafts}
+              columns={[
+                {
+                  key: "owner",
+                  label: "owner",
+                  render: (row: CellRow) => String(row.owner__display ?? "–"),
+                  ...cells("owner"),
+                },
+              ]}
+            />
+          </>
+        );
+      };
+      render(
+        <AppKitProvider>
+          <Drafts />
+        </AppKitProvider>
+      );
+      const add = screen.getByRole("button", { name: "Satır ekle" });
+      fireEvent.click(add);
+      await settle();
+      if (screen.queryByRole("option", { name: "Can" }) === null)
+        await open("owner");
+      fireEvent.click(screen.getByRole("option", { name: "Can" }));
+      await settle();
+      expect(cellOf("owner")?.textContent).toContain("Can");
+      act(() => add.focus());
+      await settle(5);
+      expect(onSave.mock.calls[0]?.[0]).toMatchObject({
+        owner: "p2",
+        owner__display: "Can",
+      });
+    });
+
     test("should offer only what its filters let through, and keep the name of a value they leave out", async () => {
       const working = vi.fn(async () => [{ value: "p2", label: "Can" }]);
       const refLabels = vi.fn(async () => new Map([["p1", "Ayşe Kaya"]]));
