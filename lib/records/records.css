@@ -217,6 +217,8 @@
    padding keeps a control's focus ring inside it. */
 .hd-record-rows__scroll {
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hd-border-strong) transparent;
   padding-block: 3px;
 }
 

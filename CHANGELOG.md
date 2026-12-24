@@ -6,6 +6,22 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.17.0] - 2026-12-24
+
+### Fixed
+
+- **A list's status tabs no longer move when the list loads again.** The last known counts stay on the tabs
+  during a reload, and when the page is opened again in the same session. On the first load, and after an
+  error, no count is written (never a false "0"); with ui 4.23 the tab already keeps the room of a count.
+- **The settings page marks the section being read.** Scrolling chooses the section in view, in order, the
+  short last one included. A section chosen by a click stays chosen while the page scrolls to it. Scrolling
+  changes neither the address nor calls `onSelect`.
+
+### Changed
+
+- **Every box that scrolls has ui's thin scrollbar**, the page and the settings page included, instead of
+  the system's.
+
 ## [8.16.0] - 2026-12-24
 
 ### Added

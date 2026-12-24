@@ -26,6 +26,7 @@ import {
   UnsavedQuestion,
 } from "../unsaved-work/leave-question";
 import type { RegisterRelease } from "../unsaved-work/leave-question";
+import { useTabCounts } from "./tab-counts";
 import { TemplateHeader } from "./template-header";
 
 /** An action with its label. */
@@ -61,7 +62,8 @@ type ListPageCommonProps = {
   footer?: { count: ReactNode; hint?: ReactNode };
   /**
    * 2–6 counted status tabs, the last one "Tümü" (TASARIM §3). A count not known yet is `null`;
-   * while the list loads or has failed no count is drawn.
+   * left out, the tab has none. While the list loads again its last counts stay (8.17); the first
+   * time, and after an error, no number is drawn and its room is kept.
    */
   tabs?: {
     items: readonly StatusTabItem[];
@@ -155,6 +157,10 @@ const ListPage = ({
     visibleActions.length > 0 ||
     menuActions.length > 0;
   const listId = useId();
+  const tabItems = useTabCounts(title, tabs?.items ?? [], {
+    isLoading,
+    isFailed: error !== null,
+  });
   const isInShell = useInShell();
   const searchId = useId();
   const primary =
@@ -237,12 +243,7 @@ const ListPage = ({
         {tabs !== undefined && (
           <StatusTabs
             ariaLabel={words.tabs}
-            items={
-              // 2.3: while the list loads or failed its counts are not known: no false "0".
-              isLoading || error !== null
-                ? tabs.items.map((item) => ({ ...item, count: null }))
-                : tabs.items
-            }
+            items={tabItems}
             activeId={tabs.activeId}
             onChange={(id) => {
               if (!isPanel) tabs.onChange(id);

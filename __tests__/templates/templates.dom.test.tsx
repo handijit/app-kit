@@ -5,6 +5,7 @@ import type { SettingsSectionId } from "../../lib/react";
 import { describe, expect, test, vi } from "vitest";
 
 import {
+  AppKitProvider,
   HOME_LIST_LIMIT,
   HomePage,
   ListPage,
@@ -238,6 +239,55 @@ describe("ListPage", () => {
       );
     }
   );
+
+  // 8.17: the tabs do not narrow and jump each time the list loads again.
+  test("the last counts stay while the list loads again, also on a page opened anew; not after an error", () => {
+    const list = (
+      counts: readonly (number | null)[],
+      extra: { isLoading?: boolean; error?: string } = {},
+      key = "a"
+    ): ReactElement => (
+      <AppKitProvider>
+        <ListPage
+          key={key}
+          title="Servis fişleri"
+          tabs={{
+            items: [
+              { id: "open", label: "Açık", count: counts[0] ?? null },
+              { id: "all", label: "Tümü", count: counts[1] ?? null },
+              { id: "rules", label: "Kurallar" },
+            ],
+            activeId: "open",
+            onChange: vi.fn(),
+          }}
+          search={{ value: "", onChange: vi.fn(), placeholder: "Ara" }}
+          empty={{ title: "Yok" }}
+          {...extra}
+        >
+          <p>tablo</p>
+        </ListPage>
+      </AppKitProvider>
+    );
+    const drawn = (): (string | null)[] =>
+      screen.getAllByRole("tab").map((tab) => tab.textContent);
+    const { rerender } = renderUi(list([0, 0], { isLoading: true }));
+    expect(drawn()).toEqual(["Açık", "Tümü", "Kurallar"]);
+
+    rerender(list([4, 46]));
+    expect(drawn()).toEqual(["Açık4", "Tümü46", "Kurallar"]);
+    rerender(list([0, null], { isLoading: true }));
+    expect(drawn()).toEqual(["Açık4", "Tümü46", "Kurallar"]);
+    // The list came before its counts.
+    rerender(list([null, null]));
+    expect(drawn()).toEqual(["Açık4", "Tümü46", "Kurallar"]);
+
+    rerender(list([5, 47]));
+    rerender(list([null, null], { isLoading: true }, "b"));
+    expect(drawn()).toEqual(["Açık5", "Tümü47", "Kurallar"]);
+
+    rerender(list([5, 47], { error: "Yüklenemedi." }, "b"));
+    expect(drawn()).toEqual(["Açık", "Tümü", "Kurallar"]);
+  });
 
   test.each([
     ["nothing beside the search draws no box", {}, false],

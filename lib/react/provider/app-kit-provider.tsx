@@ -2,9 +2,11 @@ import type { AppKitLabelOverrides, AppKitLabels } from "@handijitcom/app-kit";
 import { DEFAULT_LABELS, mergeLabels } from "@handijitcom/app-kit";
 import { UiProvider, useUi } from "@handijitcom/ui";
 import type { UiLabels } from "@handijitcom/ui";
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import { TabCountsContext } from "../templates/tab-counts";
+import type { TabCounts } from "../templates/tab-counts";
 import { APP_KIT_UI_LABELS, layerUiLabels } from "./ui-labels";
 
 /** What every component of the kit reads from its provider. */
@@ -55,6 +57,7 @@ const AppKitProvider = ({
   children,
 }: AppKitProviderProps): ReactElement => {
   const outer = useUi();
+  const [tabCounts] = useState<TabCounts>(() => new Map());
   const value = useMemo<AppKit>(
     () => ({ labels: mergeLabels(labels), locale, reloadAll }),
     [labels, locale, reloadAll]
@@ -65,7 +68,11 @@ const AppKitProvider = ({
   );
   return (
     <UiProvider linkComponent={outer.linkComponent} labels={ui}>
-      <AppKitContext.Provider value={value}>{children}</AppKitContext.Provider>
+      <AppKitContext.Provider value={value}>
+        <TabCountsContext.Provider value={tabCounts}>
+          {children}
+        </TabCountsContext.Provider>
+      </AppKitContext.Provider>
     </UiProvider>
   );
 };

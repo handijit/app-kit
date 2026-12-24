@@ -47,3 +47,31 @@ describe("one content width with classic scrollbars (4.1.1)", () => {
     );
   });
 });
+
+// The system's thick scrollbar stood at the right of every screen: the kit's pane, not ui's, scrolls.
+describe("every box that scrolls has ui's scrollbar (8.17)", () => {
+  test.each(["lib/react/styles.css", "lib/records/records.css"])(
+    "%s",
+    (file) => {
+      const rules = [
+        ...readFileSync(file, "utf8")
+          .replace(/\/\*[\s\S]*?\*\//gu, "")
+          .matchAll(/([^{}]+)\{([^}]*)\}/gu),
+      ].map(([, selector = "", body = ""]) => ({
+        selectors: selector.split(",").map((part) => part.trim()),
+        body,
+      }));
+      const thin = rules
+        .filter(({ body }) => /scrollbar-width: thin/u.test(body))
+        .flatMap(({ selectors }) => selectors);
+      const scrollers = rules
+        .filter(({ body }) => /overflow(-[xy])?: (auto|scroll)/u.test(body))
+        .flatMap(({ selectors }) => selectors);
+
+      expect(scrollers.length).toBeGreaterThan(0);
+      expect(scrollers.filter((selector) => !thin.includes(selector))).toEqual(
+        []
+      );
+    }
+  );
+});

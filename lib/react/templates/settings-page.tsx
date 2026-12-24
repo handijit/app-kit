@@ -1,4 +1,10 @@
-import { useContext, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { useAppKit } from "../provider/app-kit-provider";
@@ -71,6 +77,32 @@ const namedSections = (
   ) as (SettingsPageSection & { label: string })[];
 };
 
+/** How far under the pane's top a section's card begins to be the one read (px). */
+const READING_LINE = 96;
+
+/**
+ * The section on screen: the last one whose card begins above the reading line, which stands near
+ * the pane's top and walks down to its bottom over the pane's last screenful. The short sections at
+ * the end never reach the top, and are chosen all the same.
+ */
+const sectionInView = (
+  pane: HTMLElement,
+  cards: readonly HTMLElement[]
+): number => {
+  const range = pane.scrollHeight - pane.clientHeight;
+  const last = Math.min(range, pane.clientHeight);
+  const left = range - pane.scrollTop;
+  const walked = left >= last ? 0 : 1 - Math.max(left, 0) / last;
+  const line =
+    pane.getBoundingClientRect().top +
+    READING_LINE +
+    (pane.clientHeight - READING_LINE) * walked;
+  return Math.max(
+    cards.findLastIndex((card) => card.getBoundingClientRect().top <= line),
+    0
+  );
+};
+
 /** The nearest ancestor that scrolls its content: the shell's content pane, never the window. */
 const scrollingPane = (from: HTMLElement): HTMLElement | null => {
   for (
@@ -87,7 +119,8 @@ const scrollingPane = (from: HTMLElement): HTMLElement | null => {
 /**
  * The settings page (TASARIM §3, the approved canvas): the sections' list at the left, every
  * section a card at the right — its name, one sentence, its fields and its own "Kaydet"; choosing
- * a section brings its card into view. The sections come from a closed list (8.0). There are no feature switches (4.0): a program has a
+ * a section brings its card into view, and scrolling the cards marks the section read (8.17; only
+ * the list's mark follows, `current` and the route stay). The sections come from a closed list (8.0). There are no feature switches (4.0): a program has a
  * module or it does not. Leaving with unsaved changes asks first.
  */
 const SettingsPage = ({
@@ -107,6 +140,13 @@ const SettingsPage = ({
     ...own.filter(({ id }) => given.every((section) => section.id !== id)),
   ]);
   const isInShell = useInShell();
+  // The section scrolled to, until another is chosen: the page's own, so a scroll never replaces the
+  // route, asks about unsaved changes or draws the page anew.
+  const [read, setRead] = useState<{
+    from: SettingsSectionId;
+    id: SettingsSectionId;
+  } | null>(null);
+  const shown = read?.from === current ? read.id : current;
   const cardId = (id: string): string => `hd-settings-${id}`;
   // The card the pane keeps in view while the cards above it still grow (their data loads after
   // the scroll, 3.1.4); the user's own scroll, or a quiet second, lets it go.
@@ -142,6 +182,7 @@ const SettingsPage = ({
   };
   // The list leads to the card: it is marked and its pane scrolls to it.
   const select = (id: SettingsSectionId): void => {
+    setRead(null);
     onSelect(id);
     bringIntoView(id, "smooth");
   };
@@ -176,6 +217,28 @@ const SettingsPage = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardIds]);
+  // 8.17: the user's scroll marks the section on screen; the scroll of a choice (pinned) passes the
+  // cards between without marking them.
+  useEffect(() => {
+    const cards = sections
+      .map((item) => document.getElementById(cardId(item.id)))
+      .filter((card): card is HTMLElement => card !== null);
+    const pane = cards[0] === undefined ? null : scrollingPane(cards[0]);
+    if (pane === null) return undefined;
+    const follow = (): void => {
+      if (pinned.current !== null || pane.scrollHeight <= pane.clientHeight)
+        return;
+      const { id } = sections[
+        sectionInView(pane, cards)
+      ] as (typeof sections)[number];
+      setRead((now) =>
+        now?.id === id && now.from === current ? now : { from: current, id }
+      );
+    };
+    pane.addEventListener("scroll", follow, { passive: true });
+    return () => pane.removeEventListener("scroll", follow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardIds, current]);
   useEffect(() => () => clearTimeout(release.current), []);
   return (
     <section className="hd-tpl hd-tpl--settings" data-testid={testId}>
@@ -187,7 +250,7 @@ const SettingsPage = ({
       )}
       <SettingsLayout
         sections={sections}
-        current={current}
+        current={shown}
         onSelect={select}
         aside={aside}
       >

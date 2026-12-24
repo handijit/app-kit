@@ -4,6 +4,25 @@
  * which one where. Import once, after @handijitcom/ui/styles.css.
  */
 
+/* ---------------------------------------------------------------- Scrollbars */
+
+/* Every box of the kit that scrolls has ui's scrollbar (its `custom-scrollbar`), never the system's. */
+.hd-app-shell__content,
+.hd-table__scroll,
+.hd-search__list,
+.hd-settings__side,
+.hd-settings__content,
+.hd-list-detail__detail,
+.hd-grid__table,
+.hd-calendar-board__pool,
+.hd-kanban__columns,
+.hd-kanban__cards,
+.hd-return__queue,
+.hd-app-key {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hd-border-strong) transparent;
+}
+
 /* ---------------------------------------------------------------- App shell */
 
 /*
