@@ -600,7 +600,11 @@ describe("ProgramFrame", () => {
       mocks.state.value = { status: "expired" };
       render(
         frame({
-          bridge: { ...bridge(), invoke: vi.fn(async () => []) as never },
+          bridge: {
+            invoke: vi.fn(async (channel: string) =>
+              /^program:(mark-)?seen$/.test(channel) ? [] : undefined
+            ),
+          } as never,
           tours: [
             {
               id: "receipt",
