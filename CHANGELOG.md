@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.22.3] - 2026-12-25
+
+### Fixed
+
+- An operation that fails unexpectedly is in the log with its name and the error's own text. The log said only that
+  `program:invoke` failed, so a customer's log could not tell what broke. The input is never written.
+
 ## [8.22.2] - 2026-12-25
 
 ### Fixed

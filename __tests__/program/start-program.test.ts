@@ -305,6 +305,21 @@ const HELD_DATA = expect.objectContaining({
 });
 
 describe("startProgram", () => {
+  test("should write a page's failed operation and its cause to the log", async () => {
+    await startProgram(OPTIONS);
+    m.data.request.mockRejectedValueOnce(new TypeError("x is not a function"));
+    await expect(
+      handlers()["program:invoke"]?.({ channel: "records:list", input: {} })
+    ).rejects.toThrow("x is not a function");
+    const { logger } = (
+      m as unknown as { context: { logger: { error: unknown } } }
+    ).context;
+    expect(logger.error).toHaveBeenCalledWith("An operation failed", {
+      operation: "records:list",
+      cause: "TypeError: x is not a function",
+    });
+  });
+
   test("should open the company, the data process, the licence, the backup and the window", async () => {
     const setup = vi.fn(async () => undefined);
     const updater = vi.fn();

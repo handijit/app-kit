@@ -40,6 +40,7 @@ import {
 } from "electron";
 import { z } from "zod";
 
+import { logFaults } from "./log-faults";
 import { createProgramBackup } from "./program-backup";
 import {
   createTestFaults,
@@ -400,7 +401,7 @@ const startProgram = async (
     onError,
   });
   // What the pages, the jobs and the program's own channels reach: nothing writes during an erasure.
-  const data = erasure.hold(client);
+  const data = logFaults(erasure.hold(client), log);
 
   // What a page's calls reach: a test build's faults included.
   const pageData = faults === null ? data : faults.wrap(data);
