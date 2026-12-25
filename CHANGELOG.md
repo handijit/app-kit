@@ -6,6 +6,10 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `tourTargets.firstRow` opens the first record of a list whose first cell is typed in its place; it opened the cell.
+
 ## [8.21.1] - 2026-12-25
 
 ### Fixed

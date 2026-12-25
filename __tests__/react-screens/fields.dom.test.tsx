@@ -180,6 +180,12 @@ describe("tourTargets", () => {
     expect(id(tourTargets.column("Borç")())).toBe("column");
   });
 
+  test("should open the first record past a cell typed in its place", () => {
+    document.body.innerHTML =
+      '<table><tbody><tr data-row-index="0"><td><button data-ui-cell-stop id="typed">P-01</button></td><td><button id="link">Balata</button></td></tr></tbody></table>';
+    expect(id(tourTargets.firstRow())).toBe("link");
+  });
+
   test("should answer null while the screen is not there, and a plain cell without a link", () => {
     document.body.innerHTML =
       '<table><tbody><tr data-row-index="0"><td id="cell">Ayşe</td></tr></tbody></table>';
