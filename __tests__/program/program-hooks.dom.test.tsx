@@ -46,6 +46,54 @@ describe("the program hooks", () => {
     await waitFor(() => expect(result.current.isSeen).toBe(false));
   });
 
+  test("useSeen should close at the press, before main has written it", async () => {
+    const answers: ((kept: string[]) => void)[] = [];
+    const client = clientWith({
+      "program:seen": ["old"],
+      "program:mark-seen": () =>
+        new Promise<string[]>((answer) => answers.push(answer)),
+    });
+    const { result } = renderHook(
+      () => ({
+        tip: useSeen("tip"),
+        list: useSeen("list"),
+        old: useSeen("old"),
+      }),
+      { wrapper: wrapper(client) }
+    );
+    await waitFor(() => expect(result.current.old.isSeen).toBe(true));
+    act(() => {
+      void result.current.tip.markSeen();
+      void result.current.list.markSeen();
+    });
+    expect(result.current.tip.isSeen).toBe(true);
+    expect(result.current.list.isSeen).toBe(true);
+    // The first answer knows nothing of the second mark, and takes it back from nobody.
+    await waitFor(() => expect(answers).toHaveLength(2));
+    await act(async () => answers[0]?.(["old", "tip"]));
+    expect(result.current.list.isSeen).toBe(true);
+  });
+
+  test("useSeen should bring no other mark back when pressed while the marks load", async () => {
+    let load: (kept: string[]) => void = () => undefined;
+    const client = clientWith({
+      "program:seen": () => new Promise<string[]>((done) => (load = done)),
+      "program:mark-seen": ({ key }: { key: string }) => ["old", key],
+    });
+    const { result } = renderHook(
+      () => ({ tip: useSeen("tip"), old: useSeen("old") }),
+      { wrapper: wrapper(client) }
+    );
+    let marked: Promise<void> = Promise.resolve();
+    act(() => void (marked = result.current.tip.markSeen()));
+    expect(result.current.old.isSeen).toBeNull();
+    await act(() => marked);
+    expect(result.current.old.isSeen).toBe(true);
+    // The list asked before the press arrives last.
+    await act(async () => load(["old"]));
+    expect(result.current.tip.isSeen).toBe(true);
+  });
+
   test("useSeen should say nothing while loading, then mark", async () => {
     const client = clientWith({
       "program:seen": [],

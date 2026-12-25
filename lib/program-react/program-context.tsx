@@ -38,6 +38,13 @@ const RestoreContext = createContext<RestoreState>({
   takenBack: tellNobody,
 });
 
+/** The marks with more of them: an answer that left main earlier takes no later mark back. */
+const withMarks = (
+  marks: readonly string[] | null,
+  more: readonly string[]
+): readonly string[] =>
+  marks === null ? more : [...new Set([...marks, ...more])];
+
 /** Loads the seen marks once. */
 const ProgramStateProvider = ({
   client,
@@ -51,7 +58,10 @@ const ProgramStateProvider = ({
 }): ReactElement => {
   const [seen, setSeen] = useState<readonly string[] | null>(null);
   useEffect(() => {
-    client.seen.list().then(setSeen, () => setSeen([]));
+    client.seen.list().then(
+      (kept) => setSeen((now) => withMarks(now, kept)),
+      () => setSeen((now) => withMarks(now, []))
+    );
   }, [client]);
   const [round, setRound] = useState(0);
   const [drawn, setDrawn] = useState(0);
@@ -76,7 +86,13 @@ const ProgramStateProvider = ({
   const value: ProgramState = {
     client,
     seen,
-    markSeen: async (key) => setSeen(await client.seen.mark(key)),
+    // What the user closes goes at once; the file is written behind it. While the marks still load,
+    // the answer brings them all.
+    markSeen: async (key) => {
+      setSeen((now) => (now === null ? null : withMarks(now, [key])));
+      const kept = await client.seen.mark(key);
+      setSeen((now) => withMarks(now, kept));
+    },
   };
   return (
     <ProgramStateContext.Provider value={value}>

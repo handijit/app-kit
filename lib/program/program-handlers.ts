@@ -145,6 +145,8 @@ const createProgramHandlers = <Window>({
   Handlers<typeof PROGRAM_CONTRACT>,
   DocumentChannel
 > => {
+  /** The seen mark being written. */
+  let marking: Promise<unknown> = Promise.resolve();
   /** The backup whose recovery code is asked for: its path stays in main. */
   let asked: string | null = null;
   const keyless = () => {
@@ -199,9 +201,14 @@ const createProgramHandlers = <Window>({
     "program:info": () => info(),
     "program:seen": () => seen().get().seen,
     "program:mark-seen": async ({ key }) => {
-      const next = [...new Set([...seen().get().seen, key])];
-      await seen().set({ seen: next });
-      return next;
+      // One after another: two marks at once would each be written over the list without the other.
+      const marked = marking.then(async () => {
+        const next = [...new Set([...seen().get().seen, key])];
+        await seen().set({ seen: next });
+        return next;
+      });
+      marking = marked.catch(() => undefined);
+      return marked;
     },
     "backup:list": async () => (await backup().list()).map(entryOf),
     "backup:sound": async () => {

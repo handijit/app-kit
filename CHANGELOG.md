@@ -4,6 +4,15 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.22.4] - 2026-12-25
+
+### Fixed
+
+- What the user closes for good (a start checklist, a tip, the news of a version) goes at the press. It stayed on
+  screen until the mark was on the disk, which a busy computer made noticeable.
+- Two marks kept at the same moment are both kept: the second was written over the list without the first, which then
+  came back at the next start.
+
 ## [8.22.3] - 2026-12-25
 
 ### Fixed

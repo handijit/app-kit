@@ -62,7 +62,7 @@ import type { OwnTexts } from "./own-texts";
 import {
   ProgramStateProvider,
   RestoreContext,
-  useProgramClient,
+  useProgramState,
   useSeen,
 } from "./program-context";
 
@@ -241,7 +241,7 @@ const FirstRunGate = ({
   children: ReactNode;
 }): ReactElement | null => {
   const { isSeen, markSeen } = useSeen(FIRST_RUN_SEEN);
-  const client = useProgramClient();
+  const { client, markSeen: markKey } = useProgramState();
   if (firstRun === undefined || isSeen === true) return <>{children}</>;
   if (isSeen === null) return null;
   return (
@@ -251,7 +251,7 @@ const FirstRunGate = ({
         // the second, when both are kept, so a new installation never shows "Yenilikler".
         void client
           .info()
-          .then((info) => client.seen.mark(`whats-new.${info.version}`))
+          .then((info) => markKey(`whats-new.${info.version}`))
           .catch(() => undefined)
           .then(() => markSeen());
       })}

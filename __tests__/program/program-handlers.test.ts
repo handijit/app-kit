@@ -101,6 +101,7 @@ const setup = (
     guard,
     dialog,
     event,
+    seenStore,
   };
 };
 
@@ -289,6 +290,24 @@ describe("createProgramHandlers", () => {
     const fault = new Error("x");
     backup.create.mockRejectedValueOnce(fault);
     await expect(create()).rejects.toBe(fault);
+  });
+
+  test("should keep two marks made at once, and go on after one that failed", async () => {
+    const { handlers, seenStore, event } = setup();
+    const mark = (key: string) => handlers["program:mark-seen"]({ key }, event);
+    // The disk is slow: a list read before the first is written has not got it.
+    const write = seenStore.set.getMockImplementation() as (patch: {
+      seen: string[];
+    }) => Promise<void>;
+    seenStore.set.mockImplementation(async (patch) => {
+      await new Promise((done) => setTimeout(done, 5));
+      await write(patch);
+    });
+    await Promise.all([mark("a"), mark("b")]);
+    expect(seenStore.get().seen).toEqual(["a", "b"]);
+    seenStore.set.mockRejectedValueOnce(new Error("disk"));
+    await expect(mark("c")).rejects.toThrow("disk");
+    expect(await mark("d")).toEqual(["a", "b", "d"]);
   });
 
   test("should restore a sound backup from where it was found (7.6)", async () => {
