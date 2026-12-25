@@ -4,6 +4,16 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.23.0] - 2026-12-26
+
+### Added
+
+- `formatDebt` and `debtParts`: one sentence for a debt and how much of it is late, "8.625,00 TL borç, gecikmiş
+  2.875,00 TL (2 gün)"; "8.625,00 TL borç · 2 gün gecikti" when all of it is.
+- `overdueAmount` on `AccountBalance` and on a `DebtorsTable` row (domain-party 1.24's). `useAccountStatus`,
+  `AccountState`, `CustomerSideCard` and `DebtorsTable` then mark only the late part in red; without it they read as
+  before. `RecordPage`'s `status` takes that part as `late`.
+
 ## [8.22.4] - 2026-12-25
 
 ### Fixed

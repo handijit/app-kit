@@ -297,6 +297,32 @@ describe("DebtorsTable", () => {
     expect(onOpen).toHaveBeenLastCalledWith("a2");
   });
 
+  test("should mark in red only the late part of a debt", async () => {
+    const [late] = ROWS as [DebtorRow];
+    renderUi(
+      <DebtorsTable
+        onOpen={vi.fn()}
+        rows={[
+          { ...late, overdueAmount: 40_000 },
+          { ...late, account: "a3", currency: "USD", overdueAmount: 120_000 },
+        ]}
+      />
+    );
+    const [, first, second] = screen.getAllByRole("row");
+    expect(first?.textContent).toBe(
+      "Ayşe Yılmaz1.200,00 TL borç gecikmiş 400,00 TL01.11.202601.12.202621 gün"
+    );
+    const toneOf = (text: string) =>
+      screen.getByText(text).closest("[data-tone]")?.getAttribute("data-tone");
+    expect(toneOf("gecikmiş 400,00 TL")).toBe("danger");
+    expect(
+      screen.getByText(/1\.200,00 TL borç/).closest('[data-tone="danger"]')
+    ).toBeNull();
+    expect(second?.textContent).toContain("1.200,00 USD borçlu");
+    expect(toneOf("1.200,00 USD borçlu")).toBe("danger");
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
   test("should tick rows, one and all, without opening them", async () => {
     const onOpen = vi.fn();
     const Table = (): ReactElement => {

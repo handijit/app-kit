@@ -133,6 +133,12 @@ type TemplateLabels = {
   account: {
     /** "1.200,00 TL borçlu" (TASARIM §9: never a signed balance). */
     owes: (amount: string) => string;
+    /** "8.625,00 TL borç · 2 gün gecikti": all of it is late. */
+    owesLate: (amount: string, days: number) => string;
+    /** "8.625,00 TL borç", before `late`: a part of it is late. */
+    owesPartlyLate: (amount: string) => string;
+    /** "gecikmiş 2.875,00 TL (2 gün)"; without the days where a column of its own says them. */
+    late: (amount: string, days?: number) => string;
     /** "50,00 TL alacaklı". */
     inCredit: (amount: string) => string;
     /** A closed account's balance in a cell or value: "–", as every empty value reads. */
@@ -279,6 +285,10 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
   },
   account: {
     owes: (amount) => `${amount} borçlu`,
+    owesLate: (amount, days) => `${amount} borç · ${String(days)} gün gecikti`,
+    owesPartlyLate: (amount) => `${amount} borç`,
+    late: (amount, days) =>
+      `gecikmiş ${amount}${days === undefined ? "" : ` (${String(days)} gün)`}`,
     inCredit: (amount) => `${amount} alacaklı`,
     settled: "–",
     closed: "Hesabı kapalı",

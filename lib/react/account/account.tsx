@@ -1,4 +1,10 @@
-import { DEFAULT_LABELS, failureText, formatMoney } from "@handijitcom/app-kit";
+import {
+  DEFAULT_LABELS,
+  debtParts,
+  failureText,
+  formatMoney,
+} from "@handijitcom/app-kit";
+import { daysBetween } from "@handijitcom/date";
 import { asKurus } from "@handijitcom/decimal";
 import {
   Button,
@@ -44,6 +50,11 @@ type AccountBalance = {
   balance: number;
   /** The oldest open debt's due date (ISO day): past it, the debt is overdue (red). */
   dueDate?: string | null;
+  /**
+   * What is past its payment day (domain-party's `overdueAmount`): that part alone is red, with its
+   * days. Left out, a late debt is red as a whole.
+   */
+  overdueAmount?: number;
   /** Today (ISO day), to judge a due date. */
   today: string;
   /** The account's currency code; default "TRY". The amounts are in its minor unit. */
@@ -52,7 +63,8 @@ type AccountBalance = {
   parts?: readonly { label: string; amount: number }[];
 };
 
-type AccountStatus = { label: string; tone: StatusTone; isOverdue: boolean };
+/** `late`: the late part of a debt that is not late as a whole, for a mark of its own in red. */
+type AccountStatus = { label: string; tone: StatusTone; late?: string };
 
 type AccountWords = ReturnType<
   typeof useAppKit
@@ -81,41 +93,32 @@ const formatBalance = (
 };
 
 const statusOf = (
-  { balance, dueDate, today, currency }: AccountBalance,
+  { balance, dueDate, overdueAmount, today, currency }: AccountBalance,
   words: AccountWords
 ): AccountStatus => {
-  if (balance > 0) {
-    const isOverdue =
-      dueDate !== undefined && dueDate !== null && dueDate < today;
-    return {
-      label: formatBalance(balance, words, currency),
-      tone: isOverdue ? "danger" : "warning",
-      isOverdue,
-    };
-  }
-  if (balance < 0) {
-    return {
-      label: formatBalance(balance, words, currency),
-      tone: "info",
-      isOverdue: false,
-    };
-  }
-  return { label: words.closed, tone: "success", isOverdue: false };
+  if (balance === 0) return { label: words.closed, tone: "success" };
+  const label = formatBalance(balance, words, currency);
+  if (balance < 0) return { label, tone: "info" };
+  const overdueDays =
+    dueDate === undefined || dueDate === null ? 0 : daysBetween(dueDate, today);
+  const { late, lateness, owed } = debtParts(
+    { balance, overdueAmount, overdueDays, currency },
+    words
+  );
+  if (lateness === "none") return { label, tone: "warning" };
+  if (overdueAmount === undefined) return { label, tone: "danger" };
+  return late === null
+    ? { label: owed, tone: "danger" }
+    : { label: owed, tone: "warning", late };
 };
 
 /**
- * The account's state for a `RecordPage` `status`: "Borcu: X TL" red when overdue, amber when due
- * later; "Alacaklı: X TL"; "Hesabı kapalı" green.
+ * The account's state for a `RecordPage` `status`: "X TL borçlu" amber when due later, "X TL
+ * borç · 2 gün gecikti" red when late, and of a debt late in part only that part red (`late`);
+ * "X TL alacaklı"; "Hesabı kapalı" green.
  */
-const useAccountStatus = (
-  balance: AccountBalance
-): { label: string; tone: StatusTone } => {
-  const { label, tone } = statusOf(
-    balance,
-    useAppKit().labels.templates.account
-  );
-  return { label, tone };
-};
+const useAccountStatus = (balance: AccountBalance): AccountStatus =>
+  statusOf(balance, useAppKit().labels.templates.account);
 
 /** The state line (its badge, the due date) and the debt's split: for a record's `meta` or a card. */
 const AccountState = ({
@@ -130,6 +133,9 @@ const AccountState = ({
   return (
     <span className="hd-account" data-testid={testId}>
       <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+      {status.late !== undefined && (
+        <StatusBadge tone="danger">{status.late}</StatusBadge>
+      )}
       {balance.balance > 0 &&
         balance.dueDate !== undefined &&
         balance.dueDate !== null && (
@@ -507,9 +513,21 @@ const CustomerSideCard = ({
       <ReadOnlyValue
         label={words.currentDebt}
         value={
-          <span className="hd-account__debt" data-tone={status.tone}>
-            {formatBalance(balance.balance, words, balance.currency)}
-          </span>
+          <>
+            <span className="hd-account__debt" data-tone={status.tone}>
+              {balance.balance > 0
+                ? status.label
+                : formatBalance(balance.balance, words, balance.currency)}
+            </span>
+            {status.late !== undefined && (
+              <>
+                {", "}
+                <span className="hd-account__debt" data-tone="danger">
+                  {status.late}
+                </span>
+              </>
+            )}
+          </>
         }
       />
       {references.map((reference) => (

@@ -1,4 +1,4 @@
-import { NextStepBar, RecordHeader, Tabs } from "@handijitcom/ui";
+import { NextStepBar, RecordHeader, StatusBadge, Tabs } from "@handijitcom/ui";
 import type {
   MenuItem,
   NextStep,
@@ -46,7 +46,8 @@ type RecordTab = {
 type RecordPageProps = {
   /** The record in human words ("34 ABC 123"), never a database id. */
   title: string;
-  status?: { label: string; tone: StatusTone };
+  /** `late`: a second mark in red, the late part of a debt (`useAccountStatus`). */
+  status?: { label: string; tone: StatusTone; late?: string };
   /** One line of facts ("Renault Clio 2019 · 84.500 km · Ahmet Kara, 0532 412 18 90"). */
   meta?: ReactNode;
   /** The record's stages and the current one (the stage bar). */
@@ -163,7 +164,16 @@ const RecordPage = ({
         <RecordHeader
           title={title}
           status={status}
-          meta={meta}
+          meta={
+            status?.late === undefined ? (
+              meta
+            ) : (
+              <>
+                <StatusBadge tone="danger">{status.late}</StatusBadge>
+                {meta}
+              </>
+            )
+          }
           stages={stages}
           currentStageId={currentStageId}
           stagesAt={stagesAt}

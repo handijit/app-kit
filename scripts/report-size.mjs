@@ -11,7 +11,8 @@ const BUDGETS = {
   // 6.0: the photo zone's labels (23.55 kB measured).
   // 7.1: WhatsApp's number, links and the opened links' test helper (24.00 kB measured).
   // 7.2: messages, payment balance, timeline ranges (25.69 kB measured).
-  "build/index.mjs": 28_300,
+  // 8.23: a debt and its late part in one sentence (28.33 kB measured).
+  "build/index.mjs": 28_800,
   "build/main.mjs": 5_000,
   // 1.8: the page templates, first run and help (52.75 kB measured; was 47 kB).
   // 2.0: ShellBar, the canvas templates (58.56 kB measured).
@@ -22,7 +23,8 @@ const BUDGETS = {
   // 8.13: useLanding, Mod+Enter that keeps the cell being typed in an EditableGrid (82.67 kB measured).
   // 8.14: a window's own Back (83.5 kB measured on GitHub).
   // 8.19: Ctrl+N presses the open screen's "Yeni …" button (85.90 kB measured).
-  "build/react.mjs": 88_500,
+  // 8.23: the late part of a debt marked apart (87.75 kB measured).
+  "build/react.mjs": 89_000,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   // 8.20: a list's cells from the definition (42.06 kB measured).

@@ -24,6 +24,8 @@ const INDEX = [
   "SHORT_DAY_NAMES",
   "UserError",
   "applyMove",
+  "debtParts",
+  "formatDebt",
   "calendarDays",
   "companyVatRate",
   "createDataBus",

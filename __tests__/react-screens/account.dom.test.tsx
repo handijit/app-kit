@@ -19,6 +19,7 @@ import {
   useAccountStatus,
 } from "../../lib/react";
 import type { AccountBalance, StatementRange } from "../../lib/react";
+import { violationsInBothThemes } from "../support/dom";
 import { renderUi } from "./ui";
 
 // The cari kart (4.2, UX.md item 8): the account's state, its statement, the collection and the
@@ -28,7 +29,18 @@ const TODAY = "2026-12-15";
 
 const Status = ({ balance }: { balance: AccountBalance }): ReactElement => {
   const status = useAccountStatus(balance);
-  return <p data-tone={status.tone}>{status.label}</p>;
+  return (
+    <>
+      <p data-tone={status.tone}>{status.label}</p>
+      <RecordPage
+        title="Ada"
+        status={status}
+        meta={<span>Müşteri</span>}
+        tabs={[{ id: "summary", label: "Özet", content: "Özet" }]}
+        testId="record"
+      />
+    </>
+  );
 };
 
 describe("the account's state", () => {
@@ -48,7 +60,58 @@ describe("the account's state", () => {
     [{ balance: 0 }, "Hesabı kapalı", "success"],
   ] as const)("%o reads %s in %s", (input, label, tone) => {
     renderUi(<Status balance={{ today: TODAY, ...input }} />);
-    expect(screen.getByText(label).getAttribute("data-tone")).toBe(tone);
+    expect(screen.getAllByText(label)[0]?.getAttribute("data-tone")).toBe(tone);
+    expect(screen.queryByText(/gecikmiş/)).toBeNull();
+  });
+
+  const LATE = { balance: 862_500, dueDate: "2026-12-13", today: TODAY };
+  const toneOf = (text: string): string | null | undefined =>
+    screen
+      .getAllByText(text)
+      .map((node) => node.closest("[data-tone]")?.getAttribute("data-tone"))
+      .find((tone) => tone !== undefined);
+
+  test("of a debt late in part only that part is red, on every place that says it", async () => {
+    const balance = { ...LATE, overdueAmount: 287_500 };
+    const part = "gecikmiş 2.875,00 TL (2 gün)";
+    const { rerender } = renderUi(
+      <main>
+        <Status balance={balance} />
+      </main>
+    );
+    expect(toneOf("8.625,00 TL borç")).toBe("warning");
+    const record = within(screen.getByTestId("record"));
+    expect(record.getByText(part)).toBeTruthy();
+    expect(record.getByText("Müşteri")).toBeTruthy();
+    expect(await violationsInBothThemes()).toEqual([]);
+    rerender(<AccountState testId="state" balance={balance} />);
+    expect(screen.getByTestId("state").textContent).toBe(
+      `8.625,00 TL borç${part}vadesi 13.12.2026`
+    );
+    rerender(
+      <CustomerSideCard
+        name="Ada"
+        onOpen={vi.fn()}
+        balance={balance}
+        testId="side"
+      />
+    );
+    expect(screen.getByTestId("side").textContent).toContain(
+      `8.625,00 TL borç, ${part}`
+    );
+    expect(toneOf("8.625,00 TL borç")).toBe("warning");
+    expect(toneOf(part)).toBe("danger");
+  });
+
+  test.each([
+    [862_500, "8.625,00 TL borç · 2 gün gecikti", "danger"],
+    // A payment not matched yet: more is late than is owed.
+    [900_000, "8.625,00 TL borç · 2 gün gecikti", "danger"],
+    [0, "8.625,00 TL borçlu", "warning"],
+  ])("%i late of 862500 reads %s", (overdueAmount, label, tone) => {
+    renderUi(<Status balance={{ ...LATE, overdueAmount }} />);
+    expect(screen.getAllByText(label)[0]?.getAttribute("data-tone")).toBe(tone);
+    expect(screen.queryByText(/gecikmiş/)).toBeNull();
   });
 
   test("the state line shows the due date in its colour and the debt's split", () => {

@@ -1,4 +1,4 @@
-import { formatMoney as formatAmount } from "@handijitcom/app-kit";
+import { debtParts, formatMoney as formatAmount } from "@handijitcom/app-kit";
 import type { Kurus } from "@handijitcom/decimal";
 import {
   DataTable,
@@ -25,6 +25,8 @@ type DebtorRow = {
   readonly dueDate: string | null;
   /** Days past the due date; 0 when nothing is overdue. */
   readonly overdueDays: number;
+  /** The part of `balance` past its payment day; left out, a late debt is red as a whole. */
+  readonly overdueAmount?: number;
   /** The account's unit (`USD`, `HAS-G`); default TL. */
   readonly currency?: string;
 };
@@ -48,7 +50,7 @@ type DebtorsTableProps = {
 
 /**
  * Borçlular (7.2, UX.md item 8): who owes, how much in words, since when, and how late; an overdue
- * debt in the danger tone with its days. A row opens the customer. One account per row: a customer
+ * debt in the danger tone with its days, and of one late in part only that part. A row opens the customer. One account per row: a customer
  * with accounts in two units stands twice, each amount with its unit.
  */
 const DebtorsTable = ({
@@ -118,14 +120,23 @@ const DebtorsTable = ({
       readOnly: "computed",
       isAlwaysVisible: true,
       render: (row) => {
-        const owed = words.owes(
-          formatAmount(row.balance as Kurus, row.currency)
-        );
-        // An overdue debt in the problem colour (ORTAK §17), the rest as words.
-        return row.overdueDays > 0 ? (
-          <StatusBadge tone="danger">{owed}</StatusBadge>
+        const { lateness, owed } = debtParts(row, words);
+        if (lateness === "none") return owed;
+        // What is overdue in the problem colour (ORTAK §17), the rest as words; the days have a
+        // column of their own.
+        const amountOf = (amount: number | undefined): string =>
+          formatAmount(amount as Kurus, row.currency);
+        return lateness === "whole" ? (
+          <StatusBadge tone="danger">
+            {words.owes(amountOf(row.balance))}
+          </StatusBadge>
         ) : (
-          owed
+          <>
+            {owed}{" "}
+            <StatusBadge tone="danger">
+              {words.late(amountOf(row.overdueAmount))}
+            </StatusBadge>
+          </>
         );
       },
     },

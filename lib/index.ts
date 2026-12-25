@@ -57,6 +57,8 @@ export {
 } from "./shared/vat-rate";
 export { isDevelopment } from "./shared/platform/is-development";
 export { createFormat } from "./shared/format/create-format";
+export type { Debt, DebtParts } from "./shared/format/debt";
+export { debtParts, formatDebt } from "./shared/format/debt";
 export {
   formatBytes,
   formatDateTime,
