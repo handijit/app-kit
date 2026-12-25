@@ -1,9 +1,15 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { Cart } from "react-bootstrap-icons";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { AppShell, NavigationProvider, useNavigation } from "../../lib/react";
+import {
+  AppShell,
+  LeaveQuestion,
+  NavigationProvider,
+  useNavigation,
+} from "../../lib/react";
 import type { AppShellProps, ShellNavGroup } from "../../lib/react";
 import { violationsInBothThemes } from "../support/dom";
 import { renderUi } from "./ui";
@@ -557,4 +563,112 @@ describe("AppShell", () => {
     renderUi(shell({ isSidebarCollapsed: true, initial: { view: "x" } }));
     expect(await violationsInBothThemes()).toEqual([]);
   });
+});
+
+describe("AppShell over a screen with unsaved changes", () => {
+  type Place = { view: string; id?: number; tab?: string };
+  /** One component for every place, as Ayarlar and a page's tabs are: nothing keys it anew. */
+  const Draft = (): ReactElement => {
+    const { navigate, route } = useNavigation<Place>();
+    const [name, setName] = useState("");
+    return (
+      <>
+        <p data-testid="place">{JSON.stringify(route)}</p>
+        <input
+          aria-label="Ad"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+        {(
+          [
+            ["Aynı kayıt", { view: "stock", id: 1, tab: "prices" }],
+            ["Başka kayıt", { view: "stock", id: 2, tab: "prices" }],
+            ["Başka sekme", { view: "stock", id: 1, tab: "moves" }],
+          ] as const
+        ).map(([label, place]) => (
+          <button key={label} type="button" onClick={() => navigate(place)}>
+            {label}
+          </button>
+        ))}
+        <LeaveQuestion isDirty={name !== ""} />
+      </>
+    );
+  };
+  const Shell = (): ReactElement => {
+    const { navigate } = useNavigation<Place>();
+    return (
+      <AppShell<Place>
+        brand={{ name: "Stok Takip" }}
+        groups={GROUPS}
+        shortcuts={[{ key: "F2", run: () => navigate({ view: "stock" }) }]}
+      >
+        <Draft />
+      </AppShell>
+    );
+  };
+  const typedAt = (initial: Place): void => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+    renderUi(
+      <NavigationProvider<Place> initial={initial}>
+        <Shell />
+      </NavigationProvider>
+    );
+    fireEvent.change(screen.getByLabelText("Ad"), {
+      target: { value: "Vida" },
+    });
+  };
+  const typed = (): string =>
+    (screen.getByLabelText("Ad") as HTMLInputElement).value;
+  const isAsked = (): boolean =>
+    screen.queryByRole("button", { name: "Kaydetmeden devam et" }) !== null;
+
+  test("should ask nothing for the place that is open, and keep what is typed", () => {
+    typedAt({ view: "stock" });
+    fireEvent.click(link("Stok"));
+    expect(isAsked()).toBe(false);
+    press({ key: "F2" });
+    expect(isAsked()).toBe(false);
+    expect(typed()).toBe("Vida");
+  });
+
+  test("should ask nothing for the open record on its open tab", () => {
+    typedAt({ view: "stock", id: 1, tab: "prices" });
+    fireEvent.click(screen.getByText("Aynı kayıt"));
+    expect(isAsked()).toBe(false);
+    expect(typed()).toBe("Vida");
+  });
+
+  test.each([
+    ["another section", () => link("Satış, 3 bekleyen"), { view: "sales" }],
+    ["the record's own list", () => link("Stok"), { view: "stock" }],
+    [
+      "another record",
+      () => screen.getByText("Başka kayıt"),
+      { view: "stock", id: 2, tab: "prices" },
+    ],
+    [
+      "another tab",
+      () => screen.getByText("Başka sekme"),
+      { view: "stock", id: 1, tab: "moves" },
+    ],
+  ])(
+    "should ask once for %s, and drop what is typed on the answer",
+    (_, way, place) => {
+      typedAt({ view: "stock", id: 1, tab: "prices" });
+      fireEvent.click(way());
+      expect(isAsked()).toBe(true);
+      expect(typed()).toBe("Vida");
+      fireEvent.click(
+        screen.getByRole("button", { name: "Kaydetmeden devam et" })
+      );
+      expect(isAsked()).toBe(false);
+      expect(screen.getByTestId("place").textContent).toBe(
+        JSON.stringify(place)
+      );
+      expect(typed()).toBe("");
+      // Nothing is left to ask about.
+      fireEvent.click(link("Ayarlar"));
+      expect(isAsked()).toBe(false);
+    }
+  );
 });

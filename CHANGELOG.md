@@ -4,6 +4,15 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.22.1] - 2026-12-25
+
+### Fixed
+
+- Going to the screen that is already open (the same screen, record and tab) is no move: "Kaydedilmemiş değişiklikler
+  var" is not asked and what is typed stays. The menu, a shortcut and the command search all go this way.
+- "Kaydetmeden devam et" drops the changes wherever it leads. A screen that stayed on view (another section of Ayarlar,
+  another tab of a record) kept them and asked again at every press.
+
 ## [8.22.0] - 2026-12-25
 
 ### Added

@@ -249,6 +249,21 @@ describe("useLeaveGuard", () => {
     expect(seen.current.pending).toBeNull();
   });
 
+  test("should not take the screen that is open for a move", () => {
+    const seen = seenOf();
+    render(tree(seen, { a: true }));
+    act(() => {
+      seen.current.navigate({ view: "home" });
+    });
+    expect(screen.getByTestId("a").textContent).toBe("quiet");
+    expect(seen.current.pending).toBeNull();
+    // The same screen of a record is another place.
+    act(() => {
+      seen.current.navigate({ view: "home", id: 1 });
+    });
+    expect(screen.getByTestId("a").textContent).toBe("asking");
+  });
+
   test("should carry the stopped move out on the answer to leave", () => {
     const seen = seenOf();
     const { rerender } = render(tree(seen, { a: false }));

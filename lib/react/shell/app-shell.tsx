@@ -24,7 +24,14 @@ import type {
   ToastInset,
   ToastPlacement,
 } from "@handijitcom/ui";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { ChevronLeft, QuestionCircle } from "react-bootstrap-icons";
 
@@ -34,7 +41,7 @@ import { FooterClearanceContext, useFooterRegistry } from "./footer-clearance";
 import { ShellBarContext } from "./shell-bar";
 import type { BarMode, ShellBarSlots } from "./shell-bar";
 import { useAppKit } from "../provider/app-kit-provider";
-import { useNavigation } from "../navigation/navigation";
+import { useDrops, useNavigation } from "../navigation/navigation";
 
 /** A sidebar section with its icon. */
 type ShellNavItem<Route extends RouteLike> = NavItemBase<Route> & {
@@ -237,6 +244,7 @@ const AppShell = <Route extends RouteLike>({
   children,
 }: AppShellProps<Route>): ReactElement => {
   const { route, navigate, back, canGoBack } = useNavigation<Route>();
+  const drops = useDrops();
   const { labels } = useAppKit();
   const groups: readonly ShellNavGroup<Route>[] =
     menu === undefined ? legacyGroups : [{ id: "work", items: menu }];
@@ -454,7 +462,7 @@ const AppShell = <Route extends RouteLike>({
           <div className="hd-app-shell__content">
             <FooterClearanceContext.Provider value={footers.register}>
               <ShellBarContext.Provider value={bar}>
-                {children}
+                <Fragment key={drops}>{children}</Fragment>
               </ShellBarContext.Provider>
             </FooterClearanceContext.Provider>
           </div>

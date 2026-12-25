@@ -23,7 +23,10 @@ import { useUnsavedWork } from "../unsaved-work/unsaved-work";
 type Navigation<Route extends RouteLike> = {
   /** The screen on top. */
   route: Route;
-  /** Opens a route over the current one (Back returns). Stopped by a leave guard. */
+  /**
+   * Opens a route over the current one (Back returns). Stopped by a leave guard. The route already
+   * open is no move: nothing is asked and what is typed stays.
+   */
   navigate: (route: Route) => void;
   /** Puts a route in place of the current one (after a save: new record → its id). Never stopped. */
   replace: (route: Route) => void;
@@ -72,6 +75,11 @@ type Pending<Route extends RouteLike> = {
 /** The context's value: the public navigation and which guard stopped the pending move. */
 type InternalNavigation = Navigation<RouteLike> & {
   pendingBlocker: (() => boolean) | null;
+  /**
+   * How many times unsaved changes were left behind on an answer. The shell draws its content anew
+   * with each, so a screen that is also where the move leads (another section of Ayarlar) drops them.
+   */
+  drops: number;
   /** Sets which routes are not opened now (`useRefusedRoutes`); null: every route opens. */
   setRefusal: (refuses: ((route: RouteLike) => boolean) | null) => void;
 };
@@ -90,6 +98,7 @@ const NavigationProvider = <Route extends RouteLike>({
   children,
 }: NavigationProviderProps<Route>): ReactElement => {
   const [stack, setStack] = useState<readonly Route[]>(() => [initial]);
+  const [drops, setDrops] = useState(0);
   const [pending, setPending] = useState<Pending<Route> | null>(null);
   const pendingRef = useRef<Pending<Route> | null>(null);
   const blockers = useRef(new Set<() => boolean>());
@@ -98,6 +107,11 @@ const NavigationProvider = <Route extends RouteLike>({
   useEffect(() => {
     options.current = { maxDepth, isSame };
   }, [maxDepth, isSame]);
+  const route = stack[stack.length - 1] as Route;
+  const open = useRef(route);
+  useLayoutEffect(() => {
+    open.current = route;
+  }, [route]);
 
   const apply = useCallback((move: NavigationMove<Route>) => {
     setStack((previous) => applyMove(previous, move, options.current));
@@ -110,6 +124,11 @@ const NavigationProvider = <Route extends RouteLike>({
 
   const attempt = useCallback(
     (move: NavigationMove<Route>) => {
+      if (
+        move.kind === "navigate" &&
+        options.current.isSame(open.current, move.route)
+      )
+        return;
       for (const blocker of blockers.current) {
         if (blocker()) {
           ask({ move, blocker });
@@ -146,6 +165,7 @@ const NavigationProvider = <Route extends RouteLike>({
     const current = pendingRef.current;
     if (current === null) return;
     ask(null);
+    setDrops((count) => count + 1);
     apply(current.move);
   }, [apply, ask]);
   const stay = useCallback(() => ask(null), [ask]);
@@ -161,7 +181,6 @@ const NavigationProvider = <Route extends RouteLike>({
     [ask]
   );
 
-  const route = stack[stack.length - 1] as Route;
   const value = useMemo<
     Navigation<Route> & Omit<InternalNavigation, keyof Navigation<RouteLike>>
   >(
@@ -173,6 +192,7 @@ const NavigationProvider = <Route extends RouteLike>({
       canGoBack: stack.length > 1,
       pending: pending?.move ?? null,
       pendingBlocker: pending?.blocker ?? null,
+      drops,
       proceed,
       stay,
       addBlocker,
@@ -185,6 +205,7 @@ const NavigationProvider = <Route extends RouteLike>({
       replace,
       back,
       pending,
+      drops,
       proceed,
       stay,
       addBlocker,
@@ -197,6 +218,9 @@ const NavigationProvider = <Route extends RouteLike>({
     </NavigationContext.Provider>
   );
 };
+
+/** Changes when unsaved changes were left behind: the key of what holds the screens. */
+const useDrops = (): number => (useNavigation() as InternalNavigation).drops;
 
 /** The navigation of the nearest `NavigationProvider`, or null outside one. */
 const useOptionalNavigation = <
@@ -348,6 +372,7 @@ export type {
 export {
   createNavigation,
   NavigationProvider,
+  useDrops,
   useLeaveGuard,
   useNavigation,
   useOptionalLeaveGuard,
