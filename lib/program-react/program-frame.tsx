@@ -1,4 +1,7 @@
-import { createProgramClient } from "@handijitcom/app-kit";
+import {
+  createProgramClient,
+  findShortcutConflicts,
+} from "@handijitcom/app-kit";
 import type {
   AppKitLabelOverrides,
   ProgramBridge,
@@ -90,8 +93,8 @@ type ProgramFrameProps<Route extends RouteLike> = {
   /**
    * 8.19: Ctrl+N presses the open screen's own "Yeni …" button: a template's main action whose label
    * begins with "Yeni" or is marked `isNew`, a `RecordListSettings`' button, a `WriteButton isNew`. A
-   * screen without one says so; behind an open window the key does nothing. For a program whose
-   * Ctrl+N is not a key of its own.
+   * screen without one says so; behind an open window the key does nothing. Default: on, unless
+   * `shortcuts` has a Ctrl+N of the program's own; `false` leaves the key alone.
    */
   newRecordKey?: boolean;
   /**
@@ -162,6 +165,18 @@ const NEW_RECORD_KEY = Object.freeze({
   group: "Program",
 });
 const NO_NEW_RECORD = "Bu ekranda yeni kayıt yok";
+
+/** Whether the frame takes Ctrl+N: as it is told, else when the program has no such key itself. */
+const takesNewRecordKey = ({
+  newRecordKey,
+  shortcuts = NO_SHORTCUTS,
+}: Pick<ProgramFrameProps<RouteLike>, "newRecordKey" | "shortcuts">): boolean =>
+  newRecordKey ??
+  !(["windows", "mac"] as const).some((platform) =>
+    findShortcutConflicts([NEW_RECORD_KEY, ...shortcuts], platform).some(
+      ({ ids }) => ids.includes(NEW_RECORD_KEY.id)
+    )
+  );
 
 type Say = (text: string | null) => void;
 
@@ -287,7 +302,7 @@ const Inner = <Route extends RouteLike>({
   items,
   settings,
   shortcuts: ownShortcuts = NO_SHORTCUTS,
-  newRecordKey = false,
+  newRecordKey,
   isWriteRoute,
   search,
   help,
@@ -310,7 +325,9 @@ const Inner = <Route extends RouteLike>({
   const [say] = useState(createSay);
   const shortcuts = useMemo(
     () => [
-      ...(newRecordKey ? [newRecordShortcut(lockedText, say)] : []),
+      ...(takesNewRecordKey({ newRecordKey, shortcuts: ownShortcuts })
+        ? [newRecordShortcut(lockedText, say)]
+        : []),
       ...lockWrites(ownShortcuts, lockedText, say),
     ],
     [lockedText, newRecordKey, ownShortcuts, say]
@@ -447,14 +464,17 @@ const ProgramFrame = <Route extends RouteLike>({
     [backupTexts, encryption?.texts]
   );
   const updater = useMemo(() => createAskingUpdater(), []);
+  const { newRecordKey, shortcuts = NO_SHORTCUTS } = props;
   // Before anything loads, so the program's first run or test meets it.
   const conflicts = useMemo(
     () =>
       programShortcutConflicts([
-        ...(props.newRecordKey === true ? [NEW_RECORD_KEY] : []),
-        ...(props.shortcuts ?? []),
+        ...(takesNewRecordKey({ newRecordKey, shortcuts })
+          ? [NEW_RECORD_KEY]
+          : []),
+        ...shortcuts,
       ]),
-    [props.newRecordKey, props.shortcuts]
+    [newRecordKey, shortcuts]
   );
   if (conflicts.length > 0)
     throw new TypeError(

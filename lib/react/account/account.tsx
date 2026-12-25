@@ -63,8 +63,10 @@ type AccountBalance = {
   parts?: readonly { label: string; amount: number }[];
 };
 
-/** `late`: the late part of a debt that is not late as a whole, for a mark of its own in red. */
-type AccountStatus = { label: string; tone: StatusTone; late?: string };
+type AccountStatus = { label: string; tone: StatusTone };
+
+/** `late`: the late part of a debt that is not late as a whole, on a line of its own in red. */
+type AccountLines = AccountStatus & { late?: string };
 
 type AccountWords = ReturnType<
   typeof useAppKit
@@ -92,10 +94,10 @@ const formatBalance = (
   return words.settled;
 };
 
-const statusOf = (
+const linesOf = (
   { balance, dueDate, overdueAmount, today, currency }: AccountBalance,
   words: AccountWords
-): AccountStatus => {
+): AccountLines => {
   if (balance === 0) return { label: words.closed, tone: "success" };
   const label = formatBalance(balance, words, currency);
   if (balance < 0) return { label, tone: "info" };
@@ -105,7 +107,7 @@ const statusOf = (
     { balance, overdueAmount, overdueDays, currency },
     words
   );
-  if (lateness === "none") return { label, tone: "warning" };
+  if (lateness === "none") return { label: owed, tone: "warning" };
   if (overdueAmount === undefined) return { label, tone: "danger" };
   return late === null
     ? { label: owed, tone: "danger" }
@@ -114,11 +116,16 @@ const statusOf = (
 
 /**
  * The account's state for a `RecordPage` `status`: "X TL borçlu" amber when due later, "X TL
- * borç · 2 gün gecikti" red when late, and of a debt late in part only that part red (`late`);
- * "X TL alacaklı"; "Hesabı kapalı" green.
+ * borç · 2 gün gecikti" red when late; of a debt late in part the whole sentence amber, "X TL borç,
+ * gecikmiş Y TL (2 gün)"; "X TL alacaklı"; "Hesabı kapalı" green.
  */
-const useAccountStatus = (balance: AccountBalance): AccountStatus =>
-  statusOf(balance, useAppKit().labels.templates.account);
+const useAccountStatus = (balance: AccountBalance): AccountStatus => {
+  const { label, late, tone } = linesOf(
+    balance,
+    useAppKit().labels.templates.account
+  );
+  return { label: late === undefined ? label : `${label}, ${late}`, tone };
+};
 
 /** The state line (its badge, the due date) and the debt's split: for a record's `meta` or a card. */
 const AccountState = ({
@@ -129,13 +136,15 @@ const AccountState = ({
   testId?: string;
 }): ReactElement => {
   const words = useAppKit().labels.templates.account;
-  const status = statusOf(balance, words);
+  const status = linesOf(balance, words);
   return (
     <span className="hd-account" data-testid={testId}>
-      <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-      {status.late !== undefined && (
-        <StatusBadge tone="danger">{status.late}</StatusBadge>
-      )}
+      <span className="hd-account__debts">
+        <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+        {status.late !== undefined && (
+          <StatusBadge tone="danger">{status.late}</StatusBadge>
+        )}
+      </span>
       {balance.balance > 0 &&
         balance.dueDate !== undefined &&
         balance.dueDate !== null && (
@@ -500,7 +509,7 @@ const CustomerSideCard = ({
   testId,
 }: CustomerSideCardProps): ReactElement => {
   const words = useAppKit().labels.templates.account;
-  const status = statusOf(balance, words);
+  const status = linesOf(balance, words);
   return (
     <ContentCard {...(title === undefined ? {} : { title })} testId={testId}>
       <ReadOnlyValue label={words.customer} value={name} onOpen={onOpen} />
@@ -513,21 +522,18 @@ const CustomerSideCard = ({
       <ReadOnlyValue
         label={words.currentDebt}
         value={
-          <>
+          <span className="hd-account__debts">
             <span className="hd-account__debt" data-tone={status.tone}>
               {balance.balance > 0
                 ? status.label
                 : formatBalance(balance.balance, words, balance.currency)}
             </span>
             {status.late !== undefined && (
-              <>
-                {", "}
-                <span className="hd-account__debt" data-tone="danger">
-                  {status.late}
-                </span>
-              </>
+              <span className="hd-account__debt" data-tone="danger">
+                {status.late}
+              </span>
             )}
-          </>
+          </span>
         }
       />
       {references.map((reference) => (

@@ -4,6 +4,24 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.23.1] - 2026-12-26
+
+### Fixed
+
+- Ctrl+N presses the open screen's "Yeni …" button in every program: `ProgramFrame`'s `newRecordKey` is on unless the
+  program's `shortcuts` has a Ctrl+N of its own, and `false` turns it off. Most programs had not asked for it, and the
+  key did nothing there.
+- `ListDetail`'s and `RecordScreen`'s own new record buttons answer to it wherever the focus is; the key worked there
+  only with the focus inside the list.
+- A debt late in part is one mark at a record's name, "138.600,00 TL borç, gecikmiş 1.000,00 TL (5 gün)" in amber. Its
+  late part stood in the line of facts, run into the text after it.
+- `CustomerSideCard` and `AccountState` say the late part on a line of its own, in red; a narrow card split the sentence
+  into two columns. In a debt's sentence an amount and its unit, a number and "gün", stay on one line.
+
+### Removed
+
+- `late` of `useAccountStatus` and of `RecordPage`'s `status` (8.23.0): the label says the whole sentence.
+
 ## [8.23.0] - 2026-12-26
 
 ### Added

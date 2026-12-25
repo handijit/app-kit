@@ -71,7 +71,13 @@ describe("the account's state", () => {
       .map((node) => node.closest("[data-tone]")?.getAttribute("data-tone"))
       .find((tone) => tone !== undefined);
 
-  test("of a debt late in part only that part is red, on every place that says it", async () => {
+  /** The text as it is read: an unbreakable space is a space. */
+  const textOf = (testId: string): string =>
+    screen.getByTestId(testId).textContent.replaceAll("\u00a0", " ");
+
+  // Guard: the late part ran into the record's facts, and a narrow card split the sentence into two
+  // columns around its comma (8.23.0, seen at 1280×800).
+  test("a debt late in part is one amber sentence at a record's name, and two lines elsewhere", async () => {
     const balance = { ...LATE, overdueAmount: 287_500 };
     const part = "gecikmiş 2.875,00 TL (2 gün)";
     const { rerender } = renderUi(
@@ -79,15 +85,17 @@ describe("the account's state", () => {
         <Status balance={balance} />
       </main>
     );
-    expect(toneOf("8.625,00 TL borç")).toBe("warning");
+    const sentence = `8.625,00 TL borç, ${part}`;
+    expect(toneOf(sentence)).toBe("warning");
     const record = within(screen.getByTestId("record"));
-    expect(record.getByText(part)).toBeTruthy();
-    expect(record.getByText("Müşteri")).toBeTruthy();
+    const mark = record.getByText(sentence);
+    expect(mark.previousElementSibling?.textContent).toBe("Ada");
+    expect(record.getByText("Müşteri").parentElement?.textContent).toBe(
+      "Müşteri"
+    );
     expect(await violationsInBothThemes()).toEqual([]);
     rerender(<AccountState testId="state" balance={balance} />);
-    expect(screen.getByTestId("state").textContent).toBe(
-      `8.625,00 TL borç${part}vadesi 13.12.2026`
-    );
+    expect(textOf("state")).toBe(`8.625,00 TL borç${part}vadesi 13.12.2026`);
     rerender(
       <CustomerSideCard
         name="Ada"
@@ -96,8 +104,9 @@ describe("the account's state", () => {
         testId="side"
       />
     );
-    expect(screen.getByTestId("side").textContent).toContain(
-      `8.625,00 TL borç, ${part}`
+    expect(textOf("side")).toContain(`8.625,00 TL borç${part}`);
+    expect(screen.getByTestId("side").textContent).toMatch(
+      /8\.625,00\u00a0TL borç.*2\.875,00\u00a0TL \(2\u00a0gün\)/u
     );
     expect(toneOf("8.625,00 TL borç")).toBe("warning");
     expect(toneOf(part)).toBe("danger");
@@ -228,7 +237,7 @@ describe("StatementTable", () => {
       </main>
     );
     expect(screen.getByTestId("state").textContent).toBe(
-      "1.200,00 USD borçluTeslim edilmiş: 1.000,00 USD"
+      "1.200,00\u00a0USD borçluTeslim edilmiş: 1.000,00 USD"
     );
     const text = screen.getByTestId("statement").textContent;
     expect(text).toContain("894,00 USD");

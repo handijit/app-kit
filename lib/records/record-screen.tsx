@@ -831,6 +831,7 @@ const RecordScreenContent = ({
             {!isTrash && canStart && (
               <WriteButton
                 type="button"
+                isNew
                 // One primary on a screen (TASARIM §6): with a form beside the list it is Kaydet.
                 variant={hasForm ? UIVariant.SECONDARY : UIVariant.PRIMARY}
                 size={UISize.SMALL}

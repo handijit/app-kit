@@ -285,10 +285,11 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
   },
   account: {
     owes: (amount) => `${amount} borçlu`,
-    owesLate: (amount, days) => `${amount} borç · ${String(days)} gün gecikti`,
+    owesLate: (amount, days) =>
+      `${amount} borç · ${String(days)}\u00a0gün gecikti`,
     owesPartlyLate: (amount) => `${amount} borç`,
     late: (amount, days) =>
-      `gecikmiş ${amount}${days === undefined ? "" : ` (${String(days)} gün)`}`,
+      `gecikmiş ${amount}${days === undefined ? "" : ` (${String(days)}\u00a0gün)`}`,
     inCredit: (amount) => `${amount} alacaklı`,
     settled: "–",
     closed: "Hesabı kapalı",

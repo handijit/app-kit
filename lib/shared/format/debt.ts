@@ -29,6 +29,9 @@ type DebtParts = {
   readonly late: string | null;
 };
 
+/** An amount that never breaks between its number and its unit. */
+const unbroken = (amount: string): string => amount.replaceAll(" ", "\u00a0");
+
 /**
  * The parts of a debt's sentence. A payment not matched yet can leave more late than is owed: then
  * all that is owed is late. The amounts take no suffix: how "USD", "EUR" or a gram of gold is read
@@ -38,7 +41,7 @@ const debtParts = (
   { balance, currency, overdueAmount = balance, overdueDays }: Debt,
   words: DebtWords = DEFAULT_LABELS.templates.account
 ): DebtParts => {
-  const owed = formatMoney(balance as Kurus, currency);
+  const owed = unbroken(formatMoney(balance as Kurus, currency));
   if (overdueDays <= 0 || overdueAmount <= 0)
     return { lateness: "none", owed: words.owes(owed), late: null };
   if (overdueAmount >= balance)
@@ -51,7 +54,7 @@ const debtParts = (
     lateness: "part",
     owed: words.owesPartlyLate(owed),
     late: words.late(
-      formatMoney(overdueAmount as Kurus, currency),
+      unbroken(formatMoney(overdueAmount as Kurus, currency)),
       overdueDays
     ),
   };

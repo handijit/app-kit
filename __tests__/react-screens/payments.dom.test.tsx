@@ -288,7 +288,7 @@ describe("DebtorsTable", () => {
     expect(first?.textContent).toBe(
       "Ayşe Yılmaz1.200,00 TL borçlu01.11.202601.12.202621 gün"
     );
-    expect(second?.textContent).toBe("Mehmet Kaya50,00 USD borçlu–––");
+    expect(second?.textContent).toBe("Mehmet Kaya50,00\u00a0USD borçlu–––");
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(await violationsInBothThemes()).toEqual([]);
     fireEvent.click(screen.getByText("Ayşe Yılmaz"));
@@ -310,7 +310,7 @@ describe("DebtorsTable", () => {
     );
     const [, first, second] = screen.getAllByRole("row");
     expect(first?.textContent).toBe(
-      "Ayşe Yılmaz1.200,00 TL borç gecikmiş 400,00 TL01.11.202601.12.202621 gün"
+      "Ayşe Yılmaz1.200,00\u00a0TL borç gecikmiş 400,00 TL01.11.202601.12.202621 gün"
     );
     const toneOf = (text: string) =>
       screen.getByText(text).closest("[data-tone]")?.getAttribute("data-tone");

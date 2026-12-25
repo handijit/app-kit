@@ -3371,6 +3371,15 @@ button.hd-wizard__step-button {
   color: var(--hd-text-2);
 }
 
+/* The debt on a line, its late part on the next. */
+.hd-account__debts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--hd-space-1);
+  min-width: 0;
+}
+
 .hd-account__due[data-tone="danger"],
 .hd-account__debt[data-tone="danger"] {
   color: var(--hd-danger-fg);
