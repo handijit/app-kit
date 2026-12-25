@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { useEngine } from "./engine/engine-provider";
+import { useKeptRows } from "./kept-rows";
 import { useLoad } from "./use-load";
 
 type Input = Readonly<Record<string, unknown>>;
@@ -14,6 +15,8 @@ type ListedRows<Row> = {
   readonly total: number;
   /** The count stopped at its limit: there are more ("10.000+"). */
   readonly isTotalCapped?: boolean;
+  /** 8.22: how many of the rows the answer no longer has: written in their cell, they stay in their place. */
+  readonly kept?: number;
 };
 /** A record's list names the next page by a cursor; a channel of your own is asked by `offset`. */
 type Answer<Row> = ListedRows<Row> & { readonly nextCursor?: string | null };
@@ -80,7 +83,9 @@ const readAll = async <Row,>(
 /**
  * A list that grows (8.15): its first `pageSize` rows (100), and as many more with each `more`. A reload keeps what is
  * on the screen; another channel or input (a tab, a search) starts over. `keys` read it again.
- * A null `channel` reads nothing (a tab that is no list).
+ * A null `channel` reads nothing (a tab that is no list). A row that no longer fits the input by what
+ * was written in its cell (`useProgramRecordCells`) stays in its place until the input changes or the
+ * list is opened anew (8.22); `total` never counts it.
  */
 const useMoreList = <Row, Extra = unknown>(
   channel: string | null,
@@ -91,6 +96,7 @@ const useMoreList = <Row, Extra = unknown>(
   const { call } = useEngine();
   const question = JSON.stringify([channel, input]);
   const [asked, setAsked] = useState({ question, most: pageSize });
+  const withKept = useKeptRows(question);
   const most = asked.question === question ? asked.most : pageSize;
   const load = useLoad(
     async () =>
@@ -98,12 +104,8 @@ const useMoreList = <Row, Extra = unknown>(
         ? null
         : {
             channel,
-            page: await readPages<Row, Extra>(
-              call,
-              channel,
-              input,
-              pageSize,
-              most
+            page: await withKept(() =>
+              readPages<Row, Extra>(call, channel, input, pageSize, most)
             ),
           },
     [question, pageSize, most, ...keys]
@@ -118,6 +120,10 @@ const useMoreList = <Row, Extra = unknown>(
       : {}),
   };
 };
+
+/** The rows on the screen that `total` counts. */
+const answeredCount = ({ kept = 0, rows }: ListedRows<unknown>): number =>
+  rows.length - kept;
 
 /** How much of a list is on the screen. */
 const shownText = (shown: number, total: string): string =>
@@ -136,11 +142,11 @@ const ListCount = ({
 }): ReactElement | null =>
   data === null ? null : (
     <MoreRows onMore={more}>
-      {data.rows.length < data.total
-        ? shownText(data.rows.length, totalText(data))
+      {answeredCount(data) < data.total
+        ? shownText(answeredCount(data), totalText(data))
         : `${totalText(data)} kayıt`}
     </MoreRows>
   );
 
 export type { ListedRows, MoreList };
-export { LIST_ROWS, ListCount, readAll, shownText, useMoreList };
+export { answeredCount, LIST_ROWS, ListCount, readAll, shownText, useMoreList };

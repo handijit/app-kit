@@ -34,7 +34,8 @@ const BUDGETS = {
   // 8.14: the further windows of a program (31.87 kB measured).
   // 8.19: Ctrl+N in the frame (38.15 kB measured).
   // 8.21: a list's "Sil", the company's VAT rate, the forms kept closed (41.46 kB measured).
-  "build/program-react.mjs": 42_000,
+  // 8.22: the rows that stay where their cell was written (42.60 kB measured).
+  "build/program-react.mjs": 43_500,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).

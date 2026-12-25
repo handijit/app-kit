@@ -6,10 +6,11 @@ import type {
 } from "@handijitcom/app-kit/records";
 import { recordChannelNames } from "@handijitcom/engine-kit";
 import type { ProgramProfile, RecordDefinition } from "@handijitcom/engine-kit";
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { useProgramClient } from "../program-context";
+import { CellSavesContext, createCellSaves } from "./cell-saves";
 import { PrintoutProvider, usePrintouts } from "./printouts";
 import type { Printouts } from "./printouts";
 
@@ -65,6 +66,7 @@ const Provider = <Profile extends ProgramProfile>({
 }: EngineSource<Profile> & { children: ReactNode }): ReactElement => {
   const client = useProgramClient();
   const printouts = usePrintouts();
+  const [saves] = useState(createCellSaves);
   const value = useMemo((): Engine<Profile> => {
     const term = (key: string): string => terms(key) ?? key;
     const recordOf = (record: string): AnyRecordDefinition | undefined =>
@@ -93,7 +95,9 @@ const Provider = <Profile extends ProgramProfile>({
   }, [client, printouts, profile, records, refFilters, terms]);
   return (
     <EngineContext.Provider value={value as unknown as Engine}>
-      {children}
+      <CellSavesContext.Provider value={saves}>
+        {children}
+      </CellSavesContext.Provider>
     </EngineContext.Provider>
   );
 };

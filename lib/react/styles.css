@@ -1666,16 +1666,28 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 .hd-sales {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
-  gap: var(--hd-space-4);
+  gap: var(--app-rhythm);
   min-height: 0;
 }
 
-.hd-sales__main,
-.hd-sales__side {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hd-space-3);
+/* The sale's card is as tall as what stands beside it. */
+.hd-sales__main {
+  display: grid;
+  min-width: 0;
   min-height: 0;
+}
+
+.hd-sales__side {
+  align-self: start;
+  min-width: 0;
+}
+
+.hd-sales__bar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--app-rhythm);
+  min-width: 0;
 }
 
 .hd-sales__scan {
@@ -1684,7 +1696,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   gap: var(--hd-space-2);
   padding: var(--hd-space-2) var(--hd-space-3);
   border: 2px solid var(--hd-primary);
-  border-radius: var(--hd-radius-md);
+  border-radius: var(--hd-radius-sm);
   background: var(--hd-bg-surface);
   font-size: var(--hd-type-lead-size);
 }
@@ -1716,8 +1728,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   justify-content: center;
   gap: var(--hd-space-2);
   min-height: 12rem;
-  border: 1px dashed var(--hd-border);
-  border-radius: var(--hd-radius-md);
+  padding: var(--app-card-padding);
   color: var(--hd-text-2);
 }
 
@@ -1746,6 +1757,20 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 
 .hd-sales__lines tr[data-selected] td {
   background: var(--hd-primary-soft);
+}
+
+/* The table runs to the card's edges; its first and last cell keep the card's padding. */
+.hd-sales__lines tr > :first-child {
+  padding-inline-start: var(--hd-space-6);
+}
+
+.hd-sales__lines tr > :last-child {
+  padding-inline-end: var(--hd-space-6);
+  text-align: end;
+}
+
+.hd-sales__lines tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .hd-sales__number,
@@ -1790,6 +1815,14 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   border: 1px solid var(--hd-border);
   border-radius: var(--hd-radius-sm);
   background: var(--hd-bg-raised);
+}
+
+/* In the side's card: no second frame. */
+.hd-sales__totals {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
 }
 
 .hd-sales__total,

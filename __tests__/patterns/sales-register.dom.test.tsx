@@ -627,3 +627,48 @@ describe("SalesRegister", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 });
+
+describe("SalesRegister's order (TASARIM sections 6 and 8)", () => {
+  test("should have one primary: the first way to pay", () => {
+    renderPattern(
+      <SalesRegister
+        lines={LINES}
+        totals={TOTALS}
+        payments={[
+          { id: "cash", label: "Nakit", onPay: vi.fn() },
+          { id: "card", label: "Kart", onPay: vi.fn() },
+          { id: "account", label: "Veresiye", onPay: vi.fn() },
+        ]}
+        onScan={() => true}
+        onQuantityChange={vi.fn()}
+        onRemove={vi.fn()}
+      />
+    );
+    const kinds = ["Nakit", "Kart", "Veresiye"].map((name) =>
+      /primary/u.test(screen.getByRole("button", { name }).className)
+    );
+    expect(kinds).toEqual([true, false, false]);
+  });
+
+  test("should keep the sale and what stands beside it in a card each", () => {
+    renderPattern(
+      <SalesRegister
+        lines={[]}
+        totals={TOTALS}
+        payments={[{ id: "cash", label: "Nakit", onPay: vi.fn() }]}
+        customer={<p>Perakende</p>}
+        onScan={() => true}
+        onQuantityChange={vi.fn()}
+        onRemove={vi.fn()}
+      />
+    );
+    const cards = [...document.querySelectorAll(".hd-card")];
+    expect(cards).toHaveLength(2);
+    expect(cards[0]?.contains(screen.getByRole("textbox"))).toBe(true);
+    expect(cards[0]?.querySelector(".hd-sales__empty")).not.toBeNull();
+    expect(cards[1]?.contains(screen.getByText("Perakende"))).toBe(true);
+    expect(
+      cards[1]?.contains(screen.getByRole("button", { name: "Nakit" }))
+    ).toBe(true);
+  });
+});

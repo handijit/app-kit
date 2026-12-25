@@ -4,11 +4,23 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [8.22.0] - 2026-12-25
+
+### Added
+
+- A row whose cell was written stays in its place when it no longer fits the open tab or search ("Çalışıyor" unticked
+  under Çalışan): a slip is put right where it was made. Every `useMoreList` whose rows are edited with
+  `useProgramRecordCells` does it with nothing to set, `RecordListSettings` too, however many pages are read. The row is
+  read again as the record is now; it goes when the channel or the input changes, when the list is opened anew, and when
+  the record is deleted or merged into another. `total` and `ListCount` count what the filter finds; `data.kept` is the
+  number of rows that only stay.
 
 ### Fixed
 
 - `tourTargets.firstRow` opens the first record of a list whose first cell is typed in its place; it opened the cell.
+- `SalesRegister` keeps the design standard: one primary (the first of `payments`, the others are secondary), the sale and
+  what stands beside it in a card each with `--app-rhythm` between them, the scan bar a field with a field's corner in the
+  card's head, and a line's remove button at the card's right edge. The totals draw no second frame.
 
 ## [8.21.1] - 2026-12-25
 

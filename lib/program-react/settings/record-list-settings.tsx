@@ -34,7 +34,7 @@ import { ProgramRecordDialog } from "../engine/program-record-dialog";
 import { useProgramRecordCells } from "../engine/program-record-cells";
 import type { ProgramRecordDialogProps } from "../engine/program-record-dialog";
 import { useRecordParts } from "../engine/record-parts";
-import { LIST_ROWS, shownText, useMoreList } from "../more-list";
+import { answeredCount, LIST_ROWS, shownText, useMoreList } from "../more-list";
 
 /** How long the typing pauses before the list is searched. */
 const SEARCH_PAUSE_MS = 250;
@@ -199,6 +199,7 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
         ];
   const rows = page.data?.rows ?? [];
   const total = page.data?.total ?? 0;
+  const answered = page.data === null ? 0 : answeredCount(page.data);
   // A page's tab has its "Yeni …" where every page has it: the top bar.
   const add = (
     <WriteButton
@@ -252,11 +253,11 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
     <>
       {isPagesTab && <ShellBar actions={add} />}
       <TableCard
-        {...(total > rows.length
+        {...(total > answered
           ? {
               footer: (
                 <MoreRows onMore={page.more}>
-                  {moreText(rows.length, total)}
+                  {moreText(answered, total)}
                 </MoreRows>
               ),
             }

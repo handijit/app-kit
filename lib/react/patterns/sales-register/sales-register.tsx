@@ -17,6 +17,7 @@ import {
   useScreenShortcuts,
   useShortcuts,
 } from "../../keymap/use-shortcuts";
+import { ContentCard, TableCard } from "../../layout/content-card";
 import { useAppKit } from "../../provider/app-kit-provider";
 import { useReadOnly } from "../../read-only/read-only-provider";
 import { WriteButton } from "../../read-only/write-button";
@@ -77,6 +78,7 @@ type SalesRegisterProps = {
   onLineOpen?: (lineId: string) => void;
   /** Empties the sale, after the user agrees. */
   onClear?: () => void;
+  /** The first is the screen's primary button, the others stand beside it as secondary ones. */
   payments: readonly SalePayment[];
   /** The customer box (a picker, "Perakende"). */
   customer?: ReactNode;
@@ -280,183 +282,199 @@ const SalesRegister = ({
 
   const totalOf = (amount: Kurus): string => format.formatMoney(amount);
 
+  const scan = (
+    <div className="hd-sales__bar">
+      <div className="hd-sales__scan">
+        <UpcScan aria-hidden="true" />
+        <input
+          ref={scanRef}
+          className="hd-sales__input"
+          // A reader's hidden characters (a karekod's GS) reach `useBarcodeScanner` here.
+          data-scan-field=""
+          aria-label={words.scan}
+          placeholder={words.scan}
+          autoComplete="off"
+          disabled={isReadOnly}
+          onKeyDown={onScanKeyDown}
+        />
+        <kbd className="hd-sales__key">F2</kbd>
+      </div>
+      {miss !== null && <Alert tone="danger">{miss}</Alert>}
+    </div>
+  );
+
   return (
     <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
       <div className="hd-sales" data-testid={testId} onKeyDown={onShortcut}>
         <div className="hd-sales__main">
-          <div className="hd-sales__scan">
-            <UpcScan aria-hidden="true" />
-            <input
-              ref={scanRef}
-              className="hd-sales__input"
-              // A reader's hidden characters (a karekod's GS) reach `useBarcodeScanner` here.
-              data-scan-field=""
-              aria-label={words.scan}
-              placeholder={words.scan}
-              autoComplete="off"
-              disabled={isReadOnly}
-              onKeyDown={onScanKeyDown}
-            />
-            <kbd className="hd-sales__key">F2</kbd>
-          </div>
-          {miss !== null && <Alert tone="danger">{miss}</Alert>}
-          {lines.length === 0 ? (
-            <div className="hd-sales__empty">
-              <strong>{words.empty}</strong>
-              <span>{words.emptyDescription}</span>
-            </div>
-          ) : (
-            <table className="hd-sales__lines" aria-label={words.lines}>
-              <thead>
-                <tr>
-                  <th scope="col">{words.product}</th>
-                  <th scope="col" className="hd-sales__number">
-                    {words.quantity}
-                  </th>
-                  <th scope="col" className="hd-sales__number">
-                    {words.price}
-                  </th>
-                  <th scope="col" className="hd-sales__number">
-                    {words.total}
-                  </th>
-                  <th scope="col">
-                    <span className="hd-visually-hidden">{words.remove}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((line) => (
-                  <tr
-                    key={line.id}
-                    aria-current={line.id === current?.id || undefined}
-                    data-selected={line.id === current?.id || undefined}
-                    onClick={() => {
-                      setSelected(line.id);
-                    }}
-                  >
-                    <td>
-                      {onLineOpen === undefined ? (
-                        <strong>{line.name}</strong>
-                      ) : (
-                        <button
-                          type="button"
-                          className="hd-sales__open"
-                          onClick={() => onLineOpen(line.id)}
-                        >
-                          <strong>{line.name}</strong>
-                        </button>
-                      )}
-                      {line.detail !== undefined && (
-                        <span className="hd-sales__detail">{line.detail}</span>
-                      )}
-                    </td>
-                    <td className="hd-sales__number">
-                      <span className="hd-sales__quantity">
-                        {line.isQuantityFixed !== true && (
-                          <IconButton
-                            icon={<Dash aria-hidden="true" />}
-                            label={`${words.decrease}: ${line.name}`}
-                            size="sm"
-                            disabled={isReadOnly || line.quantity <= ONE}
-                            onClick={() =>
-                              onQuantityChange(
-                                line.id,
-                                (line.quantity - ONE) as Qty4
-                              )
-                            }
-                          />
-                        )}
-                        {format.formatQuantity(
-                          line.quantity,
-                          line.unitDecimals,
-                          line.unit
-                        )}
-                        {line.isQuantityFixed !== true && (
-                          <IconButton
-                            icon={<Plus aria-hidden="true" />}
-                            label={`${words.increase}: ${line.name}`}
-                            size="sm"
-                            disabled={isReadOnly}
-                            onClick={() =>
-                              onQuantityChange(
-                                line.id,
-                                (line.quantity + ONE) as Qty4
-                              )
-                            }
-                          />
-                        )}
-                      </span>
-                    </td>
-                    <td className="hd-sales__number">
-                      {format.formatPrice(line.unitPrice)}
-                    </td>
-                    <td className="hd-sales__number">{totalOf(line.total)}</td>
-                    <td>
-                      <IconButton
-                        icon={<X aria-hidden="true" />}
-                        label={`${words.remove}: ${line.name}`}
-                        size="sm"
-                        disabled={isReadOnly}
-                        onClick={() => {
-                          onRemove(line.id);
-                          focusScan();
-                        }}
-                      />
-                    </td>
+          <TableCard toolbar={scan}>
+            {lines.length === 0 ? (
+              <div className="hd-sales__empty">
+                <strong>{words.empty}</strong>
+                <span>{words.emptyDescription}</span>
+              </div>
+            ) : (
+              <table className="hd-sales__lines" aria-label={words.lines}>
+                <thead>
+                  <tr>
+                    <th scope="col">{words.product}</th>
+                    <th scope="col" className="hd-sales__number">
+                      {words.quantity}
+                    </th>
+                    <th scope="col" className="hd-sales__number">
+                      {words.price}
+                    </th>
+                    <th scope="col" className="hd-sales__number">
+                      {words.total}
+                    </th>
+                    <th scope="col">
+                      <span className="hd-visually-hidden">{words.remove}</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+                </thead>
+                <tbody>
+                  {lines.map((line) => (
+                    <tr
+                      key={line.id}
+                      aria-current={line.id === current?.id || undefined}
+                      data-selected={line.id === current?.id || undefined}
+                      onClick={() => {
+                        setSelected(line.id);
+                      }}
+                    >
+                      <td>
+                        {onLineOpen === undefined ? (
+                          <strong>{line.name}</strong>
+                        ) : (
+                          <button
+                            type="button"
+                            className="hd-sales__open"
+                            onClick={() => onLineOpen(line.id)}
+                          >
+                            <strong>{line.name}</strong>
+                          </button>
+                        )}
+                        {line.detail !== undefined && (
+                          <span className="hd-sales__detail">
+                            {line.detail}
+                          </span>
+                        )}
+                      </td>
+                      <td className="hd-sales__number">
+                        <span className="hd-sales__quantity">
+                          {line.isQuantityFixed !== true && (
+                            <IconButton
+                              icon={<Dash aria-hidden="true" />}
+                              label={`${words.decrease}: ${line.name}`}
+                              size="sm"
+                              disabled={isReadOnly || line.quantity <= ONE}
+                              onClick={() =>
+                                onQuantityChange(
+                                  line.id,
+                                  (line.quantity - ONE) as Qty4
+                                )
+                              }
+                            />
+                          )}
+                          {format.formatQuantity(
+                            line.quantity,
+                            line.unitDecimals,
+                            line.unit
+                          )}
+                          {line.isQuantityFixed !== true && (
+                            <IconButton
+                              icon={<Plus aria-hidden="true" />}
+                              label={`${words.increase}: ${line.name}`}
+                              size="sm"
+                              disabled={isReadOnly}
+                              onClick={() =>
+                                onQuantityChange(
+                                  line.id,
+                                  (line.quantity + ONE) as Qty4
+                                )
+                              }
+                            />
+                          )}
+                        </span>
+                      </td>
+                      <td className="hd-sales__number">
+                        {format.formatPrice(line.unitPrice)}
+                      </td>
+                      <td className="hd-sales__number">
+                        {totalOf(line.total)}
+                      </td>
+                      <td>
+                        <IconButton
+                          icon={<X aria-hidden="true" />}
+                          label={`${words.remove}: ${line.name}`}
+                          size="sm"
+                          disabled={isReadOnly}
+                          onClick={() => {
+                            onRemove(line.id);
+                            focusScan();
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </TableCard>
         </div>
         <aside className="hd-sales__side">
-          {customer}
-          <dl className="hd-sales__totals" aria-label={words.totals}>
-            {totals.map((total) => (
-              <div
-                key={total.label}
-                className="hd-sales__total"
-                data-grand={total.isGrand === true || undefined}
-              >
-                <dt>{total.label}</dt>
-                <dd>{totalOf(total.amount)}</dd>
-              </div>
-            ))}
-          </dl>
-          <div
-            className="hd-sales__payments"
-            role="group"
-            aria-label={words.payments}
-          >
-            {payments.map((payment) => (
+          <ContentCard>
+            {customer}
+            <dl className="hd-sales__totals" aria-label={words.totals}>
+              {totals.map((total) => (
+                <div
+                  key={total.label}
+                  className="hd-sales__total"
+                  data-grand={total.isGrand === true || undefined}
+                >
+                  <dt>{total.label}</dt>
+                  <dd>{totalOf(total.amount)}</dd>
+                </div>
+              ))}
+            </dl>
+            <div
+              className="hd-sales__payments"
+              role="group"
+              aria-label={words.payments}
+            >
+              {payments.map((payment, index) => (
+                <WriteButton
+                  type="button"
+                  key={payment.id}
+                  // One primary to a view (TASARIM section 8): the first way to pay.
+                  variant={
+                    index === 0 ? UIVariant.PRIMARY : UIVariant.SECONDARY
+                  }
+                  disabled={payment.isDisabled === true || lines.length === 0}
+                  onClick={() => takeOnce(payment.onPay)}
+                >
+                  {payment.label}
+                  {payment.shortcut !== undefined && (
+                    <kbd className="hd-sales__key">
+                      {formatShortcut(payment.shortcut, platform)}
+                    </kbd>
+                  )}
+                </WriteButton>
+              ))}
+            </div>
+            {actions}
+            {onClear !== undefined && (
               <WriteButton
                 type="button"
-                key={payment.id}
-                variant={UIVariant.PRIMARY}
-                disabled={payment.isDisabled === true || lines.length === 0}
-                onClick={() => takeOnce(payment.onPay)}
+                variant={UIVariant.GHOST}
+                size={UISize.SMALL}
+                disabled={lines.length === 0}
+                onClick={() => setClearing(true)}
               >
-                {payment.label}
-                {payment.shortcut !== undefined && (
-                  <kbd className="hd-sales__key">
-                    {formatShortcut(payment.shortcut, platform)}
-                  </kbd>
-                )}
+                {words.clear}
               </WriteButton>
-            ))}
-          </div>
-          {actions}
-          {onClear !== undefined && (
-            <WriteButton
-              type="button"
-              variant={UIVariant.GHOST}
-              size={UISize.SMALL}
-              disabled={lines.length === 0}
-              onClick={() => setClearing(true)}
-            >
-              {words.clear}
-            </WriteButton>
-          )}
+            )}
+          </ContentCard>
         </aside>
         <ConfirmDialog
           isOpen={isClearing}
