@@ -320,6 +320,7 @@ const PROGRAM_REACT = [
   "useEngine",
   "useMessageTextSettings",
   "useProgramRecordCells",
+  "useKeptPrintouts",
   "usePrintouts",
   "useSettingsForm",
   "useTakenBack",

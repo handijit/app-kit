@@ -4,6 +4,17 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.24.0] - 2026-12-26
+
+### Added
+
+- `useKeptPrintouts()`: how many documents were handed out and kept since the program opened. A screen that says
+  whether its record's document was given puts it among its `useLoad` keys, and reads again once the document came out.
+  It moves only when the engine kept the document: not for a cancelled print, a refusal, a failure or a read-only
+  program. What `usePrintouts()` gives stays the same object meanwhile.
+- `outputs.keep` is told how the document came out: `{ items, by }`, `by` is `print` or `pdf`. An engine that reads its
+  input with `z.object` takes it unchanged; a test that expects exactly `{ items }` now sees `by` too.
+
 ## [8.23.2] - 2026-12-26
 
 ### Fixed

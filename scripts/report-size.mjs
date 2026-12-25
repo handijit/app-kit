@@ -24,7 +24,8 @@ const BUDGETS = {
   // 8.14: a window's own Back (83.5 kB measured on GitHub).
   // 8.19: Ctrl+N presses the open screen's "Yeni …" button (85.90 kB measured).
   // 8.23: the late part of a debt marked apart (87.75 kB measured).
-  "build/react.mjs": 89_000,
+  // 8.23.2: a "Yeni …" at each list's own card (88.51 kB measured).
+  "build/react.mjs": 89_500,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   // 8.20: a list's cells from the definition (42.06 kB measured).
@@ -37,7 +38,8 @@ const BUDGETS = {
   // 8.19: Ctrl+N in the frame (38.15 kB measured).
   // 8.21: a list's "Sil", the company's VAT rate, the forms kept closed (41.46 kB measured).
   // 8.22: the rows that stay where their cell was written (42.60 kB measured).
-  "build/program-react.mjs": 43_500,
+  // 8.24: the documents handed out are counted (43.25 kB measured).
+  "build/program-react.mjs": 44_000,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).

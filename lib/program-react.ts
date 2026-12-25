@@ -45,6 +45,7 @@ export type { Printouts } from "./program-react/engine/printouts";
 export {
   PRINTOUT_TEXTS,
   PrintoutProvider,
+  useKeptPrintouts,
   usePrintouts,
 } from "./program-react/engine/printouts";
 export type { ProgramRecordDialogProps } from "./program-react/engine/program-record-dialog";

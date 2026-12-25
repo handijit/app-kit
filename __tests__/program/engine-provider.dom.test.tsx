@@ -11,9 +11,10 @@ import {
   ProgramRecordDialog,
   ProgramSearch,
   useEngine,
+  useKeptPrintouts,
   usePrintouts,
 } from "../../lib/program-react";
-import type { Engine, Printouts } from "../../lib/program-react";
+import type { Engine } from "../../lib/program-react";
 import { ReadOnlyProvider, useNavigation, useOpen } from "../../lib/react";
 import { product, term } from "../records/support/products";
 import { violationsInBothThemes } from "../support/dom";
@@ -128,11 +129,18 @@ describe("EngineProvider", () => {
       usePrintouts();
       return null;
     };
+    const Countless = (): null => {
+      useKeptPrintouts();
+      return null;
+    };
     expect(() => renderProgram(programWith({}), <Engineless />)).toThrow(
       "useEngine needs EngineProvider"
     );
     expect(() => renderProgram(programWith({}), <Printless />)).toThrow(
       "usePrintouts needs PrintoutProvider"
+    );
+    expect(() => renderProgram(programWith({}), <Countless />)).toThrow(
+      "useKeptPrintouts needs PrintoutProvider"
     );
     vi.restoreAllMocks();
   });
@@ -144,14 +152,18 @@ describe("PrintoutProvider", () => {
       "document:preview": { url: "about:blank" },
       ...answers,
     });
-    const { Probe, read } = probe(() => usePrintouts());
+    const { Probe, read } = probe(() => ({
+      kept: useKeptPrintouts(),
+      printouts: usePrintouts(),
+    }));
+    const texts = { renderFailed: "Fiş hazırlanamadı." };
     renderProgram(
       program,
-      <PrintoutProvider texts={{ renderFailed: "Fiş hazırlanamadı." }}>
+      <PrintoutProvider texts={texts}>
         <Probe />
       </PrintoutProvider>
     );
-    return { program, printouts: read() as Printouts };
+    return { program, read, printouts: read().printouts };
   };
   const item = (record: string) => ({ output: "receipt", record });
 
@@ -201,21 +213,29 @@ describe("PrintoutProvider", () => {
     };
 
     test("should be kept once it is printed or saved, never when it was only looked at", async () => {
-      const { program, printouts } = setup({ ...rendered, "outputs.keep": {} });
+      const { program, printouts, read } = setup({
+        ...rendered,
+        "outputs.keep": {},
+      });
       await act(() => printouts.print(item("a")));
       await press("Kapat");
       expect(program.inputs("outputs.keep")).toEqual([]);
+      expect(read().kept).toBe(0);
       await act(() => printouts.printMerged([item("a"), item("b")]));
       await press("Yazdır");
+      expect(read().kept).toBe(1);
       await press("PDF kaydet");
       expect(program.inputs("outputs.keep")).toEqual([
-        { items: [item("a"), item("b")] },
-        { items: [item("a"), item("b")] },
+        { items: [item("a"), item("b")], by: "print" },
+        { items: [item("a"), item("b")], by: "pdf" },
       ]);
+      // The count moves, what the screens print with stays the same.
+      expect(read().kept).toBe(2);
+      expect(read().printouts).toBe(printouts);
     });
 
     test("should not be kept when nothing came out", async () => {
-      const { program, printouts } = setup({
+      const { program, printouts, read } = setup({
         ...rendered,
         "document:print": { printed: false, error: null },
         "document:save-pdf": { fileName: null, error: null },
@@ -224,6 +244,7 @@ describe("PrintoutProvider", () => {
       await press("Yazdır");
       await press("PDF kaydet");
       expect(program.inputs("outputs.keep")).toEqual([]);
+      expect(read().kept).toBe(0);
     });
 
     test("should say that its copy was not kept, but not for an engine without the operation", async () => {
@@ -234,7 +255,7 @@ describe("PrintoutProvider", () => {
         },
         refusal("Kayıt bulunamadı.", [], "NOT_FOUND"),
       ];
-      const { program, printouts } = setup({
+      const { program, printouts, read } = setup({
         ...rendered,
         "outputs.keep": () => {
           const next = answers.shift();
@@ -250,6 +271,7 @@ describe("PrintoutProvider", () => {
       expect(screen.getByText("Kayıt bulunamadı.")).toBeTruthy();
       await press("Yazdır");
       expect(screen.getByText(PRINTOUT_TEXTS.keepFailed)).toBeTruthy();
+      expect(read().kept).toBe(0);
     });
 
     test("should not be kept by a program that takes no writes", async () => {
@@ -257,7 +279,10 @@ describe("PrintoutProvider", () => {
         "document:preview": { url: "about:blank" },
         ...rendered,
       });
-      const { Probe, read } = probe(() => usePrintouts());
+      const { Probe, read } = probe(() => ({
+        kept: useKeptPrintouts(),
+        printouts: usePrintouts(),
+      }));
       renderProgram(
         program,
         <ReadOnlyProvider
@@ -268,11 +293,12 @@ describe("PrintoutProvider", () => {
           </PrintoutProvider>
         </ReadOnlyProvider>
       );
-      const printouts = read();
+      const { printouts } = read();
       await act(() => printouts.print(item("a")));
       await press("Yazdır");
       expect(program.inputs("document:print")).toHaveLength(1);
       expect(program.inputs("outputs.keep")).toEqual([]);
+      expect(read().kept).toBe(0);
     });
   });
 

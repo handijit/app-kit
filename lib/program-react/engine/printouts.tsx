@@ -49,6 +49,8 @@ const PRINTOUT_TEXTS = Object.freeze({
 });
 
 const PrintoutContext = createContext<Printouts | null>(null);
+/** Apart from `PrintoutContext`: a count that moves must not draw every screen that prints. */
+const KeptContext = createContext<number | null>(null);
 
 /**
  * Yazdır, toplu yazdır and Excel over main's output channels (7.2), for every screen under it: the
@@ -56,8 +58,9 @@ const PrintoutContext = createContext<Printouts | null>(null);
  * said in its own sentence. Needs `ProgramFrame` above it; `EngineProvider` brings it.
  *
  * A document only looked at follows its record. Once it is printed or saved as a PDF it was handed
- * out: the engine's `outputs.keep` (`{ items }`) keeps it as it was given. An engine without that
- * operation keeps its documents itself; a read-only program keeps nothing.
+ * out: the engine's `outputs.keep` (`{ items, by }`, `by` 8.24: `print` or `pdf`) keeps it as it was
+ * given, and `useKeptPrintouts` counts it. An engine without that operation keeps its documents
+ * itself; a read-only program keeps nothing.
  */
 const PrintoutProvider = ({
   texts,
@@ -72,17 +75,19 @@ const PrintoutProvider = ({
   const [queue, setQueue] = useState<readonly Queued[]>([]);
   // Each document has its own preview: one's failure does not stand over the next.
   const [shown, setShown] = useState(0);
+  const [kept, setKept] = useState(0);
   const [first] = queue;
   const preview = first?.document ?? null;
-  const keep = async (): Promise<void> => {
+  const keep = async (by: "pdf" | "print"): Promise<void> => {
     if (isReadOnly || first === undefined || first.items.length === 0) return;
     const { keepFailed } = withOwnTexts(PRINTOUT_TEXTS, texts);
     try {
-      const answer = await client.call("outputs.keep", { items: first.items });
-      if (
-        isProgramRefusal(answer) &&
-        answer.details?.["reason"] !== "channelUnknown"
-      )
+      const answer = await client.call("outputs.keep", {
+        items: first.items,
+        by,
+      });
+      if (!isProgramRefusal(answer)) setKept((count) => count + 1);
+      else if (answer.details?.["reason"] !== "channelUnknown")
         toast.error(answer.message);
     } catch (error) {
       toast.error(sayError(error, keepFailed));
@@ -131,7 +136,7 @@ const PrintoutProvider = ({
   }, [client, texts]);
   return (
     <PrintoutContext.Provider value={value}>
-      {children}
+      <KeptContext.Provider value={kept}>{children}</KeptContext.Provider>
       {preview === null ? null : (
         <DocumentPreview
           key={shown}
@@ -151,12 +156,12 @@ const PrintoutProvider = ({
           fileName={preview.title}
           onPrint={async (document) => {
             const answer = await onPrint(document);
-            if (answer.printed) await keep();
+            if (answer.printed) await keep("print");
             return answer;
           }}
           onSavePdf={async (document) => {
             const answer = await onSavePdf(document);
-            if (answer.fileName !== null) await keep();
+            if (answer.fileName !== null) await keep("pdf");
             return answer;
           }}
           loadPreview={loadPreview}
@@ -175,5 +180,16 @@ const usePrintouts = (): Printouts => {
   return value;
 };
 
+/**
+ * 8.24: how many documents were handed out and kept since the program opened. A screen that shows
+ * whether its record's document was given reads again when it moves: a key of its `useLoad`.
+ */
+const useKeptPrintouts = (): number => {
+  const value = useContext(KeptContext);
+  if (value === null)
+    throw new Error("useKeptPrintouts needs PrintoutProvider above it.");
+  return value;
+};
+
 export type { Printouts };
-export { PRINTOUT_TEXTS, PrintoutProvider, usePrintouts };
+export { PRINTOUT_TEXTS, PrintoutProvider, useKeptPrintouts, usePrintouts };
