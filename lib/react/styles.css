@@ -2566,6 +2566,23 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   color: var(--hd-text-2);
 }
 
+/* 8.23.2: the "Yeni …" of the section's list, at the right of its name and sentence. */
+.hd-settings-page__tools:empty {
+  display: none;
+}
+
+.hd-settings-page__head:has(> .hd-settings-page__tools:not(:empty)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--hd-space-4);
+}
+
+.hd-settings-page__head > .hd-settings-page__tools {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+}
+
 .hd-settings-page__fields {
   padding: var(--hd-space-4) var(--hd-space-6) var(--hd-space-5);
 }

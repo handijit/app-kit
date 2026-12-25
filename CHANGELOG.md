@@ -4,6 +4,15 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.23.2] - 2026-12-26
+
+### Fixed
+
+- Several `RecordListSettings` in one tab ("Kurallar" of a shop's products) each keep their "Yeni …" at the right
+  end of their own card's heading, as secondary buttons; three primaries stood side by side in the top bar. The one list of a tab keeps its button there. Only
+  the lists that are drawn count (`useListActionPlace`).
+- Ctrl+N on a screen with several "Yeni …" buttons presses the one of the card the focus is in, else the first.
+
 ## [8.23.1] - 2026-12-26
 
 ### Fixed

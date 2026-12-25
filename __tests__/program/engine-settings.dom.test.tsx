@@ -33,7 +33,10 @@ import {
   AppShell,
   ListPage,
   NavigationProvider,
+  pressNewRecord,
   ReadOnlyProvider,
+  RulesPanel,
+  useInPanel,
 } from "../../lib/react";
 import { RECORD_TEXTS } from "../../lib/records";
 import { product } from "../records/support/products";
@@ -1096,6 +1099,156 @@ describe("RecordListSettings", () => {
     ).toBe(true);
     await press("Yeni ürün");
     expect(screen.getByRole("dialog", { name: "Yeni ürün" })).toBeTruthy();
+  });
+
+  describe("several lists in one tab (8.23.2)", () => {
+    const SHORT = { id: "main", items: [] };
+    const listOf = (name: string): ReactElement => (
+      <RecordListSettings
+        record="product"
+        label={name}
+        addLabel={`Yeni ${name}`}
+        columns={[
+          { key: "name", label: "Ad", render: ({ id }) => `${name} ${id}` },
+        ]}
+        emptyMessage="Henüz kayıt yok."
+        fields={["name"]}
+      />
+    );
+    const panelOf = (names: readonly string[]): ReactElement => (
+      <RulesPanel
+        sections={names.map((name) => ({
+          id: name,
+          label: name,
+          content: listOf(name),
+        }))}
+      />
+    );
+    const Page = ({ start }: { start: readonly string[] }): ReactElement => {
+      const [names, setNames] = useState<readonly string[] | null>(start);
+      return (
+        <NavigationProvider<{ view: string }> initial={{ view: "stock" }}>
+          <AppShell<{ view: string }>
+            brand={{ name: "Stok Takip" }}
+            groups={[SHORT]}
+          >
+            <button onClick={() => setNames(["kural"])}>Bir liste</button>
+            <button onClick={() => setNames(["kural", "hedef", "kısıt"])}>
+              Üç liste
+            </button>
+            <button onClick={() => setNames(null)}>Listesiz</button>
+            <ListPage
+              title="Stok"
+              panel={names === null ? <p>Boş</p> : panelOf(names)}
+            />
+          </AppShell>
+        </NavigationProvider>
+      );
+    };
+    const open = async (start: readonly string[]) => {
+      const { container } = renderEngine(
+        programWith({ "products:list": { rows, total: 2 } }),
+        <Page start={start} />
+      );
+      await settle();
+      return {
+        inBar: () =>
+          [...container.querySelectorAll(".hd-app-shell__actions button")].map(
+            ({ textContent }) => textContent
+          ),
+        primaries: () =>
+          container.querySelectorAll('[class*="ui-button--primary"]').length,
+      };
+    };
+    const add = (name: string): HTMLElement =>
+      screen.getByRole("button", { name: `Yeni ${name}` });
+    const ctrlN = async (): Promise<string> => {
+      act(() => void pressNewRecord());
+      await settle();
+      const name = screen.getByRole("dialog").getAttribute("aria-labelledby");
+      const title = document.getElementById(String(name))?.textContent;
+      await press("Vazgeç");
+      return String(title);
+    };
+
+    test("should keep each button in its own card, none of them a primary", async () => {
+      const page = await open(["kural", "hedef", "kısıt"]);
+      expect(page.inBar()).toEqual([]);
+      expect(page.primaries()).toBe(0);
+      for (const name of ["kural", "hedef", "kısıt"]) {
+        const card = add(name).closest(".hd-settings-page__card");
+        expect(add(name).closest(".hd-settings-page__head")).not.toBeNull();
+        expect(
+          within(card as HTMLElement).getByRole("heading").textContent
+        ).toBe(name);
+      }
+    });
+
+    test("should count the lists that are drawn, as they come and go", async () => {
+      const page = await open(["kural"]);
+      expect(page.inBar()).toEqual(["Yeni kural"]);
+      await press("Üç liste");
+      expect(page.inBar()).toEqual([]);
+      await press("Bir liste");
+      expect(page.inBar()).toEqual(["Yeni kural"]);
+      expect(page.primaries()).toBe(1);
+      await press("Listesiz");
+      expect(page.inBar()).toEqual([]);
+      await press("Bir liste");
+      expect(page.inBar()).toEqual(["Yeni kural"]);
+    });
+
+    test("should stand above its table without a shell or a section's heading", async () => {
+      const Probe = (): ReactElement => (
+        <p>{useInPanel() ? "içinde" : "dışında"}</p>
+      );
+      const draw = (panel: ReactElement): ReactElement => (
+        <>
+          <Probe />
+          <ListPage title="Stok" panel={panel} />
+        </>
+      );
+      const program = programWith({ "products:list": { rows, total: 2 } });
+      const { unmount } = renderEngine(program, draw(listOf("kural")));
+      await settle();
+      expect(add("kural").closest(".hd-card__tools")).not.toBeNull();
+      expect(screen.getByText("dışında")).toBeTruthy();
+      unmount();
+      renderEngine(
+        program,
+        <NavigationProvider<{ view: string }> initial={{ view: "stock" }}>
+          <AppShell<{ view: string }>
+            brand={{ name: "Stok Takip" }}
+            groups={[SHORT]}
+          >
+            {draw(
+              <>
+                <Probe />
+                {listOf("kural")}
+                {listOf("hedef")}
+              </>
+            )}
+          </AppShell>
+        </NavigationProvider>
+      );
+      await settle();
+      expect(screen.getByText("içinde")).toBeTruthy();
+      for (const name of ["kural", "hedef"])
+        expect(add(name).closest(".hd-card__tools")).not.toBeNull();
+    });
+
+    test("should press the button of the card the focus is in, else the first list's", async () => {
+      await open(["kural", "hedef", "kısıt"]);
+      expect(await ctrlN()).toBe("Yeni kural");
+      act(() => add("kısıt").focus());
+      expect(await ctrlN()).toBe("Yeni kısıt");
+      // A row of the second list.
+      act(() => screen.getByRole("button", { name: "hedef p1" }).focus());
+      expect(await ctrlN()).toBe("Yeni hedef");
+      // Outside every card: the first again.
+      act(() => screen.getByRole("button", { name: "Üç liste" }).focus());
+      expect(await ctrlN()).toBe("Yeni kural");
+    });
   });
 
   test("should search a page's tab in its card", async () => {

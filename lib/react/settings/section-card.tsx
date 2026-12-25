@@ -4,6 +4,7 @@ import {
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
+import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { CardScope } from "../layout/content-card";
@@ -12,6 +13,7 @@ import { useAppKit } from "../provider/app-kit-provider";
 import { useReadOnly } from "../read-only/read-only-provider";
 import { WriteButton } from "../read-only/write-button";
 import { useFooterClearance } from "../shell/footer-clearance";
+import { SectionToolsContext } from "../templates/panel-lists";
 import { SettingsSectionContext } from "../templates/settings-section-context";
 
 /** What a card of settings or rules holds, and its save. */
@@ -58,6 +60,7 @@ const SectionCard = ({
 }: SectionCardProps): ReactElement => {
   const { labels } = useAppKit();
   const isLocked = useReadOnly() !== null && isWrite;
+  const [tools, setTools] = useState<HTMLElement | null>(null);
   const footerRef = useFooterClearance<HTMLElement>();
   return (
     <section
@@ -86,10 +89,14 @@ const SectionCard = ({
         {description !== undefined && (
           <p className="hd-settings-page__lead">{description}</p>
         )}
+        {/* A small list of the section draws its "Yeni …" here (`useListActionPlace`). */}
+        <div ref={setTools} className="hd-settings-page__tools" />
       </header>
       <div className="hd-settings-page__fields">
         <SettingsSectionContext.Provider value={id}>
-          <CardScope>{content}</CardScope>
+          <SectionToolsContext.Provider value={tools}>
+            <CardScope>{content}</CardScope>
+          </SectionToolsContext.Provider>
         </SettingsSectionContext.Provider>
       </div>
       {onSave !== undefined && (

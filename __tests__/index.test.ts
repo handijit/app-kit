@@ -243,6 +243,7 @@ const REACT = [
   "useInShell",
   "useLanding",
   "useLeaveGuard",
+  "useListActionPlace",
   "useLossQuestion",
   "useNavigation",
   "useOnScreen",

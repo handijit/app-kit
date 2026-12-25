@@ -29,17 +29,39 @@ const buttonsOf = (marked: Element): readonly HTMLButtonElement[] => {
     .slice(0, 1);
 };
 
+/** A card of the page: `ContentCard`, `TableCard`, a section of settings or rules. */
+const CARD = ".hd-card, .hd-settings-page__card";
+
+/** The buttons of the card the focus is in, else all of them. A card in a card asks the outer one too. */
+const nearFocus = (
+  buttons: readonly HTMLButtonElement[]
+): readonly HTMLButtonElement[] => {
+  let card = document.activeElement?.closest(CARD);
+  while (card) {
+    const around = card;
+    const near = buttons.filter((button) => around.contains(button));
+    if (near.length > 0) return near;
+    card = card.parentElement?.closest(CARD);
+  }
+  return buttons;
+};
+
 /**
- * Presses the open screen's own "Yeni …" button, the first in reading order that can be pressed (a
- * record's open tab before its next step), so the key does exactly what the button does. `"off"`: there is one and it is greyed; `"none"`: the
- * screen makes nothing new.
+ * Presses the open screen's own "Yeni …" button, so the key does exactly what the button does. Of
+ * several it is the one of the card the focus is in, else the first in reading order that can be
+ * pressed (a record's open tab before its next step). `"off"`: there is one and it is greyed;
+ * `"none"`: the screen makes nothing new.
  */
 const pressNewRecord = (): "pressed" | "off" | "none" => {
   const marked = [...document.querySelectorAll(`[${NEW_RECORD_ATTRIBUTE}]`)];
-  const buttons = marked
-    .toSorted((a, b) => Number(isWholePage(a)) - Number(isWholePage(b)))
-    .flatMap(buttonsOf)
-    .filter(isDrawn);
+  const drawn = (isStep: boolean): readonly HTMLButtonElement[] =>
+    marked
+      .filter((each) => isWholePage(each) === isStep)
+      .flatMap(buttonsOf)
+      .filter(isDrawn);
+  const own = drawn(false);
+  // The next step stands for the whole page, so the focus does not choose it.
+  const buttons = own.length > 0 ? nearFocus(own) : drawn(true);
   const open = buttons.find(
     (button) =>
       !button.disabled && button.getAttribute("aria-disabled") !== "true"

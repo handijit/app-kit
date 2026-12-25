@@ -329,6 +329,7 @@ export {
   useUnsavedWork,
 } from "./react/unsaved-work/unsaved-work";
 export { LeaveQuestion, useInPanel } from "./react/unsaved-work/leave-question";
+export { useListActionPlace } from "./react/templates/panel-lists";
 export { UnsavedWorkGuard } from "./react/unsaved-work/unsaved-work-guard";
 export type { ContextualTipProps } from "./react/onboarding/contextual-tip";
 export { ContextualTip } from "./react/onboarding/contextual-tip";

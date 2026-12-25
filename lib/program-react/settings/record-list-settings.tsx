@@ -4,8 +4,7 @@ import {
   PatternState,
   ShellBar,
   TableCard,
-  useInPanel,
-  useInShell,
+  useListActionPlace,
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import type {
@@ -27,6 +26,7 @@ import {
 import type { DataTableColumn } from "@handijitcom/ui";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Search } from "react-bootstrap-icons";
 
 import { useEngine } from "../engine/engine-provider";
@@ -84,7 +84,8 @@ type RecordListSettingsProps<Row extends ListedRow> = Pick<
  * opening its dialog, over the engine's record. A column whose `key` is a field of the record is
  * edited in place as the definition allows (8.20), but one that gives its own `edit` or `readOnly`;
  * the record's name opens it. "Yeni …" is the page's primary in the top bar while
- * the tab is a `ListPage`'s `panel` (8.1); elsewhere it stands in the card. A list longer than 200
+ * it is the only list of a `ListPage`'s `panel` (8.1); beside other lists, and elsewhere, it is a
+ * secondary button of its own card, at the heading of its section. A list longer than 200
  * rows is searched over the record's searched fields and drawn 200 rows at a time (8.15).
  */
 const RecordListSettings = <Row extends ListedRow = ListedRow>({
@@ -103,8 +104,8 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
   const { recordOf } = useEngine();
   const definition = recordOf(record) as AnyRecordDefinition;
   const [dialog, setDialog] = useState<{ row: Row | null } | null>(null);
-  const isInPanel = useInPanel();
-  const isPagesTab = useInShell() && isInPanel;
+  const place = useListActionPlace();
+  const isPagesTab = place === "bar";
   const [typed, setTyped] = useState("");
   const [search, setSearch] = useState("");
   useEffect(() => {
@@ -200,7 +201,7 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
   const rows = page.data?.rows ?? [];
   const total = page.data?.total ?? 0;
   const answered = page.data === null ? 0 : answeredCount(page.data);
-  // A page's tab has its "Yeni …" where every page has it: the top bar.
+  // The one list of a page's tab has its "Yeni …" where every page has it: the top bar.
   const add = (
     <WriteButton
       type="button"
@@ -252,6 +253,7 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
   return (
     <>
       {isPagesTab && <ShellBar actions={add} />}
+      {typeof place === "object" && createPortal(add, place)}
       <TableCard
         {...(total > answered
           ? {
@@ -262,7 +264,7 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
               ),
             }
           : {})}
-        {...(isPagesTab
+        {...(place !== "card"
           ? find === false
             ? {}
             : { toolbar: find }

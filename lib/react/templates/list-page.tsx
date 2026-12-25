@@ -27,6 +27,7 @@ import {
   UnsavedQuestion,
 } from "../unsaved-work/leave-question";
 import type { RegisterRelease } from "../unsaved-work/leave-question";
+import { PanelListsProvider } from "./panel-lists";
 import { useTabCounts } from "./tab-counts";
 import { TemplateHeader } from "./template-header";
 
@@ -322,7 +323,7 @@ const ListPage = ({
       {isPanel ? (
         <div id={listId} className="hd-list__panel">
           <PanelLeaveContext.Provider value={registerRelease}>
-            {panel}
+            <PanelListsProvider>{panel}</PanelListsProvider>
           </PanelLeaveContext.Provider>
         </div>
       ) : (

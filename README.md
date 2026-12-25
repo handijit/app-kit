@@ -1006,7 +1006,9 @@ Ayarlar holds the program itself and nothing of the business (TASARIM §2 "Menü
 ```
 
 `panel` undefined shows the list. A tab without `count` draws no number. Pass `primaryAction` only
-for a panel of your own: `RecordListSettings` puts its "Yeni …" where the page's primary stands (8.1). `SettingsLayout` is not exported.
+for a panel of your own: `RecordListSettings` puts its "Yeni …" where the page's primary stands (8.1);
+while the panel draws several of them, each keeps its button at its own card's heading (8.23.2, `useListActionPlace`), and Ctrl+N
+presses that of the card the focus is in, else the first. `SettingsLayout` is not exported.
 
 ## Migrating to 7.0
 
