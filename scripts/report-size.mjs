@@ -44,7 +44,8 @@ const BUDGETS = {
   // 7.2: the payment lines, the signature and the month timeline (11.41 kB measured).
   // 8.13: the payments two by two, over 8.12.2's month on a low window (12.95 kB measured).
   // 8.21: the new record's one screen, the stages beside the actions (13.63 kB measured).
-  "build/styles.css": 13_900,
+  // 8.23.2: a debt's late part on its own line, a list's button at its card's heading (13.88 kB measured).
+  "build/styles.css": 14_100,
   // 8.6: the import's table and the rows editor's own scroll (1.40 kB measured).
   "build/records.css": 1_550,
 };
