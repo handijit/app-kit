@@ -6,6 +6,26 @@ type ThrownRefusal = {
   readonly fields: { field: string; message: string }[];
 };
 
+/** The file system's codes a program meets when a file or folder is not as expected. */
+const SYSTEM_CODES: ReadonlySet<string> = new Set([
+  "EBUSY",
+  "EEXIST",
+  "EIO",
+  "EISDIR",
+  "EMFILE",
+  "ENOENT",
+  "ENOTDIR",
+  "ENOTEMPTY",
+]);
+
+/**
+ * Whether a code marks a fault, whose text is for developers: `DATA_ERROR` (the data process gave no
+ * code), Node's and SQLite's own (`ERR_SQLITE_ERROR`) and the file system's. The user reads the
+ * program's general sentence instead.
+ */
+const isFaultCode = (code: string): boolean =>
+  code === "DATA_ERROR" || code.startsWith("ERR_") || SYSTEM_CODES.has(code);
+
 /** A data process's refusal as an answer: its code, its sentence and its fields; null for a fault. */
 const refusalOf = (error: unknown): ThrownRefusal | null => {
   if (!(error instanceof Error)) return null;
@@ -13,7 +33,7 @@ const refusalOf = (error: unknown): ThrownRefusal | null => {
     code?: unknown;
     fields?: unknown;
   };
-  if (typeof code !== "string") return null;
+  if (typeof code !== "string" || isFaultCode(code)) return null;
   return {
     ok: false,
     code,
@@ -22,4 +42,4 @@ const refusalOf = (error: unknown): ThrownRefusal | null => {
   };
 };
 
-export { refusalOf };
+export { isFaultCode, refusalOf };

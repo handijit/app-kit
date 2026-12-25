@@ -4,6 +4,14 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.22.2] - 2026-12-25
+
+### Fixed
+
+- An unexpected fault in the data process is said with the program's general sentence and goes to the log. Its
+  developer text ("Cannot destructure property …", "UNIQUE constraint failed: …") was shown to the user as if it were a
+  refusal, by an operation, an output, the opening, the erasure and the backup alike. One rule decides, `isFaultCode`.
+
 ## [8.22.1] - 2026-12-25
 
 ### Fixed

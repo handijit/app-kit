@@ -9,6 +9,7 @@ import type { Handlers } from "@handijitcom/electron/main";
 import type { ProgramBackup } from "./program-backup";
 import type { PROGRAM_CONTRACT } from "./program-contract";
 import type { ProgramGuard } from "./program-guard";
+import { isFaultCode } from "./refusal-of";
 
 type ProgramEraseOptions = {
   readonly data: DataRequester;
@@ -132,7 +133,7 @@ const createProgramErase = ({
             message: ERASE_REFUSALS.unfinished,
           },
         };
-      const isSaid = error instanceof DataError && error.code !== "DATA_ERROR";
+      const isSaid = error instanceof DataError && !isFaultCode(error.code);
       return {
         erased: false,
         refusal: {

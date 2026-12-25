@@ -137,6 +137,26 @@ describe("createProgramHandlers", () => {
     expect(data.request).toHaveBeenCalledTimes(1);
   });
 
+  test.each([
+    ["Cannot destructure property 'type'", undefined],
+    ["UNIQUE constraint failed: a.b", "ERR_SQLITE_ERROR"],
+    ["ENOENT: no such file", "ENOENT"],
+  ])(
+    "should never answer the page with a fault's own text: %s",
+    async (text, code) => {
+      const { handlers, data, backup, event } = setup();
+      data.request.mockRejectedValueOnce(new DataError(text, code));
+      await expect(
+        handlers["program:invoke"](
+          { channel: "records:list", input: {} },
+          event
+        )
+      ).rejects.toThrow(text);
+      backup.restore.mockRejectedValueOnce(new DataError(text, code));
+      await expect(handlers["backup:restore"]({}, event)).rejects.toThrow(text);
+    }
+  );
+
   test("should answer a data refusal and throw a fault", async () => {
     const { handlers, data, event } = setup();
     data.request.mockRejectedValueOnce(

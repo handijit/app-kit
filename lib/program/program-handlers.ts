@@ -14,7 +14,7 @@ import type {
 import type { ProgramEncryption } from "./program-encryption";
 import type { EncryptionChannel } from "./program-opening";
 import type { OutputChannel } from "./program-outputs";
-import { refusalOf } from "./refusal-of";
+import { isFaultCode, refusalOf } from "./refusal-of";
 import type { ProgramGuard } from "./program-guard";
 
 /**
@@ -119,8 +119,7 @@ const entryOf = ({
 
 /** A refusal with a sentence for the user; a fault is thrown on. */
 const refusalOrThrow = (error: unknown): { code: string; message: string } => {
-  // A failure without a code of its own has a text for developers.
-  if (!(error instanceof DataError) || error.code === "DATA_ERROR") throw error;
+  if (!(error instanceof DataError) || isFaultCode(error.code)) throw error;
   return { code: error.code, message: error.message };
 };
 

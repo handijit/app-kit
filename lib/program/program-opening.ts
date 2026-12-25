@@ -3,6 +3,7 @@ import type { ProgramEncryptionState } from "@handijitcom/app-kit";
 import type { Handlers } from "@handijitcom/electron/main";
 
 import type { PROGRAM_CONTRACT } from "./program-contract";
+import { isFaultCode } from "./refusal-of";
 
 /** The channels of an encrypted program's key; a program without one answers them `off`. */
 type EncryptionChannel =
@@ -45,8 +46,7 @@ const openingFailure = (error: unknown, isMemoryLow = false): Failed => {
   if (code === "DATA_CORRUPT") return failed("damaged", OPENING_ERRORS.damaged);
   return failed(
     "other",
-    // A failure without a code of its own has a text for developers.
-    isServiceError(error) && code !== "DATA_ERROR"
+    isServiceError(error) && !isFaultCode(error.code)
       ? error.message
       : OPENING_ERRORS.other
   );
