@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.24.1] - 2026-12-26
+
+### Fixed
+
+- A tile of Bugün writes its count with the thousands apart ("11.553", not "11553").
+
 ## [8.24.0] - 2026-12-26
 
 ### Added

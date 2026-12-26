@@ -4,6 +4,7 @@ import {
   StatusBadge,
   UISize,
   UIVariant,
+  formatNumber,
 } from "@handijitcom/ui";
 import type { StatusTone } from "@handijitcom/ui";
 import { useId, useState } from "react";
@@ -33,6 +34,10 @@ type HomeTile = {
   /** Opens the list filtered to these records. */
   onOpen: () => void;
 };
+
+/** A count as the user reads it ("1.250"); a sum comes written. */
+const countText = (count: number | string): string =>
+  typeof count === "number" ? formatNumber(count) : count;
 
 /** An action of a waiting row ("Ara", "Haber ver"). */
 type HomeAction = {
@@ -167,11 +172,11 @@ const HomePage = ({
                     className="hd-home__count"
                     style={
                       {
-                        "--app-count-length": String(tile.count).length,
+                        "--app-count-length": countText(tile.count).length,
                       } as CSSProperties
                     }
                   >
-                    {tile.count}
+                    {countText(tile.count)}
                   </span>
                   <span className="hd-home__hint">
                     {tile.hint ?? words.open} →
