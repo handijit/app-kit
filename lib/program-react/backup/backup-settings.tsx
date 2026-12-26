@@ -4,6 +4,7 @@ import type {
   ProgramBackupSettings,
   ProgramBridge,
 } from "@handijitcom/app-kit";
+import { WriteButton } from "@handijitcom/app-kit/react";
 import {
   Alert,
   Button,
@@ -186,12 +187,13 @@ const BackupSettings = ({
         value={settings?.extraFolder ?? "Seçilmedi (ör. bir USB bellek)"}
       />
       <div className="hd-app-backup__actions">
-        <Button
+        <WriteButton
           type="button"
+          isWrite={false}
           variant={UIVariant.SECONDARY}
-          isLoading={isWorking}
+          disabled={isWorking}
           onClick={() =>
-            void run(
+            run(
               () => client.backups.create(),
               // A backup without all its files is not done: the warning names them.
               (entry) =>
@@ -202,19 +204,21 @@ const BackupSettings = ({
           }
         >
           Şimdi yedek al
-        </Button>
-        <Button
+        </WriteButton>
+        <WriteButton
           type="button"
+          isWrite={false}
           variant={UIVariant.SECONDARY}
+          disabled={isWorking}
           onClick={() =>
-            void run(
+            run(
               () => client.backups.chooseFolder(),
               () => "Kaydedildi."
             )
           }
         >
           İkinci klasörü seç
-        </Button>
+        </WriteButton>
         <Button
           type="button"
           variant={UIVariant.SECONDARY}

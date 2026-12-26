@@ -26,6 +26,8 @@ type BulkBarProps = {
   onUpdate: (field: string, value: unknown) => Promise<void>;
   /** Print and delete, when the definition and main allow them. */
   onPrint?: () => void;
+  /** 8.25.2: the printing is on its way: the button says so and takes no second press. */
+  isPrinting?: boolean;
   onRemove?: () => void;
   /** In the Trash: bring the selection back; without it (no remove permission) no button. */
   onRestore?: () => Promise<void>;
@@ -48,6 +50,7 @@ const BulkBar = ({
   fields,
   onUpdate,
   onPrint,
+  isPrinting = false,
   onRemove,
   onRestore,
   onClear,
@@ -118,6 +121,7 @@ const BulkBar = ({
           type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.SMALL}
+          isLoading={isPrinting}
           onClick={onPrint}
         >
           {words.print}

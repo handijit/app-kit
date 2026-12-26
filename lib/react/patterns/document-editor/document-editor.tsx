@@ -76,7 +76,8 @@ type DocumentEditorProps<Line> = {
   onAddLine?: () => void;
   /** 8.21: this many empty lines, for a paste longer than the document (`EditableGrid onAddRows`). */
   onAddLines?: (count: number) => void | Promise<void>;
-  onRemoveLine?: (line: Line) => void;
+  /** 8.25.2: one that answers a promise has its line at work until then (`EditableGrid`). */
+  onRemoveLine?: (line: Line) => void | Promise<void>;
   /** Messages the engine keeps on cells (stock short, a price below cost). */
   lineErrors?: Readonly<Record<string, string>>;
   /** A line drawn muted: one that counts in no total (a rejected line). */

@@ -739,6 +739,40 @@ describe("RecordScreen: print, export, import", () => {
     ).toBeTruthy();
   });
 
+  test("should say that printing and exporting are on their way and take no second press", async () => {
+    const { products, files } = setup();
+    await cellOf("Ayran");
+    const answers: (() => void)[] = [];
+    const wait = () =>
+      new Promise<never>((resolve) =>
+        answers.push(() => resolve(null as never))
+      );
+    files.print.mockImplementationOnce(wait);
+    files.saveExport.mockImplementationOnce(wait);
+    fireEvent.click(rowNamed("Ayran"));
+    fireEvent.keyDown(grid(), { key: "a", ctrlKey: true });
+    const bar = screen.getByRole("toolbar", { name: T.bulk.label });
+    const print = within(bar).getByRole("button", { name: T.bulk.print });
+    const save = screen.getByRole("button", { name: T.exporting.menu });
+    fireEvent.click(print);
+    grid().focus();
+    ctrl("p");
+    ctrl("E", { shiftKey: true });
+    ctrl("E", { shiftKey: true });
+    await flush();
+    expect(print.getAttribute("aria-busy")).toBe("true");
+    expect(menuButton(T.print.menu).getAttribute("aria-busy")).toBe("true");
+    expect(save.getAttribute("aria-busy")).toBe("true");
+    expect(products.calls.print).toHaveBeenCalledTimes(1);
+    expect(products.calls.export).toHaveBeenCalledTimes(1);
+    answers.forEach((answer) => answer());
+    await flush();
+    expect(print.getAttribute("aria-busy")).not.toBe("true");
+    expect(save.getAttribute("aria-busy")).not.toBe("true");
+    // The second record's page went out after the first's.
+    expect(products.calls.print).toHaveBeenCalledTimes(2);
+  });
+
   test("should export the list as Excel (⌘⇧E) or CSV, and say nothing of a cancelled dialog", async () => {
     const { products, files } = setup();
     await cellOf("Ayran");

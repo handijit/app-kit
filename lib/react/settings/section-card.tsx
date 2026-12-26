@@ -111,7 +111,7 @@ const SectionCard = ({
             isLoading={isSaving}
             disabled={!isDirty}
             disabledReason={nothingToSave}
-            onClick={() => void onSave()}
+            onClick={() => onSave()}
           >
             {labels.templates.settings.save}
           </WriteButton>

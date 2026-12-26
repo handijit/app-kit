@@ -1,6 +1,6 @@
 import { WHATSAPP_TEXT_MAX, whatsAppNumber } from "@handijitcom/app-kit";
+import { WriteButton } from "@handijitcom/app-kit/react";
 import {
-  Button,
   ChipGroup,
   Field,
   FormDialog,
@@ -210,14 +210,15 @@ const WhatsAppDialog = ({
           </Field>
         </FormGridItem>
         <FormGridItem span={12}>
-          <Button
+          <WriteButton
             type="button"
+            isWrite={false}
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
-            onClick={() => void copy()}
+            onClick={copy}
           >
             {words.copy}
-          </Button>
+          </WriteButton>
         </FormGridItem>
       </FormGrid>
     </FormDialog>

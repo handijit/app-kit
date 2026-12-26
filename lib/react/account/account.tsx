@@ -15,6 +15,7 @@ import {
   MoneyInput,
   ReadOnlyValue,
   RecordLink,
+  Spinner,
   StatusBadge,
   UISize,
   UIVariant,
@@ -30,6 +31,7 @@ import { WriteFormDialog } from "../read-only/write-form-dialog";
 import { PatternState } from "../patterns/pattern-state";
 import { Choice } from "../fields/choice";
 import { useAppKit } from "../provider/app-kit-provider";
+import { useWorking } from "../working/use-working";
 import { methodsOf } from "./payment-methods";
 import type {
   BankOption,
@@ -172,8 +174,11 @@ type StatementRow = {
   id: string;
   /** ISO day. */
   date: string;
-  /** The movement's document (work order, invoice, collection, "Devir"); it opens that record. */
-  document: { label: string; onOpen?: () => void };
+  /**
+   * The movement's document (work order, invoice, collection, "Devir"); it opens that record. One
+   * that answers a promise (8.25.2: a receipt printed) is at work until then.
+   */
+  document: { label: string; onOpen?: () => void | Promise<void> };
   /** Kuruş added to the debt. */
   debit: number;
   /** Kuruş paid. */
@@ -193,10 +198,13 @@ type StatementTableProps = {
   opening?: number;
   range: StatementRange;
   onRangeChange: (range: StatementRange) => void;
-  /** "Hesap dökümünü yazdır": always visible (TASARIM §6), for the chosen range. */
-  onPrint: (range: StatementRange) => void;
+  /**
+   * "Hesap dökümünü yazdır": always visible (TASARIM §6), for the chosen range. One that
+   * answers a promise (8.25.2) has its button at work until then, as `onExport`'s.
+   */
+  onPrint: (range: StatementRange) => void | Promise<void>;
   /** "Excel'e aktar", for the chosen range. */
-  onExport?: (range: StatementRange) => void;
+  onExport?: (range: StatementRange) => void | Promise<void>;
   /** The account's currency code; default "TRY". The rows' amounts are in its minor unit. */
   currency?: string;
   /**
@@ -258,6 +266,10 @@ const StatementTable = ({
           },
           ...movements,
         ];
+  const { isWorking, start } = useWorking();
+  const open = ({ id, document: { onOpen } }: StatementRow): void => {
+    if (onOpen !== undefined) void start(id, onOpen);
+  };
   const columns: DataTableColumn<StatementRow>[] = [
     {
       key: "date",
@@ -273,9 +285,15 @@ const StatementTable = ({
         row.document.onOpen === undefined ? (
           row.document.label
         ) : (
-          <RecordLink onOpen={row.document.onOpen}>
-            {row.document.label}
-          </RecordLink>
+          <span
+            className="hd-statement__document"
+            aria-busy={isWorking(row.id) || undefined}
+          >
+            <RecordLink onOpen={() => open(row)}>
+              {row.document.label}
+            </RecordLink>
+            {isWorking(row.id) && <Spinner size="sm" label="" />}
+          </span>
         ),
     },
     {
@@ -332,23 +350,25 @@ const StatementTable = ({
               }
             />
           </span>
-          <Button
+          <WriteButton
             type="button"
+            isWrite={false}
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             onClick={() => onPrint(range)}
           >
             {words.print}
-          </Button>
+          </WriteButton>
           {onExport !== undefined && (
-            <Button
+            <WriteButton
               type="button"
+              isWrite={false}
               variant={UIVariant.SECONDARY}
               size={UISize.MEDIUM}
               onClick={() => onExport(range)}
             >
               {words.export}
-            </Button>
+            </WriteButton>
           )}
         </>
       }
@@ -360,7 +380,7 @@ const StatementTable = ({
           rows={rows}
           getRowKey={(row) => row.id}
           isVirtualized={rows.length > VIRTUAL_FROM}
-          onRowActivate={(row) => row.document.onOpen?.()}
+          onRowActivate={open}
           emptyMessage={emptyText ?? words.statementEmpty}
         />
       </PatternState>

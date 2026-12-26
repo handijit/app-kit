@@ -4,6 +4,7 @@ import {
   IconButton,
   Input,
   Menu,
+  Spinner,
   splitActions,
   StatusTabs,
   UISize,
@@ -29,6 +30,7 @@ import {
 import type { RegisterRelease } from "../unsaved-work/leave-question";
 import { PanelListsProvider } from "./panel-lists";
 import { useTabCounts } from "./tab-counts";
+import { useWorking } from "../working/use-working";
 import { TemplateHeader } from "./template-header";
 
 /** An action with its label. */
@@ -43,6 +45,12 @@ type ListAction = {
   isWrite?: boolean;
   /** 8.19: whether Ctrl+N presses it. Default: a label that begins with "Yeni". */
   isNew?: boolean;
+};
+
+/** An action of the ⋯ menu. */
+type ListMoreAction = Omit<MenuItem, "onSelect"> & {
+  isWrite?: boolean;
+  onSelect: () => void | Promise<void>;
 };
 
 type ListSearch = {
@@ -80,9 +88,10 @@ type ListPageCommonProps = {
   /**
    * The ⋯ menu ("Silinenleri göster", export). A print action ("… yazdır", "PDF") stands beside
    * it as a visible button instead (ui's `isPrintAction`). One marked `isWrite`, and a destructive
-   * one, is greyed with the reason while the program is read-only.
+   * one, is greyed with the reason while the program is read-only. One that answers a promise
+   * (8.25.2) is at work until then: its button, or ⋯ while it is in the menu.
    */
-  moreActions?: readonly (MenuItem & { isWrite?: boolean })[];
+  moreActions?: readonly ListMoreAction[];
   isLoading?: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -156,6 +165,9 @@ const ListPage = ({
   const { visible: visibleActions, menu: menuActions } = splitActions(
     moreActions.map(lock)
   );
+  // The menu closes at the press: ⋯ says for its actions that one is at work.
+  const { isWorking, start } = useWorking();
+  const isMenuWorking = menuActions.some(({ id }) => isWorking(id));
   // An empty box would still take the toolbar's gap after the search.
   const hasTools =
     onOpenFilter !== undefined ||
@@ -291,26 +303,38 @@ const ListPage = ({
                   </Button>
                 )}
                 {visibleActions.map((item) => (
-                  <Button
+                  <WriteButton
                     type="button"
                     key={item.id}
+                    isWrite={false}
                     variant={UIVariant.SECONDARY}
                     size={UISize.MEDIUM}
                     disabled={item.isDisabled}
                     onClick={item.onSelect}
                   >
                     {item.label}
-                  </Button>
+                  </WriteButton>
                 ))}
                 {menuActions.length > 0 && (
                   <Menu
                     label={words.more}
                     align="end"
-                    items={menuActions}
+                    items={menuActions.map((item) => ({
+                      ...item,
+                      isDisabled: isWorking(item.id) || item.isDisabled,
+                      onSelect: () => void start(item.id, item.onSelect),
+                    }))}
                     trigger={
                       <IconButton
-                        icon={<ThreeDots aria-hidden="true" />}
+                        icon={
+                          isMenuWorking ? (
+                            <Spinner size="sm" label="" />
+                          ) : (
+                            <ThreeDots aria-hidden="true" />
+                          )
+                        }
                         label={words.more}
+                        aria-busy={isMenuWorking}
                         variant="secondary"
                       />
                     }
@@ -359,5 +383,5 @@ const ListPage = ({
   );
 };
 
-export type { ListAction, ListPageProps };
+export type { ListAction, ListMoreAction, ListPageProps };
 export { ListPage };

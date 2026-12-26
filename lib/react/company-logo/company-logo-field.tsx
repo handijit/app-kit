@@ -89,7 +89,7 @@ const CompanyLogoField = ({
             size={UISize.MEDIUM}
             disabled={isWorking}
             disabledReason={words.working}
-            onClick={() => void keep(null)}
+            onClick={() => keep(null)}
           >
             {words.remove}
           </WriteButton>

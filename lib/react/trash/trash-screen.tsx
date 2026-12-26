@@ -63,7 +63,6 @@ const TrashScreen = ({
     tone: "success" | "danger";
     text: string;
   } | null>(null);
-  const [isRestoring, setRestoring] = useState(false);
   const kinds = useMemo(
     () =>
       [...new Set(items.map((item) => item.kind))].sort((a, b) =>
@@ -113,7 +112,6 @@ const TrashScreen = ({
   ];
 
   const restore = async (targets: readonly TrashItem[]): Promise<void> => {
-    setRestoring(true);
     setResult(null);
     try {
       await onRestore(targets);
@@ -124,8 +122,6 @@ const TrashScreen = ({
       });
     } catch (cause) {
       setResult({ tone: "danger", text: messageOf(cause) });
-    } finally {
-      setRestoring(false);
     }
   };
 
@@ -152,8 +148,8 @@ const TrashScreen = ({
           type="button"
           variant={UIVariant.PRIMARY}
           size={UISize.SMALL}
-          disabled={chosen.length === 0 || isRestoring}
-          onClick={() => void restore(chosen)}
+          disabled={chosen.length === 0}
+          onClick={() => restore(chosen)}
         >
           {chosen.length === 0
             ? words.restore

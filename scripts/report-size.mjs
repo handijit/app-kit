@@ -26,7 +26,8 @@ const BUDGETS = {
   // 8.23: the late part of a debt marked apart (87.75 kB measured).
   // 8.23.2: a "Yeni …" at each list's own card (88.51 kB measured).
   // 8.25.1: a button at work until its answer (89.41 kB measured).
-  "build/react.mjs": 90_500,
+  // 8.25.2: statement, list menu and grid rows at work until their answer (89.71 kB measured).
+  "build/react.mjs": 91_000,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   // 8.20: a list's cells from the definition (42.06 kB measured).

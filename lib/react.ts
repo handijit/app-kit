@@ -352,7 +352,11 @@ export type {
   HomeTile,
 } from "./react/templates/home-page";
 export { HOME_LIST_LIMIT, HomePage } from "./react/templates/home-page";
-export type { ListAction, ListPageProps } from "./react/templates/list-page";
+export type {
+  ListAction,
+  ListMoreAction,
+  ListPageProps,
+} from "./react/templates/list-page";
 export { ListPage } from "./react/templates/list-page";
 export type {
   RecordAction,

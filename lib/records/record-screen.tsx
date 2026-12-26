@@ -66,6 +66,9 @@ type DetailTab = {
   render: (row: RecordRow) => ReactNode;
 };
 
+/** What a record hands out at a press: paper, or a file. */
+type Giving = "print" | "export";
+
 type RecordScreenProps = {
   /** The record, as the engine defined it (`defineRecord`). */
   definition: AnyRecordDefinition;
@@ -258,6 +261,7 @@ const RecordScreenContent = ({
   const [selection, setSelection] = useState<ReadonlySet<RowKey>>(new Set());
   const [isImporting, setImporting] = useState(false);
   const [tab, setTab] = useState("fields");
+  const [giving, setGiving] = useState<ReadonlySet<Giving>>(new Set());
   const searchRef = useRef<HTMLInputElement>(null);
   const isTrash = list.query.deleted === "only";
   const selected = list.rows.find((row) => row.id === selectedId) ?? null;
@@ -420,6 +424,22 @@ const RecordScreenContent = ({
         : [selected];
 
   // Offered only with main's printer, and a record's print only with a record to print.
+  /** Printing or exporting: its button is at work until the answer and takes no second press. */
+  const give = (kind: Giving, work: () => Promise<unknown>): void => {
+    if (giving.has(kind)) return;
+    setGiving((current) => new Set(current).add(kind));
+    void work()
+      .catch((cause: unknown) => {
+        const { failed } = kind === "print" ? texts.print : texts.exporting;
+        toast.error(failureText(failed, cause));
+      })
+      .finally(() =>
+        setGiving(
+          (current) => new Set([...current].filter((each) => each !== kind))
+        )
+      );
+  };
+
   const runPrint = (kind: "list" | "detail" | "label"): void => {
     const output = printModel as NonNullable<RecordFiles["print"]>;
     const ids = targets().map((row) => row.id);
@@ -428,37 +448,26 @@ const RecordScreenContent = ({
     else if (kind === "label") requests = [{ kind, ids }];
     else requests = ids.map((id) => ({ kind, id }));
     // One after another: the printer takes each record's page in the list's order.
-    requests
-      .reduce<Promise<unknown>>(
-        (before, request) =>
-          before
-            .then(() => client.print(request))
-            .then((model) => {
-              if ("ok" in model) throw new RecordRefusal(model);
-              return output(model as Parameters<typeof output>[0]);
-            }),
-        Promise.resolve()
-      )
-      .catch((cause: unknown) => {
-        toast.error(failureText(texts.print.failed, cause));
-      });
+    give("print", async () => {
+      for (const request of requests) {
+        const model = await client.print(request);
+        if ("ok" in model) throw new RecordRefusal(model);
+        await output(model as Parameters<typeof output>[0]);
+      }
+    });
   };
 
   // Offered only with main's save dialog.
   const runExport = (format: "xlsx" | "csv"): void => {
     const save = saveExport as NonNullable<RecordFiles["saveExport"]>;
-    client
-      .export(list.sent)
-      .then(async (table) => {
-        const written = await save(table, format);
-        if (written !== null)
-          toast.success(
-            texts.exporting.done(count(table.rows.length), written.fileName)
-          );
-      })
-      .catch((cause: unknown) => {
-        toast.error(failureText(texts.exporting.failed, cause));
-      });
+    give("export", async () => {
+      const table = await client.export(list.sent);
+      const written = await save(table, format);
+      if (written !== null)
+        toast.success(
+          texts.exporting.done(count(table.rows.length), written.fileName)
+        );
+    });
   };
 
   const updateRows = async (field: string, value: unknown): Promise<void> => {
@@ -755,6 +764,7 @@ const RecordScreenContent = ({
                 refFilters={refFilters}
                 fields={canWrite ? (definition.bulk?.update ?? []) : []}
                 onUpdate={updateRows}
+                isPrinting={giving.has("print")}
                 onPrint={
                   canPrint && print?.detail !== undefined
                     ? () => runPrint("detail")
@@ -784,6 +794,7 @@ const RecordScreenContent = ({
                     type="button"
                     variant={UIVariant.SECONDARY}
                     size={UISize.SMALL}
+                    isLoading={giving.has("print")}
                   >
                     {texts.print.menu}
                   </Button>
@@ -799,6 +810,7 @@ const RecordScreenContent = ({
                     type="button"
                     variant={UIVariant.SECONDARY}
                     size={UISize.SMALL}
+                    isLoading={giving.has("export")}
                   >
                     {texts.exporting.menu}
                   </Button>

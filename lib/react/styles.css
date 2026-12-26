@@ -1332,6 +1332,14 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   text-align: center;
 }
 
+/* A row on its way out: the spinner beside its first cell's text, the row as high as it was. */
+.hd-grid__row[aria-busy] > .hd-grid__cell:first-child {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hd-space-2);
+}
+
 .hd-grid__cell[data-active] {
   background: var(--hd-primary-soft);
 }
@@ -3428,6 +3436,13 @@ button.hd-wizard__step-button {
   align-items: center;
   gap: var(--hd-space-2);
   color: var(--hd-text-2);
+}
+
+/* A document at work: its spinner beside the link. */
+.hd-statement__document {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hd-space-2);
 }
 
 .hd-statement__date {

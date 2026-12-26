@@ -2,6 +2,7 @@ import type {
   ProgramClient,
   ProgramEncryptionState,
 } from "@handijitcom/app-kit";
+import { WriteButton } from "@handijitcom/app-kit/react";
 import {
   Alert,
   Button,
@@ -236,14 +237,15 @@ const EncryptionGate = ({
                 return answer.error;
               }}
             >
-              <Button
+              <WriteButton
                 type="button"
+                isWrite={false}
                 variant={UIVariant.SECONDARY}
                 size={UISize.MEDIUM}
-                onClick={() => void retry()}
+                onClick={retry}
               >
                 {texts.retry}
-              </Button>
+              </WriteButton>
             </RecoveryCodeForm>
             <p className="hd-app-key__note">{texts.unlockNote}</p>
           </>

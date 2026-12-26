@@ -125,7 +125,7 @@ const Sheet = ({
         onRemoveRow === undefined
           ? undefined
           : (row) => {
-              onRemoveRow(row);
+              void onRemoveRow(row);
               setRows((all) => all.filter((item) => item.id !== row.id));
             }
       }

@@ -24,7 +24,7 @@ import {
   UIVariant,
 } from "@handijitcom/ui";
 import type { DataTableColumn } from "@handijitcom/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Search } from "react-bootstrap-icons";
@@ -130,7 +130,6 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
   });
   const { client, terms } = useRecordParts(record);
   const texts = useRecordTexts().remove;
-  const isRemoving = useRef(false);
   const restore = async (row: RecordRow, name: string): Promise<void> => {
     try {
       rowOf(await client.restore({ id: row.id, version: row.version }));
@@ -143,9 +142,6 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
   const nameOf = (row: Row): string =>
     titleOf(definition, row as unknown as RecordRow) || label;
   const remove = async (row: Row): Promise<void> => {
-    // A second press while the first is on its way would be refused for the row's new version.
-    if (isRemoving.current) return;
-    isRemoving.current = true;
     const name = nameOf(row);
     try {
       const gone = rowOf(
@@ -161,7 +157,6 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
     } catch (cause) {
       toast.error(failureText(texts.failed, cause));
     }
-    isRemoving.current = false;
     changed();
   };
   const hasRemove = (row: Row): boolean =>
@@ -189,7 +184,7 @@ const RecordListSettings = <Row extends ListedRow = ListedRow>({
                     variant={UIVariant.GHOST}
                     size={UISize.SMALL}
                     aria-label={`${texts.action}: ${nameOf(row)}`}
-                    onClick={() => void remove(row)}
+                    onClick={() => remove(row)}
                   >
                     {texts.action}
                   </WriteButton>

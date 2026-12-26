@@ -1,3 +1,4 @@
+import { Spinner } from "@handijitcom/ui";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type {
   ClipboardEvent,
@@ -7,6 +8,7 @@ import type {
 } from "react";
 
 import { useAppKit } from "../../provider/app-kit-provider";
+import { useWorking } from "../../working/use-working";
 import { PatternState } from "../pattern-state";
 import type { EmptyContent } from "../pattern-state";
 
@@ -68,8 +70,11 @@ type EditableGridProps<Row> = {
    * under the grid.
    */
   onAddRows?: (count: number) => void | Promise<void>;
-  /** Removes the active row on ⌘⌫ / Ctrl+Backspace. */
-  onRemoveRow?: (row: Row) => void;
+  /**
+   * Removes the active row on ⌘⌫ / Ctrl+Backspace. When it answers a promise (8.25.2) the row is at
+   * work until then and is not removed twice; a rejection is said in a notice.
+   */
+  onRemoveRow?: (row: Row) => void | Promise<void>;
   /** A row drawn muted (a document's rejected line): still read and moved through. */
   isRowMuted?: (row: Row) => boolean;
   isReadOnly?: boolean;
@@ -123,6 +128,7 @@ const EditableGrid = <Row,>({
 }: EditableGridProps<Row>): ReactElement => {
   const { labels, locale } = useAppKit();
   const words = labels.grid;
+  const { isWorking, start } = useWorking();
   const [active, setActive] = useState<Cell>({ row: 0, col: 0 });
   const [editing, setEditing] = useState<Editing | null>(null);
   const [failures, setFailures] = useState<Readonly<Record<string, string>>>(
@@ -414,7 +420,8 @@ const EditableGrid = <Row,>({
           !isReadOnly
         ) {
           handled();
-          onRemoveRow(rows[current.row] as Row);
+          const gone = rows[current.row] as Row;
+          void start(rowKey(gone), () => onRemoveRow(gone));
           return;
         }
         if (!editable(current.row, current.col)) return;
@@ -547,12 +554,16 @@ const EditableGrid = <Row,>({
           </div>
           {rows.map((row, rowIndex) => {
             const key = rowKey(row);
+            const isLeaving = isWorking(key);
             return (
               <div
                 key={key}
                 className="hd-grid__row"
                 role="row"
-                data-muted={isRowMuted?.(row) === true || undefined}
+                data-muted={
+                  isLeaving || isRowMuted?.(row) === true || undefined
+                }
+                aria-busy={isLeaving || undefined}
                 aria-rowindex={rowIndex + 2}
               >
                 {columns.map((column, colIndex) => {
@@ -625,6 +636,9 @@ const EditableGrid = <Row,>({
                         />
                       ) : (
                         column.render(row)
+                      )}
+                      {isLeaving && colIndex === 0 && (
+                        <Spinner size="sm" label="" />
                       )}
                       {shownError !== undefined && shownError !== null && (
                         <span id={errorId} className="hd-grid__error">

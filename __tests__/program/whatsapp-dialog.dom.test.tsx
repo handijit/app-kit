@@ -173,6 +173,33 @@ describe("WhatsAppDialog", () => {
     expect(onCopied).toHaveBeenCalledTimes(1);
   });
 
+  test("should copy once while the copy is being noted", async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    let noted: () => void = () => undefined;
+    setup({
+      onCopied: () =>
+        new Promise<void>((resolve) => {
+          noted = resolve;
+        }),
+    });
+    const copy = screen.getByRole("button", {
+      name: WHATSAPP_DIALOG_TEXTS.copy,
+    });
+    fireEvent.click(copy);
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    fireEvent.click(copy);
+    expect(copy.getAttribute("aria-busy")).toBe("true");
+    noted();
+    await waitFor(() =>
+      expect(copy.getAttribute("aria-busy")).not.toBe("true")
+    );
+    expect(writeText).toHaveBeenCalledTimes(1);
+  });
+
   test("should copy without callbacks and open only with a mobile phone", async () => {
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText: vi.fn(async () => undefined) },

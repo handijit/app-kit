@@ -76,6 +76,42 @@ describe("BackupSettings", () => {
     );
   });
 
+  test("should wait for the folder's dialog on its own button and take no backup meanwhile", async () => {
+    let chosen: () => void = () => undefined;
+    const { bridge, calls } = bridgeWith();
+    render(
+      <BackupSettings
+        bridge={{
+          invoke: async (channel, input) => {
+            const answer = await bridge.invoke(channel, input);
+            if (channel === "backup:choose-folder")
+              await new Promise<void>((resolve) => {
+                chosen = resolve;
+              });
+            return answer;
+          },
+        }}
+      />
+    );
+    const named = async (name: string) =>
+      (await screen.findByRole("button", { name })) as HTMLButtonElement;
+    const folder = await named("İkinci klasörü seç");
+    const take = await named("Şimdi yedek al");
+    fireEvent.click(folder);
+    fireEvent.click(folder);
+    fireEvent.click(take);
+    await waitFor(() => expect(folder.getAttribute("aria-busy")).toBe("true"));
+    expect(take.getAttribute("aria-busy")).not.toBe("true");
+    expect(take.disabled).toBe(true);
+    chosen();
+    expect(await screen.findByText("Kaydedildi.")).toBeTruthy();
+    expect(
+      calls.filter(([channel]) =>
+        ["backup:choose-folder", "backup:create"].includes(channel)
+      )
+    ).toHaveLength(1);
+  });
+
   test("should close the restore question without restoring", async () => {
     const { bridge, calls } = bridgeWith();
     render(<BackupSettings bridge={bridge} />);

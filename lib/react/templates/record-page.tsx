@@ -1,4 +1,4 @@
-import { NextStepBar, RecordHeader, Tabs } from "@handijitcom/ui";
+import { NextStepBar, RecordHeader, Spinner, Tabs } from "@handijitcom/ui";
 import type {
   MenuItem,
   NextStep,
@@ -134,7 +134,9 @@ const RecordPage = ({
   const { isWorking, start } = useWorking();
   const drawAction = (action: RecordAction): MenuItem => ({
     ...lock(action),
-    ...(isWorking(`action:${action.id}`) ? { isDisabled: true } : {}),
+    ...(isWorking(`action:${action.id}`)
+      ? { isDisabled: true, icon: <Spinner size="sm" label="" /> }
+      : {}),
     onSelect: () => void start(`action:${action.id}`, action.onSelect),
   });
   const drawStep = (step: RecordNextStep): NextStep => ({

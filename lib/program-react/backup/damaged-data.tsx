@@ -1,5 +1,6 @@
 import { ProgramRefusalError } from "@handijitcom/app-kit";
 import type { ProgramBackupEntry, ProgramClient } from "@handijitcom/app-kit";
+import { WriteButton } from "@handijitcom/app-kit/react";
 import { Button, ConfirmDialog, UISize, UIVariant } from "@handijitcom/ui";
 import { useEffect, useId, useState } from "react";
 import type { ReactElement } from "react";
@@ -144,27 +145,29 @@ const DamagedData = ({
         >
           {texts.startOver}
         </Button>
-        <Button
+        <WriteButton
           type="button"
+          isWrite={false}
           variant={UIVariant.SECONDARY}
           size={UISize.MEDIUM}
           disabled={isBusy}
           onClick={() => {
             onError(null);
-            void retry();
+            return retry();
           }}
         >
           {texts.retry}
-        </Button>
-        <Button
+        </WriteButton>
+        <WriteButton
           type="button"
+          isWrite={false}
           variant={UIVariant.SECONDARY}
           size={UISize.MEDIUM}
           disabled={isBusy}
-          onClick={() => void pick(null, restore.choose)}
+          onClick={() => pick(null, restore.choose)}
         >
           {texts.chooseBackup}
-        </Button>
+        </WriteButton>
       </div>
       <ConfirmDialog
         isOpen={isAsking}

@@ -4,6 +4,22 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.25.2] - 2026-12-26
+
+### Fixed
+
+- `StatementTable`'s `onPrint` and `onExport` and `ListPage`'s `moreActions` may answer a promise: the button is at
+  work until then and takes no second press, and a rejection is said in a notice. For an action in ⋯ the menu's button
+  says it and the item waits. A `RecordPage` action at work shows the spinner too.
+- `document.onOpen` of a `StatementTable` row (a receipt printed), `EditableGrid`'s `onRemoveRow` and `DocumentEditor`'s
+  `onRemoveLine` may answer a promise as well: the row is at work until then and takes no second press.
+- `RecordScreen`'s print and export (their menus, the selection's "Yazdır", ⌘P and ⌘⇧E) say they are on their way and
+  take no second press.
+- The kit's own buttons that dropped their promise: a settings section's "Kaydet" (without `isSaving` too), "Sil" of a
+  `RecordListSettings` row, "Kaldır" of the logo, bringing back from the Trash, the backup's "İkinci klasörü seç" (the
+  wait was shown on "Şimdi yedek al"), "Yeniden dene" and "Dosyadan geri yükle" of a data file that did not open,
+  "Kopyala" of the WhatsApp dialog.
+
 ## [8.25.1] - 2026-12-26
 
 ### Fixed
