@@ -96,6 +96,13 @@ describe("the account's state", () => {
     expect(await violationsInBothThemes()).toEqual([]);
     rerender(<AccountState testId="state" balance={balance} />);
     expect(textOf("state")).toBe(`8.625,00 TL borç${part}vadesi 13.12.2026`);
+    // Guard: two badges stacked 4 px apart in a card (8.24.1): one badge, the late part is red text.
+    expect(
+      screen
+        .getByTestId("state")
+        .querySelectorAll('[data-tone]:not([class^="hd-account"])')
+    ).toHaveLength(1);
+    expect(toneOf(part)).toBe("danger");
     rerender(
       <CustomerSideCard
         name="Ada"

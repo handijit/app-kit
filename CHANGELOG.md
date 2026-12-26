@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.24.2] - 2026-12-26
+
+### Fixed
+
+- `AccountState` of a debt late in part has one badge; the late part ("gecikmiş 1.200,00 TL (16 gün)") is red text
+  beside it, like the due date. Two badges stood stacked 4 px apart in a card.
+
 ## [8.24.1] - 2026-12-26
 
 ### Fixed

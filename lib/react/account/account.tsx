@@ -127,7 +127,10 @@ const useAccountStatus = (balance: AccountBalance): AccountStatus => {
   return { label: late === undefined ? label : `${label}, ${late}`, tone };
 };
 
-/** The state line (its badge, the due date) and the debt's split: for a record's `meta` or a card. */
+/**
+ * The state line (its one badge, the late part and the due date as text beside it) and the debt's
+ * split: for a record's `meta` or a card.
+ */
 const AccountState = ({
   balance,
   testId,
@@ -139,12 +142,12 @@ const AccountState = ({
   const status = linesOf(balance, words);
   return (
     <span className="hd-account" data-testid={testId}>
-      <span className="hd-account__debts">
-        <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-        {status.late !== undefined && (
-          <StatusBadge tone="danger">{status.late}</StatusBadge>
-        )}
-      </span>
+      <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+      {status.late !== undefined && (
+        <span className="hd-account__due" data-tone="danger">
+          {status.late}
+        </span>
+      )}
       {balance.balance > 0 &&
         balance.dueDate !== undefined &&
         balance.dueDate !== null && (
