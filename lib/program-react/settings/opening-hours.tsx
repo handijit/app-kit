@@ -263,7 +263,7 @@ const useOpeningHours = ({
                         variant={UIVariant.GHOST}
                         size={UISize.XSMALL}
                         onClick={() =>
-                          void attempt(async () => {
+                          attempt(async () => {
                             await client.run(names.reopen, {
                               id: row.id,
                               version: row.version,

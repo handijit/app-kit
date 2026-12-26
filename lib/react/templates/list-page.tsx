@@ -34,7 +34,8 @@ import { TemplateHeader } from "./template-header";
 /** An action with its label. */
 type ListAction = {
   label: string;
-  onClick: () => void;
+  /** 8.25.1: when it answers a promise the button is at work until then (`WriteButton`). */
+  onClick: () => void | Promise<void>;
   /**
    * 7.3: whether it writes; a write is greyed with the reason while the program is read-only.
    * Default true, but for a print action ("… yazdır", "PDF").

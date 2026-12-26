@@ -42,7 +42,8 @@ const countText = (count: number | string): string =>
 /** An action of a waiting row ("Ara", "Haber ver"). */
 type HomeAction = {
   label: string;
-  onClick: () => void;
+  /** 8.25.1: when it answers a promise the button is at work until then (`WriteButton`). */
+  onClick: () => void | Promise<void>;
   icon?: ReactNode;
   /**
    * 7.3: whether it writes; a write is greyed with the reason while the program is read-only.

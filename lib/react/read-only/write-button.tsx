@@ -1,10 +1,16 @@
 import { Button, Tooltip } from "@handijitcom/ui";
-import type { ComponentProps, ReactElement, Ref } from "react";
+import type { ComponentProps, MouseEvent, ReactElement, Ref } from "react";
 
 import { NEW_RECORD_ATTRIBUTE } from "../keymap/new-record";
+import { useWorking } from "../working/use-working";
 import { useReadOnly } from "./read-only-provider";
 
-type WriteButtonProps = ComponentProps<typeof Button> & {
+type WriteButtonProps = Omit<ComponentProps<typeof Button>, "onClick"> & {
+  /**
+   * 8.25.1: when it answers a promise the button is at work until then: it takes no second press,
+   * and a rejection is said in a notice.
+   */
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void | Promise<void>;
   /** The button element (React 19 passes `ref` as a prop). */
   ref?: Ref<HTMLButtonElement>;
   /**
@@ -26,9 +32,22 @@ const WriteButton = ({
   ref,
   isWrite = true,
   isNew = false,
+  isLoading,
+  onClick,
   ...given
 }: WriteButtonProps): ReactElement => {
-  const props = isNew ? { ...given, [NEW_RECORD_ATTRIBUTE]: "" } : given;
+  const { isWorking, start } = useWorking();
+  const props = {
+    ...given,
+    ...(isNew ? { [NEW_RECORD_ATTRIBUTE]: "" } : {}),
+    isLoading: isWorking("press") || isLoading,
+    ...(onClick === undefined
+      ? {}
+      : {
+          onClick: (event: MouseEvent<HTMLButtonElement>) =>
+            void start("press", () => onClick(event)),
+        }),
+  };
   const readOnly = useReadOnly();
   if (readOnly === null || !isWrite)
     return <Button type="button" ref={ref} disabled={disabled} {...props} />;

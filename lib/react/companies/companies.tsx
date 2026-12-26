@@ -13,6 +13,7 @@ import type { ReactElement } from "react";
 import { Building, ChevronDown } from "react-bootstrap-icons";
 
 import { useAppKit } from "../provider/app-kit-provider";
+import { WriteButton } from "../read-only/write-button";
 import { askBeforeLosingWork } from "../unsaved-work/unsaved-work";
 
 /** A company file of the installation (`@handijitcom/data`'s `CompanyEntry`). */
@@ -241,25 +242,27 @@ const CompaniesSettings = ({
                     {words.rename}
                   </Button>
                   {isArchived ? (
-                    <Button
+                    <WriteButton
+                      isWrite={false}
                       type="button"
                       variant={UIVariant.GHOST}
                       size={UISize.SMALL}
-                      onClick={() => void onUnarchive(company.id)}
+                      onClick={() => onUnarchive(company.id)}
                     >
                       {words.unarchive}
-                    </Button>
+                    </WriteButton>
                   ) : (
-                    <Button
+                    <WriteButton
+                      isWrite={false}
                       type="button"
                       variant={UIVariant.GHOST}
                       size={UISize.SMALL}
                       disabled={isCurrent}
                       title={isCurrent ? words.currentCannotArchive : undefined}
-                      onClick={() => void onArchive(company.id)}
+                      onClick={() => onArchive(company.id)}
                     >
                       {words.archive}
-                    </Button>
+                    </WriteButton>
                   )}
                 </div>
               </li>

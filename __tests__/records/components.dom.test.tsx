@@ -118,7 +118,7 @@ describe("BulkBar", () => {
             onUpdate={onUpdate}
             onPrint={onPrint}
             onRemove={onRemove}
-            onRestore={() => undefined}
+            onRestore={async () => undefined}
             onClear={onClear}
           />
         </main>
@@ -155,7 +155,7 @@ describe("BulkBar", () => {
           isReadOnly
           fields={["category"]}
           onUpdate={async () => undefined}
-          onRestore={() => undefined}
+          onRestore={async () => undefined}
           onClear={() => undefined}
         />
       </Ui>

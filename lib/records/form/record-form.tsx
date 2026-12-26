@@ -286,7 +286,7 @@ const RecordForm = ({
       });
   };
 
-  const restore = (deleted: RecordRow): void => {
+  const restore = (deleted: RecordRow): Promise<void> =>
     client
       .restore({ id: deleted.id, version: deleted.version })
       .then(rowOf)
@@ -297,7 +297,6 @@ const RecordForm = ({
       .catch((cause: unknown) => {
         toast.error(failureText(texts.remove.restoreFailed, cause));
       });
-  };
 
   // ⌘⇧S first: a shortcut of a letter matches with Shift held too.
   const onKeyDown = useShortcuts([

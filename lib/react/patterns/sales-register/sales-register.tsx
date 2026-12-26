@@ -21,6 +21,7 @@ import { ContentCard, TableCard } from "../../layout/content-card";
 import { useAppKit } from "../../provider/app-kit-provider";
 import { useReadOnly } from "../../read-only/read-only-provider";
 import { WriteButton } from "../../read-only/write-button";
+import { useWorking } from "../../working/use-working";
 import { PatternState } from "../pattern-state";
 import { useOnePress } from "./use-one-press";
 import { useScanFocus } from "./use-scan-focus";
@@ -195,6 +196,9 @@ const SalesRegister = ({
   };
 
   const takeOnce = useOnePress(giveBackFocus);
+  const { isWorking, start } = useWorking();
+  const pay = ({ id, onPay }: SalePayment): void =>
+    takeOnce(() => start(id, onPay));
 
   const onShortcut = useShortcuts([
     {
@@ -209,7 +213,7 @@ const SalesRegister = ({
       .filter((payment) => payment.shortcut !== undefined)
       .map((payment) => ({
         shortcut: payment.shortcut as string,
-        run: () => takeOnce(payment.onPay),
+        run: () => pay(payment),
         isEnabled:
           isDrawn &&
           !isReadOnly &&
@@ -451,7 +455,8 @@ const SalesRegister = ({
                     index === 0 ? UIVariant.PRIMARY : UIVariant.SECONDARY
                   }
                   disabled={payment.isDisabled === true || lines.length === 0}
-                  onClick={() => takeOnce(payment.onPay)}
+                  isLoading={isWorking(payment.id)}
+                  onClick={() => pay(payment)}
                 >
                   {payment.label}
                   {payment.shortcut !== undefined && (

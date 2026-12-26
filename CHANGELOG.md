@@ -4,6 +4,19 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.25.1] - 2026-12-26
+
+### Fixed
+
+- A button that does its work by the press alone says it is at work until the answer. When its handler answers a
+  promise, the button is drawn as ui's `isLoading`, takes no second press, and a rejection is said in a notice and opens
+  it again. A handler that returns nothing works as before, so an engine returns its promise (`() => attempt(…)`)
+  instead of dropping it (`() => void attempt(…)`). It holds for `WriteButton` and with it the actions of `HomePage`,
+  `ListPage` and `CustomerSideCard`; for `RecordPage`'s `nextStep`; for `DocumentEditor`'s actions and `SalesRegister`'s
+  payments, by their keys too. An action beside `RecordPage`'s step is greyed until its answer.
+- The kit's own buttons that waited without a word: putting a company away and back, bringing records back from the
+  Trash, a closed day's "Sil", "Tüm verileri sil".
+
 ## [8.25.0] - 2026-12-26
 
 ### Added

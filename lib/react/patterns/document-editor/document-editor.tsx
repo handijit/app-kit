@@ -11,6 +11,7 @@ import { WriteButton } from "../../read-only/write-button";
 import { useFooterClearance } from "../../shell/footer-clearance";
 import { EditableGrid } from "../editable-grid/editable-grid";
 import type { GridChange, GridColumn } from "../editable-grid/editable-grid";
+import { useWorking } from "../../working/use-working";
 import { PatternState } from "../pattern-state";
 
 /** A button of the document's bar, with its shortcut. */
@@ -19,7 +20,8 @@ type DocumentAction = {
   label: string;
   /** "Mod+S", "Mod+Enter", "Mod+P". */
   shortcut?: string;
-  run: () => void;
+  /** 8.25.1: when it answers a promise the button is at work until then. */
+  run: () => void | Promise<void>;
   isPrimary?: boolean;
   /** A write (save, approve): greyed in the read-only mode. Default true. */
   isWrite?: boolean;
@@ -164,12 +166,14 @@ const DocumentEditor = <Line,>({
   // A form of its own adds the lines; else the button (a final or locked document adds none).
   const addButton =
     onAddLine !== undefined && !isLocked && addForm === undefined;
+  const { isWorking, start } = useWorking();
+  const act = ({ id, run }: DocumentAction): void => void start(id, run);
   const onKeyDown = useShortcuts(
     actions
       .filter((action) => action.shortcut !== undefined)
       .map((action) => ({
         shortcut: action.shortcut as string,
-        run: action.run,
+        run: () => act(action),
         isEnabled:
           action.isDisabled !== true &&
           !((isFinal || isReadOnly) && action.isWrite !== false),
@@ -298,7 +302,8 @@ const DocumentEditor = <Line,>({
                 variant={variant}
                 size={UISize.SMALL}
                 disabled={disabled}
-                onClick={action.run}
+                isLoading={isWorking(action.id)}
+                onClick={() => act(action)}
               >
                 {content}
               </Button>
@@ -309,7 +314,8 @@ const DocumentEditor = <Line,>({
                 variant={variant}
                 size={UISize.SMALL}
                 disabled={disabled}
-                onClick={action.run}
+                isLoading={isWorking(action.id)}
+                onClick={() => act(action)}
               >
                 {content}
               </WriteButton>

@@ -14,16 +14,26 @@ import { useAppKit } from "../provider/app-kit-provider";
 import { useWriteLock } from "../read-only/write-lock";
 import { isNewRecordAction, NEW_RECORD_ATTRIBUTE } from "../keymap/new-record";
 import { ShellBar } from "../shell/shell-bar";
+import { useWorking } from "../working/use-working";
 import { TabDraftContext, useTabLeave } from "../unsaved-work/leave-question";
 
 /**
  * An action of the record (7.3): `isWrite` greys it with the reason while the program is
  * read-only; a destructive one is greyed without it.
  */
-type RecordAction = MenuItem & { isWrite?: boolean };
+type RecordAction = Omit<MenuItem, "onSelect"> & {
+  isWrite?: boolean;
+  /** 8.25.1: one that answers a promise is greyed until then; a rejection is said in a notice. */
+  onSelect: () => void | Promise<void>;
+};
 
 /** The record's next step (7.3): `isWrite` greys it with the reason while the program is read-only. */
-type RecordNextStep = NextStep & {
+type RecordNextStep = Omit<NextStep, "onClick"> & {
+  /**
+   * 8.25.1: when it answers a promise the button is at work until then: it takes no second press,
+   * and a rejection is said in a notice.
+   */
+  onClick: () => void | Promise<void>;
   isWrite?: boolean;
   /** 8.19: whether Ctrl+N presses it. Default: a label that begins with "Yeni". */
   isNew?: boolean;
@@ -121,6 +131,17 @@ const RecordPage = ({
   const { labels } = useAppKit();
   const words = labels.templates.record;
   const lock = useWriteLock();
+  const { isWorking, start } = useWorking();
+  const drawAction = (action: RecordAction): MenuItem => ({
+    ...lock(action),
+    ...(isWorking(`action:${action.id}`) ? { isDisabled: true } : {}),
+    onSelect: () => void start(`action:${action.id}`, action.onSelect),
+  });
+  const drawStep = (step: RecordNextStep): NextStep => ({
+    ...lock(step),
+    isLoading: isWorking("step") || step.isLoading,
+    onClick: () => void start("step", step.onClick),
+  });
   // The page keeps the tab itself when the program does not: a change may have to be asked about.
   const [ownTabId, setOwnTabId] = useState<string | undefined>(undefined);
   const leave = useTabLeave((id) => {
@@ -170,11 +191,11 @@ const RecordPage = ({
           isSticky={false}
           actions={
             <NextStepBar
-              step={nextStep === undefined ? undefined : lock(nextStep)}
-              actions={actions.map(lock)}
+              step={nextStep === undefined ? undefined : drawStep(nextStep)}
+              actions={actions.map(drawAction)}
               {...(secondaryActions === undefined
                 ? {}
-                : { secondary: secondaryActions.map(lock) })}
+                : { secondary: secondaryActions.map(drawAction) })}
               moreLabel={words.moreActions}
               hint={nextStepHint}
             />

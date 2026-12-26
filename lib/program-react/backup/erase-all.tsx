@@ -112,11 +112,7 @@ const EraseAll = ({
   return (
     <>
       <SettingsRow label={words.row} hint={words.hint}>
-        <WriteButton
-          type="button"
-          variant={UIVariant.DANGER}
-          onClick={() => void ask()}
-        >
+        <WriteButton type="button" variant={UIVariant.DANGER} onClick={ask}>
           {words.button}
         </WriteButton>
       </SettingsRow>

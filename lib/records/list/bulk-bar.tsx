@@ -28,7 +28,7 @@ type BulkBarProps = {
   onPrint?: () => void;
   onRemove?: () => void;
   /** In the Trash: bring the selection back; without it (no remove permission) no button. */
-  onRestore?: () => void;
+  onRestore?: () => Promise<void>;
   onClear: () => void;
 };
 

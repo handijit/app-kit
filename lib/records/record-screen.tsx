@@ -326,7 +326,7 @@ const RecordScreenContent = ({
     setCreating(0);
   };
 
-  const restoreRows = (rows: readonly RecordRow[]): void => {
+  const restoreRows = (rows: readonly RecordRow[]): Promise<void> =>
     Promise.all(
       rows.map((row) =>
         client.restore({ id: row.id, version: row.version }).then(rowOf)
@@ -345,7 +345,6 @@ const RecordScreenContent = ({
         toast.error(failureText(texts.remove.restoreFailed, cause));
         list.reload();
       });
-  };
 
   /** Deletes at once: the rows leave the list, the notice offers "Geri al"; no question first. */
   const removeRows = (targetRows: readonly RecordRow[]): void => {
@@ -402,7 +401,7 @@ const RecordScreenContent = ({
             duration: UNDO_MS,
             action: {
               label: texts.remove.undo,
-              onClick: () => restoreRows(gone),
+              onClick: () => void restoreRows(gone),
             },
           }
         );
