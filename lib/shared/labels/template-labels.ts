@@ -160,6 +160,8 @@ type TemplateLabels = {
     /** The same three columns of an account with a supplier (8.20): paid to them, billed by them, left. */
     supplier: { debit: string; credit: string; balance: string };
     statementEmpty: string;
+    /** The statement's first row: what was owed before its range. */
+    carried: string;
     collect: string;
     amount: string;
     method: string;
@@ -307,6 +309,7 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     balance: "Kalan borç",
     supplier: { debit: "Ödenen", credit: "Alacak", balance: "Kalan" },
     statementEmpty: "Bu tarih aralığında hareket yok.",
+    carried: "Önceki dönemden devreden",
     collect: "Tahsil et",
     amount: "Tutar",
     method: "Ödeme türü",

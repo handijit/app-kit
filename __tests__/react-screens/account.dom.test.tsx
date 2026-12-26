@@ -254,6 +254,43 @@ describe("StatementTable", () => {
     expect(text).not.toContain("TL");
   });
 
+  // Guard: the screen's first row said "500 TL, kalan 1.500 TL" and the 1.000 TL before the range
+  // stood nowhere, while the printed statement had it.
+  test("what was owed before the range is its first row, with no day and no document", () => {
+    const table = (opening?: number, rows = ROWS(vi.fn()).slice(1)) => (
+      <StatementTable
+        rows={rows}
+        {...(opening === undefined ? {} : { opening })}
+        range={{ from: "2026-12-01", to: "2026-12-15" }}
+        onRangeChange={vi.fn()}
+        onPrint={vi.fn()}
+      />
+    );
+    const cells = (): string[] =>
+      Array.from(
+        (screen.getAllByRole("row")[1] as HTMLElement).querySelectorAll("td"),
+        (cell) => cell.textContent.replaceAll("\u00a0", " ")
+      );
+    const { rerender } = renderUi(table(50000));
+    expect(cells()).toEqual([
+      "",
+      "Önceki dönemden devreden",
+      "",
+      "",
+      "500,00 TL borçlu",
+    ]);
+    expect(
+      within(screen.getAllByRole("row")[1] as HTMLElement).queryByRole("button")
+    ).toBeNull();
+    // A range without a movement still says what is owed; nothing carried, no row.
+    rerender(table(-5000, []));
+    expect(cells().at(-1)).toBe("50,00 TL alacaklı");
+    rerender(table(0));
+    expect(screen.queryByText("Önceki dönemden devreden")).toBeNull();
+    rerender(table());
+    expect(screen.queryByText("Önceki dönemden devreden")).toBeNull();
+  });
+
   test.each([
     [false, ["Tarih", "Belge", "Borç", "Ödenen", "Kalan borç"]],
     [true, ["Tarih", "Belge", "Ödenen", "Alacak", "Kalan"]],

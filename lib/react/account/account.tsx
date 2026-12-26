@@ -186,6 +186,11 @@ type StatementRange = { from: string; to: string };
 
 type StatementTableProps = {
   rows: readonly StatementRow[];
+  /**
+   * What was owed before the range (8.25), signed like a row's `balance`: the first row, as on the
+   * printed statement. Without it the first movement's balance has no beginning on the screen.
+   */
+  opening?: number;
   range: StatementRange;
   onRangeChange: (range: StatementRange) => void;
   /** "Hesap dökümünü yazdır": always visible (TASARIM §6), for the chosen range. */
@@ -209,6 +214,9 @@ type StatementTableProps = {
   testId?: string;
 };
 
+/** The id of the row of what was owed before the range: no movement, so no day and no document. */
+const CARRIED = "hd-carried";
+
 /** Past this many rows only those in sight are drawn: a year of a busy account is thousands. */
 const VIRTUAL_FROM = 200;
 
@@ -218,7 +226,8 @@ const VIRTUAL_FROM = 200;
  * above it, all one card (TASARIM §6). In a record's tab give the tab `frame: "cards"`.
  */
 const StatementTable = ({
-  rows,
+  rows: movements,
+  opening = 0,
   range,
   onRangeChange,
   onPrint,
@@ -235,12 +244,26 @@ const StatementTable = ({
 }: StatementTableProps): ReactElement => {
   const words = useAppKit().labels.templates.account;
   const { debit, credit, balance } = isSupplier ? words.supplier : words;
+  const rows: readonly StatementRow[] =
+    opening === 0
+      ? movements
+      : [
+          {
+            id: CARRIED,
+            date: "",
+            document: { label: words.carried },
+            debit: 0,
+            credit: 0,
+            balance: opening,
+          },
+          ...movements,
+        ];
   const columns: DataTableColumn<StatementRow>[] = [
     {
       key: "date",
       label: words.date,
       isAlwaysVisible: true,
-      render: (row) => formatDate(row.date),
+      render: (row) => (row.id === CARRIED ? "" : formatDate(row.date)),
     },
     {
       key: "document",

@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.25.0] - 2026-12-26
+
+### Added
+
+- `StatementTable` takes `opening`, what was owed before the range: its first row, "Önceki dönemden devreden", as the
+  printed statement has it. An engine that wrote this row itself passes `opening` instead.
+
 ## [8.24.2] - 2026-12-26
 
 ### Fixed
