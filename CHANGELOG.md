@@ -4,6 +4,22 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.27.1] - 2026-12-27
+
+### Fixed
+
+- `ImportWizard`: "Geri al" said every row it left had changed since the import, even when the engine refused it for
+  another reason. It gives the engine's reason, each once with its count ("3 kayıt geri alınmadı: …"), the three
+  commonest under each other and the number of the rest. `RECORD_TEXTS.importing.undoSkipped` takes the reason as an
+  optional second argument.
+- `NewRecordPage` and `Wizard`: a failed read's sentence and "Yeniden dene" stood under the fold of a form longer than
+  the window, so only a greyed button was seen. They come into sight when they appear, above the foot, and again on a
+  step they hold; the focus and what is typed stay. `WriteFormDialog` does the same in a long form scrolled down.
+- `useFormSave`, `useSettingsForm` and `useCompanySettings`: a field's problem stayed under it, put right or not, until
+  the next save. It goes as soon as that field is answered, typed or chosen; the others stay. One drawn outside ui's
+  `Field` (over a list of rows) goes with any answer, and two fields that say the same sentence go together. A refusal
+  of the whole form stays until the next save. The calls do not change.
+
 ## [8.27.0] - 2026-12-27
 
 ### Added

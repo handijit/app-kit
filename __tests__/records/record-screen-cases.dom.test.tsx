@@ -1,3 +1,4 @@
+import { ENGINE_KIT_TEXTS } from "@handijitcom/engine-kit";
 import {
   act,
   fireEvent,
@@ -776,11 +777,45 @@ describe("ImportWizard: the rest of its paths", () => {
     products.calls.importUndo.mockResolvedValueOnce({
       ok: true,
       done: 1,
-      skipped: [{ id: 3, reason: "Değişti." }],
+      // 8.27.1: the engine's own reasons, each once with its count, the commonest first.
+      skipped: [
+        { id: 3, reason: ENGINE_KIT_TEXTS.importChanged },
+        { id: 4, reason: "Okuması olan personel silinmez." },
+        { id: 5, reason: "Okuması olan personel silinmez." },
+        { id: 6, reason: "Borcu var." },
+        { id: 7, reason: "Hareketi var." },
+        { id: 8, reason: "Cihazı var." },
+      ],
     });
     fireEvent.click(toastButton(T.importing.undo));
     await flush();
-    expect(screen.getByText(T.importing.undoSkipped("1"))).toBeTruthy();
+    const first = screen.getByText(
+      "2 kayıt geri alınmadı: Okuması olan personel silinmez."
+    );
+    expect(
+      [...(first.parentElement?.children ?? [])].map((line) => line.textContent)
+    ).toEqual([
+      "2 kayıt geri alınmadı: Okuması olan personel silinmez.",
+      "1 kayıt sonradan değiştiği için geri alınmadı.",
+      "1 kayıt geri alınmadı: Borcu var.",
+      T.importing.moreAlike("2"),
+    ]);
+    clearToasts();
+    await cellOf("Ayran");
+    await toPreview();
+    fireEvent.click(screen.getByRole("button", { name: T.importing.commit }));
+    await flush();
+    products.calls.importUndo.mockResolvedValueOnce({
+      ok: true,
+      done: 1,
+      skipped: [{ id: 3, reason: "Borcu var." }],
+    });
+    fireEvent.click(toastButton(T.importing.undo));
+    await flush();
+    expect(
+      screen.getByText("1 kayıt geri alınmadı: Borcu var.").parentElement
+        ?.children
+    ).toHaveLength(1);
     clearToasts();
     await cellOf("Ayran");
     await toPreview();

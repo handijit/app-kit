@@ -125,6 +125,21 @@ describe("a form waits for what it reads (8.26)", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  // Guard: in a long form scrolled down, the sentence at its top was out of sight.
+  test("should bring a failed read into sight once", () => {
+    const seen = vi.fn();
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(seen);
+    const view = renderUi(dialog([COMING]));
+    seen.mockClear();
+    view.rerender(dialog([failed("Plan okunamadı.")]));
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(
+      (seen.mock.instances[0] as Element).contains(screen.getByRole("alert"))
+    ).toBe(true);
+    view.rerender(dialog([failed("Plan okunamadı.")]));
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+
   test("should keep the form's own reason, and say the read-only one first", () => {
     const own = { isSubmitDisabled: true, submitDisabledReason: "Kasa seçin." };
     const view = renderUi(dialog([HERE], own));

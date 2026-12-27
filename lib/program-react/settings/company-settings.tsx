@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import { flushSync } from "react-dom";
 
+import { useAnsweredErrors } from "../forms/use-answered-fields";
 import { CompanyLogoSettings } from "../company-logo-settings";
 import { withOwnTexts } from "../own-texts";
 import type { OwnTexts } from "../own-texts";
@@ -126,6 +127,7 @@ const useCompanySettings = ({
       : { answer: vat.data, stored: vat.data, rate: vat.data?.value ?? null };
   const isVatChanged = vatEdit.rate !== (vatEdit.stored?.value ?? null);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  useAnsweredErrors(errors, setErrors);
   const [isSaving, setSaving] = useState(false);
   const before = formOf(stored);
   const loadError = load.error ?? vat.error;

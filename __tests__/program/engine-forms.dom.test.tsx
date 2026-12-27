@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
-import { toast } from "@handijitcom/ui";
+import { Field, Input, Select, toast } from "@handijitcom/ui";
 import {
   ReasonDialog,
   useFormSave,
@@ -101,6 +101,134 @@ describe("useFormSave", () => {
     await press("Dene");
     expect(screen.getByText("üst:Dolu.")).toBeTruthy();
     expect(screen.getByText("kod:CONFLICT")).toBeTruthy();
+  });
+
+  const Deposit = ({
+    work,
+    problems,
+    drawnApart = false,
+  }: {
+    readonly work: () => Promise<unknown>;
+    readonly problems: readonly FieldProblem[];
+    /** The lines' problem over their list, outside a `Field`. */
+    readonly drawnApart?: boolean;
+  }): ReactElement => {
+    const save = useFormSave(["amount", "till", "agreed", "lines"]);
+    const [amount, setAmount] = useState("");
+    const [till, setTill] = useState("");
+    const [isAgreed, setAgreed] = useState(false);
+    return (
+      <>
+        <p>{`üst:${save.error ?? ""}`}</p>
+        <Field label="Tutar" error={save.fieldError("amount")}>
+          {(props) => (
+            <Input
+              {...props}
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+            />
+          )}
+        </Field>
+        <Field label="Kasa" error={save.fieldError("till")}>
+          {({ id }) => (
+            <Select
+              id={id}
+              label="Kasa"
+              value={till}
+              onChange={setTill}
+              options={[
+                { value: "a", label: "Ana kasa" },
+                { value: "b", label: "Banka" },
+              ]}
+            />
+          )}
+        </Field>
+        <Field label="Onay" error={save.fieldError("agreed")}>
+          {({ id }) => (
+            <input
+              id={id}
+              type="checkbox"
+              checked={isAgreed}
+              onChange={(event) => setAgreed(event.target.checked)}
+            />
+          )}
+        </Field>
+        {drawnApart && <p role="alert">{save.fieldError("lines")}</p>}
+        <button type="button" onClick={() => setTill("b")}>
+          Bankayı seç
+        </button>
+        <button type="button" onClick={() => void save.run(work, problems)}>
+          Al
+        </button>
+      </>
+    );
+  };
+  const AMOUNT = { field: "amount", message: "Tutar sıfırdan büyük olmalı." };
+  const TILL = { field: "till", message: "Kasa seçin." };
+  const AGREED = { field: "agreed", message: "Onayı alın." };
+  const LINES = { field: "lines", message: "Satır ekleyin." };
+  const shown = (): string[] =>
+    [AMOUNT, TILL, AGREED, LINES]
+      .map(({ message }) => message)
+      .filter((message) => screen.queryByText(message) !== null);
+
+  // Guard: 150 stood in the amount and "Tutar sıfırdan büyük olmalı." under it until the next save.
+  test("8.27.1: should stop saying a field's problem once it is typed or chosen, and only its", async () => {
+    renderEngine(
+      programWith({}),
+      <Deposit work={vi.fn()} problems={[AMOUNT, TILL, AGREED, AMOUNT]} />
+    );
+    await press("Al");
+    expect(shown()).toEqual([AMOUNT.message, TILL.message, AGREED.message]);
+    // Pressed, not answered.
+    fireEvent.click(screen.getByLabelText("Tutar"));
+    await settle();
+    expect(shown()).toHaveLength(3);
+    type("Tutar", "150");
+    await settle();
+    expect(shown()).toEqual([TILL.message, AGREED.message]);
+    // Opening the list answers nothing.
+    const till = screen.getByRole("combobox", { name: /Kasa/ });
+    fireEvent.click(till);
+    await settle();
+    expect(shown()).toContain(TILL.message);
+    fireEvent.click(await screen.findByRole("option", { name: "Ana kasa" }));
+    await settle();
+    expect(shown()).toEqual([AGREED.message]);
+    fireEvent.click(screen.getByLabelText("Onay"));
+    await settle();
+    expect(shown()).toEqual([]);
+    expect(screen.getByText("üst:")).toBeTruthy();
+    // The next save asks again.
+    await press("Al");
+    expect(shown()).toHaveLength(3);
+    // Chosen by another control of the form.
+    await press("Bankayı seç");
+    await settle();
+    expect(shown()).toEqual([AMOUNT.message, AGREED.message]);
+  });
+
+  test("8.27.1: should let a problem drawn outside a field go with any answer, and keep the form's own", async () => {
+    const { unmount } = renderEngine(
+      programWith({}),
+      <Deposit work={vi.fn()} problems={[AMOUNT, LINES]} drawnApart />
+    );
+    await press("Al");
+    fireEvent.click(screen.getByLabelText("Onay"));
+    await settle();
+    expect(shown()).toEqual([AMOUNT.message]);
+    unmount();
+    const program = programWith({
+      deposit: refusal("Kapora başka yerde alındı.", [], "CONFLICT"),
+    });
+    renderEngine(
+      program,
+      <Deposit work={() => program.client.run("deposit")} problems={[]} />
+    );
+    await press("Al");
+    type("Tutar", "150");
+    await settle();
+    expect(screen.getByText("üst:Kapora başka yerde alındı.")).toBeTruthy();
   });
 
   test("8.8: should say a refusal in a notice once the form is gone", async () => {
@@ -260,6 +388,10 @@ describe("useNumberSettings", () => {
     expect(screen.getByText("En çok %100.")).toBeTruthy();
     fireEvent.change(hours, { target: { value: "48" } });
     fireEvent.blur(hours);
+    await settle();
+    // 8.27.1: put right, it is not said until the next save; the other one's is.
+    expect(screen.queryByText("0 ile 720 arasında yazın.")).toBeNull();
+    expect(screen.getByText("En çok %100.")).toBeTruthy();
     const rate = screen.getByLabelText("Oran");
     fireEvent.change(rate, { target: { value: "5" } });
     fireEvent.blur(rate);

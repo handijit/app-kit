@@ -4,9 +4,10 @@ import { toast } from "@handijitcom/ui";
 import { useState } from "react";
 
 import { sayError } from "../say-error";
+import { useAnsweredFields } from "./use-answered-fields";
+import type { FieldProblem } from "./use-answered-fields";
 
-/** What is plainly missing before anything is asked. */
-type FieldProblem = { readonly field: string; readonly message: string };
+const NONE: readonly FieldProblem[] = [];
 
 type FormSave = {
   readonly isSaving: boolean;
@@ -26,15 +27,37 @@ type FormSave = {
  * A form's save outside a record's dialog (8.3): busy while it runs; a refusal is said on its
  * field (`fields`, those the form draws) or else over the buttons. What is plainly missing is said
  * the same way (`run`'s `problems`), so the save button stays open and a click shows what to fill.
- * A refusal that comes after the form left the screen is said in a notice (8.8).
+ * A refusal that comes after the form left the screen is said in a notice (8.8). What a drawn field
+ * says goes as soon as that field is answered (8.27.1); a refusal of the whole form stays until the
+ * next save.
  */
 const useFormSave = (fields: readonly string[] = []): FormSave => {
   const [isSaving, setSaving] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const isOnScreen = useOnScreen();
   const refusal = failure instanceof ProgramRefusalError ? failure : null;
-  const isOnField =
-    refusal?.fields.some((issue) => fields.includes(issue.field)) === true;
+  const isDrawn = ({ field }: FieldProblem): boolean => fields.includes(field);
+  const isOnField = refusal?.fields.some(isDrawn) === true;
+  useAnsweredFields(isOnField ? refusal.fields : NONE, (answered) => {
+    const {
+      code,
+      message,
+      fields: said,
+      details,
+    } = refusal as ProgramRefusalError;
+    const left = said.filter(({ field }) => !answered.includes(field));
+    setFailure(
+      left.some(isDrawn)
+        ? new ProgramRefusalError({
+            ok: false,
+            code,
+            message,
+            fields: left,
+            details,
+          })
+        : null
+    );
+  });
   return {
     isSaving,
     error: failure === null || isOnField ? null : sayError(failure),

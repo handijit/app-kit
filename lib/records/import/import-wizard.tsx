@@ -3,7 +3,7 @@ import { Page, useInShell, Wizard } from "@handijitcom/app-kit/react";
 import type { FormRead, WizardStep } from "@handijitcom/app-kit/react";
 import { suggestMapping } from "@handijitcom/data";
 import type { ImportField } from "@handijitcom/data";
-import { recordImportFields } from "@handijitcom/engine-kit";
+import { ENGINE_KIT_TEXTS, recordImportFields } from "@handijitcom/engine-kit";
 import {
   Alert,
   Button,
@@ -28,6 +28,7 @@ import type {
 import type { RecordTerms } from "../terms";
 import { answered, RecordRefusal } from "../client";
 import { useRecordTexts } from "../texts";
+import type { RecordTexts } from "../texts";
 import { alikeRows, choicesOf, ImportAlike } from "./import-alike";
 import type { AlikeAction, AlikeRow } from "./import-alike";
 
@@ -52,6 +53,9 @@ type Mapping = Record<string, number | null>;
 
 /** How many problem rows the preview lists before "ve N satır daha". */
 const SHOWN_ERRORS = 50;
+
+/** How many reasons "Geri al" gives for the rows it left. */
+const SHOWN_REASONS = 3;
 
 /**
  * The fields an import fills: engine-kit's own list (every writable field, its header texts, a
@@ -132,6 +136,31 @@ const warningsOf = ({ rows }: RecordImportReport): RowNote[] =>
     rows.filter(({ action }) => action === "create" || action === "update"),
     "warnings"
   );
+
+/** Why "Geri al" left rows: one line per reason with its count, the commonest first. */
+const skippedLines = (
+  skipped: readonly { reason: string }[],
+  words: RecordTexts["importing"],
+  count: (value: number) => string
+): ReactNode => {
+  if (skipped.length === 0) return undefined;
+  const reasons = new Map<string, number>();
+  for (const { reason } of skipped)
+    reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+  const sorted = [...reasons].sort(([, a], [, b]) => b - a);
+  const lines = sorted
+    .slice(0, SHOWN_REASONS)
+    .map(([reason, rows]) =>
+      reason === ENGINE_KIT_TEXTS.importChanged
+        ? words.undoSkipped(count(rows))
+        : words.undoSkipped(count(rows), reason)
+    );
+  const rest = sorted
+    .slice(SHOWN_REASONS)
+    .reduce((sum, [, rows]) => sum + rows, 0);
+  if (rest > 0) lines.push(words.moreAlike(count(rest)));
+  return lines.map((line) => <div key={line}>{line}</div>);
+};
 
 /** The preview's list of what it says of the rows, the first of a long one. */
 const RowNotes = ({
@@ -502,10 +531,7 @@ const ImportSteps = ({
               .importUndo(result.batchId)
               .then((outcome) => {
                 toast.success(words.undone(count(outcome.done)), {
-                  description:
-                    outcome.skipped.length === 0
-                      ? undefined
-                      : words.undoSkipped(count(outcome.skipped.length)),
+                  description: skippedLines(outcome.skipped, words, count),
                 });
                 onDone("undone");
               })

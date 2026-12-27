@@ -91,6 +91,28 @@ describe("a new record waits for what it reads (8.27)", () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  // Guard: under a form longer than the window only the greyed button was seen, not why.
+  test("should bring a failed read into sight once, and leave the focus where it is", () => {
+    const seen = vi.fn();
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(seen);
+    const { rerender } = renderPattern(page([COMING]));
+    const field = screen.getByRole("textbox");
+    fireEvent.change(field, { target: { value: "Ayşe" } });
+    seen.mockClear();
+    rerender(page([FAILED]));
+    const block = screen.getByRole("alert").closest(".hd-wizard__problem");
+    expect(seen.mock.instances).toContain(block);
+    expect(document.activeElement).toBe(field);
+    expect((field as HTMLInputElement).value).toBe("Ayşe");
+    // Drawn again, and read again: it stays where the person is.
+    seen.mockClear();
+    rerender(page([{ ...FAILED }]));
+    rerender(page([COMING]));
+    expect(seen).not.toHaveBeenCalled();
+    rerender(page([FAILED]));
+    expect(seen).toHaveBeenCalled();
+  });
+
   test("should say the read-only reason first", async () => {
     renderPattern(page([COMING], true));
     expect(document.querySelector("[data-read-only]")).not.toBeNull();
@@ -124,6 +146,25 @@ describe("a wizard waits for what it reads (8.27)", () => {
     expect(reasonOf("İleri")).toBeNull();
     fireEvent.click(button("Yeniden dene"));
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  // Guard: known since the first step, it was under the fold again on the step it holds.
+  test("should bring it into sight again on the step it holds, not on the ones it does not", async () => {
+    const seen = vi.fn();
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(seen);
+    renderPattern(
+      wizard([step("Araç"), step("Ek hizmet"), step("Teslim")], {
+        reads: [FAILED],
+      })
+    );
+    seen.mockClear();
+    fireEvent.click(button("İleri"));
+    await settle();
+    expect(seen).not.toHaveBeenCalled();
+    fireEvent.click(button("İleri"));
+    await settle();
+    expect(reasonOf("Bitir")).toBe(FAILED.error);
+    expect(seen).toHaveBeenCalledTimes(1);
   });
 
   test("should not leave a step before its own reads are there, nor write without them", async () => {

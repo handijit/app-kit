@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 
+import { useAnsweredErrors } from "../forms/use-answered-fields";
 import { useProgramClient } from "../program-context";
 import { sayError } from "../say-error";
 import { useLoad } from "../use-load";
@@ -98,6 +99,7 @@ const useSettingsForm = <Form>({
             form: formOf(load.data),
           };
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  useAnsweredErrors(errors, setErrors);
   const [isSaving, setSaving] = useState(false);
   const save = async (): Promise<void> => {
     if (edit === null) return;

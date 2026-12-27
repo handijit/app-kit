@@ -211,7 +211,8 @@ type RecordTexts = {
     done: (create: string, update: string, skip?: string) => string;
     undo: string;
     undone: (count: string) => string;
-    undoSkipped: (count: string) => string;
+    /** 8.27.1: `reason` is the engine's own sentence; left out: the row changed since the import. */
+    undoSkipped: (count: string, reason?: string) => string;
     failed: string;
   };
   values: {
@@ -436,8 +437,10 @@ const RECORD_TEXTS: RecordTexts = {
         : `İçe aktarıldı: ${create} yeni, ${update} güncellenen kayıt; ${skip} satır atlandı`,
     undo: "Geri al",
     undone: (count) => `İçe aktarma geri alındı: ${count} kayıt`,
-    undoSkipped: (count) =>
-      `${count} kayıt sonradan değiştiği için geri alınmadı.`,
+    undoSkipped: (count, reason) =>
+      reason === undefined
+        ? `${count} kayıt sonradan değiştiği için geri alınmadı.`
+        : `${count} kayıt geri alınmadı: ${reason}`,
     failed: "İçe aktarılamadı",
   },
   values: {

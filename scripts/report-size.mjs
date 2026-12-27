@@ -43,7 +43,8 @@ const BUDGETS = {
   // 8.21: a list's "Sil", the company's VAT rate, the forms kept closed (41.46 kB measured).
   // 8.22: the rows that stay where their cell was written (42.60 kB measured).
   // 8.24: the documents handed out are counted (43.25 kB measured).
-  "build/program-react.mjs": 44_000,
+  // 8.27.1: a field answered is no longer refused; one per cent of room (44.52 kB measured).
+  "build/program-react.mjs": 45_000,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).

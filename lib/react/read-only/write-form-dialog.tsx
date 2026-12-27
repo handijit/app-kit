@@ -8,6 +8,7 @@ import { useReadOnly } from "./read-only-provider";
 import { useReadsLock } from "./reads";
 import type { FormRead } from "./reads";
 import { ReadsFailure } from "./reads-failure";
+import { useFailureInSight } from "./use-failure-in-sight";
 
 type WriteFormDialogProps = Omit<
   ComponentProps<typeof FormDialog>,
@@ -47,6 +48,7 @@ const WriteFormDialog = ({
 }: WriteFormDialogProps): ReactElement => {
   const readOnly = useReadOnly();
   const { failures, reason, retry } = useReadsLock(reads);
+  const failureRef = useFailureInSight(props.isOpen && failures.length > 0);
   const locked = readOnly !== null && isWrite ? readOnly.tooltip : reason;
   const marker = useRef<HTMLSpanElement>(null);
   const isTyped = useTyped(props.isOpen, marker);
@@ -61,7 +63,7 @@ const WriteFormDialog = ({
         : { isSubmitDisabled: true, submitDisabledReason: locked })}
     >
       {failures.length > 0 && (
-        <div {...{ [FORM_NOTE_ATTRIBUTE]: "" }}>
+        <div ref={failureRef} {...{ [FORM_NOTE_ATTRIBUTE]: "" }}>
           <ReadsFailure failures={failures} retry={retry} />
         </div>
       )}

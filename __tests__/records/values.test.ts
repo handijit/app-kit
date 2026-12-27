@@ -396,6 +396,9 @@ describe("RECORD_TEXTS", () => {
     );
     expect(L.importing.undone("2")).toBe("İçe aktarma geri alındı: 2 kayıt");
     expect(L.importing.undoSkipped("1")).toMatch(/^1 kayıt sonradan/);
+    expect(
+      L.importing.undoSkipped("3", "Okuması olan personel silinmez.")
+    ).toBe("3 kayıt geri alınmadı: Okuması olan personel silinmez.");
     expect(L.drafts.found("13.11.2026 14:05")).toContain("13.11.2026 14:05");
   });
 });

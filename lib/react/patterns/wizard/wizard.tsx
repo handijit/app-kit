@@ -26,6 +26,7 @@ import { useReadOnly } from "../../read-only/read-only-provider";
 import { useReadsLock } from "../../read-only/reads";
 import type { FormRead } from "../../read-only/reads";
 import { ReadsFailure } from "../../read-only/reads-failure";
+import { useFailureInSight } from "../../read-only/use-failure-in-sight";
 import { WriteButton } from "../../read-only/write-button";
 import { useFooterClearance } from "../../shell/footer-clearance";
 import { ShellBar, useInShell } from "../../shell/shell-bar";
@@ -233,6 +234,11 @@ const Wizard = ({
     isLast || step?.isWrite === true ? sofar : (step?.reads ?? []);
   const { reason } = useReadsLock(awaited);
   const { failures, retry } = useReadsLock(sofar);
+  // After the step's first field took the focus, which brings that field into sight.
+  const failureRef = useFailureInSight(
+    failures.length > 0,
+    reason !== null && failures.includes(reason) ? index : null
+  );
   // What the sentence named may be put right: it goes, and the next İleri checks again.
   const onAnswer = (): void => {
     if (problem !== null && !isBusy) setProblem(null);
@@ -406,7 +412,7 @@ const Wizard = ({
             <CardScope>{step?.render()}</CardScope>
           </div>
           {failures.length > 0 && (
-            <div className="hd-wizard__problem">
+            <div ref={failureRef} className="hd-wizard__problem">
               <ReadsFailure failures={failures} retry={retry} />
             </div>
           )}

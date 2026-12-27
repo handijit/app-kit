@@ -283,6 +283,7 @@ describe("WriteFormDialog follows what was entered (8.4.1)", () => {
   });
 
   test("should count a file main picked, which comes after the press", async () => {
+    let arrive: () => void = () => undefined;
     const Photo = (): ReactElement => {
       const [src, setSrc] = useState<string | null>(null);
       return (
@@ -290,7 +291,7 @@ describe("WriteFormDialog follows what was entered (8.4.1)", () => {
           <button
             type="button"
             onClick={() => {
-              setTimeout(() => setSrc("data:image/png;base64,AA=="), 20);
+              arrive = () => setSrc("data:image/png;base64,AA==");
             }}
           >
             Fotoğraf seç
@@ -302,7 +303,8 @@ describe("WriteFormDialog follows what was entered (8.4.1)", () => {
     render(dialog(<Photo />));
     await press("Fotoğraf seç");
     expect(hasUnsavedWork()).toBe(false);
-    await settle(40);
+    act(() => arrive());
+    await settle();
     expect(hasUnsavedWork()).toBe(true);
   });
 
