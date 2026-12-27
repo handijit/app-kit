@@ -32,7 +32,8 @@ const BUDGETS = {
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   // 8.20: a list's cells from the definition (42.06 kB measured).
-  "build/records.mjs": 43_500,
+  // 8.27: the import waits for its file and its counts (43.06 kB measured).
+  "build/records.mjs": 44_000,
   // 3.0: a program's frame and hooks, out of /react.
   // 7.1: WhatsAppDialog and its sentences (6.92 kB measured).
   // 7.2: the engine provider, printouts, messages, settings and the first start (17.34 kB measured).
@@ -50,7 +51,8 @@ const BUDGETS = {
   // 8.13: the payments two by two, over 8.12.2's month on a low window (12.95 kB measured).
   // 8.21: the new record's one screen, the stages beside the actions (13.63 kB measured).
   // 8.23.2: a debt's late part on its own line, a list's button at its card's heading (13.88 kB measured).
-  "build/styles.css": 14_100,
+  // 8.27: one per cent of room again (13.98 kB measured).
+  "build/styles.css": 14_200,
   // 8.6: the import's table and the rows editor's own scroll (1.40 kB measured).
   "build/records.css": 1_550,
 };

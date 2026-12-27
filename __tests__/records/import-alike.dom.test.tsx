@@ -258,4 +258,67 @@ describe("ImportWizard: rows the program already has", () => {
     expect(screen.getByText(`${W.failed}: Dosya okunamadı.`)).toBeTruthy();
     expect(lines()[0]).toContain("Eklenecek");
   });
+
+  // Guard: "Aktar" pressed while the counts were on their way wrote the rows as they were before.
+  test("should write nothing until the counts of the last choice are there", async () => {
+    let arrive: (counts: RecordImportReport) => void = () => undefined;
+    const calls = await openPreview(
+      report({ createCount: 4, updateCount: 2 }, ALIKE),
+      report({ skipCount: 2 })
+    );
+    calls.importPreview.mockReturnValueOnce(
+      new Promise<RecordImportReport>((resolve) => {
+        arrive = resolve;
+      })
+    );
+    mark(1);
+    fireEvent.click(screen.getByRole("button", { name: W.give.update }));
+    const commit = screen.getByRole("button", { name: W.commit });
+    expect(commit.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(commit);
+    fireEvent.keyDown(commit, { key: "Enter", ctrlKey: true });
+    await flush();
+    expect(calls.importCommit).not.toHaveBeenCalled();
+    arrive(report({ updateCount: 3, skipCount: 1 }));
+    await flush();
+    await press(W.commit);
+    expect(calls.importCommit).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        choices: expect.arrayContaining([
+          expect.objectContaining({ row: 2, action: "update" }),
+        ]) as unknown,
+      })
+    );
+  });
+
+  // Guard: İleri went on with the last file while the next one was still being read.
+  test("should wait for the file that is being read, and read one at a time", async () => {
+    const { client } = createProducts();
+    const files: ((file: null) => void)[] = [];
+    const pickImport = vi.fn(
+      () => new Promise<null>((resolve) => files.push(resolve))
+    );
+    render(
+      <Ui>
+        <ImportWizard
+          definition={PRODUCT}
+          terms={terms}
+          client={client}
+          pickImport={pickImport}
+          onDone={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      </Ui>
+    );
+    const next = screen.getByRole("button", { name: "İleri" });
+    await press(W.pick);
+    await press(W.pick);
+    expect(pickImport).toHaveBeenCalledTimes(1);
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    files[0]?.(null);
+    await flush();
+    expect(next.getAttribute("aria-disabled")).toBeNull();
+    await press("İleri");
+    expect(screen.getByText(W.noFile)).toBeTruthy();
+  });
 });

@@ -36,5 +36,5 @@ const useReadsLock = (reads: readonly FormRead[] = []): ReadsLock => {
   };
 };
 
-export type { FormRead };
+export type { FormRead, ReadsLock };
 export { useReadsLock };

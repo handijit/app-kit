@@ -1,13 +1,13 @@
-import { Alert, Button, FormDialog, UISize, UIVariant } from "@handijitcom/ui";
+import { FormDialog } from "@handijitcom/ui";
 import { useRef } from "react";
 import type { ComponentProps, ReactElement } from "react";
 
-import { useAppKit } from "../provider/app-kit-provider";
 import { FORM_NOTE_ATTRIBUTE, useTyped } from "../unsaved-work/use-typed";
 import { useUnsavedWork } from "../unsaved-work/unsaved-work";
 import { useReadOnly } from "./read-only-provider";
 import { useReadsLock } from "./reads";
 import type { FormRead } from "./reads";
+import { ReadsFailure } from "./reads-failure";
 
 type WriteFormDialogProps = Omit<
   ComponentProps<typeof FormDialog>,
@@ -46,7 +46,6 @@ const WriteFormDialog = ({
   ...props
 }: WriteFormDialogProps): ReactElement => {
   const readOnly = useReadOnly();
-  const { retry: retryLabel } = useAppKit().labels.states;
   const { failures, reason, retry } = useReadsLock(reads);
   const locked = readOnly !== null && isWrite ? readOnly.tooltip : reason;
   const marker = useRef<HTMLSpanElement>(null);
@@ -63,22 +62,7 @@ const WriteFormDialog = ({
     >
       {failures.length > 0 && (
         <div {...{ [FORM_NOTE_ATTRIBUTE]: "" }}>
-          <Alert
-            tone="danger"
-            variant="inline"
-            action={
-              <Button
-                type="button"
-                variant={UIVariant.SECONDARY}
-                size={UISize.SMALL}
-                onClick={retry}
-              >
-                {retryLabel}
-              </Button>
-            }
-          >
-            {failures.join(" ")}
-          </Alert>
+          <ReadsFailure failures={failures} retry={retry} />
         </div>
       )}
       {children}

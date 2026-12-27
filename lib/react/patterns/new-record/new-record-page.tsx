@@ -14,6 +14,7 @@ type NewRecordPageProps = Pick<
   | "isWrite"
   | "onCancel"
   | "onRetry"
+  | "reads"
   | "testId"
   | "title"
 > & {

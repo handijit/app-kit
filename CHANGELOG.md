@@ -4,6 +4,27 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.27.0] - 2026-12-27
+
+### Added
+
+- `reads` of `NewRecordPage` and `Wizard`, as `WriteFormDialog` takes it: nothing is written until every read has
+  arrived, by the button, Enter or Ctrl/Cmd+Enter, the button says "Bilgiler okunuyor.", and a failed read closes it
+  with its own sentence, drawn with "Yeniden dene". The read-only reason comes first.
+- In a `Wizard` it holds what writes: the finish and an `isWrite` step's İleri. The other steps are walked meanwhile, so
+  nobody waits on a finished step for a later one's read. A step drawn or validated from a read names it in its own
+  `reads` (`WizardStep.reads`): its İleri waits for it, and so does the finish.
+
+### Fixed
+
+- `ImportWizard`: "Aktar" pressed while the counts of a changed row were on their way wrote the rows as they were
+  before the change; it waits for them. İleri waits for a file that is being read, and "Dosya seç" reads one at a time.
+
+### Upgrading
+
+- Give a `NewRecordPage` and a `Wizard` the `useLoad`s of their component: `reads={[classes, cars]}`
+  (`@handijitcom/config` 1.10 finds the ones left out).
+
 ## [8.26.0] - 2026-12-27
 
 ### Added

@@ -23,6 +23,9 @@ import { useShortcuts } from "../../keymap/use-shortcuts";
 import { hasOpenDialog } from "../../platform/has-open-dialog";
 import { useOnScreen } from "../../platform/use-on-screen";
 import { useReadOnly } from "../../read-only/read-only-provider";
+import { useReadsLock } from "../../read-only/reads";
+import type { FormRead } from "../../read-only/reads";
+import { ReadsFailure } from "../../read-only/reads-failure";
 import { WriteButton } from "../../read-only/write-button";
 import { useFooterClearance } from "../../shell/footer-clearance";
 import { ShellBar, useInShell } from "../../shell/shell-bar";
@@ -54,6 +57,11 @@ type WizardStep = {
    * with the reason while the program is read-only, as the finish is.
    */
   isWrite?: boolean;
+  /**
+   * 8.27: what this step is drawn or checked from (the free rooms of the days chosen before): the
+   * step is not left forward until it has arrived, and neither is anything after it written.
+   */
+  reads?: readonly FormRead[];
 };
 
 type WizardProps = {
@@ -84,6 +92,13 @@ type WizardProps = {
    * finish is greyed with the reason while the program is read-only. Default true.
    */
   isWrite?: boolean;
+  /**
+   * 8.27: what the finish writes from (`useLoad`'s answers), as `WriteFormDialog`'s: until every
+   * one has arrived nothing is written, by the button, Enter or ⌘↵; the button says why and one that
+   * failed stands above the foot with a way to read it again. The steps are walked meanwhile: a read
+   * a step itself needs is that step's `reads`.
+   */
+  reads?: readonly FormRead[];
   /** 8.21: what the last step's foot says in the middle (a total). */
   footerNote?: ReactNode;
   testId?: string;
@@ -150,6 +165,7 @@ const Wizard = ({
   onRetry,
   isDirty = false,
   isWrite = true,
+  reads = [],
   footerNote,
   testId,
 }: WizardProps): ReactElement => {
@@ -206,12 +222,23 @@ const Wizard = ({
   // The steps can be walked and read while the program is read-only; the finish writes, and a step that says so.
   const isWriting = isLast ? isWrite : step?.isWrite === true;
   const isLocked = readOnly && isWriting;
+  // What is written stands on every step so far; a step only read through waits for its own reads.
+  const sofar = [
+    ...new Set([
+      ...reads,
+      ...steps.slice(0, index + 1).flatMap((each) => each.reads ?? []),
+    ]),
+  ];
+  const awaited =
+    isLast || step?.isWrite === true ? sofar : (step?.reads ?? []);
+  const { reason } = useReadsLock(awaited);
+  const { failures, retry } = useReadsLock(sofar);
   // What the sentence named may be put right: it goes, and the next İleri checks again.
   const onAnswer = (): void => {
     if (problem !== null && !isBusy) setProblem(null);
   };
   const forward = (): void => {
-    if (step === undefined || isBusy || isLocked) return;
+    if (step === undefined || isBusy || isLocked || reason !== null) return;
     setBusy(true);
     setProblem(null);
     void Promise.resolve()
@@ -378,6 +405,11 @@ const Wizard = ({
           >
             <CardScope>{step?.render()}</CardScope>
           </div>
+          {failures.length > 0 && (
+            <div className="hd-wizard__problem">
+              <ReadsFailure failures={failures} retry={retry} />
+            </div>
+          )}
           {problem !== null && (
             <div ref={problemRef} className="hd-wizard__problem">
               <Alert tone="danger">{problem}</Alert>
@@ -414,6 +446,7 @@ const Wizard = ({
               variant={UIVariant.PRIMARY}
               size={UISize.MEDIUM}
               isWrite={isWriting}
+              reads={awaited}
               isLoading={isBusy}
               onClick={forward}
             >

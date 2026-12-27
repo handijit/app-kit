@@ -1,6 +1,6 @@
 import { failureText } from "@handijitcom/app-kit";
 import { Page, useInShell, Wizard } from "@handijitcom/app-kit/react";
-import type { WizardStep } from "@handijitcom/app-kit/react";
+import type { FormRead, WizardStep } from "@handijitcom/app-kit/react";
 import { suggestMapping } from "@handijitcom/data";
 import type { ImportField } from "@handijitcom/data";
 import { recordImportFields } from "@handijitcom/engine-kit";
@@ -203,6 +203,7 @@ const ImportSteps = ({
     new Map()
   );
   const [isCounting, setCounting] = useState(false);
+  const [isPicking, setPicking] = useState(false);
   const [step, setStep] = useState({ record: definition.id, index: 0 });
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -216,7 +217,9 @@ const ImportSteps = ({
   };
 
   const pick = (): void => {
+    if (isPicking) return;
     setProblem(null);
+    setPicking(true);
     pickImport()
       .then((picked) => {
         if (picked === null) return;
@@ -225,9 +228,15 @@ const ImportSteps = ({
       })
       .catch((cause: unknown) => {
         setProblem(failureText(words.failed, cause));
-      });
+      })
+      .finally(() => setPicking(false));
   };
 
+  /** The step waits: what is on the screen is the last file's, or the last choice's counts. */
+  const waits = (
+    isLoading: boolean,
+    reload: () => void
+  ): readonly FormRead[] => [{ isLoading, error: null, reload }];
   const sheets = book?.sheets ?? [];
 
   const request = (
@@ -345,6 +354,7 @@ const ImportSteps = ({
           {problem !== null && <Alert tone="danger">{problem}</Alert>}
         </div>
       ),
+      reads: waits(isPicking, pick),
       validate: () => (file === null ? words.noFile : null),
     },
     {
@@ -461,6 +471,7 @@ const ImportSteps = ({
           </div>
         );
       },
+      reads: waits(isCounting, change.bind(null, actions)),
       validate: () => {
         const { errorCount } = preview as RecordImportReport;
         return errorCount > 0 ? words.hasErrors(count(errorCount)) : null;
