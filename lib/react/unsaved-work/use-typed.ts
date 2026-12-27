@@ -8,6 +8,8 @@ const HOLDERS =
 /** A press on one of these answers at once, or only opens what is chosen from. */
 const CHOICES =
   "input, label, select, textarea, [role], [aria-haspopup], [aria-expanded], [aria-pressed]";
+/** On what a form draws about itself: pressing in it answers nothing. */
+const FORM_NOTE_ATTRIBUTE = "data-form-note";
 /** Keys that move or give up; every other one may answer. */
 const MOVES = new Set(["Alt", "Control", "Escape", "Meta", "Shift", "Tab"]);
 
@@ -93,12 +95,13 @@ const useTyped = (
         isAwaited = true;
       timer ??= setTimeout(settle, 0);
     };
-    /** The dialog's own Vazgeç, ✕ and save answer nothing. */
+    /** The dialog's own Vazgeç, ✕ and save answer nothing, nor does reading again. */
     const isOwnFrame = (target: Element): boolean =>
-      host !== null &&
-      !form.contains(target) &&
-      target.closest("dialog") === host &&
-      target.closest("header, footer") !== null;
+      target.closest(`[${FORM_NOTE_ATTRIBUTE}]`) !== null ||
+      (host !== null &&
+        !form.contains(target) &&
+        target.closest("dialog") === host &&
+        target.closest("header, footer") !== null);
 
     const onBefore = (): void => {
       if (!isAnswered) before = read(form, host);
@@ -189,4 +192,4 @@ const useTyped = (
   return isTyped;
 };
 
-export { useTyped };
+export { FORM_NOTE_ATTRIBUTE, useTyped };

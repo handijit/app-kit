@@ -100,6 +100,8 @@ type FeatureLabels = {
   /** Every pattern's four states. */
   states: {
     loading: string;
+    /** 8.26: why a form does not save yet: what it reads is on its way. */
+    reading: string;
     failed: string;
     retry: string;
     empty: string;
@@ -317,6 +319,7 @@ const DEFAULT_FEATURE_LABELS: FeatureLabels = {
   },
   states: {
     loading: "Yükleniyor",
+    reading: "Bilgiler okunuyor.",
     failed: "Yüklenemedi; kayıtlarınız yerinde. Yeniden deneyin.",
     retry: "Yeniden dene",
     empty: "Kayıt yok",

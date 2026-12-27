@@ -4,6 +4,23 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.26.0] - 2026-12-27
+
+### Added
+
+- `reads` of `WriteFormDialog` and `WriteButton`: what the form reads, `useLoad`'s answers as they are (`FormRead`). `useLoad`
+  keeps the last value on the screen while the next is on its way, and a form saved in between wrote the last one's.
+  Until every read has arrived the save is closed, to Enter and Ctrl/Cmd+Enter too, and says "Bilgiler okunuyor."; a
+  read that failed closes it with its own sentence, which the dialog draws with "Yeniden dene". The read-only reason
+  comes first. `isWrite={false}` does not lift it.
+- The label `states.reading`.
+
+### Upgrading
+
+- Give every `useLoad` of a component that draws a `WriteFormDialog`: `reads={[plan, accounts]}`
+  (`@handijitcom/config` 1.9 `handijit/form-waits-for-its-reads` finds the ones left out). It closes the save only: a
+  field already filled from the last choice is the form's own to fill again.
+
 ## [8.25.2] - 2026-12-26
 
 ### Fixed

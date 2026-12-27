@@ -4,6 +4,8 @@ import type { ComponentProps, MouseEvent, ReactElement, Ref } from "react";
 import { NEW_RECORD_ATTRIBUTE } from "../keymap/new-record";
 import { useWorking } from "../working/use-working";
 import { useReadOnly } from "./read-only-provider";
+import { useReadsLock } from "./reads";
+import type { FormRead } from "./reads";
 
 type WriteButtonProps = Omit<ComponentProps<typeof Button>, "onClick"> & {
   /**
@@ -20,6 +22,11 @@ type WriteButtonProps = Omit<ComponentProps<typeof Button>, "onClick"> & {
   isWrite?: boolean;
   /** 8.19: the screen's "Yeni …" button: Ctrl+N presses it (`ProgramFrame newRecordKey`). */
   isNew?: boolean;
+  /**
+   * 8.26: what the button writes from (`useLoad`'s answers): until every one has arrived it is
+   * closed and says why, a failed one in its own words; the page draws that one's retry.
+   */
+  reads?: readonly FormRead[];
 };
 
 /**
@@ -34,6 +41,7 @@ const WriteButton = ({
   isNew = false,
   isLoading,
   onClick,
+  reads,
   ...given
 }: WriteButtonProps): ReactElement => {
   const { isWorking, start } = useWorking();
@@ -49,8 +57,26 @@ const WriteButton = ({
         }),
   };
   const readOnly = useReadOnly();
+  const { reason } = useReadsLock(reads);
   if (readOnly === null || !isWrite)
-    return <Button type="button" ref={ref} disabled={disabled} {...props} />;
+    return (
+      <>
+        <Button
+          type="button"
+          ref={ref}
+          disabled={disabled}
+          {...props}
+          {...(reason === null
+            ? {}
+            : { disabled: true, disabledReason: reason })}
+        />
+        {/* A button with a reason sends no form, and a form of one field without a submit button
+            is sent by Enter: a closed one keeps Enter from it. */}
+        {reason !== null && given.type === "submit" && (
+          <button type="submit" form={given.form} disabled hidden />
+        )}
+      </>
+    );
   return (
     <Tooltip content={readOnly.tooltip}>
       {/* A disabled button takes no pointer: the wrapper receives the hover for the tooltip. */}

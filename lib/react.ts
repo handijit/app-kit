@@ -265,6 +265,7 @@ export {
   ReadOnlyProvider,
   useReadOnly,
 } from "./react/read-only/read-only-provider";
+export type { FormRead } from "./react/read-only/reads";
 export type { WriteButtonProps } from "./react/read-only/write-button";
 export { pressNewRecord } from "./react/keymap/new-record";
 export { WriteButton } from "./react/read-only/write-button";
