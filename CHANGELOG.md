@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.32.0] - 2026-12-28
+
 ### Added
 
 - `outputFileName({ of?, document, detail? }, extension?)`: one name for every file a program gives,
