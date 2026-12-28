@@ -75,8 +75,13 @@ const type = (value: string): void => {
 const press = (name: string): void => {
   fireEvent.click(screen.getByRole("button", { name }));
 };
+/** The question is there once its dialog is open: its words are drawn a step earlier. */
+const asked = async (): Promise<void> => {
+  await screen.findByRole("button", { name: "Düzelt" });
+  expect(screen.getByText(SENTENCE)).toBeTruthy();
+};
 const answer = async (name: string): Promise<void> => {
-  await screen.findByText(SENTENCE);
+  await asked();
   press(name);
 };
 
@@ -181,7 +186,7 @@ describe("the way back to what may be a slip", () => {
     show("amount");
     act(() => box("Not").focus());
     press("Tahsil et");
-    await screen.findByText(SENTENCE);
+    await asked();
     const main = screen.getByRole("button", { name: "Düzelt" });
     expect(document.activeElement).toBe(main);
     expect(main.className).toMatch(/primary/);
@@ -195,7 +200,7 @@ describe("the way back to what may be a slip", () => {
   test("Escape is 'Düzelt' too", async () => {
     show("amount");
     press("Tahsil et");
-    await screen.findByText(SENTENCE);
+    await asked();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     fireEvent(
       screen.getByRole("dialog"),
@@ -245,7 +250,7 @@ describe("a record's page form", () => {
     );
     type("Çay");
     press("Kaydet");
-    await screen.findByText(SENTENCE);
+    await asked();
     expect(await violationsInBothThemes()).toEqual([]);
     press("Düzelt");
     await waitFor(() => expect(screen.queryByText(SENTENCE)).toBeNull());
@@ -326,7 +331,7 @@ describe("a question whose form is gone, and one without a provider", () => {
     );
     const { rerender } = render(view(true));
     press("Sor");
-    await screen.findByText(SENTENCE);
+    await asked();
     rerender(view(false));
     await waitFor(() => expect(said).toHaveBeenCalledWith(null));
     expect(screen.queryByText(SENTENCE)).toBeNull();
