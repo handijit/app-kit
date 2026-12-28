@@ -30,8 +30,8 @@ const BUDGETS = {
   // 8.25.2: statement, list menu and grid rows at work until their answer (89.71 kB measured).
   // 8.26: a form waits for what it reads (90.19 kB measured).
   // 8.33: every column of a table, the first one in place (102.78 kB measured).
-  // 8.34: the open tabs and what is left in them (109.57 kB measured).
-  "build/react.mjs": 110_700,
+  // 8.34: the open tabs and what is left in them (110.46 kB measured).
+  "build/react.mjs": 111_550,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   // 8.20: a list's cells from the definition (42.06 kB measured).
@@ -49,8 +49,8 @@ const BUDGETS = {
   // 8.24: the documents handed out are counted (43.25 kB measured).
   // 8.27.1: a field answered is no longer refused; one per cent of room (44.52 kB measured).
   // 8.32: the bank accounts and the theme in Ayarlar (48.15 kB measured).
-  // 8.34: the figures under every screen (49.67 kB measured).
-  "build/program-react.mjs": 50_200,
+  // 8.34: the figures under every screen (50.17 kB measured).
+  "build/program-react.mjs": 50_680,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).
