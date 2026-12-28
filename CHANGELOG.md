@@ -6,6 +6,23 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.30.0] - 2026-12-28
+
+### Added
+
+- `useUnreadableCheck()`: a page's own form asks it before it saves; a number field whose text is no number takes the
+  focus and the hook gives the sentence to show.
+- `ScreenErrorBoundary` `resetKey`: another screen after an error is drawn afresh.
+
+### Changed
+
+- A program's error on a screen no longer leaves the window blank: `ProgramFrame` draws every screen, a further window's
+  too, inside `ScreenErrorBoundary`. The menu stays, another screen opens, and the error goes to the log.
+- A record form, a wizard, a new record page and a settings section do not save while a number field holds a text that is
+  no number ("12,5,5"): it used to be saved as empty.
+- `parsePrice` and a record's money field read "1,500" as 1.500, as an amount does.
+- `@handijitcom/ui` ^4.29.0.
+
 ## [8.29.0] - 2026-12-28
 
 ### Changed

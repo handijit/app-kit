@@ -18,6 +18,7 @@ import type {
 
 import { Check2 } from "react-bootstrap-icons";
 
+import { useUnreadableCheck } from "../../fields/use-unreadable-check";
 import { CardScope } from "../../layout/content-card";
 import { useShortcuts } from "../../keymap/use-shortcuts";
 import { hasOpenDialog } from "../../platform/has-open-dialog";
@@ -179,6 +180,7 @@ const Wizard = ({
   const [refusals, setRefusals] = useState(0);
   const [isBusy, setBusy] = useState(false);
   const isOnScreen = useOnScreen();
+  const unreadableIn = useUnreadableCheck();
   const [isAsking, setAsking] = useState(false);
   // Asked only inside a provider, which has `proceed` and `stay`.
   const guard = useOptionalLeaveGuard(isDirty) as LeaveGuard &
@@ -245,6 +247,11 @@ const Wizard = ({
   };
   const forward = (): void => {
     if (step === undefined || isBusy || isLocked || reason !== null) return;
+    const unreadable = unreadableIn(bodyRef.current);
+    if (unreadable !== null) {
+      setProblem(unreadable);
+      return;
+    }
     setBusy(true);
     setProblem(null);
     void Promise.resolve()

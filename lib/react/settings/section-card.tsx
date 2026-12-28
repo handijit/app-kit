@@ -1,12 +1,14 @@
 import {
   focusFirstInvalid,
   isMainActionKey,
+  toast,
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import { useUnreadableCheck } from "../fields/use-unreadable-check";
 import { CardScope } from "../layout/content-card";
 import { hasOpenDialog } from "../platform/has-open-dialog";
 import { useAppKit } from "../provider/app-kit-provider";
@@ -62,8 +64,16 @@ const SectionCard = ({
   const isLocked = useReadOnly() !== null && isWrite;
   const [tools, setTools] = useState<HTMLElement | null>(null);
   const footerRef = useFooterClearance<HTMLElement>();
+  const cardRef = useRef<HTMLElement>(null);
+  const unreadableIn = useUnreadableCheck();
+  const save = async (): Promise<void> => {
+    const unreadable = unreadableIn(cardRef.current);
+    if (unreadable === null) await onSave?.();
+    else toast.error(unreadable);
+  };
   return (
     <section
+      ref={cardRef}
       id={cardId}
       className="hd-settings-page__card"
       // 6.0 (TASARIM §5): Enter in a one-line field (⌘↵ anywhere) is the section's Kaydet.
@@ -79,7 +89,7 @@ const SectionCard = ({
           return;
         event.preventDefault();
         const card = event.currentTarget;
-        void Promise.resolve(onSave()).finally(() => {
+        void save().finally(() => {
           setTimeout(() => focusFirstInvalid(card), 0);
         });
       }}
@@ -111,7 +121,7 @@ const SectionCard = ({
             isLoading={isSaving}
             disabled={!isDirty}
             disabledReason={nothingToSave}
-            onClick={() => onSave()}
+            onClick={() => save()}
           >
             {labels.templates.settings.save}
           </WriteButton>

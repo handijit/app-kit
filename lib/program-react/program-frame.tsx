@@ -8,7 +8,7 @@ import type {
   ProgramClient,
   RouteLike,
 } from "@handijitcom/app-kit";
-import { syncTheme, updateClient } from "@handijitcom/electron/renderer";
+import { log, syncTheme, updateClient } from "@handijitcom/electron/renderer";
 import type { UpdateClient } from "@handijitcom/electron/renderer";
 import { UpdateBanner, UpdateGate } from "@handijitcom/electron/update-ui";
 import { ProgramLogo } from "@handijitcom/program-identity/react";
@@ -20,14 +20,7 @@ import {
   useLicense,
 } from "@handijitcom/license/react";
 import { toast, ToastHub } from "@handijitcom/ui";
-import {
-  Fragment,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import {
@@ -42,6 +35,7 @@ import {
   pressNewRecord,
   programShortcutConflicts,
   ReadOnlyProvider,
+  ScreenErrorBoundary,
   UnsavedWorkGuard,
   useAppKit,
   useHasUnsavedWork,
@@ -356,7 +350,13 @@ const Inner = <Route extends RouteLike>({
         }
       >
         <OwnSettingsSectionsContext.Provider value={OWN_SETTINGS}>
-          <Fragment key={screen}>{children(navigation.route)}</Fragment>
+          <ScreenErrorBoundary
+            key={screen}
+            resetKey={navigation.route}
+            onError={logScreenError}
+          >
+            <Screen route={navigation.route} draw={children} />
+          </ScreenErrorBoundary>
         </OwnSettingsSectionsContext.Provider>
       </AppShell>
       <GuidedTourRunner<Route>
@@ -415,6 +415,23 @@ const windowRouteOf = <Route extends RouteLike>(
   return windows[path] as Route;
 };
 
+/** A screen that could not be drawn goes to the main log, with where it broke. */
+const logScreenError = (error: Error, componentStack: string): void => {
+  log.error(`Screen error: ${error.message}`, {
+    stack: error.stack,
+    componentStack,
+  });
+};
+
+/** Runs the program's `children` inside the boundary: an error thrown by the call itself is caught too. */
+const Screen = <Route extends RouteLike>({
+  route,
+  draw,
+}: {
+  route: Route;
+  draw: (route: Route) => ReactNode;
+}): ReactNode => draw(route);
+
 /** A further window's screen (8.14): read-only with the license, as the program's own is. */
 const WindowScreen = <Route extends RouteLike>({
   isWriteRoute,
@@ -432,7 +449,11 @@ const WindowScreen = <Route extends RouteLike>({
       <main className="hd-program-window">
         <LicenseBanner />
         <WindowBack />
-        <div className="hd-app-shell__content">{children(route)}</div>
+        <div className="hd-app-shell__content">
+          <ScreenErrorBoundary resetKey={route} onError={logScreenError}>
+            <Screen route={route} draw={children} />
+          </ScreenErrorBoundary>
+        </div>
       </main>
       <ToastHub placement="bottom-end" />
     </ReadOnlyProvider>

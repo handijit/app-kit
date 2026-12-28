@@ -13,14 +13,17 @@ type ScreenErrorBoundaryProps = {
   onError?: (error: Error, componentStack: string) => void;
   /** The button's work. Default: reload the window. */
   onReload?: () => void;
+  /** What is on screen (the route): another one after an error draws the screen again. */
+  resetKey?: unknown;
 };
 
 type State = { hasFailed: boolean };
 
 /**
  * What a render error leaves behind instead of a blank window: "Bir şeyler ters gitti" and a
- * button that reloads. Key it by the screen's identity, so the next screen starts clean. React
- * offers error boundaries only as classes.
+ * button that reloads. `resetKey` is the screen's identity: the menu opens the next one clean.
+ * `ProgramFrame` draws it around every screen of a program. React offers error boundaries only as
+ * classes.
  */
 class ScreenErrorBoundary extends Component<ScreenErrorBoundaryProps, State> {
   static override contextType = AppKitContext;
@@ -34,6 +37,11 @@ class ScreenErrorBoundary extends Component<ScreenErrorBoundaryProps, State> {
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
     this.props.onError?.(error, info.componentStack ?? "");
+  }
+
+  override componentDidUpdate(before: ScreenErrorBoundaryProps): void {
+    if (this.state.hasFailed && before.resetKey !== this.props.resetKey)
+      this.setState({ hasFailed: false });
   }
 
   override render(): ReactNode {

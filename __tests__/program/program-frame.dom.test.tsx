@@ -18,9 +18,11 @@ const mocks = vi.hoisted(() => ({
     getState: vi.fn(() => ({ status: "waiting" })),
   },
   answer: vi.fn(),
+  logError: vi.fn(),
   state: { value: { status: "expired" } as unknown },
 }));
 vi.mock("@handijitcom/electron/renderer", () => ({
+  log: { error: mocks.logError },
   syncTheme: mocks.syncTheme,
   updateClient: mocks.updateClient,
 }));
@@ -129,6 +131,33 @@ const items = [
 ] as const;
 
 describe("ProgramFrame", () => {
+  test("should say what happened when a screen breaks, log it, and open the next one", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(
+      <ProgramFrame<Route>
+        name="Han Dijit Referans"
+        glyph="bookmarked-page"
+        bridge={bridge()}
+        initial={{ view: "today" }}
+        items={items}
+      >
+        {(route) => {
+          if (route.view === "today") throw new Error("bozuk kayıt");
+          return <p data-testid="screen">{route.view}</p>;
+        }}
+      </ProgramFrame>
+    );
+    expect(await screen.findByText("Bir şeyler ters gitti")).toBeTruthy();
+    expect(mocks.logError).toHaveBeenCalledWith(
+      "Screen error: bozuk kayıt",
+      expect.objectContaining({ componentStack: expect.any(String) })
+    );
+    fireEvent.click(screen.getAllByText("Siparişler")[0] as HTMLElement);
+    expect((await screen.findByTestId("screen")).textContent).toBe("orders");
+    expect(screen.queryByText("Bir şeyler ters gitti")).toBeNull();
+    vi.restoreAllMocks();
+  });
+
   test("should draw the program's frame and the current screen, and follow the theme", async () => {
     const desktop = bridge();
     render(

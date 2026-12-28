@@ -122,6 +122,8 @@ describe("RecordField", () => {
     );
     expect(control().value).toBe("125,50");
     expect(screen.queryByText("%")).toBeNull();
+    fireEvent.change(control(), { target: { value: "1,500" } });
+    expect(value()).toBe(150_000);
     view.unmount();
     view = render(
       <Harness

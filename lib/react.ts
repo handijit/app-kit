@@ -117,6 +117,7 @@ export type {
 export { DuplicateNotice } from "./react/duplicates/duplicate-notice";
 export type { ReferenceProps } from "./react/fields/reference";
 export { Reference } from "./react/fields/reference";
+export { useUnreadableCheck } from "./react/fields/use-unreadable-check";
 export type { WholeNumberInputProps } from "./react/fields/whole-number-input";
 export { WholeNumberInput } from "./react/fields/whole-number-input";
 export type { SignatureFieldProps } from "./react/signature/signature-field";

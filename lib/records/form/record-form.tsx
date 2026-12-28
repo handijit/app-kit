@@ -2,6 +2,7 @@ import { failureText } from "@handijitcom/app-kit";
 import {
   Comparison,
   useShortcuts,
+  useUnreadableCheck,
   useUnsavedWork,
   WriteButton,
 } from "@handijitcom/app-kit/react";
@@ -135,6 +136,7 @@ const RecordForm = ({
   const [isSaving, setSaving] = useState(false);
   const [conflict, setConflict] = useState<RecordRow | null>(null);
   const rootRef = useRef<HTMLFormElement>(null);
+  const unreadableIn = useUnreadableCheck();
   const isDirty = !locked && !sameValues(values, base.values);
 
   // A newer version of the same record (saved here or elsewhere) replaces an untouched form.
@@ -222,6 +224,11 @@ const RecordForm = ({
     saving = values
   ): void => {
     if (locked || isSaving) return;
+    const unreadable = unreadableIn(rootRef.current);
+    if (unreadable !== null) {
+      setFormProblem(unreadable);
+      return;
+    }
     const found = check(saving);
     if (Object.keys(found.fields).length > 0 || found.form.length > 0) {
       setProblems(found.fields);

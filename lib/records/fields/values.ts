@@ -307,6 +307,13 @@ const isMoney = (scale: NumberScale): boolean =>
   scale === "kurus" || scale === "price4";
 
 /**
+ * Whether a comma before exactly three digits groups thousands in the field ("1,500" is 1.500): an
+ * amount in a currency of two minor digits. Gold's milligram keeps it as the decimal mark.
+ */
+const groupsByComma = (field: NumberField): boolean =>
+  isMoney(field.scale) && minorUnitOf(currencyOf(field)) === 2;
+
+/**
  * A number at its scale as a person reads it: an amount or a unit price as money ("1.234,56 TL",
  * "12,3456 TL", the engine's one form), "%12,5", "12,5"; null for a plain integer. `currency` is
  * the amount's (default TRY); a quantity with one is an amount too ("48,5 g has").
@@ -622,6 +629,7 @@ const valuesToSave = (
 
 export type { FormValues, RowsCellProblem, RowsField, RowsRow };
 export {
+  groupsByComma,
   digitsOf,
   displayValue,
   emptyRow,

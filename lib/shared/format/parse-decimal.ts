@@ -67,6 +67,9 @@ const ZERO_GROUP = /(?:^|[^\d.,])0\d*\./;
 /** An amount whose commas group thousands, on its own or beside its sign: "1,500", "1,500 TL". */
 const COMMA_THOUSANDS = /(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?![\d.,])/;
 
+const withoutCommaGroups = (input: string): string =>
+  input.replace(COMMA_THOUSANDS, (group) => group.replace(/,/g, ""));
+
 /**
  * "1.234,56" → 123456 (`Kurus`) at `currency`'s minor digits. A lira amount with its sign or
  * "TL" ("₺3.490,50", "3.490,50 TL") is read by tr's `parseLira`; the digits alone keep the data
@@ -75,19 +78,19 @@ const COMMA_THOUSANDS = /(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?![\d.,])/;
  */
 const parseKurus = (input: string, currency = "TRY"): Kurus | null => {
   const digits = minorUnitOf(currency);
-  const amount =
-    digits === 2
-      ? input.replace(COMMA_THOUSANDS, (group) => group.replace(/,/g, ""))
-      : input;
+  const amount = digits === 2 ? withoutCommaGroups(input) : input;
   const plain = parseDecimal(amount, digits);
   if (plain !== null || currency !== "TRY" || ZERO_GROUP.test(amount))
     return toKurus(plain);
   return toKurus(parseLira(amount) ?? null);
 };
 
-/** "12,3456" → 123456 (`Price4`); invalid → null. */
+/**
+ * "12,3456" → 123456 (`Price4`); invalid → null. A comma before exactly three digits groups
+ * thousands, as in an amount: "1,500" is 1.500. "0,125" stays an eighth.
+ */
 const parsePrice = (input: string): Price4 | null =>
-  toPrice4(parseDecimal(input, SCALE.price4));
+  toPrice4(parseDecimal(withoutCommaGroups(input), SCALE.price4));
 
 /** "34,123456" → 34123456 (`Rate6`); invalid → null. */
 const parseRate = (input: string): Rate6 | null =>

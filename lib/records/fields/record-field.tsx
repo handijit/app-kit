@@ -25,6 +25,7 @@ import {
   displayValue,
   fromLocalInput,
   fromWallInput,
+  groupsByComma,
   isMoney,
   isPercent,
   rowsProblems,
@@ -216,6 +217,7 @@ const controlOf = (
           minFractionDigits={
             isMoney(field.scale) ? Math.min(2, digitsOf(field)) : 0
           }
+          isCommaGrouping={groupsByComma(field)}
           min={field.min ?? 0}
           max={field.max}
           prefix={isPercent(field.scale) ? "%" : undefined}

@@ -121,6 +121,8 @@ describe("parsePrice, parseRate and parsePct", () => {
   test("should read prices, rates and percentages", () => {
     expect(parsePrice("12,3456")).toBe(123_456);
     expect(parsePrice("0,045")).toBe(450);
+    expect(parsePrice("0,125")).toBe(1250);
+    expect(parsePrice("1,500")).toBe(15_000_000);
     expect(parsePrice("x")).toBe(null);
     expect(parseRate("34,123456")).toBe(34_123_456);
     expect(parseRate("34,1234567")).toBe(34_123_457);

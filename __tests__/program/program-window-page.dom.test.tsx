@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 /** A part that must not be drawn here, by a name the test looks for. */
 const { hidden } = vi.hoisted(() => ({ hidden: (name: string) => () => name }));
 vi.mock("@handijitcom/electron/renderer", () => ({
+  log: { error: vi.fn() },
   syncTheme: vi.fn(() => () => undefined),
   updateClient: {},
 }));
@@ -119,6 +120,18 @@ afterEach(() => {
 });
 
 describe("ProgramFrame in a further window (8.14)", () => {
+  test("should say what happened when its screen breaks", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(
+      frame(bridgeWith(), {}, () => {
+        throw new Error("bozuk");
+      })
+    );
+    await settle();
+    expect(screen.getByText("Bir şeyler ters gitti")).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+
   test("should draw the path's screen alone: no menu, top bar, first start, tour, code or update", async () => {
     const { container } = render(
       frame(bridgeWith(), { encryption: {}, labels: {} })
