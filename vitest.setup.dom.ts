@@ -1,4 +1,4 @@
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";
 
 // Testing Library registers its cleanup and act environment only when test globals exist; the
@@ -6,6 +6,10 @@ import { afterEach } from "vitest";
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
+
+// A busy computer can take a second for one query: like `testTimeout`, this wait only ends a test
+// that hangs. Testing Library gives up after one second by itself.
+configure({ asyncUtilTimeout: 10_000 });
 
 // jsdom lacks what ui's components lean on: a modal <dialog>, scrolling an option into view and
 // media queries. Each stand-in is the browser's quiet default.
