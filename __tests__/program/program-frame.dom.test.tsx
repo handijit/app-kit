@@ -206,7 +206,7 @@ describe("ProgramFrame", () => {
     );
     const install = screen.getByText("update banner");
     fireEvent.click(install);
-    fireEvent.click(await screen.findByRole("button", { name: "Vazgeç" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ekranda kal" }));
     await waitFor(() =>
       expect(mocks.answer).toHaveBeenLastCalledWith({ status: "waiting" })
     );
