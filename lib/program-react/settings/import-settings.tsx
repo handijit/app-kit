@@ -100,7 +100,7 @@ const ImportPage = ({
   );
   const [chosen, setChosen] = useState<string | null>(null);
   const [round, setRound] = useState(0);
-  const { restored, takenBack } = useContext(RestoreContext);
+  const { written, takenBack } = useContext(RestoreContext);
   const isOnScreen = useOnScreen();
   const kinds = (load.data ?? []).flatMap(({ kind, label }) => {
     const definition = recordOf(kind);
@@ -137,7 +137,7 @@ const ImportPage = ({
   const end = (outcome: ImportOutcome): void => {
     if (outcome === "undone") {
       // Still here, the page keeps the next file already chosen; whoever went on gets a fresh screen.
-      if (isOnScreen()) restored();
+      if (isOnScreen()) written();
       else takenBack();
     } else setRound((value) => value + 1);
     onDone?.(outcome);

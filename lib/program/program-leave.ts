@@ -1,9 +1,16 @@
+import type { InFlight } from "@handijitcom/app-kit";
+
 type LeaveQuestionOptions = {
   /**
    * Asks "Yazdıklarınız kaydedilmedi"; true: close without saving. `page` is the only page
    * asked about; without it the whole program closes.
    */
   readonly ask: (page?: number) => Promise<boolean>;
+  /**
+   * 8.34: the saves under way; the question waits for them, and is not asked when they leave nothing
+   * unsaved.
+   */
+  readonly requests?: Pick<InFlight, "isBusy" | "settled">;
 };
 
 /** Whether the program's window may close, asked of the user while its page holds unsaved work. */
@@ -27,12 +34,25 @@ type LeaveQuestion = {
  * The question before the window's close or the program's quit drops unsaved work (8.1). It comes
  * before the backup at close and the data process's stop, so a user who stays has a whole program.
  */
-const createLeaveQuestion = ({ ask }: LeaveQuestionOptions): LeaveQuestion => {
+const createLeaveQuestion = ({
+  ask,
+  requests,
+}: LeaveQuestionOptions): LeaveQuestion => {
   /** The pages that hold unsaved work, by their ids. */
   const unsaved = new Set<number>();
   let isReleased = false;
   /** What goes on after the question on screen; the last asked, so a quit wins over a close. */
   let next: (() => void) | null = null;
+
+  const holds = (page: number | undefined): boolean =>
+    page === undefined ? unsaved.size > 0 : unsaved.has(page);
+  const leaves = async (page: number | undefined): Promise<boolean> => {
+    if (requests?.isBusy() === true) {
+      await requests.settled();
+      if (!holds(page)) return true;
+    }
+    return ask(page);
+  };
 
   return {
     report: (isUnsaved, page) => {
@@ -45,19 +65,17 @@ const createLeaveQuestion = ({ ask }: LeaveQuestionOptions): LeaveQuestion => {
       isReleased = false;
     },
     isHeld: (goOn, page) => {
-      const isUnsaved =
-        page === undefined ? unsaved.size > 0 : unsaved.has(page);
-      if (!isUnsaved || isReleased) return false;
+      if (!holds(page) || isReleased) return false;
       const isAsking = next !== null;
       next = goOn;
       if (!isAsking)
-        void ask(page)
+        void leaves(page)
           // A question that cannot be shown never locks the program.
           .catch(() => true)
-          .then((leaves) => {
+          .then((isLeaving) => {
             const go = next as () => void;
             next = null;
-            if (!leaves) return;
+            if (!isLeaving) return;
             // A quit asked for behind one window's question asks about the others itself.
             if (page === undefined) unsaved.clear();
             else unsaved.delete(page);

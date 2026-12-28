@@ -81,8 +81,18 @@ export {
   useRefusedRoutes,
   useOptionalNavigation,
 } from "./react/navigation/navigation";
+export type {
+  OpenTabsView,
+  TabsOptions,
+} from "./react/navigation/tabbed-navigation";
+export { useOpenTabs } from "./react/navigation/tabbed-navigation";
 export { useLanding } from "./react/navigation/use-landing";
 export { useOpen } from "./react/navigation/use-open";
+export {
+  useSection,
+  useTabState,
+  useTabTitle,
+} from "./react/navigation/use-tab-state";
 export type { MoreRowsProps } from "./react/layout/more-rows";
 export { MoreRows } from "./react/layout/more-rows";
 export type {
@@ -350,6 +360,7 @@ export {
   signInKeepingWork,
   useLossQuestion,
   useHasUnsavedWork,
+  useHasUnsavedWorkHere,
   useUnsavedWork,
 } from "./react/unsaved-work/unsaved-work";
 export { LeaveQuestion, useInPanel } from "./react/unsaved-work/leave-question";

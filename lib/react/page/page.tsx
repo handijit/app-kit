@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { ChevronLeft } from "react-bootstrap-icons";
 
 import { useOptionalNavigation } from "../navigation/navigation";
+import { usePageTabTitle } from "../navigation/use-tab-state";
 import { useAppKit } from "../provider/app-kit-provider";
 import { useFooterClearance } from "../shell/footer-clearance";
 import { useInShell } from "../shell/shell-bar";
@@ -48,6 +49,7 @@ const Page = ({
   const isInShell = useInShell();
   const footerRef = useFooterClearance<HTMLElement>();
   const { labels } = useAppKit();
+  usePageTabTitle(title);
   return (
     <section className={`hd-page hd-page--${layout}`} data-testid={testId}>
       <header className="hd-page__head">

@@ -129,7 +129,7 @@ describe("RecordScreen: what the definition leaves out", () => {
       within(filters()).getByRole("combobox", { name: /Tedarikçi/ })
     );
     fireEvent.change(
-      screen.getByRole("textbox", { name: T.form.searchChoice }),
+      within(filters()).getByRole("combobox", { name: /Tedarikçi/ }),
       {
         target: { value: "a" },
       }
@@ -220,7 +220,7 @@ describe("RecordScreen: the rest of the filters", () => {
       within(filters()).getByRole("combobox", { name: /Tedarikçi/ })
     );
     fireEvent.change(
-      screen.getByRole("textbox", { name: T.form.searchChoice }),
+      within(filters()).getByRole("combobox", { name: /Tedarikçi/ }),
       {
         target: { value: "a" },
       }

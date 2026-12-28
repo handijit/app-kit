@@ -48,7 +48,29 @@ describe("one content width with classic scrollbars (4.1.1)", () => {
   });
 });
 
+describe("the pane and the top bar stand still (8.34)", () => {
+  const css = readFileSync("lib/react/styles.css", "utf8");
+  test("what scrolls runs from the tabs to the figures, and the room over and under a page scrolls with it", () => {
+    expect(css).toMatch(
+      /\.hd-app-shell__frame \.hd-app-shell__content \{[^}]*padding-block-start: var\(--hd-space-6\);/u
+    );
+    expect(css).toMatch(
+      /\.hd-app-shell__frame > \.hd-app-shell__screen \{[^}]*padding: 0 28px;/u
+    );
+    expect(css).toMatch(
+      /\.hd-app-shell__frame \.hd-app-shell__content::after \{[^}]*height: var\(--app-pane-end\);/u
+    );
+  });
+  test("the search keeps its width, and a long crumb is cut instead", () => {
+    expect(css).toMatch(/\.hd-shell-bar__search \{\s*flex: none;/u);
+    expect(css).toMatch(
+      /\.hd-shell-bar__current \{[^}]*text-overflow: ellipsis;/u
+    );
+  });
+});
+
 // The system's thick scrollbar stood at the right of every screen: the kit's pane, not ui's, scrolls.
+// A strip of one line that scrolls sideways has no room for a bar: it draws none.
 describe("every box that scrolls has ui's scrollbar (8.17)", () => {
   test.each(["lib/react/styles.css", "lib/records/records.css"])(
     "%s",
@@ -62,7 +84,7 @@ describe("every box that scrolls has ui's scrollbar (8.17)", () => {
         body,
       }));
       const thin = rules
-        .filter(({ body }) => /scrollbar-width: thin/u.test(body))
+        .filter(({ body }) => /scrollbar-width: (thin|none)/u.test(body))
         .flatMap(({ selectors }) => selectors);
       const scrollers = rules
         .filter(({ body }) => /overflow(-[xy])?: (auto|scroll)/u.test(body))
@@ -74,4 +96,36 @@ describe("every box that scrolls has ui's scrollbar (8.17)", () => {
       );
     }
   );
+});
+
+// Guard: a hidden label placed on its own (`position: absolute`) in a pane that is no containing block
+// is laid out by an ancestor: `main` grew to 1128 px in 648 and drew a second scrollbar beside the pane's.
+describe("one scrollbar on a page (8.34)", () => {
+  test("every box that scrolls is the containing block of what stands in it", () => {
+    const css = readFileSync("lib/react/styles.css", "utf8").replace(
+      /\/\*[\s\S]*?\*\//gu,
+      ""
+    );
+    const scrolling = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].filter(
+      ([, , body = ""]) =>
+        /(?:^|;)\s*overflow(?:-[xy])?:[^;]*\b(?:auto|scroll)\b/u.test(body)
+    );
+    expect(scrolling.length).toBeGreaterThan(10);
+    expect(
+      scrolling
+        .filter(
+          ([, , body = ""]) =>
+            !/position:\s*(?:relative|absolute|fixed|sticky)/u.test(body)
+        )
+        .map(([, selector]) => selector?.trim())
+    ).toEqual([]);
+  });
+
+  test("a period keeps to one line, its choice as wide whatever it says", () => {
+    const css = readFileSync("lib/react/styles.css", "utf8");
+    expect(css).toMatch(/\.hd-period \{(?:(?!wrap)[^}])*\}/u);
+    expect(css).toMatch(
+      /\.hd-period > :first-child \{[^}]*flex: none;[^}]*inline-size:/u
+    );
+  });
 });

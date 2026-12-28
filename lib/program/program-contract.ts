@@ -301,6 +301,8 @@ const PROGRAM_CONTRACT = defineContract({
   events: {
     // 8.14: another window of the program wrote; what is on screen is read again.
     "program:changed": z.null(),
+    // 8.34: this window's own write has gone through; the shell's figures are read again.
+    "program:wrote": z.null(),
   },
 });
 

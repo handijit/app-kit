@@ -193,5 +193,6 @@ describe("tourTargets", () => {
     expect(tourTargets.nextStep()).toBeNull();
     document.body.innerHTML = "";
     expect(tourTargets.firstRow()).toBeNull();
+    expect(tourTargets.listRow()).toBeNull();
   });
 });

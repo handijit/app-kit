@@ -12,7 +12,7 @@ import { flushSync } from "react-dom";
 import type { LeaveGuard } from "../navigation/navigation";
 import { useOptionalLeaveGuard } from "../navigation/navigation";
 import { UnsavedQuestion } from "./unsaved-question";
-import { saveAll } from "./unsaved-work";
+import { afterSaves, saveAll } from "./unsaved-work";
 import type { SaveWork } from "./unsaved-work";
 
 /** Registers what lets the panel's next move through, once its tab strip has asked. */
@@ -66,11 +66,12 @@ const useTabLeave = (onChange: (id: string) => void): TabLeave => {
     [...drafts].filter((draft) => draft.isDirty()).map((draft) => draft.save());
   return {
     register,
-    change: (id) => {
-      const saves = unsaved();
-      if (saves.length === 0) onChange(id);
-      else setAsked({ id, canSave: !saves.includes(null) });
-    },
+    change: (id) =>
+      afterSaves(unsaved().length > 0, () => {
+        const saves = unsaved();
+        if (saves.length === 0) onChange(id);
+        else setAsked({ id, canSave: !saves.includes(null) });
+      }),
     question:
       asked === null ? null : (
         <UnsavedQuestion

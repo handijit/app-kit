@@ -227,6 +227,7 @@ const RecordScreenContent = ({
     client,
     subscribe,
     revision,
+    keepAs: `records:${definition.id}`,
     pageSize: pageSize ?? definition.list.pageSize,
     initial: {
       search: "",

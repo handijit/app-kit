@@ -37,6 +37,7 @@ const UnsavedWorkGuard = (): ReactElement => {
   return (
     <UnsavedQuestion
       isOpen={question !== null}
+      isClosing={question?.isClosing === true}
       onStay={() => {
         answerLossQuestion(false);
       }}

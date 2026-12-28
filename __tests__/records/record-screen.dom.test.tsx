@@ -10,7 +10,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { DEFAULT_LABELS } from "../../lib/index";
 import { ReadOnlyProvider } from "../../lib/react";
 import { RECORD_KEYS, RecordTextsProvider } from "../../lib/records";
-import { violationsInBothThemes } from "../support/dom";
+import { readIn, violationsInBothThemes } from "../support/dom";
 import { product, PRODUCT } from "./support/products";
 import {
   cellOf,
@@ -439,12 +439,12 @@ describe("RecordScreen: write a record", () => {
     await cellOf("Ayran");
     fireEvent.click(rowNamed("Çay 500 g"));
     const supplier = field("supplier");
-    expect(supplier.textContent).toContain("Rize Çay A.Ş.");
+    expect(readIn(supplier)).toContain("Rize Çay A.Ş.");
     fireEvent.click(within(supplier).getByRole("combobox"));
     await flush();
     expect(options).toHaveBeenCalledWith("supplier", "");
     fireEvent.click(screen.getByRole("option", { name: /Ankara Gıda/ }));
-    expect(field("supplier").textContent).toContain("Ankara Gıda");
+    expect(readIn(field("supplier"))).toContain("Ankara Gıda");
   });
 
   test("should keep a half-filled form as a draft and offer it back", async () => {

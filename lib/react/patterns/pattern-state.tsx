@@ -22,6 +22,8 @@ type PatternStateProps = {
    */
   error?: string | null;
   onRetry?: () => void;
+  /** Closes the tab the failed screen stands in (a record that is gone); drawn beside the retry. */
+  onClose?: (() => void) | undefined;
   /** Whether there is nothing to show (and the empty state stands in for the content). */
   isEmpty?: boolean;
   empty?: EmptyContent;
@@ -38,6 +40,7 @@ const PatternState = ({
   isLoading = false,
   error = null,
   onRetry,
+  onClose,
   isEmpty = false,
   empty,
   skeletonRows = 6,
@@ -61,6 +64,16 @@ const PatternState = ({
             onClick={retry}
           >
             {words.retry}
+          </Button>
+        )}
+        {onClose !== undefined && (
+          <Button
+            type="button"
+            variant={UIVariant.SECONDARY}
+            size={UISize.SMALL}
+            onClick={onClose}
+          >
+            {labels.shell.closeThisTab}
           </Button>
         )}
       </div>

@@ -1014,15 +1014,23 @@ describe("startProgram's further windows (8.14)", () => {
   };
   const invoke = (channel: string, page: number) =>
     handlers()["program:invoke"]?.({ channel, input: {} }, from(page));
-  const told = (send: ReturnType<typeof vi.fn>): unknown[] =>
-    send.mock.calls.map(([target]) => (target as { id: number }).id);
+  const told = (
+    send: ReturnType<typeof vi.fn>,
+    event = "program:changed"
+  ): unknown[] =>
+    send.mock.calls
+      .filter(([, name]) => name === event)
+      .map(([target]) => (target as { id: number }).id);
   const pause = () => new Promise((resolve) => setTimeout(resolve, 150));
 
   test("should tell the other windows of a page's write, once for a row of them, and never of a read or a refusal", async () => {
     const { further, send } = await start();
     await invoke("records:save", 1);
     await pause();
-    expect(send).not.toHaveBeenCalled();
+    // The page that wrote hears that it has, for what its shell shows (8.34).
+    expect(told(send)).toEqual([]);
+    expect(told(send, "program:wrote")).toEqual([1]);
+    send.mockClear();
     await further(7);
     await further(8, "bar");
     await invoke("records:list", 1);
@@ -1033,6 +1041,7 @@ describe("startProgram's further windows (8.14)", () => {
     await Promise.all([1, 2, 3].map(() => invoke("records:save", 1)));
     await pause();
     expect(told(send)).toEqual([7, 8]);
+    expect(told(send, "program:wrote")).toEqual([1]);
     expect(send).toHaveBeenLastCalledWith(
       expect.anything(),
       "program:changed",

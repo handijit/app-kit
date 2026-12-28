@@ -204,10 +204,14 @@ type StatementRow = {
 type StatementRange = { from: string; to: string };
 
 type StatementTableProps<Range extends Period = StatementRange> = {
+  /**
+   * The movements in the order they happened, as the ledger gives them and the paper prints them;
+   * the screen shows the newest first (8.34).
+   */
   rows: readonly StatementRow[];
   /**
-   * What was owed before the range (8.25), signed like a row's `balance`: the first row, as on the
-   * printed statement. Without it the first movement's balance has no beginning on the screen.
+   * What was owed before the range (8.25), signed like a row's `balance`: the last row, under the
+   * oldest movement. Without it that movement's balance has no beginning on the screen.
    */
   opening?: number;
   /**
@@ -250,7 +254,7 @@ const CARRIED = "hd-carried";
 const VIRTUAL_FROM = 200;
 
 /**
- * The account statement (UX.md item 8, "Hesap" tab): one row per movement (date, type, number, the
+ * The account statement (UX.md item 8, "Hesap" tab), the newest first: one row per movement (date, type, number, the
  * record it is about, description, amount, paid, balance; a column no row fills is not drawn),
  * each row opening its document; the range and a visible Yazdır and Excel
  * above it, all one card (TASARIM §6). In a record's tab give the tab `frame: "cards"`.
@@ -289,9 +293,10 @@ const StatementTable = <Range extends Period = StatementRange>({
     amount === 0 ? "" : moneyOf(isPaid ? -amount : amount, currency);
   const isFilled = (text: string | null | undefined): boolean =>
     (text ?? "") !== "";
-  const rows: readonly StatementRow[] =
-    opening === 0
-      ? movements
+  const rows: readonly StatementRow[] = [
+    ...movements.toReversed(),
+    ...(opening === 0
+      ? []
       : [
           {
             id: CARRIED,
@@ -302,8 +307,8 @@ const StatementTable = <Range extends Period = StatementRange>({
             credit: 0,
             balance: opening,
           },
-          ...movements,
-        ];
+        ]),
+  ];
   const { isWorking, start } = useWorking();
   const open = ({ id, document: { onOpen } }: StatementRow): void => {
     if (onOpen !== undefined) void start(id, onOpen);
@@ -331,10 +336,10 @@ const StatementTable = <Range extends Period = StatementRange>({
       isAlwaysVisible: true,
       render: (row) =>
         row.document.onOpen === undefined || row.document.label === "" ? (
-          row.document.label
+          <span className="hd-statement__code">{row.document.label}</span>
         ) : (
           <span
-            className="hd-statement__document"
+            className="hd-statement__document hd-statement__code"
             aria-busy={isWorking(row.id) || undefined}
           >
             <RecordLink onOpen={() => open(row)}>
@@ -353,7 +358,9 @@ const StatementTable = <Range extends Period = StatementRange>({
             // A movement about no record of its own is an empty cell, as its amounts are.
             render: ({ about }: StatementRow) =>
               isFilled(about?.label) ? (
-                <Reference text={about?.label} onOpen={about?.onOpen} />
+                <span className="hd-statement__code">
+                  <Reference text={about?.label} onOpen={about?.onOpen} />
+                </span>
               ) : (
                 ""
               ),

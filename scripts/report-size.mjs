@@ -13,7 +13,7 @@ const BUDGETS = {
   // 7.2: messages, payment balance, timeline ranges (25.69 kB measured).
   // 8.23: a debt and its late part in one sentence (28.33 kB measured).
   // 8.32: a discount, the fields a record fills, their labels (31.23 kB measured).
-  "build/index.mjs": 31_700,
+  "build/index.mjs": 32_110,
   "build/main.mjs": 5_000,
   // 1.8: the page templates, first run and help (52.75 kB measured; was 47 kB).
   // 2.0: ShellBar, the canvas templates (58.56 kB measured).
@@ -30,7 +30,8 @@ const BUDGETS = {
   // 8.25.2: statement, list menu and grid rows at work until their answer (89.71 kB measured).
   // 8.26: a form waits for what it reads (90.19 kB measured).
   // 8.33: every column of a table, the first one in place (102.78 kB measured).
-  "build/react.mjs": 103_900,
+  // 8.34: the open tabs and what is left in them (109.57 kB measured).
+  "build/react.mjs": 110_700,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   // 8.20: a list's cells from the definition (42.06 kB measured).
@@ -48,7 +49,8 @@ const BUDGETS = {
   // 8.24: the documents handed out are counted (43.25 kB measured).
   // 8.27.1: a field answered is no longer refused; one per cent of room (44.52 kB measured).
   // 8.32: the bank accounts and the theme in Ayarlar (48.15 kB measured).
-  "build/program-react.mjs": 48_800,
+  // 8.34: the figures under every screen (49.67 kB measured).
+  "build/program-react.mjs": 50_200,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).
@@ -58,7 +60,8 @@ const BUDGETS = {
   // 8.23.2: a debt's late part on its own line, a list's button at its card's heading (13.88 kB measured).
   // 8.27: one per cent of room again (13.98 kB measured).
   // 8.33: the table that scrolls sideways (14.92 kB measured).
-  "build/styles.css": 15_200,
+  // 8.34: the strip of tabs and the bar (16.12 kB measured).
+  "build/styles.css": 16_510,
   // 8.6: the import's table and the rows editor's own scroll (1.40 kB measured).
   "build/records.css": 1_800,
 };

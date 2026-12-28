@@ -17,7 +17,7 @@ import {
 import type { Engine } from "../../lib/program-react";
 import { ReadOnlyProvider, useNavigation, useOpen } from "../../lib/react";
 import { product, term } from "../records/support/products";
-import { violationsInBothThemes } from "../support/dom";
+import { readIn, violationsInBothThemes } from "../support/dom";
 import {
   press,
   PROFILE,
@@ -370,7 +370,7 @@ describe("ProgramRecordDialog", () => {
   const searchIn = async (field: HTMLElement, text: string): Promise<void> => {
     fireEvent.click(field);
     await act(async () => {
-      fireEvent.change(document.activeElement as Element, {
+      fireEvent.change(field, {
         target: { value: text },
       });
       await new Promise((resolve) => setTimeout(resolve, 400));
@@ -418,7 +418,7 @@ describe("ProgramRecordDialog", () => {
       />
     );
     const supplier = screen.getByLabelText(/Tedarikçi/);
-    await waitFor(() => expect(supplier.textContent).toBe("Rize Çay"));
+    await waitFor(() => expect(readIn(supplier)).toBe("Rize Çay"));
     await searchIn(supplier, "riz");
     expect(program.inputs("party.supplier:list")).toContainEqual(
       expect.objectContaining({ search: "riz", limit: 20 })
@@ -548,9 +548,10 @@ describe("ProgramRecordDialog", () => {
       expect(program.inputs("party.supplier:get")).toEqual(["s7"])
     );
     const supplier = screen.getByLabelText(/Tedarikçi/);
+    // Said in the box until the user types in it.
+    await waitFor(() => expect(readIn(supplier)).toBe("Adı okunamadı"));
     await searchIn(supplier, "x");
     expect(screen.queryByText("s7")).toBeNull();
-    expect(supplier.textContent).toBe("Adı okunamadı");
   });
 
   test("should name a record the engine does not have", () => {

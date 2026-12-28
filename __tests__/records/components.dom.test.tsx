@@ -18,7 +18,7 @@ import {
   RecordForm,
 } from "../../lib/records";
 import type { FilterValues } from "../../lib/records";
-import { violationsInBothThemes } from "../support/dom";
+import { readIn, violationsInBothThemes } from "../support/dom";
 import {
   createFiles,
   createProducts,
@@ -55,7 +55,7 @@ describe("RecordForm", () => {
         </main>
       </Ui>
     );
-    expect(screen.getByTestId("field-supplier").textContent).toContain(
+    expect(readIn(screen.getByTestId("field-supplier"))).toContain(
       "Rize Çay A.Ş."
     );
     expect(await violationsInBothThemes()).toEqual([]);

@@ -28,4 +28,17 @@ const violationsInBothThemes = async (
   return found;
 };
 
-export { violationsInBothThemes };
+/** What a person reads in an element: its text, and what stands in its fields (else their hint). */
+const readIn = (root: Element): string => {
+  const fields = root.matches("input")
+    ? [root as HTMLInputElement]
+    : [...root.querySelectorAll("input")];
+  return [
+    root.textContent,
+    ...fields.map(({ placeholder, value }) =>
+      value === "" ? placeholder : value
+    ),
+  ].join("");
+};
+
+export { readIn, violationsInBothThemes };

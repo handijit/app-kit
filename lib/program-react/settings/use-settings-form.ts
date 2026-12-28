@@ -9,6 +9,7 @@ import { useAnsweredErrors } from "../forms/use-answered-fields";
 import { useProgramClient } from "../program-context";
 import { sayError } from "../say-error";
 import { useLoad } from "../use-load";
+import { useEditOver } from "./use-edit-over";
 
 /** A settings section to spread into a `SettingsPage` section. */
 type SettingsSectionState = {
@@ -55,7 +56,7 @@ type SettingsForm<Form> = {
 
 /** The form over the answer it was read from. */
 type Edit<Form> = {
-  readonly answer: Entries;
+  readonly answer: Entries | null;
   /** The values and versions known to be stored. */
   readonly entries: Entries;
   readonly stored: Form;
@@ -85,19 +86,20 @@ const useSettingsForm = <Form>({
   const load = useLoad(ask, [names.get, ...keys]);
   const formOf = (from: Entries): Form =>
     read(Object.fromEntries(keys.map((key) => [key, from[key]?.value])));
-  // What was typed and saved over the answer read; a new answer starts over from itself.
-  const [own, setOwn] = useState<Edit<Form> | null>(null);
+  const [own, setOwn] = useEditOver<Edit<Form>>(
+    load.data,
+    ({ form, stored }) => !same(form, stored)
+  );
   const edit =
-    own !== null && own.answer === load.data
-      ? own
-      : load.data === null
-        ? null
-        : {
-            answer: load.data,
-            entries: load.data,
-            stored: formOf(load.data),
-            form: formOf(load.data),
-          };
+    own ??
+    (load.data === null
+      ? null
+      : {
+          answer: load.data,
+          entries: load.data,
+          stored: formOf(load.data),
+          form: formOf(load.data),
+        });
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   useAnsweredErrors(errors, setErrors);
   const [isSaving, setSaving] = useState(false);

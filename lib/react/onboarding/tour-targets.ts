@@ -3,6 +3,8 @@
  * found by what the user reads, never by an internal id.
  */
 
+import { isDrawn } from "../platform/is-drawn";
+
 /** A tour step's target: the element, or null while it is not on the screen. */
 type TourTarget = () => Element | null;
 
@@ -12,10 +14,10 @@ const textOf = (element: Element): string =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** The elements of `selector`, the tour's own card left out. */
+/** The elements of `selector`, the tour's own card and the tabs behind the open one left out. */
 const outsideTour = (selector: string): Element[] =>
   [...document.querySelectorAll(selector)].filter(
-    (element) => element.closest("[data-ui-tour]") === null
+    (element) => element.closest("[data-ui-tour]") === null && isDrawn(element)
   );
 
 /** The first element of `selector` whose visible text is `name`. */
@@ -50,20 +52,19 @@ const tourTargets = Object.freeze({
    */
   firstRow: (): Element | null => {
     const cell =
-      [...document.querySelectorAll('tbody tr[data-row-index="0"] td')].find(
+      outsideTour('tbody tr[data-row-index="0"] td').find(
         (each) => each.querySelector("[data-ui-cell-stop]") === null
       ) ?? null;
     return cell?.querySelector("button, a") ?? cell;
   },
   /** A list's first row, whole: what a step asking for a click on the row points at. */
   listRow: (): Element | null =>
-    document.querySelector('tbody tr[data-row-index="0"]'),
+    outsideTour('tbody tr[data-row-index="0"]')[0] ?? null,
   /** A record page's header: its name, its state and its balance. */
   recordHeader: ".hd-tpl--record > header",
   /** A record page's next step: the last button of its header ("Tamamla", "Fatura kes" …). */
   nextStep: (): Element | null =>
-    [...document.querySelectorAll(".hd-tpl--record > header button")].at(-1) ??
-    null,
+    outsideTour(".hd-tpl--record > header button").at(-1) ?? null,
   /** A list's search box by its placeholder. */
   search:
     (placeholder: string): TourTarget =>

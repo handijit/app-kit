@@ -363,7 +363,7 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
       year: "Bu yıl",
       lastYear: "Geçen yıl",
       all: "Tümü",
-      custom: "Seçilen tarihler",
+      custom: "Tarih seç",
     },
   },
   account: {

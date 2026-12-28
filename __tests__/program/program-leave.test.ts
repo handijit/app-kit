@@ -48,6 +48,48 @@ describe("createLeaveQuestion", () => {
     expect(quit).toHaveBeenCalled();
   });
 
+  // Guard: closing the window pressed the last line's save; it was asked about while it was written.
+  test("should wait for a save under way, and ask only about what it leaves unsaved (8.34)", async () => {
+    let done: () => void = () => undefined;
+    const requests = {
+      isBusy: () => true,
+      settled: () =>
+        new Promise<void>((resolve) => {
+          done = resolve;
+        }),
+    };
+    const ask = vi.fn(async () => false);
+    const leave = createLeaveQuestion({ ask, requests });
+    leave.report(true, 1);
+    const close = vi.fn();
+    expect(leave.isHeld(close)).toBe(true);
+    leave.report(false, 1);
+    done();
+    await settled();
+    expect(ask).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledTimes(1);
+    leave.report(true, 1);
+    leave.isHeld(close, 1);
+    done();
+    await settled();
+    expect(ask).toHaveBeenCalledWith(1);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  test("should ask at once while nothing is being saved", async () => {
+    const settle = vi.fn(async () => undefined);
+    const ask = vi.fn(async () => false);
+    const leave = createLeaveQuestion({
+      ask,
+      requests: { isBusy: () => false, settled: settle },
+    });
+    leave.report(true, 1);
+    leave.isHeld(vi.fn());
+    await settled();
+    expect(ask).toHaveBeenCalled();
+    expect(settle).not.toHaveBeenCalled();
+  });
+
   test("should ask again about work begun after a shutdown somebody called off", async () => {
     const leave = createLeaveQuestion({ ask: async () => false });
     leave.report(true, 1);

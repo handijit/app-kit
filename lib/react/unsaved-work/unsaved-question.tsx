@@ -6,6 +6,8 @@ import { useAppKit } from "../provider/app-kit-provider";
 
 type UnsavedQuestionProps = {
   isOpen?: boolean;
+  /** A tab is to be closed: the buttons say "kapat". */
+  isClosing?: boolean;
   onStay: () => void;
   onLeave: () => void;
   /** Saves and then leaves; left out by a screen that gives no save. */
@@ -19,6 +21,7 @@ type UnsavedQuestionProps = {
  */
 const UnsavedQuestion = ({
   isOpen = true,
+  isClosing = false,
   onStay,
   onLeave,
   onSave,
@@ -42,7 +45,7 @@ const UnsavedQuestion = ({
       variant={UIVariant.SECONDARY}
       onClick={onLeave}
     >
-      {words.confirm}
+      {isClosing ? words.confirmClose : words.confirm}
     </Button>
   );
   return (
@@ -50,7 +53,7 @@ const UnsavedQuestion = ({
       isOpen={isOpen}
       onClose={onStay}
       title={words.title}
-      description={words.description}
+      description={isClosing ? words.descriptionClose : words.description}
       icon={<ExclamationTriangleFill aria-hidden />}
       tone="warning"
       size="compact"
@@ -71,7 +74,7 @@ const UnsavedQuestion = ({
               data-ui-autofocus=""
               onClick={onSave}
             >
-              {words.save}
+              {isClosing ? words.saveClose : words.save}
             </Button>
           </>
         )

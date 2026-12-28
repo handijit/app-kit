@@ -220,6 +220,12 @@ describe("formatBalance (TASARIM §9: is bakiye debt?)", () => {
   });
 });
 
+/** Opens the two boxes of a period. */
+const chooseDays = (): void => {
+  fireEvent.click(screen.getByRole("combobox", { name: "Dönem" }));
+  fireEvent.click(screen.getByRole("option", { name: "Tarih seç" }));
+};
+
 describe("StatementTable", () => {
   test("an account in dollars says so in its state, its split and every row", () => {
     renderUi(
@@ -257,7 +263,45 @@ describe("StatementTable", () => {
 
   // Guard: the screen's first row said "500 TL, kalan 1.500 TL" and the 1.000 TL before the range
   // stood nowhere, while the printed statement had it.
-  test("what was owed before the range is its first row, with no day and no document", () => {
+  // Guard: the owner opened an account and read three years ago first.
+  test("shows the newest movement first, each with what was owed after it, as the ledger's paper has it", () => {
+    renderUi(
+      <StatementTable
+        rows={[
+          ["1", "2026-12-01", 100000, 0, 100000],
+          ["2", "2026-12-02", 0, 40000, 60000],
+          ["3", "2026-12-02", 5000, 0, 65000],
+        ].map(([id, date, debit, credit, balance]) => ({
+          id: id as string,
+          date: date as string,
+          document: { label: `B-${String(id)}` },
+          debit: debit as number,
+          credit: credit as number,
+          balance: balance as number,
+        }))}
+        opening={0}
+        onRangeChange={vi.fn()}
+        onPrint={vi.fn()}
+      />
+    );
+    expect(
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => {
+          const cells = [...row.querySelectorAll("td")].map((cell) =>
+            cell.textContent.replaceAll("\u00a0", " ")
+          );
+          return [cells[1], cells.at(-1)];
+        })
+    ).toEqual([
+      ["B-3", "650,00 TL borçlu"],
+      ["B-2", "600,00 TL borçlu"],
+      ["B-1", "1.000,00 TL borçlu"],
+    ]);
+  });
+
+  test("what was owed before the range is its last row, with no day and no document", () => {
     const table = (opening?: number, rows = ROWS(vi.fn()).slice(1)) => (
       <StatementTable
         rows={rows}
@@ -269,7 +313,9 @@ describe("StatementTable", () => {
     );
     const cells = (): string[] =>
       Array.from(
-        (screen.getAllByRole("row")[1] as HTMLElement).querySelectorAll("td"),
+        (screen.getAllByRole("row").at(-1) as HTMLElement).querySelectorAll(
+          "td"
+        ),
         (cell) => cell.textContent.replaceAll("\u00a0", " ")
       );
     const { rerender } = renderUi(table(50000));
@@ -281,7 +327,9 @@ describe("StatementTable", () => {
       "500,00 TL borçlu",
     ]);
     expect(
-      within(screen.getAllByRole("row")[1] as HTMLElement).queryByRole("button")
+      within(screen.getAllByRole("row").at(-1) as HTMLElement).queryByRole(
+        "button"
+      )
     ).toBeNull();
     // A range without a movement still says what is owed; nothing carried, no row.
     rerender(table(-5000, []));
@@ -361,7 +409,7 @@ describe("StatementTable", () => {
       "Ödenen",
       "Bakiye",
     ]);
-    expect(cellsOf(1)).toEqual([
+    expect(cellsOf(3)).toEqual([
       "",
       "Önceki dönemden devreden",
       "",
@@ -382,7 +430,7 @@ describe("StatementTable", () => {
       "1.394,00 TL borçlu",
     ]);
     // What was paid is below zero; no amount is an empty cell, never "0,00".
-    expect(cellsOf(3)).toEqual([
+    expect(cellsOf(1)).toEqual([
       "05.12.2026",
       "Tahsilat",
       "",
@@ -392,6 +440,13 @@ describe("StatementTable", () => {
       "-194,00 TL",
       "1.200,00 TL borçlu",
     ]);
+    // A number and a plate are read whole, never broken at a dash or a space.
+    for (const code of ["IE000038", "34 ABC 123"])
+      expect(
+        screen
+          .getByRole("button", { name: code })
+          .closest(".hd-statement__code")
+      ).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "34 ABC 123" }));
     expect(openVehicle).toHaveBeenCalledTimes(1);
     expect(openJob).not.toHaveBeenCalled();
@@ -436,8 +491,8 @@ describe("StatementTable", () => {
       "Alacak",
       "Kalan",
     ]);
-    expect(cellsOf(1)[3]).toBe("-894,00 TL");
-    expect(cellsOf(2)[4]).toBe("194,00 TL");
+    expect(cellsOf(2)[3]).toBe("-894,00 TL");
+    expect(cellsOf(1)[4]).toBe("194,00 TL");
   });
 
   test("a year of a busy account draws the rows in sight only", () => {
@@ -468,6 +523,7 @@ describe("StatementTable", () => {
     expect(
       within(card).getByRole("heading", { name: "Hesap dökümü" })
     ).toBeTruthy();
+    chooseDays();
     fireEvent.change(screen.getByLabelText("Başlangıç"), {
       target: { value: "2026-12-01" },
     });
@@ -488,15 +544,15 @@ describe("StatementTable", () => {
     });
 
     const rows = screen.getAllByRole("row");
-    expect(rows[1]?.textContent).toBe(
+    expect(rows[3]?.textContent).toBe(
       "01.11.2026Devir500,00 TL500,00 TL borçlu"
     );
-    expect(within(rows[1] as HTMLElement).queryByRole("button")).toBeNull();
+    expect(within(rows[3] as HTMLElement).queryByRole("button")).toBeNull();
     fireEvent.click(
       within(rows[2] as HTMLElement).getByRole("button", { name: "IE000038" })
     );
     expect(open).toHaveBeenCalledTimes(1);
-    expect(rows[3]?.textContent).toBe(
+    expect(rows[1]?.textContent).toBe(
       "05.12.2026Tahsilat T-12-194,00 TL1.200,00 TL borçlu"
     );
   });
@@ -569,6 +625,7 @@ describe("StatementTable without a range", () => {
     };
     press("Hesap dökümünü yazdır");
     expect(print).toHaveBeenLastCalledWith({ from: null, to: null });
+    chooseDays();
     fireEvent.change(screen.getByLabelText("Başlangıç"), {
       target: { value: "2026-12-01" },
     });

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import type { ProgramBridge, ProgramClient } from "@handijitcom/app-kit";
-import { DataRoundContext, hasUnsavedWork } from "@handijitcom/app-kit/react";
+import { DataRoundContext } from "@handijitcom/app-kit/react";
 
 /** What a program's frame keeps for its screens: the client and the seen marks. */
 type ProgramState = {
@@ -21,8 +21,12 @@ const ProgramStateContext = createContext<ProgramState | null>(null);
 type RestoreState = {
   /** How many of them there were; a load reads again when it grows. */
   readonly round: number;
+  /** Which file is open: what is typed over the values of one is dropped with it (8.34). */
+  readonly file: number;
   /** Says that another file is in place. */
   readonly restored: () => void;
+  /** Says that many rows were written: the loads read again and what is typed stays. */
+  readonly written: () => void;
   /** Grows when the open screen is to be drawn anew (8.11). */
   readonly screen: number;
   /** Says that rows written before are gone again (8.11). */
@@ -33,7 +37,9 @@ type RestoreState = {
 const tellNobody = (): void => undefined;
 const RestoreContext = createContext<RestoreState>({
   round: 0,
+  file: 0,
   restored: tellNobody,
+  written: tellNobody,
   screen: 0,
   takenBack: tellNobody,
 });
@@ -64,6 +70,7 @@ const ProgramStateProvider = ({
     );
   }, [client]);
   const [round, setRound] = useState(0);
+  const [file, setFile] = useState(0);
   const [drawn, setDrawn] = useState(0);
   // What is being typed stays, as after the window's own write: the loads read again.
   useEffect(
@@ -71,18 +78,22 @@ const ProgramStateProvider = ({
     [listen]
   );
   const restore = useMemo(() => {
-    const restored = (): void => setRound((value) => value + 1);
+    const written = (): void => setRound((value) => value + 1);
     return {
       round,
-      restored,
+      file,
+      restored: () => {
+        written();
+        setFile((value) => value + 1);
+      },
+      written,
       screen: drawn,
       takenBack: () => {
-        restored();
-        // What is being typed stays: that screen only reads again.
-        if (!hasUnsavedWork()) setDrawn((value) => value + 1);
+        written();
+        setDrawn((value) => value + 1);
       },
     };
-  }, [round, drawn]);
+  }, [round, file, drawn]);
   const value: ProgramState = {
     client,
     seen,

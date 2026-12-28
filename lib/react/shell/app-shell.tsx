@@ -42,6 +42,9 @@ import { ShellBarContext } from "./shell-bar";
 import type { BarMode, ShellBarSlots } from "./shell-bar";
 import { useAppKit } from "../provider/app-kit-provider";
 import { useDrops, useNavigation } from "../navigation/navigation";
+import { useOpenTabs } from "../navigation/tabbed-navigation";
+import { TabPane } from "./tab-pane";
+import { TabStrip } from "./tab-strip";
 
 /** A sidebar section with its icon. */
 type ShellNavItem<Route extends RouteLike> = NavItemBase<Route> & {
@@ -133,7 +136,12 @@ type AppShellProps<Route extends RouteLike> = {
   isSidebarCollapsed?: boolean;
   /** @deprecated 2.3: never called; the sidebar does not collapse. */
   onSidebarCollapsedChange?: (isCollapsed: boolean) => void;
-  /** The screen. */
+  /** 8.34: the strip at the window's foot, under every screen; the notices stand above it. */
+  statusBar?: ReactNode;
+  /**
+   * The screen: a component that reads its route from `useNavigation`. With `NavigationProvider`'s
+   * `tabs` it is drawn once in every open tab, each with that tab's route.
+   */
   children: ReactNode;
 };
 
@@ -241,10 +249,12 @@ const AppShell = <Route extends RouteLike>({
   user,
   shortcuts = [],
   toasts = {},
+  statusBar,
   children,
 }: AppShellProps<Route>): ReactElement => {
   const { route, navigate, back, canGoBack } = useNavigation<Route>();
   const drops = useDrops();
+  const open = useOpenTabs<Route>();
   const { labels } = useAppKit();
   const groups: readonly ShellNavGroup<Route>[] =
     menu === undefined ? legacyGroups : [{ id: "work", items: menu }];
@@ -370,8 +380,21 @@ const AppShell = <Route extends RouteLike>({
           }),
         ]),
   ];
+  /** What a tab is called until its screen has said: its section's name in the menu. */
+  const sectionOf = (at: Route): string =>
+    currentNavItem<Route, ShellNavItem<Route>>(groups, at)?.label ??
+    (settings !== undefined && at.view === settings.route.view
+      ? (settings.label ?? words.settings)
+      : brand.name);
   const hasFoot =
     footer !== undefined || user !== undefined || programItems.length > 0;
+  const screen = (
+    <div className="hd-app-shell__content">
+      <ShellBarContext.Provider value={bar}>
+        <Fragment key={drops}>{children}</Fragment>
+      </ShellBarContext.Provider>
+    </div>
+  );
 
   return (
     <>
@@ -396,8 +419,6 @@ const AppShell = <Route extends RouteLike>({
           ) : undefined
         }
         title={
-          // 2.0 (the approved canvas): the bar's start is the page's (`ShellBar`): its title or the
-          // crumb back to its list; else the program's own title, else only the search.
           <div className="hd-shell-bar" data-mode={barMode}>
             {/*
               6.0 (TASARIM §2): every screen has Back, at the bar's start. It goes to
@@ -415,13 +436,26 @@ const AppShell = <Route extends RouteLike>({
             >
               <ChevronLeft aria-hidden="true" />
             </button>
+          </div>
+        }
+        search={
+          // 8.34 (the approved canvas): the search stands right after Back, on every page at the same place
+          // and as wide; what the page adds comes after it and is cut first.
+          <div className="hd-shell-bar__row">
+            {search !== undefined && (
+              <div className="hd-shell-bar__search">{search}</div>
+            )}
             {title !== undefined && barMode === "search" && (
               <h1 className="hd-app-shell__title">{title}</h1>
             )}
-            <div ref={setBarStart} className="hd-shell-bar__start" />
+            <div
+              ref={setBarStart}
+              className={
+                open === null ? "hd-shell-bar__start" : "hd-shell-bar__place"
+              }
+            />
           </div>
         }
-        search={barMode === "title" ? undefined : search}
         actions={
           <div className="hd-app-shell__actions">
             {onOpenCommands !== undefined && (
@@ -444,7 +478,12 @@ const AppShell = <Route extends RouteLike>({
               </Button>
             )}
             {actions}
-            <div ref={setBarEnd} className="hd-shell-bar__end" />
+            <div
+              ref={setBarEnd}
+              className={
+                open === null ? "hd-shell-bar__end" : "hd-shell-bar__place"
+              }
+            />
           </div>
         }
         labels={{
@@ -457,16 +496,46 @@ const AppShell = <Route extends RouteLike>({
         }}
         isCollapsible={false}
       >
-        <div className="hd-app-shell__screen">
-          {banner}
-          <div className="hd-app-shell__content">
-            <FooterClearanceContext.Provider value={footers.register}>
-              <ShellBarContext.Provider value={bar}>
-                <Fragment key={drops}>{children}</Fragment>
-              </ShellBarContext.Provider>
-            </FooterClearanceContext.Provider>
-          </div>
-        </div>
+        <FooterClearanceContext.Provider value={footers.register}>
+          {open === null && statusBar === undefined ? (
+            <div className="hd-app-shell__screen">
+              {banner}
+              {screen}
+            </div>
+          ) : (
+            <div className="hd-app-shell__frame">
+              {open !== null && (
+                <TabStrip
+                  tabs={open.tabs.map(({ id, route: at }) => ({
+                    id,
+                    label: open.titleOf(id) ?? sectionOf(at),
+                  }))}
+                  shown={open.shown}
+                  onShow={open.show}
+                  onClose={open.close}
+                />
+              )}
+              <div className="hd-app-shell__screen">
+                {banner}
+                {open === null
+                  ? screen
+                  : open.tabs
+                      .filter(({ isResting }) => !isResting)
+                      .map((tab) => (
+                        <TabPane
+                          key={`${String(tab.id)}:${String(tab.round)}`}
+                          tab={tab}
+                          isShown={tab.id === open.shown}
+                          bar={bar}
+                        >
+                          {children}
+                        </TabPane>
+                      ))}
+              </div>
+              {statusBar}
+            </div>
+          )}
+        </FooterClearanceContext.Provider>
       </UiAppShell>
       {toasts !== false && (
         // ui places the stack itself: at the end, clear of the sidebar, at every width.

@@ -30,6 +30,20 @@ type AppKitLabels = FeatureLabels & {
     expand: string;
     /** A section's count as a screen reader reads it. */
     badge: (count: number) => string;
+    /** 8.34: the accessible name of the strip of open tabs. */
+    openTabs: string;
+    /** A tab's × as a screen reader reads it. */
+    closeTab: (name: string) => string;
+    /** The button of a record that is gone, in its own tab. */
+    closeThisTab: string;
+    /** The accessible name of the strip of figures at the window's foot. */
+    statusBar: string;
+    /** Its button that hides the amounts. */
+    hideAmounts: string;
+    /** Its button that shows them again. */
+    showAmounts: string;
+    /** A hidden amount as a screen reader reads it. */
+    hiddenAmount: string;
   };
   page: {
     /** The accessible name of every screen's back button (the history, 6.0). */
@@ -101,6 +115,10 @@ type AppKitLabels = FeatureLabels & {
     save: string;
     /** Go on and drop them. */
     confirm: string;
+    /** The same as an open tab is closed. */
+    descriptionClose: string;
+    saveClose: string;
+    confirmClose: string;
     /** Stay with the work. */
     cancel: string;
   };
@@ -141,6 +159,13 @@ const DEFAULT_LABELS: AppKitLabels = {
     collapse: "Kenar çubuğunu daralt",
     expand: "Kenar çubuğunu genişlet",
     badge: (count) => `${String(count)} bekleyen`,
+    openTabs: "Açık sekmeler",
+    closeTab: (name) => `${name} sekmesini kapat`,
+    closeThisTab: "Sekmeyi kapat",
+    statusBar: "Durum çubuğu",
+    hideAmounts: "Gizle",
+    showAmounts: "Göster",
+    hiddenAmount: "gizli",
   },
   page: {
     back: "Geri",
@@ -193,6 +218,9 @@ const DEFAULT_LABELS: AppKitLabels = {
     description: "Kaydetmeden çıkarsanız yazdıklarınız silinir.",
     save: "Kaydet ve çık",
     confirm: "Sil ve çık",
+    descriptionClose: "Kaydetmeden kapatırsanız yazdıklarınız silinir.",
+    saveClose: "Kaydet ve kapat",
+    confirmClose: "Sil ve kapat",
     cancel: "Ekranda kal",
   },
   acceptQuestion: {

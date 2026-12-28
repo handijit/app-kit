@@ -10,6 +10,8 @@ import type { ReactElement, ReactNode } from "react";
 
 import { CardScope, ContentCard } from "../layout/content-card";
 import { PatternState } from "../patterns/pattern-state";
+import { useCloseTab } from "../navigation/tabbed-navigation";
+import { usePageTabTitle } from "../navigation/use-tab-state";
 import { useAppKit } from "../provider/app-kit-provider";
 import { useWriteLock } from "../read-only/write-lock";
 import { isNewRecordAction, NEW_RECORD_ATTRIBUTE } from "../keymap/new-record";
@@ -131,6 +133,8 @@ const RecordPage = ({
   const { labels } = useAppKit();
   const words = labels.templates.record;
   const lock = useWriteLock();
+  usePageTabTitle(isLoading ? null : title);
+  const closeTab = useCloseTab();
   const { isWorking, start } = useWorking();
   const drawAction = (action: RecordAction): MenuItem => ({
     ...lock(action),
@@ -182,7 +186,12 @@ const RecordPage = ({
       {back !== undefined && (
         <ShellBar crumb={{ back, current: reference ?? title }} />
       )}
-      <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
+      <PatternState
+        isLoading={isLoading}
+        error={error}
+        onRetry={onRetry}
+        onClose={closeTab}
+      >
         <RecordHeader
           title={title}
           status={status}

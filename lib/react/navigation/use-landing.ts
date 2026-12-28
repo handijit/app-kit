@@ -1,14 +1,14 @@
-import { useCallback } from "react";
+import { useCallback, useInsertionEffect, useRef } from "react";
 
 import type { RouteLike } from "@handijitcom/app-kit";
 
-import { useOnScreen } from "../platform/use-on-screen";
 import { useNavigation } from "./navigation";
 
 /**
  * `land(route, how?)`: opens what a finished save, a removal or any awaited step leads to (8.13), only
  * while the component that waited is still on screen: whoever opened another page meanwhile stays
- * there. `replace` puts the route in place of the current one. Call it before the state that takes
+ * there. In a tab (`NavigationProvider` `tabs`) that is behind another it goes on in its own tab and takes
+ * nobody with it. `replace` puts the route in place of the current one. Call it before the state that takes
  * the component away (a dialog's own close).
  */
 const useLanding = <Route extends RouteLike = RouteLike>(): ((
@@ -16,12 +16,19 @@ const useLanding = <Route extends RouteLike = RouteLike>(): ((
   how?: "navigate" | "replace"
 ) => void) => {
   const { navigate, replace } = useNavigation<Route>();
-  const isOnScreen = useOnScreen();
+  const isDrawn = useRef(false);
+  // An insertion effect, for it stays while the tab is behind another.
+  useInsertionEffect(() => {
+    isDrawn.current = true;
+    return () => {
+      isDrawn.current = false;
+    };
+  }, []);
   return useCallback(
     (to, how = "navigate") => {
-      if (isOnScreen()) (how === "replace" ? replace : navigate)(to);
+      if (isDrawn.current) (how === "replace" ? replace : navigate)(to);
     },
-    [isOnScreen, navigate, replace]
+    [navigate, replace]
   );
 };
 

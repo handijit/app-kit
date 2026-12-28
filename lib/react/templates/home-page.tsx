@@ -39,6 +39,13 @@ type HomeTile = {
 const countText = (count: number | string): string =>
   typeof count === "number" ? formatNumber(count) : count;
 
+/** The most tiles side by side: a label and a sum keep to one line in a fourth of a small window. */
+const MOST_COLUMNS = 4;
+
+/** The tiles in rows as even as they go: 6 stand three by three, 7 four and three. */
+const columnsOf = (tiles: number): number =>
+  Math.ceil(tiles / Math.ceil(tiles / MOST_COLUMNS));
+
 /** An action of a waiting row ("Ara", "Haber ver"). */
 type HomeAction = {
   label: string;
@@ -67,6 +74,8 @@ type HomeListItem = {
    */
   references?: readonly { label: string; onOpen: () => void }[];
   status?: { label: string; tone: StatusTone };
+  /** 8.34: what it is about in money, as the user reads it ("1.250,00 TL"): at the end of the row. */
+  amount?: string;
   /** Opens the record. */
   onOpen: () => void;
   /** The row's own next step; without it the title alone is the way into the record (8.20.1). */
@@ -80,7 +89,7 @@ type HomePageProps = {
   subtitle?: ReactNode;
   /** The day's main action, the page's one primary: in the top bar inside `AppShell`. */
   primaryAction: HomeAction;
-  /** 3–4 counted tiles, each opening its filtered list. */
+  /** Counted tiles, each opening its filtered list; at most four stand side by side. */
   tiles: readonly HomeTile[];
   /** The waiting work, most urgent first; at most 10 rows are drawn. */
   nextUp: readonly HomeListItem[];
@@ -107,7 +116,7 @@ const HOME_LIST_LIMIT = 10;
 
 /**
  * The home page, "Bugün" (TASARIM §3, the approved canvas): the day's one action in the top bar,
- * the title and a line about the day, 3–4 counted tiles that open their filtered lists, the
+ * the title and a line about the day, counted tiles that open their filtered lists, the
  * waiting work with each row's own next step, an optional card beside it, the start checklist
  * while it lasts. No charts here: they are in Reports.
  */
@@ -159,7 +168,19 @@ const HomePage = ({
       <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
         {checklist}
         {tiles.length > 0 && (
-          <ul className="hd-home__tiles" aria-label={words.tiles}>
+          <ul
+            className="hd-home__tiles"
+            aria-label={words.tiles}
+            style={
+              {
+                "--app-tile-columns": columnsOf(tiles.length),
+                // The longest sets the size of every figure.
+                "--app-count-length": Math.max(
+                  ...tiles.map(({ count }) => countText(count).length)
+                ),
+              } as CSSProperties
+            }
+          >
             {tiles.map((tile) => (
               <li key={tile.id}>
                 <button
@@ -168,15 +189,10 @@ const HomePage = ({
                   data-tone={tile.tone}
                   onClick={tile.onOpen}
                 >
-                  <span className="hd-home__label">{tile.label}</span>
-                  <span
-                    className="hd-home__count"
-                    style={
-                      {
-                        "--app-count-length": countText(tile.count).length,
-                      } as CSSProperties
-                    }
-                  >
+                  <span className="hd-home__label" title={tile.label}>
+                    <span className="hd-home__label-text">{tile.label}</span>
+                  </span>
+                  <span className="hd-home__count">
                     {countText(tile.count)}
                   </span>
                   <span className="hd-home__hint">
@@ -256,6 +272,9 @@ const HomePage = ({
                       ))}
                       {item.meta}
                     </span>
+                    {item.amount !== undefined && (
+                      <span className="hd-home__row-amount">{item.amount}</span>
+                    )}
                     {/* A row with no name has no link: its button is the only way in. */}
                     {item.action === undefined && item.title.trim() === "" && (
                       <Button

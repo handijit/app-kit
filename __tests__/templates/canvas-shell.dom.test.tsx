@@ -43,25 +43,30 @@ const inShell = (page: ReactNode, footer?: ReactNode): ReactElement => (
 
 const bar = (): HTMLElement =>
   document.querySelector(".hd-shell-bar") as HTMLElement;
+/** Where the search stands, and after it what the page puts in the bar. */
+const barRow = (): HTMLElement =>
+  document.querySelector(".hd-shell-bar__row") as HTMLElement;
 const barEnd = (): HTMLElement =>
   document.querySelector(".hd-shell-bar__end") as HTMLElement;
 
 describe("ShellBar in AppShell", () => {
-  test("the brand names the company; a title hides the search, leaving gives it back", () => {
+  test("the brand names the company; the search stands before a title and stays there", () => {
     const { rerender } = renderUi(inShell(<ShellBar title="Raporlar" />));
 
     expect(screen.getByText("Yıldız Oto")).toBeTruthy();
     expect(bar().getAttribute("data-mode")).toBe("title");
     expect(
-      within(bar()).getByRole("heading", { level: 1, name: "Raporlar" })
+      within(barRow()).getByRole("heading", { level: 1, name: "Raporlar" })
     ).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: "Ara" })).toBeNull();
+    const search = screen.getByRole("textbox", { name: "Ara" });
+    expect(barRow().firstElementChild?.contains(search)).toBe(true);
 
     rerender(
       inShell(<ShellBar actions={<button type="button">Ekle</button>} />)
     );
     expect(bar().getAttribute("data-mode")).toBe("search");
-    expect(screen.getByRole("textbox", { name: "Ara" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Ara" })).toBe(search);
+    expect(barRow().firstElementChild?.contains(search)).toBe(true);
     expect(within(barEnd()).getByRole("button", { name: "Ekle" })).toBeTruthy();
 
     rerender(inShell(<p>boş</p>));
@@ -162,11 +167,11 @@ describe("the templates in the shell", () => {
     const { rerender } = renderUi(inShell(<ReportsList groups={[]} />));
 
     expect(
-      within(bar()).getByRole("heading", { name: "Raporlar" })
+      within(barRow()).getByRole("heading", { name: "Raporlar" })
     ).toBeTruthy();
     rerender(inShell(<ReportsList title="Dökümler" groups={[]} />));
     expect(
-      within(bar()).getByRole("heading", { name: "Dökümler" })
+      within(barRow()).getByRole("heading", { name: "Dökümler" })
     ).toBeTruthy();
 
     rerender(
@@ -186,7 +191,7 @@ describe("the templates in the shell", () => {
       )
     );
     expect(
-      within(bar()).getByRole("heading", { name: "Ayarlar" })
+      within(barRow()).getByRole("heading", { name: "Ayarlar" })
     ).toBeTruthy();
     expect(screen.getByText("Belgelerde görünen bilgiler.")).toBeTruthy();
     rerender(
@@ -200,7 +205,7 @@ describe("the templates in the shell", () => {
       )
     );
     expect(
-      within(bar()).getByRole("heading", { name: "Seçenekler" })
+      within(barRow()).getByRole("heading", { name: "Seçenekler" })
     ).toBeTruthy();
   });
 });
@@ -225,7 +230,7 @@ describe("Wizard", () => {
     );
 
     expect(
-      within(bar()).getByRole("heading", { name: "Araç kabul" })
+      within(barRow()).getByRole("heading", { name: "Araç kabul" })
     ).toBeTruthy();
     expect(screen.getByText("Sonraki adım: Şikâyet")).toBeTruthy();
     fireEvent.click(within(barEnd()).getByRole("button", { name: "Vazgeç" }));
@@ -407,9 +412,8 @@ describe("2.1 findings (W2's reference screens)", () => {
     windowScroll.mockRestore();
   });
 
-  // One rule (the canvas, every artboard): the page's name is in the top bar only where the bar
-  // has no search (Ayarlar, Raporlar, a wizard); where it has the search (Bugün, the lists) the
-  // name is the body's h1, and a record puts its crumb before the search. A page has one h1.
+  // One rule: the search stands first on every page. Ayarlar, Raporlar and a wizard have their name after it, a
+  // record its crumb; on Bugün and the lists the name is the body's h1. A page has one h1.
   test.each([
     [
       "HomePage",
@@ -466,12 +470,11 @@ describe("2.1 findings (W2's reference screens)", () => {
 
       expect(bar().getAttribute("data-mode")).toBe(mode);
       const start = [
-        screen.queryByRole("textbox", { name: "Ara" }) !== null,
-        bar().querySelector(".hd-shell-bar__title") !== null,
-        bar().querySelector(".hd-shell-bar__crumb") !== null,
-      ].filter(Boolean);
-      // A record's crumb leads to its list and the search stays beside it (Kayıt).
-      expect(start).toHaveLength(mode === "crumb" ? 2 : 1);
+        within(barRow()).queryByRole("textbox", { name: "Ara" }) !== null,
+        barRow().querySelector(".hd-shell-bar__title") !== null,
+        barRow().querySelector(".hd-shell-bar__crumb") !== null,
+      ];
+      expect(start).toEqual([true, mode === "title", mode === "crumb"]);
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     }
   );

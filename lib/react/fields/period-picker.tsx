@@ -6,8 +6,17 @@ import {
   todayIso,
 } from "@handijitcom/app-kit";
 import type { Period, PeriodChoice } from "@handijitcom/app-kit";
-import { Button, DateRange, Select, UISize, UIVariant } from "@handijitcom/ui";
+import {
+  Button,
+  DateRange,
+  IconButton,
+  Select,
+  UISize,
+  UIVariant,
+} from "@handijitcom/ui";
+import { useState } from "react";
 import type { ReactElement } from "react";
+import { XLg } from "react-bootstrap-icons";
 
 import { useAppKit } from "../provider/app-kit-provider";
 
@@ -25,8 +34,9 @@ type PeriodPickerProps = {
 };
 
 /**
- * The one period picker of every list, statement and report: Bugün, Bu ay, Geçen ay, Bu yıl, Geçen
- * yıl, Tümü, or two days of the user's own; "Tümünü göster" takes a narrowed period back in one press.
+ * The one period picker of every list, statement and report, on one line: Bugün, Bu ay, Geçen ay, Bu
+ * yıl, Geçen yıl, Tümü, or "Tarih seç", which alone shows the two boxes for days of the user's own;
+ * "Tümünü göster" takes a narrowed period back in one press.
  */
 const PeriodPicker = ({
   value,
@@ -38,12 +48,17 @@ const PeriodPicker = ({
 }: PeriodPickerProps): ReactElement => {
   const words = useAppKit().labels.templates.period;
   const name = label ?? words.label;
-  const chosen = periodChoiceOf(value, today);
+  // "Tarih seç" stays chosen while the days in the boxes happen to have a name.
+  const [isOwn, setOwn] = useState(false);
+  const chosen = isOwn ? "custom" : periodChoiceOf(value, today);
   const offered: readonly (PeriodChoice | "custom")[] = [
     ...PERIOD_CHOICES.filter((choice) => hasEveryDay || choice !== "all"),
-    // Said, not offered: two days are chosen in the boxes beside it.
-    ...(chosen === "custom" ? (["custom"] as const) : []),
+    "custom",
   ];
+  const showAll = (): void => {
+    setOwn(false);
+    onChange(EVERY_DAY);
+  };
   return (
     <span className="hd-period" data-testid={testId}>
       <Select<PeriodChoice | "custom">
@@ -55,33 +70,49 @@ const PeriodPicker = ({
           label: words.choices[choice],
         }))}
         onChange={(choice) => {
+          setOwn(choice === "custom");
           if (choice !== "custom") onChange(periodOf(choice, today));
         }}
       />
-      <DateRange
-        size="sm"
-        startLabel={label === undefined ? words.from : `${name}: ${words.from}`}
-        endLabel={label === undefined ? words.to : `${name}: ${words.to}`}
-        value={{ start: value.from ?? "", end: value.to ?? "" }}
-        onChange={({ start, end }) => {
-          // An emptied box opens its end; where every day is not offered the day before it stays.
-          if (!hasEveryDay && (start === "" || end === "")) return;
-          onChange({
-            from: start === "" ? null : start,
-            to: end === "" ? null : end,
-          });
-        }}
-      />
-      {hasEveryDay && chosen !== "all" && (
-        <Button
-          type="button"
-          size={UISize.SMALL}
-          variant={UIVariant.GHOST}
-          onClick={() => onChange(EVERY_DAY)}
-        >
-          {words.showAll}
-        </Button>
+      {chosen === "custom" && (
+        <DateRange
+          size="sm"
+          startLabel={
+            label === undefined ? words.from : `${name}: ${words.from}`
+          }
+          endLabel={label === undefined ? words.to : `${name}: ${words.to}`}
+          value={{ start: value.from ?? "", end: value.to ?? "" }}
+          onChange={({ start, end }) => {
+            // An emptied box opens its end; where every day is not offered the day before it stays.
+            if (!hasEveryDay && (start === "" || end === "")) return;
+            onChange({
+              from: start === "" ? null : start,
+              to: end === "" ? null : end,
+            });
+          }}
+        />
       )}
+      {hasEveryDay &&
+        chosen !== "all" &&
+        // Beside the boxes the line has room for its sign alone.
+        (chosen === "custom" ? (
+          <IconButton
+            type="button"
+            size="sm"
+            label={words.showAll}
+            icon={<XLg aria-hidden />}
+            onClick={showAll}
+          />
+        ) : (
+          <Button
+            type="button"
+            size={UISize.SMALL}
+            variant={UIVariant.GHOST}
+            onClick={showAll}
+          >
+            {words.showAll}
+          </Button>
+        ))}
     </span>
   );
 };

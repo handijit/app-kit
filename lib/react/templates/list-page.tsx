@@ -17,6 +17,7 @@ import { flushSync } from "react-dom";
 import { Funnel, Search, ThreeDots } from "react-bootstrap-icons";
 
 import { CardScope } from "../layout/content-card";
+import { useOpenTab } from "../navigation/open-tab-context";
 import { PatternState } from "../patterns/pattern-state";
 import { ShellBar, useInShell } from "../shell/shell-bar";
 import { useAppKit } from "../provider/app-kit-provider";
@@ -24,7 +25,7 @@ import { WriteButton } from "../read-only/write-button";
 import { isNewRecordAction } from "../keymap/new-record";
 import { isWriteAction, useWriteLock } from "../read-only/write-lock";
 import {
-  hasUnsavedWork,
+  hasUnsavedWorkIn,
   saveUnsavedWork,
   useCanSaveUnsavedWork,
 } from "../unsaved-work/unsaved-work";
@@ -208,7 +209,8 @@ const ListPage = ({
     },
     [releases]
   );
-  const canSave = useCanSaveUnsavedWork();
+  const openTab = useOpenTab()?.id;
+  const canSave = useCanSaveUnsavedWork(openTab);
   const leavePanel = (id: string): void => {
     setAskedTab(null);
     for (const release of releases) release();
@@ -275,7 +277,7 @@ const ListPage = ({
             onChange={(id) => {
               if (!isPanel) tabs.onChange(id);
               else if (id === tabs.activeId) return;
-              else if (hasUnsavedWork()) setAskedTab(id);
+              else if (hasUnsavedWorkIn(openTab ?? null)) setAskedTab(id);
               else tabs.onChange(id);
             }}
             controls={listId}
@@ -388,7 +390,7 @@ const ListPage = ({
               ? () => {
                   // Closed first: the field a refused save goes to takes the focus.
                   flushSync(() => setAskedTab(null));
-                  void saveUnsavedWork().then((isSaved) => {
+                  void saveUnsavedWork(openTab ?? null).then((isSaved) => {
                     if (isSaved) leavePanel(askedTab);
                   });
                 }

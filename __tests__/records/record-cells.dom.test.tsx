@@ -13,7 +13,7 @@ import type {
   RecordCellsOptions,
   RecordRow,
 } from "../../lib/records";
-import { violationsInBothThemes } from "../support/dom";
+import { readIn, violationsInBothThemes } from "../support/dom";
 
 /** One field of every kind a list may show. */
 const JOB = defineRecord({
@@ -474,7 +474,7 @@ describe("useRecordCells", () => {
       await open("owner");
       expect(options).toHaveBeenCalledWith("person", "");
       expect(refLabels).toHaveBeenCalledWith("person", ["p1"]);
-      expect(screen.getByRole("combobox").textContent).toBe("Ayşe");
+      expect(readIn(screen.getByRole("combobox"))).toBe("Ayşe");
       fireEvent.click(screen.getByRole("option", { name: "Can" }));
       await settle();
       expect(save).toHaveBeenCalledWith(
@@ -547,7 +547,7 @@ describe("useRecordCells", () => {
       });
       await open("owner");
       expect(working).toHaveBeenCalledWith("person", "", { active: true });
-      expect(screen.getByRole("combobox").textContent).toBe("Ayşe Kaya");
+      expect(readIn(screen.getByRole("combobox"))).toBe("Ayşe Kaya");
       expect(screen.getByRole("option", { name: "Can" })).toBeTruthy();
     });
 
@@ -556,7 +556,7 @@ describe("useRecordCells", () => {
       const refLabels = vi.fn(async () => new Map([["p1", "Ayşe Kaya"]]));
       setup(["owner"], { options: none, refLabels });
       await open("owner");
-      expect(screen.getByRole("combobox").textContent).toBe("Ayşe Kaya");
+      expect(readIn(screen.getByRole("combobox"))).toBe("Ayşe Kaya");
       expect(screen.getByRole("option").textContent).toBe("Ayşe Kaya");
     });
 
@@ -564,7 +564,7 @@ describe("useRecordCells", () => {
       const refLabels = vi.fn(async () => Promise.reject(new Error("yok")));
       setup(["owner"], { options: vi.fn(async () => []), refLabels });
       await open("owner");
-      expect(screen.getByRole("combobox").textContent).toBe("Yükleniyor…");
+      expect(readIn(screen.getByRole("combobox"))).toBe("Yükleniyor…");
     });
 
     test("should take the row's own name, and an empty value back", async () => {
@@ -577,7 +577,7 @@ describe("useRecordCells", () => {
       });
       await open("owner");
       expect(refLabels).not.toHaveBeenCalled();
-      expect(screen.getByRole("combobox").textContent).toBe("Ayşe K.");
+      expect(readIn(screen.getByRole("combobox"))).toBe("Ayşe K.");
       fireEvent.click(screen.getByRole("button", { name: "Seçimi kaldır" }));
       await settle();
       expect(save).toHaveBeenCalledWith(
@@ -588,7 +588,7 @@ describe("useRecordCells", () => {
     test("should open empty for a row without one", async () => {
       setup(["owner"], { row: { ...ROW, owner: null }, options });
       await open("owner");
-      expect(screen.getByRole("combobox").textContent).toBe("Seçin");
+      expect(readIn(screen.getByRole("combobox"))).toBe("Seçin");
     });
   });
 });

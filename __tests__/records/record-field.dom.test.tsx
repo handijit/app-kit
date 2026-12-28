@@ -6,7 +6,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { RECORD_TEXTS, RecordField } from "../../lib/records";
 import type { FieldRenderer, RefOptions } from "../../lib/records";
-import { violationsInBothThemes } from "../support/dom";
+import { readIn, violationsInBothThemes } from "../support/dom";
 import { Ui } from "./support/ui";
 
 const flush = async (): Promise<void> => {
@@ -286,24 +286,19 @@ describe("RecordField", () => {
       />
     );
     // 6.0.1: with no name yet the trigger says so; the id is never shown.
-    expect(within(control()).getByRole("combobox").textContent).toContain(
+    expect(readIn(within(control()).getByRole("combobox"))).toContain(
       "Yükleniyor…"
     );
-    expect(within(control()).getByRole("combobox").textContent).not.toContain(
-      "s9"
-    );
+    expect(readIn(within(control()).getByRole("combobox"))).not.toContain("s9");
     // The picker is named by its field's label, its text is the value (U01).
     expect(
       within(control()).getByRole("combobox", { name: "Alan" })
     ).toBeTruthy();
     expect(options).toHaveBeenCalledWith("supplier", "");
     fireEvent.click(within(control()).getByRole("combobox"));
-    fireEvent.change(
-      screen.getByRole("textbox", { name: RECORD_TEXTS.form.searchChoice }),
-      {
-        target: { value: "an" },
-      }
-    );
+    fireEvent.change(within(control()).getByRole("combobox"), {
+      target: { value: "an" },
+    });
     await pause(350);
     expect(options).toHaveBeenCalledWith("supplier", "an");
     // The first call answers after the second: it is dropped.
@@ -318,10 +313,9 @@ describe("RecordField", () => {
     fireEvent.click(screen.getByRole("option", { name: "Ankara Gıda" }));
     expect(value()).toBe("s2");
     fireEvent.click(within(control()).getByRole("combobox"));
-    fireEvent.change(
-      screen.getByRole("textbox", { name: RECORD_TEXTS.form.searchChoice }),
-      { target: { value: "x" } }
-    );
+    fireEvent.change(within(control()).getByRole("combobox"), {
+      target: { value: "x" },
+    });
     await pause(350);
     failures[2]?.(new Error("Arama yapılamadı."));
     await flush();
@@ -330,15 +324,13 @@ describe("RecordField", () => {
       screen.getAllByRole("option").map((option) => option.textContent)
     ).toEqual(["Ankara Gıda"]);
     // A failure that comes after a newer search is dropped too.
-    fireEvent.change(
-      screen.getByRole("textbox", { name: RECORD_TEXTS.form.searchChoice }),
-      { target: { value: "y" } }
-    );
+    fireEvent.change(within(control()).getByRole("combobox"), {
+      target: { value: "y" },
+    });
     await pause(350);
-    fireEvent.change(
-      screen.getByRole("textbox", { name: RECORD_TEXTS.form.searchChoice }),
-      { target: { value: "yz" } }
-    );
+    fireEvent.change(within(control()).getByRole("combobox"), {
+      target: { value: "yz" },
+    });
     await pause(350);
     failures[3]?.(new Error("late"));
     answers[4]?.([{ value: "s3", label: "Yozgat Un" }]);
@@ -362,7 +354,7 @@ describe("RecordField", () => {
         display="Rize Çay"
       />
     );
-    expect(within(control()).getByRole("combobox").textContent).toContain(
+    expect(readIn(within(control()).getByRole("combobox"))).toContain(
       "Rize Çay"
     );
     expect(
@@ -375,7 +367,7 @@ describe("RecordField", () => {
         initial=""
       />
     );
-    expect(within(control()).getByRole("combobox").textContent).toContain(
+    expect(readIn(within(control()).getByRole("combobox"))).toContain(
       RECORD_TEXTS.form.choose
     );
     view.unmount();

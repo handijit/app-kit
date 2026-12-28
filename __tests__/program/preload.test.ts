@@ -55,6 +55,7 @@ describe("exposeProgramBridge", () => {
         .events
     ).toEqual({
       "program:changed": true,
+      "program:wrote": true,
       "update:state-changed": true,
       "license:state-changed": true,
     });

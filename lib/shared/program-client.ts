@@ -1,3 +1,4 @@
+import { pageRequests } from "./in-flight";
 import type { TextSize } from "./text-size";
 
 /** A backup file as a page lists it (its path stays in main). */
@@ -379,7 +380,7 @@ const createProgramClient = (bridge: ProgramBridge): ProgramClient => {
       ? bridge.invoke(channel)
       : bridge.invoke(channel, input)) as Promise<T>;
   const answer = (channel: string, input?: unknown): Promise<unknown> =>
-    invoke("program:invoke", { channel, input });
+    pageRequests.track(invoke("program:invoke", { channel, input }));
   const call = async <T>(channel: string, input?: unknown) =>
     valueOf<T>(await answer(channel, input));
   return {

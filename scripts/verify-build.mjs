@@ -59,8 +59,9 @@ const ALLOWED_IMPORTS = {
     /^@handijitcom\/electron\/(renderer|update-ui)$/,
     /^@handijitcom\/program-identity(\/react)?$/,
     /^@handijitcom\/license(\/react)?$/,
-    // The IBAN of the company's bank accounts; the pure entry asks for the package already.
+    // The IBAN of the company's bank accounts, the bar's kuruş; the pure entry asks for both already.
     /^@handijitcom\/tr$/,
+    /^@handijitcom\/decimal$/,
   ],
   records: [
     ...PAGE,

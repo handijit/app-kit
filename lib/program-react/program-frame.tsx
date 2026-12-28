@@ -39,6 +39,7 @@ import {
   UnsavedWorkGuard,
   useAppKit,
   useHasUnsavedWork,
+  useHasUnsavedWorkHere,
   useNavigation,
   useProgramShortcuts,
   useRefusedRoutes,
@@ -49,10 +50,13 @@ import type {
   GuidedTour,
   HelpArticle,
   ProgramShortcut,
+  TabsOptions,
 } from "@handijitcom/app-kit/react";
 import { EncryptionGate, EncryptionBanner } from "./encryption/encryption-gate";
 import type { BACKUP_TEXTS } from "./backup/backup-texts";
 import { ENCRYPTION_TEXTS } from "./encryption/encryption-texts";
+import { StatusBar } from "./status-bar";
+import type { ProgramBar } from "./status-bar";
 import { TextSizeSettings } from "./settings/text-size-settings";
 import { ThemeSettings } from "./settings/theme-settings";
 import { withOwnTexts } from "./own-texts";
@@ -140,6 +144,14 @@ type ProgramFrameProps<Route extends RouteLike> = {
   labels?: AppKitLabelOverrides;
   /** Draws the current screen. */
   children: (route: Route) => ReactNode;
+  /**
+   * 8.34: every screen opens in a tab of its own that stays as it was left; Back returns to the one looked at
+   * before, and closing one with something typed in it asks. `true`, or what makes two routes one tab
+   * (`identity`, default the view and the route's `id`). Read once.
+   */
+  tabs?: true | Omit<TabsOptions<Route>, "isForm">;
+  /** 8.34: the strip of figures under every screen. */
+  bar?: ProgramBar<Route>;
 };
 
 /** What every program's Ayarlar has beside the engine's sections. */
@@ -258,7 +270,13 @@ const useLockedForms = <Route extends RouteLike>(
 
 type InnerProps<Route extends RouteLike> = Omit<
   ProgramFrameProps<Route>,
-  "initial" | "firstRun" | "labels" | "encryption" | "backupTexts" | "windows"
+  | "initial"
+  | "firstRun"
+  | "labels"
+  | "encryption"
+  | "backupTexts"
+  | "windows"
+  | "tabs"
 >;
 
 /** The first start's mark (3.1.1): set when it is done or skipped, so it shows once. */
@@ -329,11 +347,13 @@ const Inner = <Route extends RouteLike>({
   helpScreenOf,
   tours = [],
   offerTour,
+  bridge,
+  bar,
   children,
 }: InnerProps<Route>): ReactElement => {
   const navigation = useNavigation<Route>();
   const license = useLicense();
-  const { screen } = useContext(RestoreContext);
+  const { client } = useProgramState();
   const [isHelpOpen, setHelpOpen] = useState(false);
   const [tourId, setTourId] = useState<string | null>(null);
   const offer = useSeen(TOUR_OFFER_SEEN);
@@ -374,15 +394,20 @@ const Inner = <Route extends RouteLike>({
             <EncryptionBanner />
           </>
         }
+        {...(bar === undefined
+          ? {}
+          : {
+              statusBar: (
+                <StatusBar<Route>
+                  bar={bar}
+                  run={client.run}
+                  listen={bridge.on}
+                />
+              ),
+            })}
       >
         <OwnSettingsSectionsContext.Provider value={OWN_SETTINGS}>
-          <ScreenErrorBoundary
-            key={screen}
-            resetKey={navigation.route}
-            onError={logScreenError}
-          >
-            <Screen route={navigation.route} draw={children} />
-          </ScreenErrorBoundary>
+          <CurrentScreen<Route> draw={children} />
         </OwnSettingsSectionsContext.Provider>
       </AppShell>
       <GuidedTourRunner<Route>
@@ -458,6 +483,30 @@ const Screen = <Route extends RouteLike>({
   draw: (route: Route) => ReactNode;
 }): ReactNode => draw(route);
 
+/** The screen of the route around it: the program's, or that of the open tab it is drawn in. */
+const CurrentScreen = <Route extends RouteLike>({
+  draw,
+}: {
+  draw: (route: Route) => ReactNode;
+}): ReactElement => {
+  const { route } = useNavigation<Route>();
+  const { screen } = useContext(RestoreContext);
+  const hasTyped = useHasUnsavedWorkHere();
+  const [drawn, setDrawn] = useState({ screen, key: screen });
+  // What is being typed stays: that screen only reads again.
+  if (drawn.screen !== screen)
+    setDrawn({ screen, key: hasTyped() ? drawn.key : screen });
+  return (
+    <ScreenErrorBoundary
+      key={drawn.key}
+      resetKey={route}
+      onError={logScreenError}
+    >
+      <Screen route={route} draw={draw} />
+    </ScreenErrorBoundary>
+  );
+};
+
 /** A further window's screen (8.14): read-only with the license, as the program's own is. */
 const WindowScreen = <Route extends RouteLike>({
   isWriteRoute,
@@ -499,6 +548,7 @@ const ProgramFrame = <Route extends RouteLike>({
   encryption,
   backupTexts,
   windows,
+  tabs,
   ...props
 }: ProgramFrameProps<Route>): ReactElement => {
   const client = useMemo(
@@ -555,7 +605,14 @@ const ProgramFrame = <Route extends RouteLike>({
   const program = (
     <ProgramStateProvider client={client} listen={listen}>
       <FirstRunGate firstRun={props.firstRun}>
-        <NavigationProvider<Route> initial={initial}>
+        <NavigationProvider<Route>
+          initial={initial}
+          tabs={
+            tabs === undefined
+              ? undefined
+              : { ...(tabs === true ? {} : tabs), isForm: props.isWriteRoute }
+          }
+        >
           <Inner<Route> {...props} />
         </NavigationProvider>
       </FirstRunGate>

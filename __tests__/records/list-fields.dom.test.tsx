@@ -23,7 +23,7 @@ import type {
   RecordRow,
   RefLabels,
 } from "../../lib/records";
-import { violationsInBothThemes } from "../support/dom";
+import { readIn, violationsInBothThemes } from "../support/dom";
 import { PRODUCT, product, term } from "./support/products";
 import { clearToasts, field, flush, grid, setup } from "./support/screen";
 import { Ui } from "./support/ui";
@@ -181,8 +181,7 @@ describe("RecordField: ref-list", () => {
   test("should pick without a search and take a stray value as none", async () => {
     render(<Harness field={TAGS} initial="t1" />);
     expect(
-      within(await screen.findByTestId("field-f")).getByRole("combobox")
-        .textContent
+      readIn(within(await screen.findByTestId("field-f")).getByRole("combobox"))
     ).toContain(F.choose);
     expect(screen.queryByRole("list")).toBeNull();
   });
@@ -357,10 +356,9 @@ describe("RecordFilters: ref-list", () => {
     fireEvent.click(await screen.findByRole("option", { name: "Acil" }));
     expect(onChange).toHaveBeenLastCalledWith("tags", ["t1"]);
     fireEvent.click(within(picker).getByRole("combobox"));
-    fireEvent.change(
-      await screen.findByRole("textbox", { name: F.searchChoice }),
-      { target: { value: "gar" } }
-    );
+    fireEvent.change(within(picker).getByRole("combobox"), {
+      target: { value: "gar" },
+    });
     await pause(350);
     fireEvent.click(await screen.findByRole("option", { name: "Garanti" }));
     expect(onChange).toHaveBeenLastCalledWith("tags", ["t1", "t2"]);

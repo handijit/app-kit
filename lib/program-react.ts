@@ -7,6 +7,7 @@ export {
   ProgramFrame,
   TOUR_OFFER_SEEN,
 } from "./program-react/program-frame";
+export type { BarItem, ProgramBar } from "./program-react/status-bar";
 export { CompanyLogoSettings } from "./program-react/company-logo-settings";
 export {
   DOCUMENT_CHOICE_CHANNELS,

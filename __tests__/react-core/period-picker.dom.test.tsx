@@ -34,6 +34,8 @@ const Host = ({
   );
 };
 
+const boxes = (): HTMLElement[] =>
+  screen.queryAllByLabelText(/Başlangıç|Bitiş/u);
 const named = (name = "Dönem"): HTMLElement =>
   screen.getByRole("combobox", { name });
 const offered = (): (string | null)[] => {
@@ -52,7 +54,8 @@ describe("PeriodPicker", () => {
     const change = vi.fn();
     render(<Host onChange={change} />);
     expect(named().textContent).toContain("Tümü");
-    expect(day("Başlangıç").value).toBe("");
+    // The boxes are for days of the user's own alone.
+    expect(boxes()).toEqual([]);
     expect(screen.queryByRole("button", { name: "Tümünü göster" })).toBeNull();
     choose("Geçen ay");
     expect(change).toHaveBeenLastCalledWith({
@@ -65,7 +68,7 @@ describe("PeriodPicker", () => {
     expect(change).toHaveBeenLastCalledWith({ from: null, to: null });
   });
 
-  test("offers the six by name, and says days of the user's own", () => {
+  test("offers the six by name, and days of the user's own", () => {
     const change = vi.fn();
     render(<Host onChange={change} />);
     expect(offered()).toEqual([
@@ -75,8 +78,12 @@ describe("PeriodPicker", () => {
       "Bu yıl",
       "Geçen yıl",
       "Tümü",
+      "Tarih seç",
     ]);
-    fireEvent.click(named());
+    fireEvent.click(screen.getByRole("option", { name: "Tarih seç" }));
+    // Nothing is narrowed yet: the boxes stand open for it.
+    expect(change).not.toHaveBeenCalled();
+    expect(day("Başlangıç").value).toBe("");
     fireEvent.change(day("Başlangıç"), { target: { value: "2026-03-05" } });
     // The other end stays open.
     expect(change).toHaveBeenLastCalledWith({ from: "2026-03-05", to: null });
@@ -85,13 +92,22 @@ describe("PeriodPicker", () => {
       from: "2026-03-05",
       to: "2026-04-05",
     });
-    expect(named().textContent).toContain("Seçilen tarihler");
-    // Choosing what is said already changes nothing.
-    change.mockClear();
-    choose("Seçilen tarihler");
-    expect(change).not.toHaveBeenCalled();
+    expect(named().textContent).toContain("Tarih seç");
     fireEvent.change(day("Başlangıç"), { target: { value: "" } });
     expect(change).toHaveBeenLastCalledWith({ from: null, to: "2026-04-05" });
+    fireEvent.click(screen.getByRole("button", { name: "Tümünü göster" }));
+    expect(change).toHaveBeenLastCalledWith(EVERY_DAY);
+    expect(boxes()).toEqual([]);
+  });
+
+  test("starts the boxes with the days in view, which keep them open though they have a name", () => {
+    render(<Host />);
+    choose("Geçen ay");
+    choose("Tarih seç");
+    expect(day("Başlangıç").value).toBe("2026-11-01");
+    expect(day("Bitiş").value).toBe("2026-11-30");
+    choose("Bu ay");
+    expect(boxes()).toEqual([]);
   });
 
   test("where every day is not offered an emptied box keeps its day", () => {
@@ -105,6 +121,7 @@ describe("PeriodPicker", () => {
     );
     expect(offered()).not.toContain("Tümü");
     expect(screen.queryByRole("button", { name: "Tümünü göster" })).toBeNull();
+    fireEvent.click(screen.getByRole("option", { name: "Tarih seç" }));
     fireEvent.change(day("Bitiş"), { target: { value: "" } });
     fireEvent.change(day("Başlangıç"), { target: { value: "" } });
     expect(change).not.toHaveBeenCalled();
@@ -112,7 +129,8 @@ describe("PeriodPicker", () => {
 
   test("says whose days they are when a screen has more than one", () => {
     render(<Host label="Vade" />);
-    expect(named("Vade")).toBeTruthy();
+    fireEvent.click(named("Vade"));
+    fireEvent.click(screen.getByRole("option", { name: "Tarih seç" }));
     expect(day("Vade: Başlangıç")).toBeTruthy();
     expect(day("Vade: Bitiş")).toBeTruthy();
   });

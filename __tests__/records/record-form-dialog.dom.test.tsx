@@ -23,6 +23,7 @@ import type {
   RecordRow,
 } from "../../lib/records";
 import { createProducts, PRODUCT, product, term } from "./support/products";
+import { readIn } from "../support/dom";
 
 /* 1.10: a definition-driven form dialog (TASARIM §4), held to the 480/640 rule. */
 
@@ -483,8 +484,10 @@ describe("RecordFormDialog", () => {
       })
     );
     await flush();
-    expect(screen.getAllByText("Rize Çay A.Ş.").length).toBeGreaterThan(0);
-    expect(document.body.textContent).not.toContain("s9");
+    expect(screen.getAllByDisplayValue("Rize Çay A.Ş.").length).toBeGreaterThan(
+      0
+    );
+    expect(readIn(document.body)).not.toContain("s9");
   });
 
   test("8.6: a form with a table is wide, and asks a required one without being told", () => {
@@ -567,7 +570,7 @@ describe("RecordFormDialog", () => {
     expect(refLabels).toHaveBeenCalledWith("supplier", ["p1"]);
     // Once for the row's column: only the records its filter lets through are offered.
     expect(options.mock.calls).toEqual([["supplier", "", { active: true }]]);
-    expect(screen.getAllByText("Boya 6.0").length).toBeGreaterThan(0);
-    expect(document.body.textContent).not.toContain("p1");
+    expect(screen.getAllByDisplayValue("Boya 6.0").length).toBeGreaterThan(0);
+    expect(readIn(document.body)).not.toContain("p1");
   });
 });

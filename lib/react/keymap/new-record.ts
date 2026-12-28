@@ -1,3 +1,5 @@
+import { isDrawn } from "../platform/is-drawn";
+
 /** What a button that makes a new record is marked with; the value is the label inside, or empty on the button itself. */
 const NEW_RECORD_ATTRIBUTE = "data-new-record";
 
@@ -11,11 +13,6 @@ type NewRecordAction = {
 /** Whether an action makes a new record: it says so, or its label begins with "Yeni". */
 const isNewRecordAction = ({ label, isNew }: NewRecordAction): boolean =>
   isNew ?? /^yeni\s/iu.test(label);
-
-const isDrawn = (element: Element): boolean =>
-  element.closest("[hidden], [inert], [aria-hidden='true']") === null &&
-  // jsdom has no layout and no `checkVisibility`.
-  (element as Partial<HTMLElement>).checkVisibility?.() !== false;
 
 /** A record's next step stands for the whole page: the open tab's own button goes before it. */
 const isWholePage = (marked: Element): boolean =>

@@ -218,6 +218,8 @@ export type {
   ProgramTextFile,
   ProgramWhatsAppAnswer,
 } from "./shared/program-client";
+export { createInFlight, pageRequests } from "./shared/in-flight";
+export type { InFlight } from "./shared/in-flight";
 export type { TextSize } from "./shared/text-size";
 export { TEXT_SIZES } from "./shared/text-size";
 export {

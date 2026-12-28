@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { usePageTabTitle } from "../navigation/use-tab-state";
+
 /** What fills the start of the top bar: the program's search (default), a page title or a crumb. */
 type BarMode = "search" | "title" | "crumb";
 
@@ -37,6 +39,7 @@ const ShellBar = ({
   actions,
 }: ShellBarProps): ReactElement | null => {
   const slots = useContext(ShellBarContext);
+  usePageTabTitle(crumb?.current ?? title);
   const mode: BarMode =
     crumb !== undefined ? "crumb" : title !== undefined ? "title" : "search";
   const setMode = slots?.setMode;
@@ -63,7 +66,11 @@ const ShellBar = ({
         <span className="hd-shell-bar__sep" aria-hidden="true">
           /
         </span>
-        <span className="hd-shell-bar__current" aria-current="page">
+        <span
+          className="hd-shell-bar__current"
+          aria-current="page"
+          title={crumb.current}
+        >
           {crumb.current}
         </span>
       </nav>

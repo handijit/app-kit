@@ -46,6 +46,33 @@ describe("useRecordList", () => {
     vi.useRealTimers();
   });
 
+  test("read again, it is as long as it was", async () => {
+    const rows = [1, 2, 3].map((id) => product(String(id), {}));
+    const list = vi.fn(async (query: unknown) => {
+      const at = Number((query as { cursor: string | null }).cursor ?? "0");
+      return {
+        rows: rows.slice(at, at + 1),
+        nextCursor: at < 2 ? String(at + 1) : null,
+        total: 3,
+      };
+    });
+    const { result } = renderHook(() =>
+      useRecordList({ client: { list }, initial: INITIAL, pageSize: 1 })
+    );
+    await flush();
+    act(() => result.current.loadMore());
+    await flush();
+    expect(result.current.rows).toHaveLength(2);
+    act(() => result.current.reload());
+    await flush();
+    expect(result.current.rows).toHaveLength(2);
+    expect(result.current.hasMore).toBe(true);
+    // Another search starts over.
+    act(() => result.current.setSort({ field: "name", direction: "desc" }));
+    await flush();
+    expect(result.current.rows).toHaveLength(1);
+  });
+
   test("should ask the first page at once and show it", async () => {
     const { list, calls } = deferredList();
     const { result } = renderHook(() =>

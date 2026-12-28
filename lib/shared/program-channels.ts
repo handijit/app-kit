@@ -39,8 +39,12 @@ const PROGRAM_CHANNELS = Object.freeze({
     "transfer:read-sheet": true,
     "transfer:read-text": true,
   } as const),
-  // 8.14: another window of the program wrote; what is on screen is read again.
-  events: Object.freeze({ "program:changed": true } as const),
+  // `changed` (8.14): another window of the program wrote; what is on screen is read again.
+  // `wrote` (8.34): this window did; its screens read their own writes, the shell's figures do here.
+  events: Object.freeze({
+    "program:changed": true,
+    "program:wrote": true,
+  } as const),
 });
 
 export { PROGRAM_CHANNELS };

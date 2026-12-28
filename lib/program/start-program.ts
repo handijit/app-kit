@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { DEFAULT_LABELS, todayIso } from "@handijitcom/app-kit";
+import { createInFlight, DEFAULT_LABELS, todayIso } from "@handijitcom/app-kit";
 import { bindSchedulerTray, createScheduler } from "@handijitcom/app-kit/main";
 import type { Job, Scheduler, StoredJob } from "@handijitcom/app-kit/main";
 import { createDataClient, forkDataProcess } from "@handijitcom/data/electron";
@@ -334,7 +334,10 @@ const startProgram = async (
     store: () => ready().view,
     isPage: (url) => (frame as ProgramContext).policy.isTrustedAppUrl(url),
   });
+  // A page tells of what a save left a moment after its answer.
+  const requests = createInFlight({ pauseMs: 60 });
   const leave = createLeaveQuestion({
+    requests,
     ask: async (page) => {
       const answer = faults === null ? undefined : testUnsavedAnswer();
       if (answer !== undefined) return answer;
@@ -465,11 +468,15 @@ const startProgram = async (
       const changes = createProgramChanges({
         writes: options.writeChannels,
         tell: (writer) => {
-          const open = others.list();
-          if (open.length === 0) return;
-          for (const window of [started.getWindow(), ...open])
-            if (window !== null && window.webContents.id !== writer)
-              started.emitter.send(window.webContents, "program:changed", null);
+          for (const window of [started.getWindow(), ...others.list()])
+            if (window !== null)
+              started.emitter.send(
+                window.webContents,
+                window.webContents.id === writer
+                  ? "program:wrote"
+                  : "program:changed",
+                null
+              );
         },
       });
       const reach: ProgramExtensionContext = {
@@ -524,7 +531,9 @@ const startProgram = async (
               : recordOpenedLink,
         }),
         ...createProgramHandlers({
-          data: pageData,
+          data: {
+            request: (request) => requests.track(pageData.request(request)),
+          },
           backup: () => ready().backup.service,
           settings: () => ready().settings,
           seen: () => ready().seen as never,

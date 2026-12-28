@@ -12,7 +12,7 @@ const TELL_AFTER_MS = 100;
 
 type ProgramChangesOptions = {
   readonly writes: Iterable<string>;
-  /** Tells every window but the one whose page wrote; it reads its own writes itself. */
+  /** Tells every window; the one whose page wrote reads its own writes itself. */
   readonly tell: (writer: number) => void;
 };
 
@@ -23,7 +23,7 @@ type ProgramChanges = {
 
 /**
  * Two windows on the same records (8.14): once a page's write has gone through, the other windows
- * are told to read again.
+ * are told to read again, and the writer that it has (8.34).
  */
 const createProgramChanges = ({
   writes,

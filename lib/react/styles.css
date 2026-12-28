@@ -152,6 +152,8 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 .hd-app-shell__content {
+  /* What is placed on its own in it (a hidden label) scrolls with it and stretches nothing outside. */
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -168,6 +170,247 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 /* ui's pane holds the screen and never scrolls here: it needs no scrollbar room of its own. */
 [class*="ui-shell__content"]:has(> .hd-app-shell__screen) {
   scrollbar-gutter: auto;
+}
+
+/*
+ * 8.34, the approved canvas: the open tabs over the screen and the figures under it, both as wide as
+ * the pane, so the pane's own padding stands around the screen between them.
+ */
+[class*="ui-shell__content"]:has(> .hd-app-shell__frame) {
+  padding: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+.hd-app-shell__frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.hd-app-shell__frame > .hd-app-shell__screen {
+  box-sizing: border-box;
+  flex: 1;
+  height: auto;
+  padding: 0 28px;
+}
+
+/*
+ * What scrolls runs from the tabs to the figures; the room over and under a page scrolls with it. A page that
+ * scrolls a part of its own takes the same room into it (`--app-pane-end`).
+ */
+.hd-app-shell__frame .hd-app-shell__content {
+  --app-pane-end: var(--hd-space-6);
+  padding-block-start: var(--hd-space-6);
+}
+
+.hd-app-shell__frame .hd-app-shell__content::after {
+  content: "";
+  flex: none;
+  height: var(--app-pane-end);
+}
+
+.hd-shell-bar__place {
+  display: contents;
+}
+
+.hd-tab-strip {
+  flex: none;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 6px 28px 0;
+  border-block-end: 1px solid var(--hd-border);
+  background-color: var(--hd-bg-page);
+  container-type: inline-size;
+}
+
+.hd-tab-strip__list {
+  position: relative;
+  display: flex;
+  gap: var(--hd-space-1);
+  margin: 0;
+  padding: 0;
+  overflow: auto hidden;
+  list-style: none;
+  scrollbar-width: none;
+  container-type: scroll-state;
+}
+
+/* More tabs on that side: a shaded edge, over the tabs and without room of its own. */
+.hd-tab-strip__list::before,
+.hd-tab-strip__list::after {
+  content: "";
+  position: sticky;
+  z-index: 1;
+  inset-inline: 0;
+  flex: none;
+  width: 1px;
+  background-color: var(--hd-border-strong);
+  box-shadow: var(--hd-shadow-2);
+  visibility: hidden;
+}
+
+.hd-tab-strip__list::before {
+  margin-inline-end: calc(-1px - var(--hd-space-1));
+}
+
+.hd-tab-strip__list::after {
+  margin-inline-start: calc(-1px - var(--hd-space-1));
+}
+
+@container scroll-state(scrollable: inline-start) {
+  .hd-tab-strip__list::before {
+    visibility: visible;
+  }
+}
+
+@container scroll-state(scrollable: inline-end) {
+  .hd-tab-strip__list::after {
+    visibility: visible;
+  }
+}
+
+/*
+ * A name narrower than 136px says nothing: the strip runs on instead, and shows whole tabs only (a "×" whose
+ * name is cut off closes a tab nobody meant).
+ */
+.hd-tab-strip__tab {
+  display: flex;
+  flex: 0 1 190px;
+  align-items: center;
+  min-width: calc(
+    (100cqi + var(--hd-space-1)) /
+      round(down, (100cqi + var(--hd-space-1)) / 140px, 1) - var(--hd-space-1)
+  );
+  border-radius: 9px 9px 0 0;
+  color: var(--hd-text-2);
+}
+
+.hd-tab-strip__tab:hover {
+  color: var(--hd-text);
+}
+
+/* The line, beside the fill: on the white light page the fill alone is hardly seen. */
+.hd-tab-strip__tab[data-shown] {
+  background-color: var(--hd-bg-raised);
+  box-shadow: inset 0 2px 0 var(--hd-primary);
+  color: var(--hd-text);
+}
+
+.hd-tab-strip__name,
+.hd-tab-strip__close {
+  height: 37px;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hd-tab-strip__name {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 13px var(--hd-space-1);
+  overflow: hidden;
+  font-size: var(--hd-type-small-size);
+  font-weight: var(--hd-font-weight-medium);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-tab-strip__close {
+  flex: none;
+  width: 32px;
+  font-size: 17px;
+}
+
+.hd-tab-strip__close:hover {
+  background-color: var(--hd-bg-disabled);
+}
+
+.hd-tab-strip button:focus-visible,
+.hd-status-bar button:focus-visible {
+  outline: 2px solid var(--hd-focus);
+  outline-offset: -2px;
+}
+
+.hd-status-bar {
+  display: flex;
+  flex: none;
+  box-sizing: border-box;
+  height: 52px;
+  padding-inline: var(--hd-space-4) 14px;
+  border-block-start: 1px solid var(--hd-border-strong);
+  background-color: var(--hd-bg-surface);
+}
+
+.hd-status-bar__items {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto hidden;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.hd-status-bar__items > li {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: min-content;
+  border-inline-end: 1px solid var(--hd-border);
+}
+
+.hd-status-bar__item,
+.hd-status-bar__hide {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--hd-type-small-size);
+  cursor: pointer;
+}
+
+.hd-status-bar__item {
+  /* Too narrow for one line, the figure stands under its name: a cut amount reads as another amount. */
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--hd-space-2);
+  place-content: center;
+  align-items: center;
+  padding-inline: var(--hd-space-3);
+  color: var(--hd-text-2);
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.hd-status-bar__value {
+  color: var(--hd-text);
+  font-size: 14px;
+  font-weight: var(--hd-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-status-bar__value[data-warning] {
+  color: var(--hd-warning-fg);
+}
+
+.hd-status-bar__hide {
+  flex: none;
+  width: 88px;
+  color: var(--hd-primary-text);
+  font-weight: var(--hd-font-weight-medium);
+}
+
+.hd-status-bar__item:hover,
+.hd-status-bar__hide:hover {
+  background-color: var(--hd-bg-raised);
 }
 
 /* A further window of the program (8.14): one screen, without the menu and the top bar. */
@@ -831,6 +1074,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 .hd-settings__side {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-4);
@@ -900,6 +1144,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 .hd-settings__content {
+  position: relative;
   min-height: 0;
   overflow-y: auto;
 }
@@ -1309,6 +1554,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 .hd-list-detail__detail {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-3);
@@ -1617,6 +1863,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 .hd-calendar-board__pool {
+  position: relative;
   width: 15rem;
   padding: var(--hd-space-3);
   overflow: auto;
@@ -1674,6 +1921,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 .hd-kanban__columns {
+  position: relative;
   display: grid;
   grid-auto-columns: minmax(15rem, 1fr);
   grid-auto-flow: column;
@@ -1710,6 +1958,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 .hd-kanban__cards {
+  position: relative;
   overflow-y: auto;
 }
 
@@ -2030,6 +2279,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 .hd-return__queue {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-3);
@@ -2211,7 +2461,8 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 .hd-tpl button:focus-visible,
-.hd-shell-bar button:focus-visible {
+.hd-shell-bar button:focus-visible,
+.hd-shell-bar__row button:focus-visible {
   outline: 2px solid var(--hd-focus);
   outline-offset: 2px;
 }
@@ -2224,6 +2475,33 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   align-items: center;
   gap: var(--hd-space-3);
   min-width: 0;
+}
+
+/* ui gives the search a share of the row; here it holds the page's title or crumb too. */
+[class*="ui-shell__search"]:has(> .hd-shell-bar__row) {
+  max-width: none;
+}
+
+/* Back keeps its place however long the crumb is. */
+[class*="ui-shell__title"]:has(> .hd-shell-bar) {
+  flex: none;
+}
+
+.hd-shell-bar__row {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-4);
+  min-width: 0;
+}
+
+/* As wide on every page, whatever stands after it. */
+.hd-shell-bar__search {
+  flex: none;
+  width: min(320px, 30vw);
+}
+
+.hd-shell-bar__search > .hd-search {
+  width: 100%;
 }
 
 .hd-shell-bar:empty,
@@ -2239,7 +2517,11 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 .hd-shell-bar__title {
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--hd-text);
   font-family: var(--hd-font-display);
   font-size: var(--hd-type-title-3-size);
@@ -2250,7 +2532,9 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   display: flex;
   align-items: center;
   gap: var(--hd-space-3);
+  min-width: 0;
   font-size: var(--hd-type-title-5-size);
+  white-space: nowrap;
 }
 
 /* 6.0: the crumb's list is a link, without an arrow. */
@@ -2306,7 +2590,10 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 .hd-shell-bar__current {
+  min-width: 0;
+  overflow: hidden;
   color: var(--hd-neutral-fg);
+  text-overflow: ellipsis;
 }
 
 /* Home: counted tiles, the waiting work, a card beside it. */
@@ -2318,8 +2605,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
  */
 .hd-home__tiles {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  grid-template-columns: repeat(var(--app-tile-columns), minmax(0, 1fr));
   gap: var(--hd-space-4);
   margin: 0;
   padding: 0;
@@ -2350,6 +2636,14 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   align-items: center;
   gap: var(--hd-space-2);
   color: var(--hd-neutral-fg);
+}
+
+/* One line, whole in its tooltip: the figures of a row of tiles stand on one line. */
+.hd-home__label-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The waiting row's state is as wide as its word; the line beside it has the rest. */
@@ -2393,7 +2687,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   container-type: inline-size;
 }
 
-/* A sum stays on one line: one longer than its tile is set as small as its characters need. */
+/* A sum stays on one line: one longer than its tile sets every figure as small as it needs. */
 .hd-home__count {
   margin-top: auto;
   font-family: var(--hd-font-display);
@@ -2476,6 +2770,14 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   color: var(--hd-neutral-fg);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.hd-home__row-amount {
+  flex: none;
+  color: var(--hd-text);
+  font-weight: var(--hd-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .hd-home__empty {
@@ -2600,7 +2902,6 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 @media (max-width: 1100px) {
   .hd-home__tiles {
     grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    grid-auto-flow: row;
   }
 
   .hd-record__layout[data-has-side],
@@ -3546,12 +3847,16 @@ button.hd-wizard__step-button {
   color: var(--hd-text-2);
 }
 
-/* A period: its name, its two days and the way back to all of them; wraps in a narrow card. */
+/* A period on one line; the choice keeps its width whichever name it says. */
 .hd-period {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--hd-space-2);
+}
+
+.hd-period > :first-child {
+  flex: none;
+  inline-size: 9.5rem;
 }
 
 /* A discount and why it cannot be read (8.32). */
@@ -3627,6 +3932,11 @@ button.hd-wizard__step-button {
 
 .hd-suggest__detail {
   color: var(--hd-text-2);
+}
+
+/* A number or a plate is read whole: never broken at its dash. */
+.hd-statement__code {
+  white-space: nowrap;
 }
 
 /* A document at work: its spinner beside the link. */

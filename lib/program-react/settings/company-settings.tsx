@@ -31,6 +31,7 @@ import {
   saveBankAccounts,
 } from "./bank-accounts";
 import type { BankAccounts, BankAccountsEntry } from "./bank-accounts";
+import { useEditOver } from "./use-edit-over";
 import type { SettingsSectionState } from "./use-settings-form";
 import { readVatRate, saveVatRate } from "./vat-rate";
 import type { VatRateEntry } from "./vat-rate";
@@ -100,6 +101,26 @@ const formOf = (company: CompanyDetails | null): CompanyForm =>
     })
   ) as CompanyForm;
 
+type CompanyEdit = {
+  readonly answer: CompanyRow | null;
+  readonly stored: CompanyRow | null;
+  readonly form: CompanyForm;
+};
+type VatEdit = {
+  readonly answer: VatRateEntry | null;
+  readonly stored: VatRateEntry | null;
+  readonly rate: number | null;
+};
+
+const isEdited = ({ form, stored }: CompanyEdit): boolean => {
+  const before = formOf(stored);
+  return FIELDS.some(([field]) => form[field] !== before[field]);
+};
+const isRateEdited = ({ rate, stored }: VatEdit): boolean =>
+  rate !== (stored?.value ?? null);
+const areAccountsEdited = ({ rows, stored }: BanksEdit): boolean =>
+  !isSameAccounts(rows, stored?.value ?? []);
+
 /**
  * Ayarlar › Firma, the same in every program (7.2, ORTAK §15): the company and its logo that head
  * every printout, over engine-kit's company channels. Spread into the page's section:
@@ -121,50 +142,39 @@ const useCompanySettings = ({
   const ask = (): Promise<CompanyRow | null> =>
     client.run<CompanyRow | null>(names.get);
   const load = useLoad(ask, [names.get]);
-  // What was typed and saved over the answer read; a new answer starts over from itself.
-  const [own, setOwn] = useState<{
-    readonly answer: CompanyRow | null;
-    readonly stored: CompanyRow | null;
-    readonly form: CompanyForm;
-  } | null>(null);
-  const edit =
-    own !== null && own.answer === load.data
-      ? own
-      : { answer: load.data, stored: load.data, form: formOf(load.data) };
+  const [own, setOwn] = useEditOver<CompanyEdit>(load.data, isEdited);
+  const edit = own ?? {
+    answer: load.data,
+    stored: load.data,
+    form: formOf(load.data),
+  };
   const { stored, form } = edit;
   const vat = useLoad(() => readVatRate(client), []);
-  const [ownVat, setOwnVat] = useState<{
-    readonly answer: VatRateEntry | null;
-    readonly stored: VatRateEntry | null;
-    readonly rate: number | null;
-  } | null>(null);
-  const vatEdit =
-    ownVat !== null && ownVat.answer === vat.data
-      ? ownVat
-      : { answer: vat.data, stored: vat.data, rate: vat.data?.value ?? null };
-  const isVatChanged = vatEdit.rate !== (vatEdit.stored?.value ?? null);
+  const [ownVat, setOwnVat] = useEditOver<VatEdit>(vat.data, isRateEdited);
+  const vatEdit = ownVat ?? {
+    answer: vat.data,
+    stored: vat.data,
+    rate: vat.data?.value ?? null,
+  };
+  const isVatChanged = isRateEdited(vatEdit);
   const banks = useLoad(() => readBankAccounts(client), []);
-  const [ownBanks, setOwnBanks] = useState<BanksEdit | null>(null);
-  const banksEdit =
-    ownBanks !== null && ownBanks.answer === banks.data
-      ? ownBanks
-      : {
-          answer: banks.data,
-          stored: banks.data,
-          rows: banks.data?.value ?? [],
-        };
-  const areBanksChanged = !isSameAccounts(
-    banksEdit.rows,
-    banksEdit.stored?.value ?? []
+  const [ownBanks, setOwnBanks] = useEditOver<BanksEdit>(
+    banks.data,
+    areAccountsEdited
   );
+  const banksEdit = ownBanks ?? {
+    answer: banks.data,
+    stored: banks.data,
+    rows: banks.data?.value ?? [],
+  };
+  const areBanksChanged = areAccountsEdited(banksEdit);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   useAnsweredErrors(errors, setErrors);
   const [isSaving, setSaving] = useState(false);
-  const before = formOf(stored);
   const loadError = load.error ?? vat.error ?? banks.error;
   const isLoading = load.isLoading || vat.isLoading || banks.isLoading;
   const isReady = !isLoading && loadError === null;
-  const isChanged = FIELDS.some(([field]) => form[field] !== before[field]);
+  const isChanged = isEdited(edit);
   /** Saves the rate over the version read; one saved elsewhere meanwhile is asked for once more. */
   const saveRate = async (rate: number): Promise<void> => {
     try {

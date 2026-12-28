@@ -1,6 +1,6 @@
 import { messageOf } from "@handijitcom/app-kit";
 import { LIST_COUNT_LIMIT } from "@handijitcom/engine-kit";
-import { DataRoundContext } from "@handijitcom/app-kit/react";
+import { DataRoundContext, useTabState } from "@handijitcom/app-kit/react";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import type { RecordRow } from "../client";
@@ -27,6 +27,11 @@ type RecordListOptions = {
   /** A new value reads the list again (rows changed by the program's own action). */
   revision?: number;
   initial: ListQuery;
+  /**
+   * 8.34: keeps what the list was left at (its search, filters, sort) in the open tab under this name, for
+   * a tab whose screen is no longer kept; one of its own on the screen.
+   */
+  keepAs?: string;
   /** Rows per page. Default 100. */
   pageSize?: number;
   /** How long typing pauses before the search runs. Default 120 ms (the answer's budget is 50 ms). */
@@ -65,6 +70,25 @@ const toSent = (query: ListQuery, search: string): RecordQuery => ({
   deleted: query.deleted,
 });
 
+type RecordPageAnswer = Awaited<ReturnType<RecordClient["list"]>>;
+
+/** The first page, and the ones after it until `most` rows are there. */
+const readRows = async (
+  client: Pick<RecordClient, "list">,
+  query: Omit<Parameters<RecordClient["list"]>[0], "cursor">,
+  most: number
+): Promise<RecordPageAnswer> => {
+  const first = await client.list({ ...query, cursor: null });
+  const rows = [...first.rows];
+  let { nextCursor } = first;
+  while (nextCursor !== null && rows.length < most) {
+    const page = await client.list({ ...query, cursor: nextCursor });
+    rows.push(...page.rows);
+    ({ nextCursor } = page);
+  }
+  return { ...first, rows, nextCursor };
+};
+
 /**
  * The list of a record screen: the first page as soon as the query changes (the search after a
  * short pause), the next one as the table nears its end (keyset cursor), a stale answer dropped,
@@ -75,19 +99,22 @@ const useRecordList = ({
   subscribe,
   revision: own = 0,
   initial,
+  keepAs,
   pageSize = 100,
   searchDelayMs = 120,
 }: RecordListOptions): RecordList => {
   const round = useContext(DataRoundContext);
   const revision = `${String(own)}.${String(round)}`;
-  const [query, setQuery] = useState(initial);
-  const [search, setSearchNow] = useState(initial.search);
+  const [query, setQuery] = useTabState(keepAs ?? null, initial);
+  const [search, setSearchNow] = useState(query.search);
   const [rows, setRows] = useState<readonly RecordRow[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [total, setTotal] = useState<number | undefined>(undefined);
   const [isTotalCapped, setTotalCapped] = useState(false);
   // What the list opened on (a card's own records) is no filter of the person's: counted whole.
   const [start] = useState(() => JSON.stringify(initial.filters));
+  /** How many rows of which query are on screen: read again, the list is as long as it was. */
+  const shownRows = useRef({ key: "", count: 0 });
   /** The query whose first page last answered (rows or a failure). */
   const [answered, setAnswered] = useState<string | null>(null);
   const [failure, setFailure] = useState<{
@@ -129,15 +156,19 @@ const useRecordList = ({
     call.current += 1;
     const mine = call.current;
     const asked = `${key}|${String(pageSize)}|${String(generation)}|${revision}`;
-    latest.current.client
-      .list({
+    const { count, key: before } = shownRows.current;
+    readRows(
+      latest.current.client,
+      {
         ...(JSON.parse(key) as RecordQuery),
-        cursor: null,
         limit: pageSize,
         ...(countLimit === undefined ? {} : { countLimit }),
-      })
+      },
+      before === key ? count : 0
+    )
       .then((page) => {
         if (mine !== call.current) return;
+        shownRows.current = { key, count: page.rows.length };
         setRows(page.rows as readonly RecordRow[]);
         setNext(page.nextCursor);
         setTotal(page.total);
@@ -182,6 +213,7 @@ const useRecordList = ({
       })
       .then((page) => {
         if (mine !== call.current) return;
+        shownRows.current.count += page.rows.length;
         setRows((before) => [
           ...before,
           ...(page.rows as readonly RecordRow[]),

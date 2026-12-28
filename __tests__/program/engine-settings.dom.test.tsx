@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
-import { useState } from "react";
+import { Activity, useState } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -1025,6 +1025,145 @@ describe("useSettingsForm", () => {
   });
 });
 
+// Guard (8.34): Ayarlar read its values again when its tab came back on view, and what was half written
+// there was gone without a question.
+describe("what is typed while the values are read again", () => {
+  /** A tab hidden and shown again: every effect of it ends and starts, so its loads read again. */
+  const Behind = ({ children }: { children: ReactElement }): ReactElement => {
+    const [isBehind, setBehind] = useState(false);
+    return (
+      <>
+        <button onClick={() => setBehind(!isBehind)}>Sekme</button>
+        <Activity mode={isBehind ? "hidden" : "visible"}>{children}</Activity>
+      </>
+    );
+  };
+  const leaveAndReturn = async (): Promise<void> => {
+    await press("Sekme");
+    await press("Sekme");
+    await settle();
+  };
+  const COMPANY = { name: "Yılmaz Ltd.", version: 4 };
+
+  test("should stay in the company's details, over what another window wrote meanwhile too", async () => {
+    let company = COMPANY;
+    const program = programWith({
+      "core.company.get": () => ({ ...company }),
+      "core.company.logo": null,
+      "core.company.save": (input: unknown) =>
+        (input as { version: number }).version === company.version
+          ? { ...COMPANY, ...(input as object), version: company.version + 1 }
+          : CONFLICT,
+    });
+    renderProgram(
+      program,
+      <Behind>
+        <Section use={useCompanySettings} />
+      </Behind>
+    );
+    await settle();
+    type(/^Firma adı/, "Yarım Yaz");
+    await leaveAndReturn();
+    expect(valueOf(/^Firma adı/)).toBe("Yarım Yaz");
+    expect(state()).toBe("dirty");
+    company = { name: "Başkası Ltd.", version: 5 };
+    await leaveAndReturn();
+    expect(valueOf(/^Firma adı/)).toBe("Yarım Yaz");
+    await press("Kaydet");
+    expect(screen.getByText(CONFLICT.message)).toBeTruthy();
+    await press("Kaydet");
+    expect(state()).toBe("clean");
+    expect(valueOf(/^Firma adı/)).toBe("Yarım Yaz");
+  });
+
+  test("should stay in the document choices, where only what was touched is written", async () => {
+    const { get, save } = DOCUMENT_CHOICE_CHANNELS;
+    const CHOICES = { logo: true, phone: true, signs: true, vat: true };
+    let choices = { ...CHOICES, photos: true, note: "" };
+    const program = programWith({
+      [get]: () => ({ choices: { ...choices }, offered: ["logo", "note"] }),
+      [save]: (input: unknown) => ({ choices: input, offered: [] }),
+    });
+    renderProgram(
+      program,
+      <Behind>
+        <Section use={useDocumentChoiceSettings} />
+      </Behind>
+    );
+    await settle();
+    type(DOCUMENT_CHOICE_TEXTS.note, "Teşekkürler");
+    choices = { ...choices, logo: false };
+    await leaveAndReturn();
+    expect(valueOf(DOCUMENT_CHOICE_TEXTS.note)).toBe("Teşekkürler");
+    await press("Kaydet");
+    expect(program.inputs(save)).toEqual([{ ...choices, note: "Teşekkürler" }]);
+  });
+
+  test("should stay in a section's settings, over the versions it was typed on", async () => {
+    let entry = { value: "09:00", version: 1 };
+    const program = programWith({
+      "core.settings.get": () => ({ a: { ...entry } }),
+      "core.settings.save": (input: unknown) =>
+        (input as { version: number }).version === entry.version
+          ? entry.version + 1
+          : CONFLICT,
+    });
+    const Opens = (): ReactElement => {
+      const { form, setForm, save } = useSettingsForm<string>({
+        keys: ["a"],
+        read: (values) => String(values["a"]),
+        write: (a) => ({ a }),
+      });
+      return (
+        <>
+          <input
+            aria-label="Açılış"
+            value={form ?? ""}
+            onChange={(event) => setForm(event.target.value)}
+          />
+          <button onClick={() => void save()}>Kaydet</button>
+        </>
+      );
+    };
+    renderProgram(
+      program,
+      <Behind>
+        <Opens />
+      </Behind>
+    );
+    await settle();
+    type("Açılış", "10:00");
+    entry = { value: "07:00", version: 5 };
+    await leaveAndReturn();
+    expect(valueOf("Açılış")).toBe("10:00");
+    await press("Kaydet");
+    expect(screen.getByText(CONFLICT.message)).toBeTruthy();
+    expect(program.inputs("core.settings.save")).toEqual([
+      { key: "a", value: "10:00", version: 1 },
+    ]);
+  });
+
+  test("should show another window's value where nothing is typed", async () => {
+    let company = COMPANY;
+    renderProgram(
+      programWith({
+        "core.company.get": () => ({ ...company }),
+        "core.company.logo": null,
+      }),
+      <Behind>
+        <Section use={useCompanySettings} />
+      </Behind>
+    );
+    await settle();
+    type(/^Firma adı/, "Yarım");
+    type(/^Firma adı/, COMPANY.name);
+    company = { name: "Başkası Ltd.", version: 5 };
+    await leaveAndReturn();
+    expect(valueOf(/^Firma adı/)).toBe("Başkası Ltd.");
+    expect(state()).toBe("clean");
+  });
+});
+
 describe("MessageDialog", () => {
   const setup = async (
     answers: Record<string, unknown>,
@@ -1632,9 +1771,10 @@ describe("RecordListSettings", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Çay" }));
     await settle();
-    fireEvent.click(screen.getByLabelText(/Tedarikçi/));
+    const supplier = screen.getByLabelText(/Tedarikçi/);
+    fireEvent.click(supplier);
     await act(async () => {
-      fireEvent.change(document.activeElement as Element, {
+      fireEvent.change(supplier, {
         target: { value: "riz" },
       });
       await new Promise((resolve) => setTimeout(resolve, 400));

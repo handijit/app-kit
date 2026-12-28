@@ -1,7 +1,6 @@
 import type { NavigationMove, RouteLike } from "@handijitcom/app-kit";
 import { applyMove, sameRoute } from "@handijitcom/app-kit";
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -19,36 +18,17 @@ import {
 } from "../early-input/early-input-store";
 import { useEarlyInput } from "../early-input/use-early-input";
 import {
+  afterSaves,
   saveUnsavedWork,
   useCanSaveUnsavedWork,
   useUnsavedWork,
 } from "../unsaved-work/unsaved-work";
 import type { SaveWork } from "../unsaved-work/unsaved-work";
-
-/** Where the user is, the way back, and the leave guard. */
-type Navigation<Route extends RouteLike> = {
-  /** The screen on top. */
-  route: Route;
-  /**
-   * Opens a route over the current one (Back returns). Stopped by a leave guard. The route already
-   * open is no move: nothing is asked and what is typed stays.
-   */
-  navigate: (route: Route) => void;
-  /** Puts a route in place of the current one (after a save: new record → its id). Never stopped. */
-  replace: (route: Route) => void;
-  /** Returns to the previous route. Stopped by a leave guard. */
-  back: () => void;
-  /** Whether there is a previous route. */
-  canGoBack: boolean;
-  /** The move a leave guard stopped, waiting for the user's answer. */
-  pending: NavigationMove<Route> | null;
-  /** Carries the stopped move out. */
-  proceed: () => void;
-  /** Drops the stopped move. */
-  stay: () => void;
-  /** Adds a function that stops moves while it returns true; returns its removal. */
-  addBlocker: (blocker: () => boolean) => () => void;
-};
+import { NavigationContext } from "./navigation-context";
+import type { InternalNavigation, Navigation } from "./navigation-context";
+import { useOpenTab } from "./open-tab-context";
+import { TabbedNavigationProvider } from "./tabbed-navigation";
+import type { TabsOptions } from "./tabbed-navigation";
 
 type NavigationProviderProps<Route extends RouteLike> = {
   /** The first screen. */
@@ -57,6 +37,11 @@ type NavigationProviderProps<Route extends RouteLike> = {
   maxDepth?: number;
   /** Whether two routes are the same (default: deep equality of their parameters). */
   isSame?: (a: Route, b: Route) => boolean;
+  /**
+   * 8.34: every screen opens in a tab of its own that stays as it was left, and Back returns to the
+   * one looked at before. Read once. Draw the screens with `AppShell`'s `children` as a function.
+   */
+  tabs?: TabsOptions<Route> | undefined;
   /** The program. */
   children: ReactNode;
 };
@@ -83,33 +68,34 @@ type Pending<Route extends RouteLike> = {
   blocker: () => boolean;
 };
 
-/** The context's value: the public navigation and which guard stopped the pending move. */
-type InternalNavigation = Navigation<RouteLike> & {
-  pendingBlocker: (() => boolean) | null;
-  /**
-   * How many times unsaved changes were left behind on an answer. The shell draws its content anew
-   * with each, so a screen that is also where the move leads (another section of Ayarlar) drops them.
-   */
-  drops: number;
-  /** Closes the question and carries the stopped move out once `save` answers true. */
-  proceedAfter: (save: () => Promise<boolean>) => void;
-  /** Sets which routes are not opened now (`useRefusedRoutes`); null: every route opens. */
-  setRefusal: (refuses: ((route: RouteLike) => boolean) | null) => void;
-};
-
-const NavigationContext = createContext<InternalNavigation | null>(null);
-
 /**
  * The navigation of a program without a URL bar and without a router: a screen is a name and a
  * few parameters, and Back returns the way the user came. A screen with unsaved changes stops
  * every way out (the sidebar, a shortcut, Back, the command palette) through `useLeaveGuard`.
  */
 const NavigationProvider = <Route extends RouteLike>({
+  tabs,
+  isSame,
+  ...props
+}: NavigationProviderProps<Route>): ReactElement => {
+  const [options] = useState(tabs);
+  return options === undefined ? (
+    <StackNavigationProvider<Route>
+      {...props}
+      {...(isSame === undefined ? {} : { isSame })}
+    />
+  ) : (
+    <TabbedNavigationProvider<Route> {...props} options={options} />
+  );
+};
+
+/** One screen at a time: what is left is gone, and drawn anew when Back returns to it. */
+const StackNavigationProvider = <Route extends RouteLike>({
   initial,
   maxDepth,
   isSame = sameRoute,
   children,
-}: NavigationProviderProps<Route>): ReactElement => {
+}: Omit<NavigationProviderProps<Route>, "tabs">): ReactElement => {
   const [stack, setStack] = useState<readonly Route[]>(() => [initial]);
   const [drops, setDrops] = useState(0);
   const [pending, setPending] = useState<Pending<Route> | null>(null);
@@ -153,13 +139,14 @@ const NavigationProvider = <Route extends RouteLike>({
         else if (waiting.current !== "back") apply(move);
         return;
       }
-      for (const blocker of blockers.current) {
-        if (blocker()) {
-          ask({ move, blocker });
-          return;
-        }
-      }
-      apply(move);
+      const isBlocked = [...blockers.current].some((blocker) => blocker());
+      if (isBlocked) waiting.current = move.kind;
+      afterSaves(isBlocked, () => {
+        waiting.current = null;
+        const blocker = [...blockers.current].find((stops) => stops());
+        if (blocker === undefined) apply(move);
+        else ask({ move, blocker });
+      });
     },
     [apply, ask]
   );
@@ -303,7 +290,8 @@ const useOptionalLeaveGuard = (
   /** Takes `release` back: what was to leave did not. */
   hold: () => void;
 } & Partial<Pick<LeaveGuard, "proceed" | "stay">> => {
-  const canSave = useCanSaveUnsavedWork();
+  const tab = useOpenTab()?.id;
+  const canSave = useCanSaveUnsavedWork(tab);
   const navigation = useOptionalNavigation() as InternalNavigation | null;
   const addBlocker = navigation?.addBlocker;
   const dirty = useRef(isDirty);
@@ -343,7 +331,7 @@ const useOptionalLeaveGuard = (
     saveAndProceed:
       navigation === null || !canSave
         ? null
-        : () => navigation.proceedAfter(saveUnsavedWork),
+        : () => navigation.proceedAfter(() => saveUnsavedWork(tab ?? null)),
     release,
     hold,
   };

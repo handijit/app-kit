@@ -4,10 +4,12 @@ import {
   render,
   renderHook,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import { toast } from "@handijitcom/ui";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { pageRequests } from "../../lib/index";
 import {
   AppKitProvider,
   answerLossQuestion,
@@ -592,5 +594,81 @@ describe("RecordPage with a draft in a tab", () => {
     render(<Record isDirty={false} />);
     fireEvent.click(past());
     screen.getByText("eskiler");
+  });
+});
+
+// Guard (8.34): the question came while the last line was being written by the press that left it.
+describe("a save under way", () => {
+  /** A request of the page, answered when the test says. */
+  const saving = () => {
+    let answer: () => void = () => undefined;
+    void pageRequests.track(
+      new Promise<void>((resolve) => {
+        answer = resolve;
+      })
+    );
+    return async (): Promise<void> => {
+      await act(async () => answer());
+    };
+  };
+  const asked = () => screen.queryByRole("button", { name: "Ekranda kal" });
+  const Menu = ({ isDirty }: { isDirty: boolean }) => (
+    <AppKitProvider>
+      <NavigationProvider initial={{ view: "note" }}>
+        <Drafting isDirty={isDirty} />
+      </NavigationProvider>
+    </AppKitProvider>
+  );
+
+  test("is waited for before the menu: written, nothing is asked", async () => {
+    const { rerender } = render(<Menu isDirty />);
+    const answer = saving();
+    fireEvent.click(screen.getByText("Menü"));
+    screen.getByText("note");
+    rerender(<Menu isDirty={false} />);
+    await answer();
+    await waitFor(() => screen.getByText("menu"));
+    expect(asked()).toBeNull();
+  });
+
+  test("that failed is asked about", async () => {
+    render(<Menu isDirty />);
+    const answer = saving();
+    fireEvent.click(screen.getByText("Menü"));
+    expect(asked()).toBeNull();
+    await answer();
+    await waitFor(() => expect(asked()).not.toBeNull());
+    screen.getByText("note");
+  });
+
+  test("is waited for before a session's exit and a record's other tab", async () => {
+    const Record = ({ isDirty }: { isDirty: boolean }) => (
+      <AppKitProvider>
+        <NavigationProvider initial={{ view: "record" }}>
+          <RecordPage
+            title="Kayıt"
+            tabs={[
+              {
+                id: "form",
+                label: "Form",
+                content: <LeaveQuestion isDirty={isDirty} />,
+              },
+              { id: "past", label: "Geçmiş", content: <p>eskiler</p> },
+            ]}
+          />
+        </NavigationProvider>
+      </AppKitProvider>
+    );
+    const { rerender } = render(<Record isDirty />);
+    const answer = saving();
+    const exit = vi.fn();
+    askBeforeLosingWork(exit);
+    fireEvent.click(screen.getByRole("tab", { name: "Geçmiş" }));
+    expect(exit).not.toHaveBeenCalled();
+    rerender(<Record isDirty={false} />);
+    await answer();
+    await waitFor(() => screen.getByText("eskiler"));
+    await waitFor(() => expect(exit).toHaveBeenCalled());
+    expect(asked()).toBeNull();
   });
 });

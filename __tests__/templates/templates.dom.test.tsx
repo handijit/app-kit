@@ -115,14 +115,65 @@ describe("HomePage", () => {
     expect(screen.getAllByText(/^34 ABC/)).toHaveLength(HOME_LIST_LIMIT);
     expect(screen.getByText("ipucu")).toBeTruthy();
     expect(screen.getByText("12.450 TL")).toBeTruthy();
-    expect(
-      screen.getByText("11.553").style.getPropertyValue("--app-count-length")
-    ).toBe("6");
     expectNoRawKeys();
     expect(expectNoDeadButtons(document.body, spy)).toBe(
       1 + 3 + 1 + HOME_LIST_LIMIT
     );
     expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  // Guard: six tiles in a row broke their labels in two and set each sum in a size of its own.
+  test.each([
+    [1, "1"],
+    [4, "4"],
+    [5, "3"],
+    [6, "3"],
+    [7, "4"],
+    [9, "3"],
+  ])(
+    "%d tiles stand %s by row, never more than four, every figure as large as the longest allows",
+    (count, columns) => {
+      const { rerender } = renderUi(home(vi.fn()));
+      rerender(
+        <HomePage
+          {...home(vi.fn()).props}
+          tiles={Array.from({ length: count }, (_, index) => ({
+            id: String(index),
+            label: `Kutu ${String(index)}`,
+            count: index === 0 ? "1.012.450,00 TL" : index,
+            onOpen: vi.fn(),
+          }))}
+        />
+      );
+      const { style } = screen.getByRole("button", { name: /^Kutu 0/ })
+        .parentElement?.parentElement as HTMLElement;
+      expect(style.getPropertyValue("--app-tile-columns")).toBe(columns);
+      expect(style.getPropertyValue("--app-count-length")).toBe("15");
+    }
+  );
+
+  test("a waiting row says its amount at its end", () => {
+    const { rerender } = renderUi(home(vi.fn()));
+    rerender(
+      <HomePage
+        {...home(vi.fn()).props}
+        nextUp={[
+          {
+            id: "1",
+            title: "IE000038",
+            amount: "1.250,00 TL",
+            onOpen: vi.fn(),
+          },
+          { id: "2", title: "IE000039", onOpen: vi.fn() },
+        ]}
+      />
+    );
+    const rowOf = (name: string) =>
+      screen.getByRole("button", { name }).closest("li");
+    expect(rowOf("IE000038")?.lastElementChild?.textContent).toBe(
+      "1.250,00 TL"
+    );
+    expect(rowOf("IE000039")?.textContent).toBe("IE000039");
   });
 
   test("a waiting row without a step of its own is opened by its title, one link and no second button", () => {

@@ -6,6 +6,47 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.34.0] - 2026-12-29
+
+### Added
+
+- `ProgramFrame` `tabs`: every screen opens in a tab of its own over the page and stays as it was left (what is typed,
+  the scroll, the search). The same record is one tab, Back returns to the tab looked at before, and closing a tab or the
+  window asks about what is typed in it. Twenty screens are kept; beyond that the clean one looked at longest ago is drawn
+  anew when it is shown. The program starts with its first screen alone. `NavigationProvider` takes the same `tabs`.
+- `ProgramFrame` `bar` (`ProgramBar`, `BarItem`): figures under every screen, each opening the list it is the count or the
+  sum of. Read again after every write and when the day turns; "—" until a figure is known. "Gizle" covers the amounts, for
+  a screen reader too, and is remembered.
+- `useSection` (a screen's section in its route), `useTabState` (a list's search and filter, kept for the tab),
+  `useTabTitle`, `useOpenTabs`, `useHasUnsavedWorkHere` (`/react`); `useRecordList` `keepAs`; the event `program:wrote`.
+- `HomeListItem.amount`: what a waiting row is about in money, at its end.
+- `useLanding`: `land(route, "replace")` puts a saved record in the place of its form.
+
+### Changed
+
+- The peers `react` and `react-dom` 19.2 (a tab behind another is an `Activity`) and `@handijitcom/ui` 4.32.
+- The top bar's search stands right after Back at one place and one width on every page; a page's title or crumb comes
+  after it and is cut when it is long. Ayarlar, Raporlar and a wizard keep the search too.
+- `useLoad`: a read again that fails while something is typed on the screen is said in a notice, and the screen stays; a
+  record that is no longer there reads "Bu kayıt silinmiş."
+- A record list read again is as long as it was.
+- `StatementTable` shows the newest movement first, each with what was owed after it; `opening` is the last row. The rows
+  are given oldest first, as before, and the paper and the Excel file keep that order.
+- `HomePage`: at most four tiles stand side by side, each label on one line, every figure in one size. A document's number
+  and a plate in `StatementTable` are never broken in two.
+- `PeriodPicker` stands on one line: the two boxes open with "Tarih seç", which is always offered.
+- A move that would drop unsaved work waits for a save under way (two seconds at most) and asks only about what is unsaved
+  after it: the menu, Back, a tab, closing the window, installing an update. `pageRequests` counts what the page asks of
+  the data process (`createInFlight`).
+
+### Fixed
+
+- What was half written in Ayarlar was gone, unasked, when its tab came back on view: a read that brings the same keeps
+  `useLoad`'s `data` the same object, and `useSettingsForm`, `useCompanySettings` and `useDocumentChoiceSettings` keep what
+  is typed over a newer answer (a value written elsewhere is a version conflict on "Kaydet"; a restored file drops it).
+- A page had a second scrollbar and an empty band under it: every box of the kit that scrolls is the containing block of
+  the hidden labels in it.
+
 ## [8.33.0] - 2026-12-28
 
 ### Added
