@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.31.0] - 2026-12-28
+
 ### Added
 
 - A record's form and its dialog (`RecordForm`, `RecordFormDialog`, `ProgramRecordDialog`) ask main's question: a save
