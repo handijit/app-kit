@@ -3,7 +3,7 @@ import { toast } from "@handijitcom/ui";
 import { useCallback, useRef, useState } from "react";
 
 /** What a press does; one that goes on after it returns answers its promise. */
-type Work = () => void | Promise<void>;
+type Work = () => void | Promise<unknown>;
 
 type Working = {
   /** Whether the work of this key is on its way: its button says so (`isLoading`). */
@@ -26,7 +26,7 @@ const useWorking = (): Working => {
     if (!(answer instanceof Promise)) return undefined;
     running.current.add(key);
     setShown(new Set(running.current));
-    return answer
+    return (answer as Promise<void>)
       .catch((cause: unknown) => {
         toast.error(messageOf(cause));
       })

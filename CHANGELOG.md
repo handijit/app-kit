@@ -4,6 +4,17 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.27.2] - 2026-12-28
+
+### Fixed
+
+- `startProgram`: a second launch wrote `companies.json` before it knew that the program was open. Two launches at the same
+  moment then ended in "… açılamadı" or opened the same data. The process now claims the data folder before its first
+  write; the second one brings the open window to the front and leaves without a word. Needs `@handijitcom/electron`
+  2.8.3.
+- `startProgram`: a program opened again while it took its backup at close stayed closed. It now ends whole, backup
+  included, and then starts once more by itself; not beside an installer, which opens the program itself.
+
 ## [8.27.1] - 2026-12-27
 
 ### Fixed

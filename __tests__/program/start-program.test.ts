@@ -94,7 +94,7 @@ const m = vi.hoisted(() => {
       job: { id: "transfer.backup.auto" },
       atClose: vi.fn(async () => null),
     },
-    startResult: { value: "context" as unknown },
+    startResult: { value: "started" as "started" | null },
     tray: { dispose: vi.fn() },
   };
 });
@@ -146,6 +146,7 @@ vi.mock("@handijitcom/data/electron", () => ({
 }));
 vi.mock("@handijitcom/electron/main", () => ({
   applyTestDataSwitch: vi.fn(),
+  claimSingleInstance: vi.fn(() => true),
   createSecretStore: vi.fn(() => {
     const kept = new Map<string, string>();
     return {
@@ -182,6 +183,7 @@ vi.mock("@handijitcom/electron/main", () => ({
         serialPort: "port",
         emitter: { send: vi.fn() },
         showWindow: vi.fn(() => "window"),
+        beginEnding: vi.fn(() => void m.order.push("ending")),
         getWindow: vi.fn(() => m.frame.value),
         previewDocument: vi.fn((html: string) => `hd-doc://preview/${html}`),
       };
@@ -191,7 +193,7 @@ vi.mock("@handijitcom/electron/main", () => ({
       await options.beforeWindow(context);
       m.order.push("window");
       await options.afterWindow(context);
-      return m.startResult.value;
+      return context;
     }
   ),
 }));
@@ -223,7 +225,13 @@ vi.mock("../../lib/program/program-backup", () => ({
 
 import { LicenseError } from "@handijitcom/license";
 import { registerLicenseIpc } from "@handijitcom/license/main";
-import { createTray, applyTestDataSwitch } from "@handijitcom/electron/main";
+import {
+  applyTestDataSwitch,
+  claimSingleInstance,
+  createTray,
+  startApp,
+} from "@handijitcom/electron/main";
+import { createCompanyRegistry } from "@handijitcom/data/node";
 import { bindSchedulerTray } from "@handijitcom/app-kit/main";
 import { startProgram } from "@handijitcom/app-kit/program";
 import {
@@ -290,7 +298,7 @@ const handlers = (): Handlers =>
   );
 
 beforeEach(() => {
-  m.startResult.value = "context";
+  m.startResult.value = "started";
   m.order.length = 0;
   m.listeners.clear();
   m.app.isPackaged = false;
@@ -358,8 +366,8 @@ describe("startProgram", () => {
     };
     trayOptions.onOpen();
     expect(updater).toHaveBeenCalled();
+    expect(program?.context).toBe((m as { context?: unknown }).context);
     expect(program).toMatchObject({
-      context: "context",
       data: HELD_DATA,
       backup: m.backup.service,
     });
@@ -493,6 +501,25 @@ describe("startProgram", () => {
     expect(m.scheduler.stop).toHaveBeenCalled();
     expect(m.backup.atClose).toHaveBeenCalled();
     expect(m.data.stop).toHaveBeenCalled();
+  });
+
+  test("8.27.2: a program opened again while it ends finishes its backup first", async () => {
+    await startProgram(OPTIONS);
+    m.order.length = 0;
+    m.backup.atClose.mockImplementationOnce(async () => {
+      m.order.push("backup");
+      return null;
+    });
+    m.app.quit.mockClear();
+    // Unsaved work may still keep the program: until it is left, nothing is ending.
+    await reportUnsaved(true);
+    m.listeners.get("before-quit")?.({ preventDefault: vi.fn() });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(m.order).toEqual([]);
+    await reportUnsaved(false);
+    m.listeners.get("before-quit")?.({ preventDefault: vi.fn() });
+    await vi.waitFor(() => expect(m.app.quit).toHaveBeenCalled());
+    expect(m.order).toEqual(["ending", "backup"]);
   });
 
   test("should open an encrypted file only once its code is on paper (7.5)", async () => {
@@ -839,6 +866,18 @@ describe("startProgram", () => {
   test("should answer null when another instance runs", async () => {
     m.startResult.value = null;
     expect(await startProgram(OPTIONS)).toBeNull();
+  });
+
+  test("8.27.2: a second launch leaves the data folder alone, whatever it finds there", async () => {
+    vi.mocked(claimSingleInstance).mockReturnValueOnce(false);
+    expect(await startProgram(OPTIONS)).toBeNull();
+    // Its own folder is known by then, and nothing else has begun.
+    expect(m.app.setPath).toHaveBeenCalledBefore(
+      vi.mocked(claimSingleInstance)
+    );
+    expect(createCompanyRegistry).not.toHaveBeenCalled();
+    expect(m.spawn.fork).not.toHaveBeenCalled();
+    expect(startApp).not.toHaveBeenCalled();
   });
 });
 

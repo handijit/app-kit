@@ -376,17 +376,18 @@ describe("ListPage", () => {
           : slot.style.getPropertyValue("--ui-status-tab-digits");
       });
     };
-    // The very first opening on a computer: the room is there, the number is not.
-    expect(rooms(null)).toEqual(["5", "5", "none"]);
+    // The very first opening on a computer: the room is there, the number is not. Half a digit is for the dot of
+    // "50.000" (ui 4.25.1).
+    expect(rooms(null)).toEqual(["5.5", "5.5", "none"]);
     expect(screen.getAllByRole("tab")[1]?.textContent).toBe("Tümü");
     for (const count of [7, 340, 50_000]) {
-      expect(rooms(count)).toEqual(["5", "5", "none"]);
+      expect(rooms(count)).toEqual(["5.5", "5.5", "none"]);
       expect(screen.getAllByRole("tab")[1]?.textContent).toBe(
-        `Tümü${String(count)}`
+        `Tümü${count.toLocaleString("tr-TR")}`
       );
     }
     // A list that is known to hold more says so.
-    expect(rooms(null, { countDigits: 7 })).toEqual(["5", "7", "none"]);
+    expect(rooms(null, { countDigits: 7 })).toEqual(["5.5", "8", "none"]);
     // Nothing is kept on the computer for it.
     expect(localStorage.length).toBe(0);
   });

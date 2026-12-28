@@ -454,7 +454,8 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
 </ProgramFrame>;
 ```
 
-- `startProgram`: the test data switch of a local build, the development data folder, the company
+- `startProgram`: the test data switch of a local build, the development data folder, the claim on the data
+  folder (8.27.2: a second launch writes nothing, brings the open window to the front and leaves), the company
   registry (3.0: a new data file set up as the registry's company, `core.company.ensure` of
   engine-kit 1.9, before `setup` and the first window), the data process in Electron's utility
   process, the license's channels (`registerLicenseIpc`) and its guard in front of every page call
@@ -463,7 +464,7 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
   comes back as an answer), the backup with its automatic job and the program's jobs on the
   scheduler, the backup at close, the tray, the updater, then the window; once the window is on
   screen (electron's `afterWindow`), `license.start()`. The quit waits for the scheduler, the
-  backup and the data process. Channels: `program:invoke`, `program:info`, `program:seen`,
+  backup and the data process; opened again meanwhile, the program ends whole and then starts once more (8.27.2). Channels: `program:invoke`, `program:info`, `program:seen`,
   `program:mark-seen`, `backup:*`, `document:*`, `external:whatsapp` (`PROGRAM_CHANNELS`).
 - `createProgramClient(bridge)` (pure entry): the page's calls; `call` answers a value or a refusal
   (`isProgramRefusal`). `transfer.readText({ extensions: ["ics"] })` answers a text file the user picks

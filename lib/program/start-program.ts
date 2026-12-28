@@ -13,6 +13,7 @@ import type {
 } from "@handijitcom/data/node";
 import {
   applyTestDataSwitch,
+  claimSingleInstance,
   createSecretStore,
   createSettingsStore,
   createTray,
@@ -240,7 +241,7 @@ const jobsSchema = z.object({
  * records the link instead), the question before a close drops unsaved work, the tray, the updater hook, then the window; once it
  * is on screen, the license's start (its stored token, then a background check). The quit waits
  * for the scheduler, the backup at close and the data process. Resolves null when another
- * instance already runs.
+ * instance already runs: that one comes to the front, and this process has written nothing.
  */
 const startProgram = async (
   options: ProgramOptions
@@ -257,6 +258,8 @@ const startProgram = async (
       "userData",
       join(app.getPath("appData"), `${name} (geliştirme)`)
     );
+  // Before the first byte in the data folder: a second launch leaves it as it is (8.27.2).
+  if (!claimSingleInstance()) return null;
   const userData = app.getPath("userData");
   const registry = createCompanyRegistry({ root: userData });
   const company =
@@ -671,6 +674,8 @@ const startProgram = async (
     if (leave.isHeld(() => app.quit())) return;
     isClosing = true;
     leave.release();
+    // Opened again from here on, the program ends whole and then starts once more (8.27.2).
+    context.beginEnding();
     void (async () => {
       await options.extension?.atQuit?.().catch(onError);
       await scheduler.stop();

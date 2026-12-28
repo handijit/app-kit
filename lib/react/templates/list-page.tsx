@@ -310,7 +310,8 @@ const ListPage = ({
                     variant={UIVariant.SECONDARY}
                     size={UISize.MEDIUM}
                     disabled={item.isDisabled}
-                    onClick={item.onSelect}
+                    // The button waits for the promise; what it answers is nobody's here.
+                    onClick={item.onSelect as () => void | Promise<void>}
                   >
                     {item.label}
                   </WriteButton>
