@@ -114,15 +114,17 @@ const askBeforeLosingWork = (
 
 /** `hasUnsavedWork` as a component follows it. */
 const useHasUnsavedWork = (): boolean =>
-  useSyncExternalStore(subscribe, hasUnsavedWork);
+  useSyncExternalStore(subscribe, hasUnsavedWork, hasUnsavedWork);
 
 /** `canSaveUnsavedWork` as a component follows it. */
 const useCanSaveUnsavedWork = (): boolean =>
-  useSyncExternalStore(subscribe, canSaveUnsavedWork);
+  useSyncExternalStore(subscribe, canSaveUnsavedWork, canSaveUnsavedWork);
+
+const askedNow = (): LossQuestion | null => question;
 
 /** The question on screen, if any. */
 const useLossQuestion = (): LossQuestion | null =>
-  useSyncExternalStore(subscribe, () => question);
+  useSyncExternalStore(subscribe, askedNow, askedNow);
 
 /** The user's answer. */
 const answerLossQuestion = (proceed: boolean): void => {

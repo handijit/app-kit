@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.31.1] - 2026-12-28
+
+### Fixed
+
+- `Wizard`, the leave guards and `UnsavedWorkGuard` are drawn on the server again (`Missing getServerSnapshot`). Nothing changes
+  in a program's window; a package that draws its screens with `react-dom/server` could not be published with 8.31.0.
+
 ## [8.31.0] - 2026-12-28
 
 ### Added
