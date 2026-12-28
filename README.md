@@ -466,6 +466,12 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
   screen (electron's `afterWindow`), `license.start()`. The quit waits for the scheduler, the
   backup and the data process; opened again meanwhile, the program ends whole and then starts once more (8.27.2). Channels: `program:invoke`, `program:info`, `program:seen`,
   `program:mark-seen`, `backup:*`, `document:*`, `external:whatsapp` (`PROGRAM_CHANNELS`).
+- An update that changes a large file's schema (8.28): when the program's window has not come 1.5 s after the
+  launch, `startProgram` shows a small one, "Kayıtlarınız yeni sürüme hazırlanıyor. Lütfen programı kapatmayın.", until
+  the program's own is on screen. It cannot be closed; a second launch brings it to the front. The sign is the
+  copy the data process puts in the backups folder before its first change, so an ordinary start never shows it, nor does
+  an encrypted program, whose window comes before its data. A test's launch (`--handijit-app-data`) shows it only with
+  `--handijit-preparing-window`, so the first window stays the program's own.
 - `createProgramClient(bridge)` (pure entry): the page's calls; `call` answers a value or a refusal
   (`isProgramRefusal`). `transfer.readText({ extensions: ["ics"] })` answers a text file the user picks
   as `{ fileName, text, error }`; its path stays in main.

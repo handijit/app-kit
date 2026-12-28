@@ -34,6 +34,7 @@ import {
   autoUpdater,
   BrowserWindow,
   dialog,
+  nativeTheme,
   powerMonitor,
   session,
   shell,
@@ -59,6 +60,7 @@ import {
   seenSchema,
 } from "./program-contract";
 import { createProgramEncryption } from "./program-encryption";
+import { createPreparingWindow, PREPARING_SWITCH } from "./preparing-window";
 import { createProgramErase } from "./program-erase";
 import { saveFile } from "./save-file";
 import { createProgramOpening } from "./program-opening";
@@ -423,6 +425,20 @@ const startProgram = async (
             ...extension.contract.events,
           },
         };
+  // A test takes the first window for the program's own, so it has to ask for this one.
+  const preparing =
+    faults !== null && !app.commandLine.hasSwitch(PREPARING_SWITCH)
+      ? null
+      : createPreparingWindow({
+          name,
+          backups: folders.backups,
+          createWindow: (given) => new BrowserWindow(given),
+          isDark: () => nativeTheme.shouldUseDarkColors,
+          takeFocus: () => {
+            if (process.platform === "darwin") app.focus({ steal: true });
+          },
+          onError,
+        });
   const context = await startApp({
     contract: contract as typeof PROGRAM_IPC_CONTRACT,
     rendererRoot: paths.renderer,
@@ -562,7 +578,11 @@ const startProgram = async (
       });
       // Neither waits for an answer: the installer already runs, the computer goes off anyway.
       autoUpdater.on("before-quit-for-update", leave.release);
-      powerMonitor.on("shutdown", leave.release);
+      powerMonitor.on("shutdown", () => {
+        leave.release();
+        preparing?.release();
+      });
+      if (preparing !== null) app.on("second-instance", preparing.focus);
       const [settings, jobs, seen, places, view] = await Promise.all([
         createSettingsStore({
           schema: backupSettingsSchema,
@@ -634,7 +654,9 @@ const startProgram = async (
         });
         await options.setup?.(client);
       };
-      if (encryption === null) await opening.start();
+      // An encrypted program's window is already there when its data is opened.
+      if (encryption === null)
+        await (preparing?.during(opening.start) ?? opening.start());
       if (options.trayIcon !== undefined)
         bindSchedulerTray({
           scheduler,
@@ -651,12 +673,16 @@ const startProgram = async (
     // token is read (and, on a computer without one, until the key is entered).
     // An encrypted file's key comes after it, for the same reason: the key store may ask.
     afterWindow: async () => {
+      preparing?.close();
       try {
         await license.start();
       } finally {
         await encryption?.start();
       }
     },
+  }).catch((cause: unknown) => {
+    preparing?.close();
+    throw cause;
   });
   if (context === null) return null;
   const { backup, scheduler } = ready();

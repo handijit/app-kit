@@ -33,6 +33,8 @@ const m = vi.hoisted(() => {
         () => "WhatsApp"
       ),
       isPackaged: false,
+      focus: vi.fn(),
+      commandLine: { hasSwitch: vi.fn<(name: string) => boolean>(() => false) },
       getPath: vi.fn((name: string) =>
         name === "appData" ? "/AppData" : "/UserData"
       ),
@@ -96,6 +98,15 @@ const m = vi.hoisted(() => {
     },
     startResult: { value: "started" as "started" | null },
     tray: { dispose: vi.fn() },
+    preparing: {
+      during: vi.fn(async (opening: () => Promise<void>) => {
+        order.push("opening");
+        await opening();
+      }),
+      focus: vi.fn(),
+      release: vi.fn(),
+      close: vi.fn(() => void order.push("preparing closed")),
+    },
   };
 });
 
@@ -122,6 +133,7 @@ vi.mock("electron", () => ({
     };
   },
   dialog: m.dialog,
+  nativeTheme: { shouldUseDarkColors: false },
   shell: m.shell,
   utilityProcess: m.utilityProcess,
 }));
@@ -214,6 +226,10 @@ vi.mock("@handijitcom/app-kit/main", () => ({
   ),
   bindSchedulerTray: vi.fn(),
 }));
+vi.mock("../../lib/program/preparing-window", async (original) => ({
+  ...(await original<object>()),
+  createPreparingWindow: vi.fn(() => m.preparing),
+}));
 vi.mock("../../lib/program/program-backup", () => ({
   createProgramBackup: vi.fn(
     (options: { onError: (cause: unknown) => void }) => {
@@ -240,6 +256,7 @@ import {
   TEST_OPENED_LINKS_KEY,
   TEST_UNSAVED_KEY,
 } from "../../lib/shared/program-test-faults";
+import { createPreparingWindow } from "../../lib/program/preparing-window";
 import { createProgramBackup } from "../../lib/program/program-backup";
 
 const OPTIONS = {
@@ -402,10 +419,75 @@ describe("startProgram", () => {
     expect(m.dialog.showOpenDialog.mock.lastCall?.[0]).toBe("window");
   });
 
+  test("should open plain data under the window of a long schema change, closed by its own", async () => {
+    await startProgram(OPTIONS);
+    expect(m.order).toEqual([
+      "opening",
+      "window",
+      "preparing closed",
+      "license",
+    ]);
+    const given = vi.mocked(createPreparingWindow).mock.lastCall?.[0];
+    expect(given).toMatchObject({
+      name: "Han Dijit Ornek",
+      backups: "/c1/backups",
+    });
+    expect(given?.isDark()).toBe(false);
+    expect(given?.createWindow({ title: "x" })).toMatchObject({
+      options: { title: "x" },
+    });
+    const platform = vi.spyOn(process, "platform", "get");
+    platform.mockReturnValue("win32");
+    given?.takeFocus();
+    expect(m.app.focus).not.toHaveBeenCalled();
+    platform.mockReturnValue("darwin");
+    given?.takeFocus();
+    expect(m.app.focus).toHaveBeenCalledWith({ steal: true });
+    platform.mockRestore();
+    // Opened again meanwhile, that window comes to the front; the computer going off closes it.
+    expect(m.app.on).toHaveBeenCalledWith("second-instance", m.preparing.focus);
+    const shutdown = m.powerMonitor.on.mock.lastCall as unknown as [
+      string,
+      () => void,
+    ];
+    expect(shutdown[0]).toBe("shutdown");
+    shutdown[1]();
+    expect(m.preparing.release).toHaveBeenCalledTimes(1);
+  });
+
+  test("should close the window of a schema change when the start fails", async () => {
+    m.preparing.during.mockRejectedValueOnce(new Error("start"));
+    await expect(startProgram(OPTIONS)).rejects.toThrow("start");
+    expect(m.order).toEqual(["preparing closed"]);
+    // Without that window the failure is the same.
+    vi.mocked(applyTestDataSwitch).mockReturnValueOnce(true);
+    vi.mocked(startApp).mockRejectedValueOnce(new Error("test"));
+    await expect(startProgram(OPTIONS)).rejects.toThrow("test");
+  });
+
+  test("should show a test only the program's own window, unless it asks for the other", async () => {
+    vi.mocked(createPreparingWindow).mockClear();
+    vi.mocked(applyTestDataSwitch).mockReturnValueOnce(true);
+    await startProgram(OPTIONS);
+    expect(createPreparingWindow).not.toHaveBeenCalled();
+    expect(m.order).toEqual(["window", "license"]);
+    vi.mocked(applyTestDataSwitch).mockReturnValueOnce(true);
+    m.app.commandLine.hasSwitch.mockReturnValueOnce(true);
+    await startProgram(OPTIONS);
+    expect(createPreparingWindow).toHaveBeenCalledTimes(1);
+    expect(m.app.commandLine.hasSwitch).toHaveBeenLastCalledWith(
+      "handijit-preparing-window"
+    );
+  });
+
   test("should register the license's channels before the window and start it after", async () => {
     const context = await startProgram(OPTIONS);
     expect(context).not.toBeNull();
-    expect(m.order).toEqual(["window", "license"]);
+    expect(m.order.slice(-3)).toEqual([
+      "window",
+      "preparing closed",
+      "license",
+    ]);
     expect(vi.mocked(registerLicenseIpc)).toHaveBeenLastCalledWith({
       license: m.license,
       policy: {},
@@ -536,7 +618,8 @@ describe("startProgram", () => {
         handlers: extension as never,
       },
     });
-    expect(m.order).toEqual(["window", "license"]);
+    // Its own window is there first: no other one comes for it.
+    expect(m.order).toEqual(["window", "preparing closed", "license"]);
     expect(setup).not.toHaveBeenCalled();
     expect(m.scheduler.start).not.toHaveBeenCalled();
     // Quitting on the code's screen: nothing is open, so nothing is backed up or waited for.
@@ -623,7 +706,11 @@ describe("startProgram", () => {
     m.scheduler.start.mockClear();
     m.data.request.mockRejectedValueOnce(damaged);
     expect(await startProgram({ ...OPTIONS, setup })).not.toBeNull();
-    expect(m.order).toEqual(["window", "license"]);
+    expect(m.order.slice(-3)).toEqual([
+      "window",
+      "preparing closed",
+      "license",
+    ]);
     expect(await handlers()["encryption:state"]?.()).toMatchObject({
       status: "failed",
       reason: "damaged",

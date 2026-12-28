@@ -4,6 +4,16 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.28.0] - 2026-12-28
+
+### Added
+
+- `startProgram`: an update that changes a large file's schema no longer leaves the screen empty (17 s at 60,000 work
+  orders). When the program's window has not come 1.5 s after the launch, a small window says that the records are being
+  prepared and asks not to close the program, until the program's own is on screen. It cannot be closed, a second launch
+  brings it to the front, and an ordinary start never shows it. Programs change nothing; a test sees it only when it
+  asks for it with `--handijit-preparing-window`.
+
 ## [8.27.2] - 2026-12-28
 
 ### Fixed
