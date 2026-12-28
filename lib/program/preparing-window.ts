@@ -112,8 +112,13 @@ type PreparingWindow = {
   readonly focus: () => void;
   /** The computer goes off: the window no longer refuses to close. */
   readonly release: () => void;
-  /** The program's own window is there, or the start failed. */
+  /** The program's own window is there. */
   readonly close: () => void;
+  /**
+   * The start failed: out of sight, but not closed. Without a window left Windows and Linux end the
+   * program, and the message that says why could go with it.
+   */
+  readonly hide: () => void;
 };
 
 const databaseFiles = (folder: string): readonly string[] => {
@@ -151,7 +156,9 @@ const createPreparingWindow = ({
     opened.once("closed", () => {
       window = null;
     });
-    opened.once("ready-to-show", () => opened.show());
+    opened.once("ready-to-show", () => {
+      if (!isReleased) opened.show();
+    });
     opened
       .loadURL(
         `data:text/html;charset=utf-8,${encodeURIComponent(preparingPage(name))}`
@@ -194,6 +201,10 @@ const createPreparingWindow = ({
     },
     close: () => {
       window?.destroy();
+    },
+    hide: () => {
+      isReleased = true;
+      window?.hide();
     },
   };
 };

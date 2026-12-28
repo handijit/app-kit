@@ -106,6 +106,7 @@ const m = vi.hoisted(() => {
       focus: vi.fn(),
       release: vi.fn(),
       close: vi.fn(() => void order.push("preparing closed")),
+      hide: vi.fn(() => void order.push("preparing hidden")),
     },
   };
 });
@@ -455,10 +456,10 @@ describe("startProgram", () => {
     expect(m.preparing.release).toHaveBeenCalledTimes(1);
   });
 
-  test("should close the window of a schema change when the start fails", async () => {
+  test("should hide the window of a schema change, not close it, when the start fails", async () => {
     m.preparing.during.mockRejectedValueOnce(new Error("start"));
     await expect(startProgram(OPTIONS)).rejects.toThrow("start");
-    expect(m.order).toEqual(["preparing closed"]);
+    expect(m.order).toEqual(["preparing hidden"]);
     // Without that window the failure is the same.
     vi.mocked(applyTestDataSwitch).mockReturnValueOnce(true);
     vi.mocked(startApp).mockRejectedValueOnce(new Error("test"));

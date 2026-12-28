@@ -23,6 +23,7 @@ const fakeWindow = () => {
     on: vi.fn((name: string, listener: never) => on.set(name, listener)),
     once: vi.fn((name: string, listener: never) => on.set(name, listener)),
     show: vi.fn(),
+    hide: vi.fn(),
     focus: vi.fn(),
     restore: vi.fn(),
     isMinimized: vi.fn(() => false),
@@ -159,6 +160,24 @@ describe("the window of a long schema change", () => {
     t.preparing.release();
     expect(t.window.emit("close")).not.toHaveBeenCalled();
     t.finish();
+  });
+
+  test("should leave sight but stay open when the start fails, so its message is not lost", () => {
+    const t = setUp();
+    t.preparing.hide();
+    const late = setUp();
+    void late.begin();
+    copyBeforeMigration();
+    vi.advanceTimersByTime(1_500);
+    late.preparing.hide();
+    expect(late.window.hide).toHaveBeenCalledTimes(1);
+    // The last window closed would end the program on Windows and Linux, its message unread.
+    expect(late.window.destroy).not.toHaveBeenCalled();
+    // Drawn only now: it does not come back, and it no longer refuses the program's end.
+    late.window.emit("ready-to-show");
+    expect(late.window.show).not.toHaveBeenCalled();
+    expect(late.window.emit("close")).not.toHaveBeenCalled();
+    late.finish();
   });
 
   test("should come to the front when the program is opened again", () => {

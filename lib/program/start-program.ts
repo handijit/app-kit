@@ -681,7 +681,7 @@ const startProgram = async (
       }
     },
   }).catch((cause: unknown) => {
-    preparing?.close();
+    preparing?.hide();
     throw cause;
   });
   if (context === null) return null;
