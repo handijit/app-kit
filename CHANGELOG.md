@@ -4,6 +4,23 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [8.29.0] - 2026-12-28
+
+### Changed
+
+- `parseKurus` reads "1,500" as 1.500 in a currency of two minor digits, as ui's `MoneyInput` does: a price or an
+  imported debt became 1,50.
+- The questions before typed work is dropped name what each button does: "Sil ve çık" / "Ekranda kal", "Sil ve kapat" /
+  "Yazmaya devam et" / "Programda kal". "Vazgeç" stood both in the form and in its question.
+- "Geri al" stays 15 seconds after a delete.
+- `@handijitcom/ui` ^4.27.0.
+
+### Fixed
+
+- The import preview promises no new rows for a file with a wrong row in it: nothing of such a file is written.
+
 ## [8.28.0] - 2026-12-28
 
 ### Added

@@ -131,7 +131,7 @@ type RecordScreenProps = {
 };
 
 /** How long the notice with "Geri al" stays after a delete (ms). */
-const UNDO_MS = 10_000;
+const UNDO_MS = 15_000;
 
 /** A bulk action's report, or its refusal thrown. */
 const reportOf = (

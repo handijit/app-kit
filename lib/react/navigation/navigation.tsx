@@ -56,7 +56,7 @@ type NavigationProviderProps<Route extends RouteLike> = {
 };
 
 type LeaveGuard = {
-  /** This guard stopped a move: show "Kaydedilmemiş değişiklikler var". */
+  /** This guard stopped a move: show "Yazdıklarınız kaydedilmedi". */
   isAsking: boolean;
   /** Leave anyway: the stopped move is carried out. */
   proceed: () => void;

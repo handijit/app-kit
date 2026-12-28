@@ -429,7 +429,7 @@ const RECORD_TEXTS: RecordTexts = {
         : `Satır ${row}, ${field}: ${message}`,
     moreErrors: (count) => `ve ${count} satır daha`,
     hasErrors: (count) =>
-      `Dosyada ${count} hatalı satır var; hiçbir kayıt yazılmadı. Dosyayı düzeltip yeniden seçin.`,
+      `Dosyada ${count} hatalı satır var; bunlar düzelmeden hiçbir satır eklenmez. Dosyayı düzeltip yeniden seçin.`,
     commit: "İçe aktar",
     done: (create, update, skip) =>
       skip === undefined

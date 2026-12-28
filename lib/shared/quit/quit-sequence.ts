@@ -1,4 +1,4 @@
-/** The answer to "Kaydedilmemiş değişiklikler var" when a window is closed. */
+/** The answer to "Yazdıklarınız kaydedilmedi" when a window is closed. */
 type UnloadAnswer = "leave" | "stay";
 
 /** The part of a window the quit needs (Electron's `BrowserWindow`). */

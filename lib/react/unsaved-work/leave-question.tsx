@@ -18,7 +18,7 @@ type UnsavedQuestionProps = {
   onLeave: () => void;
 };
 
-/** "Kaydedilmemiş değişiklikler var": the one question before a screen's changes are dropped. */
+/** "Yazdıklarınız kaydedilmedi": the one question before a screen's changes are dropped. */
 const UnsavedQuestion = ({
   onStay,
   onLeave,

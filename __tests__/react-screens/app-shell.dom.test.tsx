@@ -620,7 +620,7 @@ describe("AppShell over a screen with unsaved changes", () => {
   const typed = (): string =>
     (screen.getByLabelText("Ad") as HTMLInputElement).value;
   const isAsked = (): boolean =>
-    screen.queryByRole("button", { name: "Kaydetmeden devam et" }) !== null;
+    screen.queryByRole("button", { name: "Sil ve çık" }) !== null;
 
   test("should ask nothing for the place that is open, and keep what is typed", () => {
     typedAt({ view: "stock" });
@@ -658,9 +658,7 @@ describe("AppShell over a screen with unsaved changes", () => {
       fireEvent.click(way());
       expect(isAsked()).toBe(true);
       expect(typed()).toBe("Vida");
-      fireEvent.click(
-        screen.getByRole("button", { name: "Kaydetmeden devam et" })
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Sil ve çık" }));
       expect(isAsked()).toBe(false);
       expect(screen.getByTestId("place").textContent).toBe(
         JSON.stringify(place)

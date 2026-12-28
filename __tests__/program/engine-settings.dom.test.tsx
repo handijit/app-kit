@@ -1575,7 +1575,7 @@ describe("ImportSettings and ImportPage", () => {
     expect(screen.getByText("urunler.xlsx · 1 satır")).toBeTruthy();
     await press("Vazgeç");
     expect(onDone).not.toHaveBeenCalled();
-    await press("Kaydetmeden devam et");
+    await press("Sil ve çık");
     expect(onDone.mock.calls).toEqual([["cancelled"]]);
   });
 

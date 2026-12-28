@@ -39,7 +39,7 @@ import { answeredCount, LIST_ROWS, shownText, useMoreList } from "../more-list";
 /** How long the typing pauses before the list is searched. */
 const SEARCH_PAUSE_MS = 250;
 /** How long the notice with "Geri al" stays after a delete, as on a record screen. */
-const UNDO_MS = 10_000;
+const UNDO_MS = 15_000;
 const NOT_FOUND = "Aramaya uyan kayıt yok.";
 
 type ListedRow = Readonly<Record<string, unknown>> & { readonly id: string };

@@ -97,10 +97,19 @@ describe("parseKurus", () => {
     expect(parseKurus("50", "USD")).toBe(5000);
   });
 
+  test("should read a comma before three digits as thousands", () => {
+    expect(parseKurus("1,500")).toBe(150_000);
+    expect(parseKurus("-1,500 TL")).toBe(-150_000);
+    expect(parseKurus("12,345,678")).toBe(1_234_567_800);
+    expect(parseKurus("1,5000")).toBe(150);
+    expect(parseKurus("1234,500")).toBe(123_450);
+    expect(parseKurus("1,500.50")).toBe(null);
+  });
+
   test("should round once, at the minor unit", () => {
     expect(parseKurus("0,0049")).toBe(0);
     expect(parseKurus("0,005")).toBe(1);
-    expect(parseKurus("2,675")).toBe(268);
+    expect(parseKurus("0,675")).toBe(68);
   });
 
   test("should throw a RangeError for a currency the code table does not know", () => {

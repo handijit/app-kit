@@ -773,7 +773,7 @@ describe("startProgram", () => {
     expect(m.dialog.showMessageBox).toHaveBeenLastCalledWith(
       "window",
       expect.objectContaining({
-        buttons: ["Vazgeç", "Kaydetmeden kapat"],
+        buttons: ["Programda kal", "Sil ve kapat"],
         cancelId: 0,
       })
     );

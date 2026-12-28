@@ -286,7 +286,7 @@ describe("RecordFormDialog", () => {
     fireEvent.click(
       screen.getAllByRole("button", { name: "Vazgeç" })[0] as HTMLElement
     );
-    fireEvent.click(screen.getByRole("button", { name: "Kaydetmeden kapat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sil ve kapat" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

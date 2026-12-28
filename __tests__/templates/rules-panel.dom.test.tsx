@@ -35,7 +35,7 @@ const rules = (isDirty: boolean, onSave = vi.fn()): ReactElement => (
 const press = (name: string): void => {
   fireEvent.click(screen.getByRole("button", { name }));
 };
-const LEAVE = "Kaydetmeden devam et";
+const LEAVE = "Sil ve çık";
 const isAsked = (): boolean =>
   screen.queryByRole("button", { name: LEAVE }) !== null;
 
@@ -141,7 +141,7 @@ describe("ListPage panel (8.0)", () => {
       fireEvent.click(screen.getByRole("tab", { name: "Kurallar" }));
       expect(isAsked()).toBe(false);
       fireEvent.click(screen.getByRole("tab", { name: /Tümü/u }));
-      press("Vazgeç");
+      press("Ekranda kal");
       expect(screen.getByText("Gecikme")).toBeTruthy();
       expect(isAsked()).toBe(false);
       fireEvent.click(screen.getByRole("tab", { name: /Tümü/u }));
@@ -154,7 +154,7 @@ describe("ListPage panel (8.0)", () => {
   test("should ask before the menu leaves unsaved rules", () => {
     show({ isDirty: true });
     press("Menü");
-    press("Vazgeç");
+    press("Ekranda kal");
     expect(screen.getByText("Gecikme")).toBeTruthy();
     press("Menü");
     press(LEAVE);

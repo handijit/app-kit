@@ -391,14 +391,14 @@ describe("Wizard", () => {
     renderWizard({ testId: "wizard", onCancel, isDirty: true });
     fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
     const question = screen.getByRole("dialog", {
-      name: "Kaydedilmemiş değişiklikler var",
+      name: "Yazdıklarınız kaydedilmedi",
     });
-    fireEvent.click(within(question).getByRole("button", { name: "Vazgeç" }));
+    fireEvent.click(
+      within(question).getByRole("button", { name: "Ekranda kal" })
+    );
     expect(onCancel).not.toHaveBeenCalled();
     press("Escape");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Kaydetmeden devam et" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Sil ve çık" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
@@ -436,12 +436,12 @@ describe("Wizard", () => {
       fireEvent.click(screen.getByRole("button", { name }));
     };
     const question = (): HTMLElement | null =>
-      screen.queryByRole("dialog", { name: "Kaydedilmemiş değişiklikler var" });
+      screen.queryByRole("dialog", { name: "Yazdıklarınız kaydedilmedi" });
     const isOpen = (): boolean => screen.queryByTestId("wizard") !== null;
     click("Başla");
     click("Menü");
     const asked = question() as HTMLElement;
-    fireEvent.click(within(asked).getByRole("button", { name: "Vazgeç" }));
+    fireEvent.click(within(asked).getByRole("button", { name: "Ekranda kal" }));
     expect(isOpen()).toBe(true);
     // A finish that was refused leaves the work, and the question, in place.
     saving.mockRejectedValueOnce(new Error("Numara kullanılıyor."));
@@ -450,12 +450,12 @@ describe("Wizard", () => {
     await settle();
     click("Menü");
     expect(question()).not.toBeNull();
-    click("Kaydetmeden devam et");
+    click("Sil ve çık");
     expect(isOpen()).toBe(false);
     // Its own ends do not ask a second time.
     click("Başla");
     press("Escape");
-    click("Kaydetmeden devam et");
+    click("Sil ve çık");
     expect(isOpen()).toBe(false);
     expect(question()).toBeNull();
     click("Başla");

@@ -1,6 +1,6 @@
 type LeaveQuestionOptions = {
   /**
-   * Asks "Kaydedilmemiş değişiklikler var"; true: close without saving. `page` is the only page
+   * Asks "Yazdıklarınız kaydedilmedi"; true: close without saving. `page` is the only page
    * asked about; without it the whole program closes.
    */
   readonly ask: (page?: number) => Promise<boolean>;

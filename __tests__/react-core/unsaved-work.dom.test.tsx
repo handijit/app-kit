@@ -77,12 +77,10 @@ describe("LeaveQuestion", () => {
     expect(hasUnsavedWork()).toBe(true);
     fireEvent.click(screen.getByText("Menü"));
     screen.getByText("note");
-    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ekranda kal" }));
     screen.getByText("note");
     fireEvent.click(screen.getByText("Menü"));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Kaydetmeden devam et" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Sil ve çık" }));
     screen.getByText("menu");
   });
 
@@ -271,9 +269,7 @@ describe("signInKeepingWork", () => {
 describe("UnsavedWorkGuard", () => {
   test("should show nothing while nothing is asked", async () => {
     render(<UnsavedWorkGuard />, { wrapper: Main });
-    expect(
-      screen.queryByRole("button", { name: "Kaydetmeden devam et" })
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sil ve çık" })).toBeNull();
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
@@ -284,13 +280,11 @@ describe("UnsavedWorkGuard", () => {
     act(() => {
       askBeforeLosingWork(action);
     });
-    expect(
-      screen.getByText("Kaydedilmemiş değişiklikler var").textContent
-    ).toBe("Kaydedilmemiş değişiklikler var");
-    expect(await violationsInBothThemes()).toEqual([]);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Kaydetmeden devam et" })
+    expect(screen.getByText("Yazdıklarınız kaydedilmedi").textContent).toBe(
+      "Yazdıklarınız kaydedilmedi"
     );
+    expect(await violationsInBothThemes()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Sil ve çık" }));
     expect(action).toHaveBeenCalledTimes(1);
   });
 
@@ -302,7 +296,7 @@ describe("UnsavedWorkGuard", () => {
     act(() => {
       askBeforeLosingWork(action, stay);
     });
-    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ekranda kal" }));
     expect(stay).toHaveBeenCalledTimes(1);
     expect(action).not.toHaveBeenCalled();
   });
@@ -366,13 +360,11 @@ describe("RecordPage with a draft in a tab", () => {
     const onTabChange = vi.fn();
     render(<Record isDirty onTabChange={onTabChange} />);
     fireEvent.click(past());
-    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ekranda kal" }));
     expect(screen.queryByText("eskiler")).toBeNull();
     expect(onTabChange).not.toHaveBeenCalled();
     fireEvent.click(past());
-    fireEvent.click(
-      screen.getByRole("button", { name: "Kaydetmeden devam et" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Sil ve çık" }));
     screen.getByText("eskiler");
     expect(onTabChange).toHaveBeenCalledWith("past");
     expect(hasUnsavedWork()).toBe(false);

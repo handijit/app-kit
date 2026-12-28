@@ -906,7 +906,9 @@ describe("RecordScreen: print, export, import", () => {
       screen.getByRole("button", { name: DEFAULT_LABELS.wizard.next })
     );
     await flush();
-    expect(screen.getByText(T.importing.summary("0", "1"))).toBeTruthy();
+    // Nothing of a file with a wrong row is written: no count is promised.
+    expect(screen.queryByText(T.importing.summary("0", "1"))).toBeNull();
+    expect(screen.getByText(T.importing.hasErrors("1"))).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: T.importing.errors("1") })
     ).toBeTruthy();
@@ -916,7 +918,7 @@ describe("RecordScreen: print, export, import", () => {
     expect(await violationsInBothThemes()).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: T.importing.commit }));
     await flush();
-    expect(screen.getByText(T.importing.hasErrors("1"))).toBeTruthy();
+    expect(screen.getAllByText(T.importing.hasErrors("1"))).toHaveLength(2);
     expect(products.calls.importCommit).not.toHaveBeenCalled();
     fireEvent.click(
       screen.getByRole("button", { name: DEFAULT_LABELS.wizard.cancel })

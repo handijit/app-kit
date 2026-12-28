@@ -460,12 +460,15 @@ const ImportSteps = ({
           );
         return (
           <div className="hd-record-import">
+            {/* A file with a wrong row is not written at all: no count is promised for it. */}
             <p className="hd-record-import__summary">
-              {words.summary(
-                count(report.createCount),
-                count(report.updateCount),
-                left(report)
-              )}
+              {report.errorCount > 0
+                ? words.hasErrors(count(report.errorCount))
+                : words.summary(
+                    count(report.createCount),
+                    count(report.updateCount),
+                    left(report)
+                  )}
             </p>
             {report.errorCount > 0 && (
               <RowNotes

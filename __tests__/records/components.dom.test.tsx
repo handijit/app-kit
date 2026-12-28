@@ -267,7 +267,7 @@ describe("ImportWizard: the ways out", () => {
     await flush();
   };
   const isAsking = (): boolean =>
-    screen.queryByRole("button", { name: "Kaydetmeden devam et" }) !== null;
+    screen.queryByRole("button", { name: "Sil ve çık" }) !== null;
 
   // Guard: the menu, Back and the window's close dropped the file and its columns without a word.
   test("should ask before the file and its columns are dropped, and keep both on Vazgeç", async () => {
@@ -283,14 +283,14 @@ describe("ImportWizard: the ways out", () => {
     expect(isAsking()).toBe(true);
     screen.getByText("import");
     const [stay] = screen
-      .getAllByRole("button", { name: "Vazgeç" })
+      .getAllByRole("button", { name: "Ekranda kal" })
       .slice(-1) as [HTMLElement];
     fireEvent.click(stay);
     await flush();
     expect(isAsking()).toBe(false);
     expect(column().textContent).toContain(T.importing.unused);
     await press("Menü");
-    await press("Kaydetmeden devam et");
+    await press("Sil ve çık");
     screen.getByText("menu");
     expect(hasUnsavedWork()).toBe(false);
   });

@@ -64,16 +64,25 @@ const parseQuantity = (input: string): Qty4 | null =>
 /** A number whose first group starts with zero and goes on with a dot: "0.250", "₺0.250". */
 const ZERO_GROUP = /(?:^|[^\d.,])0\d*\./;
 
+/** An amount whose commas group thousands, on its own or beside its sign: "1,500", "1,500 TL". */
+const COMMA_THOUSANDS = /(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?![\d.,])/;
+
 /**
  * "1.234,56" → 123456 (`Kurus`) at `currency`'s minor digits. A lira amount with its sign or
  * "TL" ("₺3.490,50", "3.490,50 TL") is read by tr's `parseLira`; the digits alone keep the data
- * contract's grammar, so "0.250" is 0,25 TL (tr 1.1 would read 250).
+ * contract's grammar, so "0.250" is 0,25 TL (tr 1.1 would read 250). In a currency of two minor digits a comma before
+ * exactly three digits groups thousands, as `MoneyInput` reads it: "1,500" is 1.500 TL.
  */
 const parseKurus = (input: string, currency = "TRY"): Kurus | null => {
-  const plain = parseDecimal(input, minorUnitOf(currency));
-  if (plain !== null || currency !== "TRY" || ZERO_GROUP.test(input))
+  const digits = minorUnitOf(currency);
+  const amount =
+    digits === 2
+      ? input.replace(COMMA_THOUSANDS, (group) => group.replace(/,/g, ""))
+      : input;
+  const plain = parseDecimal(amount, digits);
+  if (plain !== null || currency !== "TRY" || ZERO_GROUP.test(amount))
     return toKurus(plain);
-  return toKurus(parseLira(input) ?? null);
+  return toKurus(parseLira(amount) ?? null);
 };
 
 /** "12,3456" → 123456 (`Price4`); invalid → null. */

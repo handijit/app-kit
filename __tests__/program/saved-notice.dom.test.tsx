@@ -134,7 +134,7 @@ test.each([
     await atTheNotice(notice, "Kaydet", () =>
       fireEvent.click(screen.getByRole("button", { name: "Siparişler" }))
     );
-    expect(screen.queryByText("Kaydedilmemiş değişiklikler var")).toBeNull();
+    expect(screen.queryByText("Yazdıklarınız kaydedilmedi")).toBeNull();
     expect(screen.getByText("sipariş ekranı")).toBeTruthy();
   }
 );

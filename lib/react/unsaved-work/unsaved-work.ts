@@ -47,7 +47,7 @@ const subscribe = (listener: () => void): (() => void) => {
 
 /**
  * Runs `action` at once when nothing is unsaved (or the loss was already agreed to); otherwise
- * asks "Kaydedilmemiş değişiklikler var" first (`UnsavedWorkGuard`) and runs it only on the
+ * asks "Yazdıklarınız kaydedilmedi" first (`UnsavedWorkGuard`) and runs it only on the
  * answer to go on. `stay` runs when the user stays with the work.
  */
 const askBeforeLosingWork = (

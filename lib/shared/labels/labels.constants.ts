@@ -179,19 +179,17 @@ const DEFAULT_LABELS: AppKitLabels = {
     reload: "Yeniden yükle",
   },
   unsavedWork: {
-    title: "Kaydedilmemiş değişiklikler var",
-    description:
-      "Açık ekrandaki değişiklikler kaydedilmedi; devam ederseniz kaybolur. Önce kaydetmek için Vazgeç’e basın.",
-    confirm: "Kaydetmeden devam et",
-    cancel: "Vazgeç",
+    title: "Yazdıklarınız kaydedilmedi",
+    description: "Bu ekrandan çıkarsanız yazdıklarınız silinir.",
+    confirm: "Sil ve çık",
+    cancel: "Ekranda kal",
   },
   unload: {
-    title: "Kaydedilmemiş değişiklikler var",
-    message: "Kaydedilmemiş değişiklikler var",
-    detail:
-      "Açık ekrandaki değişiklikler kaydedilmedi; program kapanırsa kaybolur. Önce kaydetmek için Vazgeç’i seçin.",
-    leave: "Kaydetmeden kapat",
-    stay: "Vazgeç",
+    title: "Yazdıklarınız kaydedilmedi",
+    message: "Yazdıklarınız kaydedilmedi",
+    detail: "Program kapanırsa açık ekrana yazdıklarınız silinir.",
+    leave: "Sil ve kapat",
+    stay: "Programda kal",
   },
   templates: DEFAULT_TEMPLATE_LABELS,
   ...DEFAULT_FEATURE_LABELS,
