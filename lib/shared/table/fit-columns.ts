@@ -49,6 +49,7 @@ const widenTrack = (
  * a rank always stays. Nothing is dropped before the table has been measured (`available` 0).
  * `reserved` is width taken by something else in the row (the selection column);
  * `rootFontSize` is the px of a `rem` track.
+ * @deprecated `VirtualTable` draws every column and scrolls sideways.
  */
 const fitColumns = <Column extends { width: string; drop?: number }>(
   columns: readonly Column[],

@@ -6,6 +6,21 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- An import asks what a save asks (engine-kit 2.33 `report.asks`): the preview says apart from the wrong rows how many rows
+  wait for a yes and why, and "İçe aktar" asks it in one window, a line for each reason. "Düzelt" goes back to the preview
+  with nothing written; "Evet, yine de" writes the file with `accept`. What came up since the preview is asked too.
+- `Column.isMoney`.
+
+### Changed
+
+- `VirtualTable` draws every column: a table wider than its box scrolls sideways, its first column (with the checkbox
+  before it) stays in place and an arrow on the header leads to the rest. `Column.drop`, `fitColumns` and a list column's
+  `priority` have no effect.
+- The cells of every ui `DataTable` keep to one line (`isWrapped` for a long note).
+- The peers `@handijitcom/engine-kit` 2.33 and `@handijitcom/ui` 4.31.
+
 ## [8.32.0] - 2026-12-28
 
 ### Added

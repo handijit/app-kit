@@ -84,7 +84,10 @@ const AcceptQuestionHost = ({
           isOpen
           onClose={() => asked.settle(false)}
           title={words.title}
-          description={asked.sentence}
+          // More than one question is a line each.
+          description={
+            <span className="hd-accept-question">{asked.sentence}</span>
+          }
           icon={<ExclamationTriangleFill aria-hidden />}
           tone="warning"
           size="compact"

@@ -1052,32 +1052,24 @@ describe("RecordScreen: empty, read-only, accessible", () => {
     expect(screen.getByText("Ayran hareketleri")).toBeTruthy();
   });
 
-  test("should let the columns give way by the definition's priority, the highest first (audit AK4)", async () => {
+  test("should draw every column in a narrow window, the amounts marked as money", async () => {
     const width = vi
       .spyOn(Element.prototype, "clientWidth", "get")
       .mockReturnValue(400);
-    const definition = {
-      ...PRODUCT,
-      list: {
-        ...PRODUCT.list,
-        columns: [
-          { field: "name", width: 220 },
-          { field: "code", priority: 2 },
-          { field: "price", priority: 1 },
-          { field: "category", sortable: false },
-          { field: "supplier", priority: 1 },
-        ],
-      },
-    } as unknown as typeof PRODUCT;
-    setup({ definition });
+    setup();
     await cellOf("Ayran");
-    // 36 + 220 + 4 × 64 = 512 over 400: the code goes, then a priority-1 column.
     expect(
       within(grid())
         .getAllByRole("columnheader")
-        .map((header) => header.textContent)
-        .filter((text) => text !== "")
-    ).toEqual(["Ürün adı", "Kategori", "Tedarikçi"]);
+        .filter((header) => header.textContent !== "")
+    ).toHaveLength(PRODUCT.list.columns.length);
+    expect(
+      new Set(
+        [...grid().querySelectorAll('[data-qa-kind="money"]')].map(
+          (cell) => (cell as HTMLElement).dataset.column
+        )
+      )
+    ).toEqual(new Set(["price"]));
     width.mockRestore();
   });
 

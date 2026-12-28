@@ -386,7 +386,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 
 .hd-table__frame::before,
 .hd-kanban__frame::before {
-  left: 0;
+  left: var(--table-lead, 0);
   box-shadow: inset 10px 0 8px -8px
     color-mix(in srgb, var(--hd-scrim) 60%, transparent);
 }
@@ -410,6 +410,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scroll-padding-left: var(--table-lead);
   outline: none;
 }
 
@@ -439,6 +440,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   display: grid;
   align-items: center;
   border-bottom: 1px solid var(--hd-border);
+  background: var(--hd-bg-surface);
   font-size: var(--hd-type-small-size);
   cursor: default;
 }
@@ -449,11 +451,20 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 
 .hd-table__row[data-active] {
   background: var(--hd-bg-inset);
+}
+
+/* As high as the row: its mark at the start edge is drawn on it. */
+.hd-table__row > :first-child {
+  align-self: stretch;
+}
+
+/* On the cell: the one that stays in place would cover the row's own. */
+.hd-table__row:where([data-active]) > :first-child {
   box-shadow: inset 2px 0 0 var(--hd-primary);
 }
 
 .hd-table__row--selected {
-  background: color-mix(in oklab, var(--hd-primary) 9%, transparent);
+  background: color-mix(in oklab, var(--hd-primary) 9%, var(--hd-bg-surface));
 }
 
 .hd-table__row--warning > :first-child {
@@ -487,6 +498,48 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 
 .hd-table__cell--center {
   justify-content: center;
+}
+
+.hd-table__row > .hd-table__cell--money {
+  font-weight: var(--hd-font-weight-medium);
+}
+
+/* The first column, and the checkbox before it, while the others scroll under them. */
+.hd-table__cell--stuck {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  align-self: stretch;
+  background: inherit;
+}
+
+/* The way to the columns out of view, on the header where the table goes on. */
+.hd-table__more {
+  position: absolute;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hd-space-8);
+  height: calc(var(--table-head) - 1px);
+  padding: 0;
+  border: 0;
+  background: var(--hd-bg-raised);
+  color: var(--hd-primary-text);
+  cursor: pointer;
+}
+
+.hd-table__more:hover {
+  background: var(--hd-bg-inset);
+}
+
+.hd-table__more--start {
+  left: var(--table-lead);
+}
+
+.hd-table__more--end {
+  right: 0;
 }
 
 .hd-table__label,
@@ -3511,6 +3564,10 @@ button.hd-wizard__step-button {
 
 /* A text with the registered records it may be (8.32): the list hangs from the field, above every
    dialog and card, and opens upwards when there is no room under it. */
+.hd-accept-question {
+  white-space: pre-line;
+}
+
 .hd-suggest {
   position: relative;
   min-width: 0;

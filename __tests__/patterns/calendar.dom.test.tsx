@@ -17,6 +17,7 @@ import {
   TIMELINE_KEYS,
 } from "../../lib/react";
 import type { CalendarBoardProps, TimelineBoardProps } from "../../lib/react";
+import { cpuMs } from "../support/cpu";
 import { violationsInBothThemes } from "../support/dom";
 import { renderPattern } from "./support";
 
@@ -786,9 +787,9 @@ describe("CalendarBoard timeline", () => {
     );
     renderPattern(board).unmount();
     const times = Array.from({ length: 3 }, () => {
-      const start = performance.now();
+      const start = cpuMs();
       const { unmount } = renderPattern(board);
-      const took = performance.now() - start;
+      const took = cpuMs() - start;
       unmount();
       return took;
     });

@@ -38,7 +38,6 @@ const COLUMNS: Column<Item>[] = [
     label: "Not",
     width: "minmax(200px, 1fr)",
     align: "center",
-    drop: 1,
     render: (row) => `not ${String(row.id)}`,
   },
 ];
@@ -149,14 +148,88 @@ describe("VirtualTable", () => {
     expect(drawn.at(-1)?.getAttribute("aria-rowindex")).toBe("119");
   });
 
-  test("should give way, column by column, in a narrow table", () => {
-    stubLayout({ width: 300 });
-    renderUi(table());
-    expect(
+  describe("wider than its box", () => {
+    const stuck = (): (string | null)[] =>
       within(grid())
-        .getAllByRole("columnheader")
-        .map((header) => header.textContent)
-    ).toEqual(["Ad", "Tutar"]);
+        .queryAllByRole("columnheader")
+        .filter((cell) => cell.className.includes("--stuck"))
+        .map((cell) => cell.textContent);
+    const more = (side: "start" | "end"): HTMLElement | null =>
+      document.querySelector(`.hd-table__more--${side}`);
+
+    test("should draw every column and keep the first one in place", () => {
+      stubLayout({ width: 400 });
+      renderUi(table());
+      expect(within(grid()).getAllByRole("columnheader")).toHaveLength(3);
+      expect(stuck()).toEqual(["Ad"]);
+      const cell = bodyRows()[0]?.firstElementChild as HTMLElement;
+      expect(cell.className).toContain("hd-table__cell--stuck");
+      expect(cell.style.left).toBe("0px");
+    });
+
+    test("should keep the checkbox before it, the column standing beside it", () => {
+      stubLayout({ width: 400 });
+      renderUi(table({ selection: new Set(), onSelectionChange: () => {} }));
+      expect(stuck()).toEqual(["", "Ad"]);
+      expect((bodyRows()[0]?.children[1] as HTMLElement).style.left).toBe(
+        "36px"
+      );
+    });
+
+    test("should let everything scroll when that would take over half of the box", () => {
+      stubLayout({ width: 300 });
+      renderUi(table());
+      expect(stuck()).toEqual([]);
+    });
+
+    test("should keep nothing in place in a table that fits, or one without columns", () => {
+      stubLayout();
+      const view = renderUi(table());
+      expect(stuck()).toEqual([]);
+      expect(more("end")).toBeNull();
+      view.rerender(table({ columns: [] }));
+      expect(stuck()).toEqual([]);
+    });
+
+    test.each([
+      [400, 160],
+      [300, 0],
+    ])(
+      "should lead to the columns out of view with an arrow (%i px)",
+      (width, lead) => {
+        stubLayout({ width });
+        vi.spyOn(Element.prototype, "scrollWidth", "get").mockImplementation(
+          function (this: Element) {
+            return this.getAttribute("role") === "grid" ? 900 : 0;
+          }
+        );
+        renderUi(table());
+        const page = (width - lead) * 0.8;
+        expect(more("start")).toBeNull();
+        fireEvent.click(more("end") as HTMLElement);
+        expect(grid().scrollLeft).toBeCloseTo(page);
+        fireEvent.scroll(grid());
+        fireEvent.click(more("start") as HTMLElement);
+        expect(grid().scrollLeft).toBeCloseTo(0);
+      }
+    );
+  });
+
+  test("should set an amount apart from the words beside it", () => {
+    stubLayout();
+    renderUi(
+      table({
+        columns: [
+          COLUMNS[0] as Column<Item>,
+          { ...(COLUMNS[1] as Column<Item>), align: undefined, isMoney: true },
+        ],
+      })
+    );
+    const [name, amount] = [...(bodyRows()[0] as HTMLElement).children];
+    expect(amount?.className).toContain("hd-table__cell--end");
+    expect(amount?.className).toContain("hd-table__cell--money");
+    expect(amount?.querySelector('[data-qa-kind="money"]')).not.toBeNull();
+    expect(name?.querySelector("[data-qa-kind]")).toBeNull();
   });
 
   test("should keep its first measure without a ResizeObserver, and follow one when there is", () => {
@@ -176,12 +249,12 @@ describe("VirtualTable", () => {
       }
     );
     const view = renderUi(table());
-    expect(within(grid()).getAllByRole("columnheader")).toHaveLength(3);
-    stubLayout({ width: 300 });
+    expect(grid().querySelector(".hd-table__cell--stuck")).toBeNull();
+    stubLayout({ width: 400 });
     act(() => {
       for (const callback of callbacks) callback();
     });
-    expect(within(grid()).getAllByRole("columnheader")).toHaveLength(2);
+    expect(grid().querySelector(".hd-table__cell--stuck")).not.toBeNull();
     view.unmount();
     expect(disconnect).toHaveBeenCalledTimes(1);
   });
@@ -305,16 +378,14 @@ describe("VirtualTable", () => {
       );
     });
 
-    test("should let a column give way by its content's width", () => {
-      // 160 + 120 + 200 = 480 fit 500; the name's content makes it 301 + 120 + 200.
-      stubLayout({ width: 500 });
+    test("should scroll sideways once a column's content makes the table too wide", () => {
+      // 160 + 120 + 200 = 480 fit 620; the name's content makes it 301 + 120 + 200.
+      stubLayout({ width: 620 });
+      const view = renderUi(table());
+      expect(grid().querySelector(".hd-table__cell--stuck")).toBeNull();
       stubContent({ name: 300 });
-      renderUi(table());
-      expect(
-        within(grid())
-          .getAllByRole("columnheader")
-          .map((cell) => cell.textContent)
-      ).toEqual(["Ad", "Tutar"]);
+      view.rerender(table({ rows: itemsOf(5) }));
+      expect(grid().querySelector(".hd-table__cell--stuck")).not.toBeNull();
     });
 
     test("should show a shadow on each side that has columns scrolled out of view", () => {

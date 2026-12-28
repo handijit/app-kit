@@ -35,7 +35,6 @@ import type {
 } from "./client";
 import type {
   FieldDef,
-  ListColumn,
   RecordBulkReport,
   RecordClient,
   AnyRecordDefinition,
@@ -146,21 +145,6 @@ const reportOf = (
 ): RecordBulkReport => {
   if (answer.ok) return answer;
   throw new RecordRefusal(answer);
-};
-
-/**
- * When a list column gives way to the others (`VirtualTable`'s `drop`, 1 first). With the
- * definition's `priority` on any column, the highest priority goes first and a column without
- * one stays; without any, the first column (the record's name) stays and the last goes first.
- */
-const dropRank = (
-  columns: readonly ListColumn[],
-  index: number
-): number | undefined => {
-  const top = Math.max(0, ...columns.map((column) => column.priority ?? 0));
-  if (top === 0) return index === 0 ? undefined : columns.length - index;
-  const { priority } = columns[index] as ListColumn;
-  return priority === undefined ? undefined : top - priority + 1;
 };
 
 /**
@@ -275,7 +259,7 @@ const RecordScreenContent = ({
 
   const columns = useMemo<Column<RecordRow>[]>(
     () =>
-      definition.list.columns.map((column, index, all) => {
+      definition.list.columns.map((column) => {
         const key = column.field as string;
         // defineRecord has checked that every column names a field.
         const field = definition.fields[key] as FieldDef;
@@ -301,7 +285,7 @@ const RecordScreenContent = ({
             field.kind === "rows"
               ? undefined
               : key,
-          drop: dropRank(all, index),
+          isMoney: field.kind === "number" && field.scale === "kurus",
           render: (row: RecordRow) =>
             displayValue(
               inRecordCurrency(definition, key, row),

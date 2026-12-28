@@ -1,9 +1,4 @@
-import {
-  fitColumns,
-  totalText,
-  trackMinWidth,
-  widenTrack,
-} from "@handijitcom/app-kit";
+import { totalText, trackMinWidth, widenTrack } from "@handijitcom/app-kit";
 import {
   Button,
   EmptyState,
@@ -19,8 +14,20 @@ import {
   useRef,
   useState,
 } from "react";
-import type { KeyboardEvent, ReactElement, ReactNode, UIEvent } from "react";
-import { ArrowDown, ArrowUp, ExclamationTriangle } from "react-bootstrap-icons";
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  ReactElement,
+  ReactNode,
+  UIEvent,
+} from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  ExclamationTriangle,
+} from "react-bootstrap-icons";
 
 import { useAppKit } from "../provider/app-kit-provider";
 import { edgesOf, nextEdges, NO_EDGES } from "./scroll-edges";
@@ -45,10 +52,9 @@ type Column<Row> = {
   render: (row: Row) => ReactNode;
   /** The header's tooltip. */
   hint?: string;
-  /**
-   * Rank in which the column gives way when the table is too narrow for every column's
-   * narrowest width (1 goes first). Without a rank the column always stays.
-   */
+  /** 8.33: an amount: end-aligned and drawn to stand out from the words beside it. */
+  isMoney?: boolean;
+  /** @deprecated No effect: every column is drawn, and a table wider than its box scrolls sideways. */
   drop?: number;
 };
 
@@ -159,8 +165,16 @@ const measureColumns = (grid: HTMLElement): Map<string, number> => {
   return needed;
 };
 
-const cellClass = (align: Column<unknown>["align"]): string =>
-  `hd-table__cell hd-table__cell--${align ?? "start"}`;
+/** `isStuck`: the column stays in place while the others scroll sideways. */
+const cellClass = (
+  { align, isMoney = false }: Pick<Column<never>, "align" | "isMoney">,
+  isStuck: boolean
+): string =>
+  [
+    `hd-table__cell hd-table__cell--${align ?? (isMoney ? "end" : "start")}`,
+    ...(isMoney ? ["hd-table__cell--money"] : []),
+    ...(isStuck ? ["hd-table__cell--stuck"] : []),
+  ].join(" ");
 
 const nextSort = (column: Column<unknown>, sort: Sort | undefined): Sort => {
   const sorted = sort !== undefined && column.sortKey === sort.key;
@@ -173,8 +187,8 @@ const nextSort = (column: Column<unknown>, sort: Sort | undefined): Sort => {
 /**
  * A program's list: virtualised (only the visible rows exist), keyboard-first (↑ ↓ Home End
  * PageUp PageDown move, Enter opens, Space selects, ⌘A selects all, Escape clears), with
- * sorting, selection, columns that give way in a narrow window and the four states a list has
- * (loading, failed, empty, rows). Paged data asks for its next page through `onEndReached`.
+ * sorting, selection and the four states a list has (loading, failed, empty, rows). Columns that do
+ * not fit scroll sideways while the first one stays, and an arrow on the header leads to them. Paged data asks for its next page through `onEndReached`.
  */
 const VirtualTable = <Row,>({
   label,
@@ -236,8 +250,8 @@ const VirtualTable = <Row,>({
   const active = Math.max(0, Math.min(activeIndex, rows.length - 1));
   const selectable = selection !== undefined && onSelectionChange !== undefined;
   const reserved = selectable ? SELECT_COLUMN : 0;
-  // Each column at least as wide as its content needs, then fitted to the table.
-  const sized = useMemo(
+  // Each column at least as wide as its content needs.
+  const shown = useMemo(
     () =>
       columns.map((column) => ({
         column,
@@ -249,16 +263,6 @@ const VirtualTable = <Row,>({
       })),
     [columns, needed, rootFontSize]
   );
-  const shown = useMemo(
-    () =>
-      fitColumns(
-        sized.map((entry) => ({ ...entry, drop: entry.column.drop })),
-        tableWidth,
-        reserved,
-        rootFontSize
-      ),
-    [sized, tableWidth, reserved, rootFontSize]
-  );
   const template = useMemo(
     () =>
       [
@@ -267,12 +271,16 @@ const VirtualTable = <Row,>({
       ].join(" "),
     [shown, selectable]
   );
-  // Columns that still do not fit scroll sideways: the header and the rows are as wide as the
+  // Columns that do not fit scroll sideways: the header and the rows are as wide as the
   // narrowest widths of the columns, so their lines and the cursor run under every column.
   const contentWidth = shown.reduce(
     (sum, entry) => sum + trackMinWidth(entry.width, rootFontSize),
     reserved
   );
+  // The first column stays with the checkbox before it, unless they would take over half of the box.
+  const lead = reserved + trackMinWidth(shown[0]?.width ?? "", rootFontSize);
+  const isStuck =
+    tableWidth > 0 && contentWidth > tableWidth && lead <= tableWidth / 2;
   const moreExist =
     hasMore ?? (total !== undefined && (isTotalCapped || rows.length < total));
 
@@ -365,6 +373,12 @@ const VirtualTable = <Row,>({
     ) {
       onEndReached();
     }
+  };
+
+  // Most of a page on: what stood at the edge is still in sight.
+  const scrollSideways = (direction: 1 | -1): void => {
+    const element = scrollRef.current as HTMLDivElement;
+    element.scrollLeft += direction * (tableWidth - (isStuck ? lead : 0)) * 0.8;
   };
 
   // The header is sticky and one row high: a row is visible below it, not under it.
@@ -461,7 +475,7 @@ const VirtualTable = <Row,>({
       role="row"
     >
       {selectable && (
-        <span className="hd-table__cell" role="columnheader">
+        <span className={cellClass({}, isStuck)} role="columnheader">
           <input
             type="checkbox"
             className="hd-table__check"
@@ -475,7 +489,7 @@ const VirtualTable = <Row,>({
           />
         </span>
       )}
-      {shown.map(({ column }) => {
+      {shown.map(({ column }, position) => {
         const sorted = sort !== undefined && column.sortKey === sort.key;
         const sortable = column.sortKey !== undefined && onSort !== undefined;
         const content = (
@@ -507,7 +521,8 @@ const VirtualTable = <Row,>({
                   : "descending"
                 : undefined
             }
-            className={cellClass(column.align)}
+            className={cellClass(column, isStuck && position === 0)}
+            style={position === 0 ? { left: reserved } : undefined}
           >
             {sortable ? (
               <button
@@ -621,7 +636,7 @@ const VirtualTable = <Row,>({
               onDoubleClick={() => onOpen?.(row)}
             >
               {selectable && (
-                <span className="hd-table__cell" role="gridcell">
+                <span className={cellClass({}, isStuck)} role="gridcell">
                   <input
                     type="checkbox"
                     tabIndex={-1}
@@ -633,13 +648,18 @@ const VirtualTable = <Row,>({
                   />
                 </span>
               )}
-              {shown.map(({ column }) => (
+              {shown.map(({ column }, position) => (
                 <span
                   key={column.key}
                   role="gridcell"
-                  className={cellClass(column.align)}
+                  className={cellClass(column, isStuck && position === 0)}
+                  style={position === 0 ? { left: reserved } : undefined}
                 >
-                  <span className="hd-table__content" data-column={column.key}>
+                  <span
+                    className="hd-table__content"
+                    data-column={column.key}
+                    data-qa-kind={column.isMoney === true ? "money" : undefined}
+                  >
                     {column.render(row)}
                   </span>
                 </span>
@@ -666,6 +686,12 @@ const VirtualTable = <Row,>({
         ]
           .filter((name) => name !== "")
           .join(" ")}
+        style={
+          {
+            "--table-lead": `${String(isStuck ? lead : 0)}px`,
+            "--table-head": `${String(rowHeight)}px`,
+          } as CSSProperties
+        }
       >
         <div
           ref={scrollRef}
@@ -683,6 +709,29 @@ const VirtualTable = <Row,>({
           {header}
           {body}
         </div>
+        {/* For the pointer alone: ← → scroll the grid, and a screen reader reads every column. */}
+        {edges.start && (
+          <button
+            type="button"
+            className="hd-table__more hd-table__more--start"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => scrollSideways(-1)}
+          >
+            <ChevronLeft />
+          </button>
+        )}
+        {edges.end && (
+          <button
+            type="button"
+            className="hd-table__more hd-table__more--end"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => scrollSideways(1)}
+          >
+            <ChevronRight />
+          </button>
+        )}
       </div>
       {(rows.length > 0 || footer !== undefined) && (
         <div className="hd-table__footer">

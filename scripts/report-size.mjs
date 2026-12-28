@@ -29,14 +29,14 @@ const BUDGETS = {
   // 8.25.1: a button at work until its answer (89.41 kB measured).
   // 8.25.2: statement, list menu and grid rows at work until their answer (89.71 kB measured).
   // 8.26: a form waits for what it reads (90.19 kB measured).
-  // 8.32: SuggestField, DiscountField, ChargeDialog, the statement's typed columns (102.30 kB measured).
-  "build/react.mjs": 103_500,
+  // 8.33: every column of a table, the first one in place (102.78 kB measured).
+  "build/react.mjs": 103_900,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   // 8.20: a list's cells from the definition (42.06 kB measured).
   // 8.27: the import waits for its file and its counts (43.06 kB measured).
-  // 8.32: one per cent of room again (43.95 kB measured).
-  "build/records.mjs": 44_500,
+  // 8.33: the questions of an import (44.20 kB measured).
+  "build/records.mjs": 44_700,
   // 3.0: a program's frame and hooks, out of /react.
   // 7.1: WhatsAppDialog and its sentences (6.92 kB measured).
   // 7.2: the engine provider, printouts, messages, settings and the first start (17.34 kB measured).
@@ -57,8 +57,8 @@ const BUDGETS = {
   // 8.21: the new record's one screen, the stages beside the actions (13.63 kB measured).
   // 8.23.2: a debt's late part on its own line, a list's button at its card's heading (13.88 kB measured).
   // 8.27: one per cent of room again (13.98 kB measured).
-  // 8.32: the suggestions under a field (14.64 kB measured).
-  "build/styles.css": 14_950,
+  // 8.33: the table that scrolls sideways (14.92 kB measured).
+  "build/styles.css": 15_200,
   // 8.6: the import's table and the rows editor's own scroll (1.40 kB measured).
   "build/records.css": 1_800,
 };

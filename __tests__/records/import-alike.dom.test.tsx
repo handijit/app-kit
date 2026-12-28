@@ -2,7 +2,7 @@ import { ToastHub } from "@handijitcom/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { NavigationProvider } from "../../lib/react";
+import { AppKitProvider, NavigationProvider } from "../../lib/react";
 import { ImportWizard, recordTerms } from "../../lib/records";
 import type { RecordImportReport } from "@handijitcom/engine-kit";
 import { violationsInBothThemes } from "../support/dom";
@@ -59,7 +59,7 @@ const ALIKE = [
 ];
 
 const press = async (name: string): Promise<void> => {
-  fireEvent.click(screen.getByRole("button", { name }));
+  fireEvent.click(await screen.findByRole("button", { name }));
   await flush();
 };
 
@@ -88,19 +88,21 @@ const openPreviewOf = async (
   });
   render(
     <Ui>
-      <NavigationProvider initial={{ view: "import" }}>
-        <main>
-          <ImportWizard
-            definition={definition}
-            terms={terms}
-            client={client}
-            pickImport={pickImport}
-            onDone={vi.fn()}
-            onCancel={vi.fn()}
-          />
-        </main>
-        <ToastHub regionLabel="Bildirimler" closeLabel="Kapat" />
-      </NavigationProvider>
+      <AppKitProvider>
+        <NavigationProvider initial={{ view: "import" }}>
+          <main>
+            <ImportWizard
+              definition={definition}
+              terms={terms}
+              client={client}
+              pickImport={pickImport}
+              onDone={vi.fn()}
+              onCancel={vi.fn()}
+            />
+          </main>
+          <ToastHub regionLabel="Bildirimler" closeLabel="Kapat" />
+        </NavigationProvider>
+      </AppKitProvider>
     </Ui>
   );
   await press(W.pick);
@@ -320,5 +322,111 @@ describe("ImportWizard: rows the program already has", () => {
     expect(next.getAttribute("aria-disabled")).toBeNull();
     await press("İleri");
     expect(screen.getByText(W.noFile)).toBeTruthy();
+  });
+});
+
+// Guard: a file with rows the engine asks about was refused whole, with no way to say yes.
+describe("the rows the engine asks about", () => {
+  const CASH = {
+    accept: "insufficient_balance",
+    count: 12,
+    message: "12 satırda kasada yeterli para yok. Yine de alınsın mı?",
+  };
+  const LATE = {
+    accept: "future_date",
+    count: 1,
+    message: "1 satırın günü ileride. Yine de alınsın mı?",
+  };
+  const asking = (...asks: readonly (typeof CASH)[]): RecordImportReport =>
+    report(
+      {
+        createCount: 13,
+        ...(asks.length === 0
+          ? {}
+          : {
+              asks,
+              askCount: asks.reduce((sum, ask) => sum + ask.count, 0),
+            }),
+      },
+      [row(2)]
+    );
+  const refused = (left: RecordImportReport) => ({
+    ok: false as const,
+    code: "INVALID",
+    message: "Yanıt bekleyen soru var.",
+    fields: [],
+    details: { accept: left.asks?.[0]?.accept ?? "" },
+    report: left,
+  });
+  const done = { ok: true as const, batchId: 7, report: asking() };
+  const question = (): Promise<HTMLElement> =>
+    screen.findByRole("dialog", { name: "Kaydetmeden önce" });
+
+  test("are said apart from the wrong ones, and asked in one window before anything is sent", async () => {
+    const calls = await openPreview(asking(CASH, LATE));
+    const box = screen.getByRole("region", {
+      name: "13 satır için onayınız sorulacak",
+    });
+    expect(
+      within(box)
+        .getAllByRole("listitem")
+        .map(({ textContent }) => textContent)
+    ).toEqual([CASH.message, LATE.message]);
+    expect(await violationsInBothThemes()).toEqual([]);
+    await press(W.commit);
+    expect((await question()).textContent).toContain(
+      `${CASH.message}\n${LATE.message}`
+    );
+    // "Düzelt" leaves the preview as it is.
+    await press("Düzelt");
+    expect(calls.importCommit).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(box.isConnected).toBe(true);
+    calls.importCommit.mockResolvedValueOnce(done);
+    await press(W.commit);
+    await press("Evet, yine de");
+    expect(calls.importCommit).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        accept: ["insufficient_balance", "future_date"],
+      })
+    );
+  });
+
+  test("an engine that gives no count of the rows has its questions counted, the first ones shown", async () => {
+    const asks = Array.from({ length: 60 }, (_, index) => ({
+      accept: `question_${String(index)}`,
+      count: 1,
+      message: `${String(index)}. soru`,
+    }));
+    await openPreview(report({ createCount: 60, asks }, [row(2)]));
+    const box = screen.getByRole("region", {
+      name: "60 satır için onayınız sorulacak",
+    });
+    const shown = within(box).getAllByRole("listitem").length;
+    expect(shown).toBeLessThan(60);
+    expect(
+      within(box).getByText(W.moreErrors(String(60 - shown)))
+    ).toBeTruthy();
+  });
+
+  test("what came up since the preview is asked too, the first yes kept", async () => {
+    const calls = await openPreview(asking());
+    expect(screen.queryByText(/onayınız sorulacak/)).toBeNull();
+    calls.importCommit
+      .mockResolvedValueOnce(refused(asking(CASH)))
+      .mockResolvedValueOnce(refused(asking(LATE)))
+      .mockResolvedValueOnce(done);
+    await press(W.commit);
+    expect((await question()).textContent).toContain(CASH.message);
+    await press("Evet, yine de");
+    expect((await question()).textContent).toContain(LATE.message);
+    await press("Evet, yine de");
+    expect(calls.importCommit.mock.calls.map(([{ accept }]) => accept)).toEqual(
+      [
+        undefined,
+        ["insufficient_balance"],
+        ["insufficient_balance", "future_date"],
+      ]
+    );
   });
 });

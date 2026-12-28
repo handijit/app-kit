@@ -1,6 +1,10 @@
 import { failureText } from "@handijitcom/app-kit";
 import { Page, useInShell, Wizard } from "@handijitcom/app-kit/react";
-import type { FormRead, WizardStep } from "@handijitcom/app-kit/react";
+import type {
+  AcceptedAnswers,
+  FormRead,
+  WizardStep,
+} from "@handijitcom/app-kit/react";
 import { suggestMapping } from "@handijitcom/data";
 import type { ImportField } from "@handijitcom/data";
 import { ENGINE_KIT_TEXTS, recordImportFields } from "@handijitcom/engine-kit";
@@ -136,6 +140,22 @@ const warningsOf = ({ rows }: RecordImportReport): RowNote[] =>
     rows.filter(({ action }) => action === "create" || action === "update"),
     "warnings"
   );
+
+/** The engine's questions of a file as one refusal: a line each, answered together with one yes. */
+const questionOf = (
+  asks: NonNullable<RecordImportReport["asks"]>
+): RecordRefusal =>
+  new RecordRefusal({
+    code: "INVALID",
+    message: asks.map(({ message }) => message).join("\n"),
+    // Written back apart by `wordsOf`: a word has no space in it.
+    details: { accept: asks.map(({ accept }) => accept).join(" ") },
+  });
+
+/** The words said yes to, each once. */
+const wordsOf = ({ accept = [] }: AcceptedAnswers): string[] => [
+  ...new Set(accept.flatMap((said) => said.split(" "))),
+];
 
 /** Why "Geri al" left rows: one line per reason with its count, the commonest first. */
 const skippedLines = (
@@ -452,6 +472,7 @@ const ImportSteps = ({
         // The mapping step has run the dry run before this step opens.
         const report = preview as RecordImportReport;
         const warnings = warningsOf(report);
+        const asks = report.asks ?? [];
         const sentenceOf = ({ row, field, message }: RowNote): string =>
           words.errorRow(
             count(row),
@@ -476,6 +497,20 @@ const ImportSteps = ({
                 notes={problemsOf(report)}
                 tone="errors"
                 rowOf={sentenceOf}
+                moreOf={(rest) => words.moreErrors(count(rest))}
+              />
+            )}
+            {asks.length > 0 && (
+              <RowNotes
+                title={words.asks(count(report.askCount ?? asks.length))}
+                notes={asks.map(({ accept, message }) => ({
+                  key: accept,
+                  row: 0,
+                  field: null,
+                  message,
+                }))}
+                tone="warnings"
+                rowOf={({ message }) => message}
                 moreOf={(rest) => words.moreErrors(count(rest))}
               />
             )}
@@ -511,13 +546,20 @@ const ImportSteps = ({
     },
   ];
 
-  const finish = async (): Promise<void> => {
-    const result = await client.importCommit(
-      request(file as ImportSheet, alike, actions)
-    );
+  const finish = async (yes: AcceptedAnswers): Promise<void> => {
+    const accept = wordsOf(yes);
+    // The dry run has found what will be asked: one question before anything is sent.
+    const asked = (preview as RecordImportReport).asks ?? [];
+    if (accept.length === 0 && asked.length > 0) throw questionOf(asked);
+    const result = await client.importCommit({
+      ...request(file as ImportSheet, alike, actions),
+      ...(accept.length === 0 ? {} : { accept }),
+    });
     if (!result.ok) {
       if (result.report !== undefined) setPreview(result.report);
-      throw new RecordRefusal(result);
+      // What came up since the dry run is asked too.
+      const left = result.report?.asks ?? [];
+      throw left.length === 0 ? new RecordRefusal(result) : questionOf(left);
     }
     toast.success(
       words.done(
@@ -563,6 +605,7 @@ const ImportSteps = ({
       onStepChange={(index) => setStep({ record: definition.id, index })}
       isDirty={file !== null}
       onFinish={finish}
+      hasQuestions
       onCancel={onCancel}
       finishLabel={words.commit}
       canJump
