@@ -3,6 +3,7 @@ import {
   cleanup,
   fireEvent,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { useState } from "react";
@@ -653,12 +654,12 @@ describe("SettingsPage", () => {
       key: "Enter",
     });
     expect(save).toHaveBeenCalledTimes(1);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 5));
+    // The focus moves once the save has ended, on a timer of its own.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole("textbox", { name: "Vergi no" })
+      );
     });
-    expect(document.activeElement).toBe(
-      screen.getByRole("textbox", { name: "Vergi no" })
-    );
   });
 
   test("a section without save draws none", () => {
