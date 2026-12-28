@@ -115,6 +115,11 @@ export type {
   DuplicateNoticeProps,
 } from "./react/duplicates/duplicate-notice";
 export { DuplicateNotice } from "./react/duplicates/duplicate-notice";
+export type {
+  AcceptedAnswers,
+  AcceptQuestion,
+} from "./react/accept/use-accept-question";
+export { useAcceptQuestion } from "./react/accept/use-accept-question";
 export type { ReferenceProps } from "./react/fields/reference";
 export { Reference } from "./react/fields/reference";
 export { useUnreadableCheck } from "./react/fields/use-unreadable-check";

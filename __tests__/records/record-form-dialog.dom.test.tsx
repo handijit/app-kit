@@ -67,6 +67,32 @@ describe("RecordFormDialog", () => {
     expect(screen.getByTestId("d").className).toContain("modal--standard");
   });
 
+  test("an option's {term:…} is said in the sector's words, as a label's is", () => {
+    const definition = {
+      ...PRODUCT,
+      fields: {
+        ...PRODUCT.fields,
+        category: {
+          kind: "choice",
+          label: "{term:product} türü",
+          options: [{ value: "per", label: "{term:product} başına" }],
+        },
+      },
+    } as unknown as AnyRecordDefinition;
+    render(
+      dialog({
+        definition,
+        fields: ["category"],
+        initial: { category: "per" },
+      })
+    );
+    expect(screen.getAllByText("Ürün türü").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("field-category").textContent).toContain(
+      "Ürün başına"
+    );
+    expect(document.body.textContent).not.toContain("{term:");
+  });
+
   test("saves a new record with its starting values and closes", async () => {
     const products = createProducts();
     const onSaved = vi.fn();

@@ -2,6 +2,7 @@ import { Disclosure } from "@handijitcom/ui";
 import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import type { AcceptedAnswers } from "../../accept/use-accept-question";
 import { useAppKit } from "../../provider/app-kit-provider";
 import { Wizard } from "../wizard/wizard";
 import type { WizardProps } from "../wizard/wizard";
@@ -9,6 +10,7 @@ import type { WizardProps } from "../wizard/wizard";
 type NewRecordPageProps = Pick<
   WizardProps,
   | "error"
+  | "hasQuestions"
   | "isDirty"
   | "isLoading"
   | "isWrite"
@@ -32,8 +34,11 @@ type NewRecordPageProps = Pick<
   validate?: () => string | null | Promise<string | null>;
   /** Says what the press does ("Satışı tamamla ve yazdır"). */
   saveLabel: string;
-  /** A rejection's sentence is shown and the page stays. */
-  onSave: () => void | Promise<void>;
+  /**
+   * A rejection's sentence is shown and the page stays. With `hasQuestions` it is given the
+   * questions answered with yes, to spread over what it sends.
+   */
+  onSave: (yes: AcceptedAnswers) => void | Promise<void>;
 };
 
 /**

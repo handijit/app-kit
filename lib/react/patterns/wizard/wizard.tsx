@@ -18,6 +18,8 @@ import type {
 
 import { Check2 } from "react-bootstrap-icons";
 
+import { useAcceptQuestion } from "../../accept/use-accept-question";
+import type { AcceptedAnswers } from "../../accept/use-accept-question";
 import { useUnreadableCheck } from "../../fields/use-unreadable-check";
 import { CardScope } from "../../layout/content-card";
 import { useShortcuts } from "../../keymap/use-shortcuts";
@@ -73,8 +75,16 @@ type WizardProps = {
   /** The step on screen, when the program keeps it (a resumed draft). */
   stepIndex?: number;
   onStepChange?: (index: number) => void;
-  /** Runs after the last step validates. A rejection's sentence is shown; the wizard stays. */
-  onFinish: () => void | Promise<void>;
+  /**
+   * Runs after the last step validates. A rejection's sentence is shown; the wizard stays. With
+   * `hasQuestions` it is given the questions answered with yes, to spread over what it sends.
+   */
+  onFinish: (yes: AcceptedAnswers) => void | Promise<void>;
+  /**
+   * 8.31: main may answer the finish with a question (`details.accept`): it is asked, and yes runs
+   * `onFinish` again with that word. Only for a finish that sends `yes` on. Default false.
+   */
+  hasQuestions?: boolean;
   onCancel?: () => void;
   finishLabel?: string;
   /** Whether the user may go back to a step already done by its name in the list. Default true. */
@@ -159,6 +169,7 @@ const Wizard = ({
   stepIndex,
   onStepChange,
   onFinish,
+  hasQuestions = false,
   onCancel,
   finishLabel,
   canJump = true,
@@ -181,6 +192,7 @@ const Wizard = ({
   const [isBusy, setBusy] = useState(false);
   const isOnScreen = useOnScreen();
   const unreadableIn = useUnreadableCheck();
+  const { write, question } = useAcceptQuestion();
   const [isAsking, setAsking] = useState(false);
   // Asked only inside a provider, which has `proceed` and `stay`.
   const guard = useOptionalLeaveGuard(isDirty) as LeaveGuard &
@@ -267,7 +279,9 @@ const Wizard = ({
           return;
         }
         guard.release();
-        await onFinish();
+        if (hasQuestions) await write(async (yes) => onFinish(yes));
+        // A handler that asks nothing gets nothing: its own first parameter keeps its default.
+        else await (onFinish as () => void | Promise<void>)();
       })
       .catch((cause: unknown) => {
         const refusal = failureText(title, cause);
@@ -476,6 +490,7 @@ const Wizard = ({
       {guard.isAsking && (
         <UnsavedQuestion onStay={guard.stay} onLeave={guard.proceed} />
       )}
+      {question}
     </PatternState>
   );
 };

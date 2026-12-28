@@ -80,16 +80,20 @@ type RecordFiles = {
 class RecordRefusal extends Error {
   readonly code: string;
   readonly fields: readonly { field: string; message: string }[];
+  /** What it says beside its sentence (`accept`: the word a yes is sent back with); empty if nothing. */
+  readonly details: Readonly<Record<string, unknown>>;
 
   constructor(refusal: {
     code: string;
     message: string;
     fields?: readonly { field: string; message: string }[];
+    details?: Readonly<Record<string, unknown>>;
   }) {
     super(refusal.message);
     this.name = "RecordRefusal";
     this.code = refusal.code;
     this.fields = refusal.fields ?? [];
+    this.details = refusal.details ?? {};
   }
 }
 

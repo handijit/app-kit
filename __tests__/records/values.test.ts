@@ -51,6 +51,10 @@ describe("recordTerms", () => {
     });
     expect(terms.label({ term: "product.name" })).toBe("Ürün adı");
     expect(terms.label("Satış fiyatı")).toBe("Satış fiyatı");
+    // A word inside a sentence, as a field's label, its help and an option write it.
+    expect(terms.label("{term:product} başına")).toBe("Ürün başına");
+    expect(terms.label("Her {lower:product.acc} say")).toBe("Her ürünü say");
+    expect(terms.label("{term:lesson} başına")).toBe("lesson başına");
   });
 
   test("should show the keys and the plain 'kaydı' without terms", () => {

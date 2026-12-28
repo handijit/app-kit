@@ -1,5 +1,5 @@
 import { failureText, isDevelopment } from "@handijitcom/app-kit";
-import { WriteFormDialog } from "@handijitcom/app-kit/react";
+import { useAcceptQuestion, WriteFormDialog } from "@handijitcom/app-kit/react";
 import { Disclosure, FormGrid, FormGridItem, toast } from "@handijitcom/ui";
 import type { FormGridSpan } from "@handijitcom/ui";
 import { useEffect, useState } from "react";
@@ -210,6 +210,7 @@ const RecordFormDialog = ({
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [formProblem, setFormProblem] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
+  const { write, question } = useAcceptQuestion();
   const [isMoreOpen, setMoreOpen] = useState(false);
 
   const fieldOf = (key: string, on: FormValues = values): FieldDef =>
@@ -293,16 +294,20 @@ const RecordFormDialog = ({
     setSaving(true);
     setProblems({});
     setFormProblem(null);
-    return client
-      .save({
-        ...valuesToSave(definition, values),
-        ...(isNew ? {} : { id: row.id, version: row.version }),
-      })
-      .then(rowOf)
+    return write((yes) =>
+      client
+        .save({
+          ...valuesToSave(definition, values),
+          ...(isNew ? {} : { id: row.id, version: row.version }),
+          ...yes,
+        })
+        .then(rowOf)
+    )
       .then((saved) => {
+        setSaving(false);
+        if (saved === null) return;
         const name = titleOf(definition, saved);
         toast.success(isNew ? words.created(name) : words.saved(name));
-        setSaving(false);
         onSaved(saved, isNew);
         onClose();
       })
@@ -341,38 +346,41 @@ const RecordFormDialog = ({
     );
   };
   return (
-    <WriteFormDialog
-      isOpen={isOpen}
-      onClose={close}
-      title={title}
-      description={description}
-      footerNote={footerNote}
-      submitLabel={submitLabel}
-      onSubmit={submit}
-      isSubmitting={isSaving}
-      isDirty={!sameValues(values, opened)}
-      error={formProblem ?? undefined}
-      size={width}
-      testId={testId}
-    >
-      <FormGrid>
-        {shown.filter((key) => !more.includes(key)).map(drawn)}
-        {closed.length > 0 && (
-          <FormGridItem span={12}>
-            <div className="hd-new-record__more">
-              <Disclosure
-                variant="plain"
-                summary={words.more}
-                isOpen={isMoreOpen}
-                onOpenChange={setMoreOpen}
-              >
-                <FormGrid>{closed.map(drawn)}</FormGrid>
-              </Disclosure>
-            </div>
-          </FormGridItem>
-        )}
-      </FormGrid>
-    </WriteFormDialog>
+    <>
+      <WriteFormDialog
+        isOpen={isOpen}
+        onClose={close}
+        title={title}
+        description={description}
+        footerNote={footerNote}
+        submitLabel={submitLabel}
+        onSubmit={submit}
+        isSubmitting={isSaving}
+        isDirty={!sameValues(values, opened)}
+        error={formProblem ?? undefined}
+        size={width}
+        testId={testId}
+      >
+        <FormGrid>
+          {shown.filter((key) => !more.includes(key)).map(drawn)}
+          {closed.length > 0 && (
+            <FormGridItem span={12}>
+              <div className="hd-new-record__more">
+                <Disclosure
+                  variant="plain"
+                  summary={words.more}
+                  isOpen={isMoreOpen}
+                  onOpenChange={setMoreOpen}
+                >
+                  <FormGrid>{closed.map(drawn)}</FormGrid>
+                </Disclosure>
+              </div>
+            </FormGridItem>
+          )}
+        </FormGrid>
+      </WriteFormDialog>
+      {question}
+    </>
   );
 };
 

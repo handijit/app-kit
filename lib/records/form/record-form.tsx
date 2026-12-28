@@ -1,6 +1,7 @@
 import { failureText } from "@handijitcom/app-kit";
 import {
   Comparison,
+  useAcceptQuestion,
   useShortcuts,
   useUnreadableCheck,
   useUnsavedWork,
@@ -137,6 +138,7 @@ const RecordForm = ({
   const [conflict, setConflict] = useState<RecordRow | null>(null);
   const rootRef = useRef<HTMLFormElement>(null);
   const unreadableIn = useUnreadableCheck();
+  const { write, question } = useAcceptQuestion();
   const isDirty = !locked && !sameValues(values, base.values);
 
   // A newer version of the same record (saved here or elsewhere) replaces an untouched form.
@@ -244,13 +246,17 @@ const RecordForm = ({
     setProblems({});
     setFormProblem(null);
     const isNew = row === null;
-    client
-      .save({
-        ...valuesToSave(definition, saving),
-        ...(isNew ? {} : { id: row.id, version }),
-      })
-      .then(rowOf)
+    write((yes) =>
+      client
+        .save({
+          ...valuesToSave(definition, saving),
+          ...(isNew ? {} : { id: row.id, version }),
+          ...yes,
+        })
+        .then(rowOf)
+    )
       .then((saved) => {
+        if (saved === null) return;
         draft.clear();
         const title = titleOf(definition, saved);
         // Drawn before the notice: whoever goes on as soon as it shows is not asked about saved work.
@@ -396,134 +402,137 @@ const RecordForm = ({
   }
 
   return (
-    <form
-      ref={rootRef}
-      className="hd-record-form"
-      noValidate
-      aria-busy={isSaving || undefined}
-      onKeyDown={onKeyDown}
-      onSubmit={(event) => {
-        event.preventDefault();
-        save(false);
-      }}
-    >
-      {isFinalDocument && <Alert tone="info">{words.finalNotice}</Alert>}
-      {isDeleted && (
-        <Alert
-          tone="warning"
-          action={
-            canRestore && (
-              <WriteButton
-                type="button"
-                variant={UIVariant.PRIMARY}
-                size={UISize.SMALL}
-                disabled={isReadOnly}
-                onClick={() => restore(row)}
-              >
-                {words.restore}
-              </WriteButton>
-            )
-          }
-        >
-          {words.deletedNotice}
-        </Alert>
-      )}
-      <DraftNotice
-        draft={draft.draft}
-        onRestore={() => {
-          // The notice is shown only with a draft, so there is one to take.
-          setValues({ ...values, ...(draft.restore() as FormValues) });
+    <>
+      <form
+        ref={rootRef}
+        className="hd-record-form"
+        noValidate
+        aria-busy={isSaving || undefined}
+        onKeyDown={onKeyDown}
+        onSubmit={(event) => {
+          event.preventDefault();
+          save(false);
         }}
-        onDiscard={draft.discard}
-      />
-      {formProblem !== null && <Alert tone="danger">{formProblem}</Alert>}
-      {!locked &&
-        Object.entries(definition.fields).some(
-          ([key, field]) =>
-            field.readOnly === true &&
-            field.help === undefined &&
-            renderField[key] === undefined &&
-            field.kind !== "boolean" &&
-            field.kind !== "rows" &&
-            field.kind !== "ref-list"
-        ) && (
-          <Text
-            as="p"
-            variant="small"
-            tone="secondary"
-            className="hd-record-form__note"
+      >
+        {isFinalDocument && <Alert tone="info">{words.finalNotice}</Alert>}
+        {isDeleted && (
+          <Alert
+            tone="warning"
+            action={
+              canRestore && (
+                <WriteButton
+                  type="button"
+                  variant={UIVariant.PRIMARY}
+                  size={UISize.SMALL}
+                  disabled={isReadOnly}
+                  onClick={() => restore(row)}
+                >
+                  {words.restore}
+                </WriteButton>
+              )
+            }
           >
-            {words.readOnly}
-          </Text>
+            {words.deletedNotice}
+          </Alert>
         )}
-      <div className="hd-record-form__fields">
-        {Object.entries(definition.fields)
-          .filter(([, field]) => isAsked(field, values))
-          .map(([key, field]) => (
-            <div
-              key={key}
-              className={
-                (field.kind === "text" && field.multiline === true) ||
-                field.kind === "rows"
-                  ? "hd-record-form__field hd-record-form__field--wide"
-                  : "hd-record-form__field"
-              }
+        <DraftNotice
+          draft={draft.draft}
+          onRestore={() => {
+            // The notice is shown only with a draft, so there is one to take.
+            setValues({ ...values, ...(draft.restore() as FormValues) });
+          }}
+          onDiscard={draft.discard}
+        />
+        {formProblem !== null && <Alert tone="danger">{formProblem}</Alert>}
+        {!locked &&
+          Object.entries(definition.fields).some(
+            ([key, field]) =>
+              field.readOnly === true &&
+              field.help === undefined &&
+              renderField[key] === undefined &&
+              field.kind !== "boolean" &&
+              field.kind !== "rows" &&
+              field.kind !== "ref-list"
+          ) && (
+            <Text
+              as="p"
+              variant="small"
+              tone="secondary"
+              className="hd-record-form__note"
             >
-              <RecordField
-                name={key}
-                field={fieldOf(key)}
-                label={labelOf(key)}
-                value={values[key]}
-                onChange={(value) => change(key, value)}
-                error={problems[key]}
-                display={refNames.display(key)}
-                displays={refNames.displays(key)}
-                resolve={terms.label}
-                options={options}
-                refFilters={refFilters}
-                isReadOnly={locked || field.readOnly === true}
-                render={renderField[key]}
-              />
-            </div>
-          ))}
-      </div>
-      {!locked && (
-        <div className="hd-record-form__footer">
-          <Button
-            type="button"
-            variant={UIVariant.GHOST}
-            size={UISize.SMALL}
-            disabled={!isDirty || isSaving}
-            onClick={() => {
-              draft.clear();
-              setValues(base.values);
-              setProblems({});
-              setFormProblem(null);
-            }}
-          >
-            {words.cancel}
-          </Button>
-          <span className="hd-record-form__spacer" />
-          <WriteButton
-            type="button"
-            variant={UIVariant.SECONDARY}
-            size={UISize.SMALL}
-            disabled={isSaving}
-            onClick={() => save(true)}
-          >
-            {words.saveAndNew}
-          </WriteButton>
-          <WriteButton
-            type="submit"
-            variant={UIVariant.PRIMARY}
-            size={UISize.SMALL}
-            disabled={isSaving}
-          >
-            {words.save}
-          </WriteButton>
+              {words.readOnly}
+            </Text>
+          )}
+        <div className="hd-record-form__fields">
+          {Object.entries(definition.fields)
+            .filter(([, field]) => isAsked(field, values))
+            .map(([key, field]) => (
+              <div
+                key={key}
+                className={
+                  (field.kind === "text" && field.multiline === true) ||
+                  field.kind === "rows"
+                    ? "hd-record-form__field hd-record-form__field--wide"
+                    : "hd-record-form__field"
+                }
+              >
+                <RecordField
+                  name={key}
+                  field={fieldOf(key)}
+                  label={labelOf(key)}
+                  value={values[key]}
+                  onChange={(value) => change(key, value)}
+                  error={problems[key]}
+                  display={refNames.display(key)}
+                  displays={refNames.displays(key)}
+                  resolve={terms.label}
+                  options={options}
+                  refFilters={refFilters}
+                  isReadOnly={locked || field.readOnly === true}
+                  render={renderField[key]}
+                />
+              </div>
+            ))}
         </div>
-      )}
-    </form>
+        {!locked && (
+          <div className="hd-record-form__footer">
+            <Button
+              type="button"
+              variant={UIVariant.GHOST}
+              size={UISize.SMALL}
+              disabled={!isDirty || isSaving}
+              onClick={() => {
+                draft.clear();
+                setValues(base.values);
+                setProblems({});
+                setFormProblem(null);
+              }}
+            >
+              {words.cancel}
+            </Button>
+            <span className="hd-record-form__spacer" />
+            <WriteButton
+              type="button"
+              variant={UIVariant.SECONDARY}
+              size={UISize.SMALL}
+              disabled={isSaving}
+              onClick={() => save(true)}
+            >
+              {words.saveAndNew}
+            </WriteButton>
+            <WriteButton
+              type="submit"
+              variant={UIVariant.PRIMARY}
+              size={UISize.SMALL}
+              disabled={isSaving}
+            >
+              {words.save}
+            </WriteButton>
+          </div>
+        )}
+      </form>
+      {question}
+    </>
   );
 };
 

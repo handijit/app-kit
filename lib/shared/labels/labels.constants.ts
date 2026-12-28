@@ -102,6 +102,14 @@ type AppKitLabels = FeatureLabels & {
     /** Stay with the work. */
     cancel: string;
   };
+  /** Main's question about a write ("Yine de yazılsın mı?"), its sentence between these. */
+  acceptQuestion: {
+    title: string;
+    /** Write it all the same. */
+    confirm: string;
+    /** Back to the form, everything typed still there. */
+    cancel: string;
+  };
   /** Main's question when a window with unsaved changes is closed (`will-prevent-unload`). */
   unload: {
     title: string;
@@ -183,6 +191,11 @@ const DEFAULT_LABELS: AppKitLabels = {
     description: "Bu ekrandan çıkarsanız yazdıklarınız silinir.",
     confirm: "Sil ve çık",
     cancel: "Ekranda kal",
+  },
+  acceptQuestion: {
+    title: "Kaydetmeden önce",
+    confirm: "Evet, kaydet",
+    cancel: "Hayır, düzelt",
   },
   unload: {
     title: "Yazdıklarınız kaydedilmedi",

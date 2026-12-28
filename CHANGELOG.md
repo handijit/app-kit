@@ -6,6 +6,23 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A record's form and its dialog (`RecordForm`, `RecordFormDialog`, `ProgramRecordDialog`) ask main's question: a save
+  refused with `details.accept` opens "Kaydetmeden önce" with the refusal's sentence. "Evet, kaydet" sends the same record
+  again with `accept: [word]` beside its fields; "Hayır, düzelt" writes nothing and keeps what was typed. The record's
+  save channel has to take `accept` (engine-kit 2.29.0); with an older one the yes is refused with a sentence.
+- `NewRecordPage` and `Wizard` `hasQuestions`: the same for their own save, `onSave(yes)` / `onFinish(yes)` spreading
+  `yes` over what it sends. Off by default.
+- `useAcceptQuestion()`: the same for a program's own form: `write((yes) => call(channel, { ...input, ...yes }))`, null
+  when the answer was no, and `question` to draw.
+- `RecordRefusal.details`.
+
+### Fixed
+
+- `{term:lesson}` and `{lower:lesson}` inside a record's written label are said in the sector's words: a field's label and
+  help, an option in the form, the list's cells and the filters, an import's columns (`recordTerms(…).label`).
+
 ## [8.30.0] - 2026-12-28
 
 ### Added

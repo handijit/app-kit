@@ -1,3 +1,4 @@
+import { localizeTexts } from "@handijitcom/engine-kit";
 import { toLowerTr } from "@handijitcom/tr";
 
 import type { RecordDefinition, TextRef } from "./definition";
@@ -18,7 +19,10 @@ type RecordTerms = {
   many: string;
   /** "ürünü", the accusative ("İlk ürünü ekleyin"); "kaydı" when the program gives none. */
   acc: string;
-  /** A label, a help line or an option: Turkish as written, or its term. */
+  /**
+   * A label, a help line or an option: its term, or Turkish as written with each
+   * `{term:lesson}` and `{lower:lesson}` in it as the sector says it.
+   */
   label: (text: TextRef) => string;
 };
 
@@ -31,7 +35,9 @@ const recordTerms = (
   term: TermLookup = () => undefined
 ): RecordTerms => {
   const label = (text: TextRef): string =>
-    typeof text === "string" ? text : (term(text.term) ?? text.term);
+    typeof text === "string"
+      ? localizeTexts(text, (key) => term(key) ?? key)
+      : (term(text.term) ?? text.term);
   const one = term(definition.terms.one) ?? definition.terms.one;
   return {
     one,
