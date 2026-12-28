@@ -1,5 +1,5 @@
 import { Spinner } from "@handijitcom/ui";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import type {
   ClipboardEvent,
   KeyboardEvent,
@@ -89,7 +89,13 @@ type Cell = { row: number; col: number };
 /** The cursor's cell: it stays on its row and column when others come in before them. */
 type Anchor = Cell & { rowKey: string | null; columnKey: string | null };
 /** The open cell, by its keys: a row that comes in above never takes what is being typed. */
-type Editing = { rowKey: string; columnKey: string; text: string };
+type Editing = {
+  rowKey: string;
+  columnKey: string;
+  text: string;
+  /** Opened by a typed key: the next one follows it instead of replacing it. */
+  isTyped: boolean;
+};
 
 const cellId = (key: string, column: string): string => `${key}:${column}`;
 
@@ -306,12 +312,13 @@ const EditableGrid = <Row,>({
   };
 
   /** Opens the cursor's cell on this text. */
-  const open = (text: string): void => {
+  const open = (text: string, isTyped = false): void => {
     anchor(current.row, current.col);
     setEditing({
       rowKey: rowKeys[current.row] as string,
       columnKey: columnKeys[current.col] as string,
       text,
+      isTyped,
     });
   };
 
@@ -354,7 +361,8 @@ const EditableGrid = <Row,>({
     const row = rows[current.row] as Row;
     closing.current = false;
     open(
-      text ?? (column.edit as NonNullable<GridColumn<Row>["edit"]>).text(row)
+      text ?? (column.edit as NonNullable<GridColumn<Row>["edit"]>).text(row),
+      text !== undefined
     );
   };
 
@@ -407,13 +415,18 @@ const EditableGrid = <Row,>({
       };
       closing.current = true;
       refocus.current = true;
-      if (!commit(text, pass)) refocus.current = false;
+      if (!commit(text, pass)) {
+        refocus.current = false;
+        event.currentTarget.select();
+      }
       return;
     }
     closing.current = true;
     refocus.current = true;
     if (!commit(text)) {
       refocus.current = false;
+      // What is typed next takes the place of what could not be read.
+      event.currentTarget.select();
       return;
     }
     if (event.key === "Tab") step(!event.shiftKey);
@@ -625,93 +638,113 @@ const EditableGrid = <Row,>({
           {rows.map((row, rowIndex) => {
             const key = rowKey(row);
             const isLeaving = isWorking(key);
+            const errorIdOf = (colIndex: number): string =>
+              `${base}-${String(rowIndex)}-${String(colIndex)}`;
+            const errorOf = ({ key: column }: GridColumn<Row>) => {
+              const id = cellId(key, column);
+              return refused[id] ?? failures[id] ?? errors[id];
+            };
             return (
-              <div
-                key={key}
-                className="hd-grid__row"
-                role="row"
-                data-muted={
-                  isLeaving || isRowMuted?.(row) === true || undefined
-                }
-                aria-busy={isLeaving || undefined}
-                aria-rowindex={rowIndex + 2}
-              >
+              <Fragment key={key}>
+                <div
+                  className="hd-grid__row"
+                  role="row"
+                  data-muted={
+                    isLeaving || isRowMuted?.(row) === true || undefined
+                  }
+                  aria-busy={isLeaving || undefined}
+                  aria-rowindex={rowIndex + 2}
+                >
+                  {columns.map((column, colIndex) => {
+                    const id = cellId(key, column.key);
+                    const isActive =
+                      rowIndex === current.row && colIndex === current.col;
+                    const isUnread = refused[id] !== undefined;
+                    const isEditing = isActive && isOpen;
+                    const canEdit = editable(rowIndex, colIndex);
+                    const shownError = errorOf(column);
+                    return (
+                      <div
+                        key={column.key}
+                        role={
+                          column.isRowHeader === true ? "rowheader" : "gridcell"
+                        }
+                        data-cell={`${String(rowIndex)}:${String(colIndex)}`}
+                        data-active={isActive || undefined}
+                        data-invalid={shownError === undefined ? undefined : ""}
+                        // ui's forms look for it before they save, and take the focus to it.
+                        data-ui-unreadable={
+                          isUnread && !isEditing ? "" : undefined
+                        }
+                        aria-readonly={
+                          column.isRowHeader === true
+                            ? undefined
+                            : !canEdit || undefined
+                        }
+                        aria-invalid={
+                          shownError === undefined ? undefined : true
+                        }
+                        aria-describedby={
+                          shownError === undefined
+                            ? undefined
+                            : errorIdOf(colIndex)
+                        }
+                        tabIndex={isActive ? 0 : -1}
+                        className={cellClass(column.align)}
+                        onClick={() => {
+                          enter(rowIndex, colIndex);
+                        }}
+                        onFocus={() => {
+                          enter(rowIndex, colIndex);
+                        }}
+                        onDoubleClick={() => {
+                          startEditing();
+                        }}
+                      >
+                        {isEditing ? (
+                          <input
+                            className="hd-grid__editor"
+                            aria-label={`${column.label}`}
+                            data-ui-unreadable={isUnread ? "" : undefined}
+                            defaultValue={editing.text}
+                            // The editor opens with the first typed key or the cell's text.
+                            autoFocus
+                            onFocus={(event) => {
+                              if (!editing.isTyped)
+                                event.currentTarget.select();
+                            }}
+                            onKeyDown={onEditorKeyDown}
+                            onBlur={(event) => {
+                              if (closing.current) closing.current = false;
+                              else commit(event.currentTarget.value);
+                            }}
+                          />
+                        ) : (
+                          column.render(row)
+                        )}
+                        {isLeaving && colIndex === 0 && (
+                          <Spinner size="sm" label="" />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                {/* Under the row, as wide as the grid: in a narrow cell it broke into five lines. */}
                 {columns.map((column, colIndex) => {
-                  const id = cellId(key, column.key);
-                  const isActive =
-                    rowIndex === current.row && colIndex === current.col;
-                  const isUnread = refused[id] !== undefined;
-                  const isEditing = isActive && isOpen;
-                  const canEdit = editable(rowIndex, colIndex);
-                  const errorId = `${base}-${String(rowIndex)}-${String(colIndex)}`;
-                  const shownError = refused[id] ?? failures[id] ?? errors[id];
-                  return (
-                    <div
+                  const message = errorOf(column);
+                  return message === undefined ? null : (
+                    <span
                       key={column.key}
-                      role={
-                        column.isRowHeader === true ? "rowheader" : "gridcell"
-                      }
-                      data-cell={`${String(rowIndex)}:${String(colIndex)}`}
-                      data-active={isActive || undefined}
-                      data-invalid={shownError === undefined ? undefined : ""}
-                      // ui's forms look for it before they save, and take the focus to it.
-                      data-ui-unreadable={
-                        isUnread && !isEditing ? "" : undefined
-                      }
-                      aria-readonly={
-                        column.isRowHeader === true
-                          ? undefined
-                          : !canEdit || undefined
-                      }
-                      aria-invalid={shownError === undefined ? undefined : true}
-                      aria-describedby={
-                        shownError === undefined ? undefined : errorId
-                      }
-                      tabIndex={isActive ? 0 : -1}
-                      className={cellClass(column.align)}
-                      onClick={() => {
-                        enter(rowIndex, colIndex);
-                      }}
-                      onFocus={() => {
-                        enter(rowIndex, colIndex);
-                      }}
-                      onDoubleClick={() => {
-                        startEditing();
-                      }}
+                      id={errorIdOf(colIndex)}
+                      className="hd-grid__problem"
                     >
-                      {isEditing ? (
-                        <input
-                          className="hd-grid__editor"
-                          aria-label={`${column.label}`}
-                          data-ui-unreadable={isUnread ? "" : undefined}
-                          defaultValue={editing.text}
-                          // The editor opens with the first typed key or the cell's text.
-                          autoFocus
-                          onFocus={(event) => {
-                            if (editing.text.length > 1)
-                              event.currentTarget.select();
-                          }}
-                          onKeyDown={onEditorKeyDown}
-                          onBlur={(event) => {
-                            if (closing.current) closing.current = false;
-                            else commit(event.currentTarget.value);
-                          }}
-                        />
-                      ) : (
-                        column.render(row)
-                      )}
-                      {isLeaving && colIndex === 0 && (
-                        <Spinner size="sm" label="" />
-                      )}
-                      {shownError !== undefined && (
-                        <span id={errorId} className="hd-grid__error">
-                          {words.invalid(column.label, shownError)}
-                        </span>
-                      )}
-                    </div>
+                      <span className="hd-grid__error">
+                        {words.invalid(column.label, message)}
+                      </span>
+                    </span>
                   );
                 })}
-              </div>
+              </Fragment>
             );
           })}
           {hasTotals && (

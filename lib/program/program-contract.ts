@@ -249,6 +249,7 @@ const PROGRAM_CONTRACT = defineContract({
           .object({
             html: z.string(),
             title: z.string(),
+            fileName: z.string().optional(),
             widthMm: z.number(),
             heightMm: z.number().optional(),
           })

@@ -24,6 +24,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@handijitcom/electron/renderer", () => ({
   log: { error: mocks.logError },
   syncTheme: mocks.syncTheme,
+  getTheme: async () => ({ preference: "light", resolved: "light" }),
+  onThemeChange: () => () => undefined,
+  setThemePreference: vi.fn(),
   updateClient: mocks.updateClient,
 }));
 vi.mock("@handijitcom/electron/update-ui", () => ({
@@ -201,6 +204,15 @@ describe("ProgramFrame", () => {
       screen.getAllByRole("link").map((link) => link.textContent)
     ).not.toContain("Eklentiler");
     fireEvent.click(screen.getAllByText("Yardım")[0] as HTMLElement);
+    // Every program's own topic (8.32): the dark screen, by the words people look for it with.
+    for (const word of ["tema", "koyu", "gece modu"]) {
+      fireEvent.change(await screen.findByRole("searchbox"), {
+        target: { value: word },
+      });
+      expect(screen.getByText("Koyu ekran (tema)")).toBeTruthy();
+      expect(screen.queryByText("Sipariş açmak")).toBeNull();
+    }
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
     fireEvent.click(await screen.findByText("Sipariş açmak"));
     fireEvent.click(
       await screen.findByRole("button", { name: "Bu ekrana git" })

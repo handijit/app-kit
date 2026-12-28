@@ -257,7 +257,7 @@ const RecordForm = ({
       .then((saved) => {
         if (saved === null) return false;
         draft.clear();
-        const title = titleOf(definition, saved);
+        const title = titleOf(definition, saved, refNames.display);
         // Drawn before the notice: whoever goes on as soon as it shows is not asked about saved work.
         flushSync(() => {
           setBase({
@@ -308,7 +308,9 @@ const RecordForm = ({
       .restore({ id: deleted.id, version: deleted.version })
       .then(rowOf)
       .then((back) => {
-        toast.success(texts.remove.restored(titleOf(definition, back)));
+        toast.success(
+          texts.remove.restored(titleOf(definition, back, refNames.display))
+        );
         onRestored?.(back);
       })
       .catch((cause: unknown) => {

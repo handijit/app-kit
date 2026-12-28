@@ -10,6 +10,9 @@ const { hidden } = vi.hoisted(() => ({ hidden: (name: string) => () => name }));
 vi.mock("@handijitcom/electron/renderer", () => ({
   log: { error: vi.fn() },
   syncTheme: vi.fn(() => () => undefined),
+  getTheme: async () => ({ preference: "light", resolved: "light" }),
+  onThemeChange: () => () => undefined,
+  setThemePreference: vi.fn(),
   updateClient: {},
 }));
 vi.mock("@handijitcom/electron/update-ui", () => ({

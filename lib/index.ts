@@ -57,6 +57,25 @@ export {
 } from "./shared/vat-rate";
 export { isDevelopment } from "./shared/platform/is-development";
 export { createFormat } from "./shared/format/create-format";
+export type { OutputName } from "./shared/format/output-file-name";
+export { outputFileName } from "./shared/format/output-file-name";
+export type { Discount, DiscountWords } from "./shared/format/discount";
+export {
+  discountName,
+  discountText,
+  parseDiscount,
+} from "./shared/format/discount";
+export type { FieldTexts, FilledFields } from "./shared/format/fill-fields";
+export { clearFields, fillFields } from "./shared/format/fill-fields";
+export type { Period, PeriodChoice } from "./shared/format/period";
+export {
+  EVERY_DAY,
+  PERIOD_CHOICES,
+  periodChoiceOf,
+  periodFileDetail,
+  periodOf,
+  periodText,
+} from "./shared/format/period";
 export type { Debt, DebtParts } from "./shared/format/debt";
 export { debtParts, formatDebt } from "./shared/format/debt";
 export {

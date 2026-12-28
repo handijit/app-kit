@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback } from "react";
 
 import { useOnScreen } from "../platform/use-on-screen";
-import { useAsk } from "./accept-question-host";
-import type { AskedQuestion } from "./accept-question-host";
+import { useFormQuestion } from "./accept-question-host";
 
 /** The questions answered with yes, spread over a write's input; empty when none was asked. */
 type AcceptedAnswers = { accept?: string[] };
@@ -37,15 +36,8 @@ const isBeingCorrected = (cause: unknown): boolean =>
  * refusal then stands, as it does when the form left the screen or has no provider over it.
  */
 const useAcceptQuestion = (): AcceptWrite => {
-  const ask = useAsk();
+  const ask = useFormQuestion();
   const isOnScreen = useOnScreen();
-  const open = useRef<AskedQuestion | null>(null);
-  useEffect(
-    () => () => {
-      open.current?.withdraw();
-    },
-    []
-  );
   return useCallback<AcceptWrite>(
     async (run) => {
       const accept: string[] = [];
@@ -61,13 +53,9 @@ const useAcceptQuestion = (): AcceptWrite => {
             !isOnScreen()
           )
             throw cause;
-          open.current = ask(
-            (cause as Error).message,
-            detailOf(cause, "field")
-          );
-          const isYes = await open.current.answer;
-          open.current = null;
-          if (!isYes) {
+          if (
+            !(await ask((cause as Error).message, detailOf(cause, "field")))
+          ) {
             corrected.add(cause as object);
             return null;
           }

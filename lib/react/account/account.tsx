@@ -1,15 +1,16 @@
 import {
   DEFAULT_LABELS,
   debtParts,
+  EVERY_DAY,
   failureText,
   formatMoney,
 } from "@handijitcom/app-kit";
+import type { Period } from "@handijitcom/app-kit";
 import { daysBetween } from "@handijitcom/date";
 import { asKurus } from "@handijitcom/decimal";
 import {
   Button,
   DataTable,
-  DateField,
   Field,
   formatDate,
   MoneyInput,
@@ -30,6 +31,9 @@ import { WriteButton } from "../read-only/write-button";
 import { WriteFormDialog } from "../read-only/write-form-dialog";
 import { PatternState } from "../patterns/pattern-state";
 import { Choice } from "../fields/choice";
+import { PeriodPicker } from "../fields/period-picker";
+import { Reference } from "../fields/reference";
+import { useFormQuestion } from "../accept/accept-question-host";
 import { isBeingCorrected } from "../accept/use-accept-question";
 import { useAppKit } from "../provider/app-kit-provider";
 import { useWorking } from "../working/use-working";
@@ -180,9 +184,18 @@ type StatementRow = {
    * that answers a promise (8.25.2: a receipt printed) is at work until then.
    */
   document: { label: string; onOpen?: () => void | Promise<void> };
+  /**
+   * 8.32: what the movement is, in words ("İş emri", "Fatura", "Tahsilat", "İade", "Devir").
+   * `document.label` is then its number alone, empty for one without a number.
+   */
+  type?: string;
+  /** 8.32: the record the movement is about (a plate, a room, a member); it may open its page. */
+  about?: { label: string; onOpen?: () => void } | null;
+  /** 8.32: what was done, in one line; how the money came for a collection. */
+  description?: string | null;
   /** Kuruş added to the debt. */
   debit: number;
-  /** Kuruş paid. */
+  /** Kuruş paid; the column writes what was paid below zero ("-1.000,00 TL"). */
   credit: number;
   /** Kuruş the customer owes after this movement. */
   balance: number;
@@ -190,22 +203,27 @@ type StatementRow = {
 
 type StatementRange = { from: string; to: string };
 
-type StatementTableProps = {
+type StatementTableProps<Range extends Period = StatementRange> = {
   rows: readonly StatementRow[];
   /**
    * What was owed before the range (8.25), signed like a row's `balance`: the first row, as on the
    * printed statement. Without it the first movement's balance has no beginning on the screen.
    */
   opening?: number;
-  range: StatementRange;
-  onRangeChange: (range: StatementRange) => void;
+  /**
+   * The days shown, and what the user changes them to. 8.32: left out, every movement there is,
+   * which is how a statement opens (`useState<Period>()`). One that opens with two days keeps two
+   * days: it offers neither "Tümü" nor an open end.
+   */
+  range?: Range | undefined;
+  onRangeChange: (range: Range) => void;
   /**
    * "Hesap dökümünü yazdır": always visible (TASARIM §6), for the chosen range. One that
    * answers a promise (8.25.2) has its button at work until then, as `onExport`'s.
    */
-  onPrint: (range: StatementRange) => void | Promise<void>;
+  onPrint: (range: Range) => void | Promise<void>;
   /** "Excel'e aktar", for the chosen range. */
-  onExport?: (range: StatementRange) => void | Promise<void>;
+  onExport?: (range: Range) => void | Promise<void>;
   /** The account's currency code; default "TRY". The rows' amounts are in its minor unit. */
   currency?: string;
   /**
@@ -213,6 +231,8 @@ type StatementTableProps = {
    * to them, what they billed), as their printed statement does.
    */
   isSupplier?: boolean;
+  /** 8.32: the heading of the rows' `about` ("Plaka", "Oda"); default "İlgili kayıt". */
+  aboutLabel?: string;
   title?: string;
   isLoading?: boolean;
   error?: string | null;
@@ -230,11 +250,12 @@ const CARRIED = "hd-carried";
 const VIRTUAL_FROM = 200;
 
 /**
- * The account statement (UX.md item 8, "Hesap" tab): one row per movement (date, document, debit,
- * paid, balance), each row opening its document; the range and a visible Yazdır and Excel
+ * The account statement (UX.md item 8, "Hesap" tab): one row per movement (date, type, number, the
+ * record it is about, description, amount, paid, balance; a column no row fills is not drawn),
+ * each row opening its document; the range and a visible Yazdır and Excel
  * above it, all one card (TASARIM §6). In a record's tab give the tab `frame: "cards"`.
  */
-const StatementTable = ({
+const StatementTable = <Range extends Period = StatementRange>({
   rows: movements,
   opening = 0,
   range,
@@ -243,6 +264,7 @@ const StatementTable = ({
   onExport,
   currency = LIRA,
   isSupplier = false,
+  aboutLabel,
   title,
   isLoading = false,
   error = null,
@@ -250,9 +272,23 @@ const StatementTable = ({
   emptyText,
   footer,
   testId,
-}: StatementTableProps): ReactElement => {
+}: StatementTableProps<Range>): ReactElement => {
+  const days: Period = range ?? EVERY_DAY;
+  // As it opened: the two days a user chooses later do not take "Tümü" away.
+  const [hasEveryDay] = useState(days.from === null || days.to === null);
   const words = useAppKit().labels.templates.account;
-  const { debit, credit, balance } = isSupplier ? words.supplier : words;
+  // Rows that say what they are read as the printed statement does: type, number, amount.
+  const isTyped = movements.some(({ type }) => type !== undefined);
+  const { debit, credit, balance } = isSupplier
+    ? words.supplier
+    : isTyped
+      ? words.typed
+      : words;
+  /** What was paid is below zero, on whichever side of the account it is written. */
+  const signed = (amount: number, isPaid: boolean): string =>
+    amount === 0 ? "" : moneyOf(isPaid ? -amount : amount, currency);
+  const isFilled = (text: string | null | undefined): boolean =>
+    (text ?? "") !== "";
   const rows: readonly StatementRow[] =
     opening === 0
       ? movements
@@ -260,7 +296,8 @@ const StatementTable = ({
           {
             id: CARRIED,
             date: "",
-            document: { label: words.carried },
+            document: { label: isTyped ? "" : words.carried },
+            ...(isTyped ? { type: words.carried } : {}),
             debit: 0,
             credit: 0,
             balance: opening,
@@ -278,12 +315,22 @@ const StatementTable = ({
       isAlwaysVisible: true,
       render: (row) => (row.id === CARRIED ? "" : formatDate(row.date)),
     },
+    ...(isTyped
+      ? [
+          {
+            key: "type",
+            label: words.type,
+            isAlwaysVisible: true,
+            render: (row: StatementRow) => row.type,
+          },
+        ]
+      : []),
     {
       key: "document",
-      label: words.document,
+      label: isTyped ? words.number : words.document,
       isAlwaysVisible: true,
       render: (row) =>
-        row.document.onOpen === undefined ? (
+        row.document.onOpen === undefined || row.document.label === "" ? (
           row.document.label
         ) : (
           <span
@@ -297,19 +344,45 @@ const StatementTable = ({
           </span>
         ),
     },
+    ...(movements.some(({ about }) => isFilled(about?.label))
+      ? [
+          {
+            key: "about",
+            label: aboutLabel ?? words.about,
+            isAlwaysVisible: true,
+            // A movement about no record of its own is an empty cell, as its amounts are.
+            render: ({ about }: StatementRow) =>
+              isFilled(about?.label) ? (
+                <Reference text={about?.label} onOpen={about?.onOpen} />
+              ) : (
+                ""
+              ),
+          },
+        ]
+      : []),
+    ...(movements.some(({ description }) => isFilled(description))
+      ? [
+          {
+            key: "description",
+            label: words.description,
+            isAlwaysVisible: true,
+            render: (row: StatementRow) => row.description,
+          },
+        ]
+      : []),
     {
       key: "debit",
       label: debit,
       isMoney: true,
       readOnly: "log",
-      render: (row) => (row.debit === 0 ? "" : moneyOf(row.debit, currency)),
+      render: (row) => signed(row.debit, isSupplier),
     },
     {
       key: "credit",
       label: credit,
       isMoney: true,
       readOnly: "log",
-      render: (row) => (row.credit === 0 ? "" : moneyOf(row.credit, currency)),
+      render: (row) => signed(row.credit, !isSupplier),
     },
     {
       key: "balance",
@@ -328,35 +401,17 @@ const StatementTable = ({
       {...(footer === undefined ? {} : { footer })}
       toolbar={
         <>
-          <span className="hd-statement__range">
-            <DateField
-              className="hd-statement__date"
-              aria-label={words.from}
-              size="sm"
-              value={range.from}
-              max={range.to}
-              onChange={(event) =>
-                onRangeChange({ ...range, from: event.target.value })
-              }
-            />
-            <span aria-hidden="true">–</span>
-            <DateField
-              className="hd-statement__date"
-              aria-label={words.to}
-              size="sm"
-              value={range.to}
-              min={range.from}
-              onChange={(event) =>
-                onRangeChange({ ...range, to: event.target.value })
-              }
-            />
-          </span>
+          <PeriodPicker
+            value={days}
+            onChange={(next) => onRangeChange(next as Range)}
+            hasEveryDay={hasEveryDay}
+          />
           <WriteButton
             type="button"
             isWrite={false}
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
-            onClick={() => onPrint(range)}
+            onClick={() => onPrint(days as Range)}
           >
             {words.print}
           </WriteButton>
@@ -366,7 +421,7 @@ const StatementTable = ({
               isWrite={false}
               variant={UIVariant.SECONDARY}
               size={UISize.MEDIUM}
-              onClick={() => onExport(range)}
+              onClick={() => onExport(days as Range)}
             >
               {words.export}
             </WriteButton>
@@ -382,7 +437,12 @@ const StatementTable = ({
           getRowKey={(row) => row.id}
           isVirtualized={rows.length > VIRTUAL_FROM}
           onRowActivate={open}
-          emptyMessage={emptyText ?? words.statementEmpty}
+          emptyMessage={
+            emptyText ??
+            (days.from === null && days.to === null
+              ? words.statementNone
+              : words.statementEmpty)
+          }
         />
       </PatternState>
     </TableCard>
@@ -407,16 +467,26 @@ type CollectDialogProps<Method extends string = PaymentMethod> = {
     method: Method;
     /** The bank account's id, when the way to pay goes to one. */
     bank?: string;
+    /**
+     * 8.32: the excess was asked about here and answered with yes: domain-treasury's word for it,
+     * so that the write is not asked about the same thing again.
+     */
+    accept?: string[];
   }) => void | Promise<void>;
+  /** 8.32: what the debt is for ("IE000038 · 34 ABC 123"), over the amount. */
+  note?: ReactNode;
   /** "Tahsil et · Ahmet Kara". */
   title?: string;
   testId?: string;
 };
 
+/** What domain-treasury calls a yes to more money than is owed. */
+const OVER_DEBT = "over_debt";
+
 /**
  * "Tahsil et" (UX.md item 8): one 480 dialog, the amount (the debt offered; a part may be paid),
  * the way to pay and a transfer's bank account. Opened from the customer, the work record and the
- * invoice alike.
+ * invoice alike. More than the amount offered is asked about before it is written.
  */
 const CollectDialog = <Method extends string = PaymentMethod>({
   isOpen,
@@ -425,11 +495,13 @@ const CollectDialog = <Method extends string = PaymentMethod>({
   methods,
   banks = [],
   onCollect,
+  note,
   title,
   testId,
 }: CollectDialogProps<Method>): ReactElement => {
   const words = useAppKit().labels.templates.account;
   const options = methodsOf(methods, words);
+  const ask = useFormQuestion();
   const [amount, setAmount] = useState<number | null>(
     suggested > 0 ? suggested : null
   );
@@ -448,6 +520,17 @@ const CollectDialog = <Method extends string = PaymentMethod>({
   const submit = async (): Promise<void> => {
     setTouched(true);
     if (isMissing || (isToBank && bank === null)) return;
+    // A zero too many is the usual slip; without a debt there is nothing to compare with.
+    const isExcess = suggested > 0 && amount > suggested && ask !== null;
+    if (
+      isExcess &&
+      !(await ask(
+        words.collectExcess(moneyOf(suggested, LIRA), moneyOf(amount, LIRA)),
+        "amount",
+        words.collectExcessConfirm
+      ))
+    )
+      return;
     setSaving(true);
     setProblem(null);
     try {
@@ -455,6 +538,7 @@ const CollectDialog = <Method extends string = PaymentMethod>({
         amount,
         method,
         ...(isToBank && bank !== null ? { bank } : {}),
+        ...(isExcess ? { accept: [OVER_DEBT] } : {}),
       });
     } catch (error) {
       if (!isBeingCorrected(error))
@@ -476,6 +560,7 @@ const CollectDialog = <Method extends string = PaymentMethod>({
       size="compact"
       testId={testId}
     >
+      {note !== undefined && <p className="hd-collect__note">{note}</p>}
       <Field
         label={words.amount}
         isRequired
@@ -484,6 +569,7 @@ const CollectDialog = <Method extends string = PaymentMethod>({
         {(props) => (
           <MoneyInput
             {...props}
+            name="amount"
             minorDigits={2}
             currency="TL"
             value={amount}

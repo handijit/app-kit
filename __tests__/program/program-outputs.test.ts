@@ -108,6 +108,31 @@ describe("outputs:render", () => {
     });
   });
 
+  test("should hand the page the name of the PDF, whose it is and which one", async () => {
+    const named = async (fileName: unknown) =>
+      setup({
+        "outputs.render": {
+          ok: true,
+          value: { ...SHEET, title: "İş emri IE000038", fileName },
+        },
+      }).run("outputs:render", { items: [{ output: "work", record: "r1" }] });
+    expect(
+      await named({
+        of: "34 ABC 123",
+        document: "İş emri",
+        detail: "IE000038",
+      })
+    ).toMatchObject({
+      document: {
+        title: "İş emri IE000038",
+        fileName: "34-abc-123-is-emri-ie000038.pdf",
+      },
+    });
+    expect(await named("a/b: 1")).toMatchObject({
+      document: { fileName: "b 1.pdf" },
+    });
+  });
+
   test("should merge several, each prepared, a roll without a height", async () => {
     const { run, request } = setup(
       {
@@ -252,6 +277,16 @@ describe("outputs:save-file", () => {
     ],
     [{ fileName: "GIB2026", xml: "<a/>" }, "GIB2026.xml", "XML", "<a/>"],
     [{ fileName: "liste", text: "satır" }, "liste.txt", "TXT", "satır"],
+    [
+      { fileName: { of: "Merve Koç", document: "Fatura" }, xml: "<a/>" },
+      "merve-koc-fatura.xml",
+      "XML",
+      "<a/>",
+    ],
+    [{ fileName: { document: "Liste" }, text: "x" }, "liste.txt", "TXT", "x"],
+    // A device's name does not open on Windows, whatever its extension.
+    [{ fileName: "NUL.xml", xml: "<a/>" }, "NUL-belge.xml", "XML", "<a/>"],
+    [{ fileName: "con", text: "x" }, "con-belge.txt", "TXT", "x"],
     [{ fileName: "a.PDF", bytes: new Uint8Array([0x25]) }, "a.PDF", "PDF", "%"],
     [{ fileName: "bos.txt" }, "bos.txt", "TXT", ""],
   ])(

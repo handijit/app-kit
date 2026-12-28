@@ -19,6 +19,10 @@ export {
   TEXT_SIZE_TEXTS,
   TextSizeSettings,
 } from "./program-react/settings/text-size-settings";
+export {
+  THEME_TEXTS,
+  ThemeSettings,
+} from "./program-react/settings/theme-settings";
 export { BACKUP_TEXTS } from "./program-react/backup/backup-texts";
 export { ENCRYPTION_TEXTS } from "./program-react/encryption/encryption-texts";
 export {

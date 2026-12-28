@@ -6,6 +6,54 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `outputFileName({ of?, document, detail? }, extension?)`: one name for every file a program gives,
+  `34-abc-123-is-emri-ie000038.pdf`. `outputs.render`, `outputs.merge` and `outputs.excel` may answer `fileName` as these
+  parts (`OutputName`); the PDF of a preview is offered with it. A text is taken as before.
+- The period of a list, a report and a statement: `PeriodPicker` (`/react`: Bugün, Bu ay, Geçen ay, Bu yıl, Geçen yıl,
+  Tümü and two days), `periodOf`, `periodChoiceOf`, `periodText`, `periodFileDetail`, `EVERY_DAY`, `PERIOD_CHOICES`.
+- Ayarlar › Görünüm › "Tema" (`ThemeSettings`): Açık, Koyu or Sistem (the computer's own), in every program; it needs
+  `@handijitcom/electron` 2.9. The help has an article on it, found by "tema", "koyu" and "karanlık".
+- Ayarlar › Firma › "Banka hesapları", for engine-kit 2.30's `BANK_ACCOUNTS_SETTING`: bank, IBAN, holder and "Belgelerde
+  göster", in the order they are printed. A pasted IBAN is written in fours, a wrong or repeated one is said before
+  anything is saved, and an account the till already has is offered with "Ekle". Not there in an engine that gives the
+  setting no default.
+- `CollectDialog` `note`: what the debt is for, over the amount.
+- `SuggestField` (`/react`): one field both typed in and picked from. The registered records open under it as it is typed,
+  the latest ones when it is pressed empty; one picked goes to the form, none picked leaves the text as a new record's.
+  Pressed with a text, it selects it and lists what it finds; Escape gives back the text from before the typing; what was
+  typed is marked in the rows.
+  `fillFields` and `clearFields` write a pick into a form and take it back, never over what the user typed.
+- A discount on the whole of a job or a document: `parseDiscount` reads "250" and "%10" apart (`Discount`, the shape of
+  domain-commercial-document's `documentDiscount`), `discountText`, `discountName` ("İskonto (%10)"), and on the screen
+  `DiscountField` and `discountCell`, the `edit` of a `DataTable` column.
+- `ChargeDialog`: "Borç yaz", a customer's debt written by hand, and "Borcu düzelt".
+- `StatementTable` rows may say their `type`, the record they are `about` and a `description`: the table then reads Tarih,
+  Tür, No, the record (`aboutLabel`), Açıklama, Tutar, Ödenen, Bakiye. A column no row fills is not drawn.
+
+### Changed
+
+- `StatementTable` writes what was paid below zero ("-1.000,00 TL"); on a supplier's account that is "Ödenen".
+- `StatementTable` opens with every movement when it is given no `range`, and changes it by `PeriodPicker`. One that
+  opens with two days keeps two days. Without a movement it says "Henüz hareket yok."
+- `CollectDialog` asks before it takes more than the amount offered; the yes goes with the input as
+  `accept: ["over_debt"]`, to be handed to the operation that writes it.
+- The question a dirty form dialog asks on close saves by its main button, "Kaydet ve kapat" (ui 4.30). A check that
+  answered it by its main button now saves: `FORM_DISCARD_CONFIRM_TEST_ID` of ui is the one that throws away.
+- `FirstStart` wants the company's name ("Firmanızın adını yazın.") and shows no example as if it were filled in.
+- `titleOf` takes the names of references as a third argument.
+- The peers `@handijitcom/electron` 2.9, `@handijitcom/engine-kit` 2.30 and `@handijitcom/ui` 4.30.
+
+### Fixed
+
+- `EditableGrid` says a cell's problem under its row, at the table's full width, instead of in the cell, where a narrow
+  column broke it into many lines and pushed the rows down. The focus stays in the cell with the refused text selected:
+  what is typed next replaces it.
+- A notice no longer names a record by its id ("Eklendi: 01a2bd49-…"): a record named by a reference is said by that
+  reference's name, one without a name by "Eklendi." alone.
+- A file named like a Windows device ("con", "lpt1") gets "-belge" after it, as Windows cannot write it.
+
 ## [8.31.1] - 2026-12-28
 
 ### Fixed

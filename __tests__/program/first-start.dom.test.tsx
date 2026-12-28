@@ -79,11 +79,8 @@ describe("FirstStart", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Spa/ }));
     fireEvent.click(screen.getByRole("radio", { name: /Kuaför/ }));
     await next();
-    expect(screen.getByLabelText("Firma adı").getAttribute("placeholder")).toBe(
-      "Firmam"
-    );
     expect(hasUnsavedWork()).toBe(false);
-    type("Firma adı", " Ayşe Kuaför ");
+    type(/^Firma adı/, " Ayşe Kuaför ");
     expect(hasUnsavedWork()).toBe(true);
     await next();
     expect(
@@ -108,17 +105,30 @@ describe("FirstStart", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /Spa/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /Kuaför/ }));
     await next();
+    type(/^Firma adı/, "Kara Oto");
     await next();
     await finish();
     expect(save).toHaveBeenCalledWith(["spa"], expect.any(Function));
   });
 
-  test("should start empty and leave the file's company name when none is typed", async () => {
+  // Guard: an empty name was let through and the documents said "Firmam".
+  test("should not go on without the company's name, and start empty", async () => {
     const { program, done } = await setup({});
+    const name = (): HTMLElement => screen.getByLabelText(/^Firma adı/);
+    expect(name().getAttribute("placeholder")).toBeNull();
+    type(/^Firma adı/, "   ");
+    await next();
+    expect(name().getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(name());
+    expect(
+      screen.getAllByText("Firmanızın adını yazın.").length
+    ).toBeGreaterThan(0);
+    type(/^Firma adı/, "Kara Oto");
+    expect(name().getAttribute("aria-invalid")).not.toBe("true");
     await next();
     fireEvent.click(screen.getByRole("radio", { name: /Boş başla/ }));
     await finish();
-    expect(program.inputs("core.company.save")).toEqual([]);
+    expect(program.inputs("core.company.save")).toEqual([{ name: "Kara Oto" }]);
     expect(program.inputs("sample.load")).toEqual([]);
     expect(done).toHaveBeenCalledTimes(1);
   });
@@ -131,7 +141,7 @@ describe("FirstStart", () => {
         return true;
       },
     });
-    type("Firma adı", "Bir");
+    type(/^Firma adı/, "Bir");
     await next();
     await finish();
     expect(done).not.toHaveBeenCalled();

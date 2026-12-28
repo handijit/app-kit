@@ -54,6 +54,7 @@ import { EncryptionGate, EncryptionBanner } from "./encryption/encryption-gate";
 import type { BACKUP_TEXTS } from "./backup/backup-texts";
 import { ENCRYPTION_TEXTS } from "./encryption/encryption-texts";
 import { TextSizeSettings } from "./settings/text-size-settings";
+import { ThemeSettings } from "./settings/theme-settings";
 import { withOwnTexts } from "./own-texts";
 import type { OwnTexts } from "./own-texts";
 import {
@@ -143,7 +144,32 @@ type ProgramFrameProps<Route extends RouteLike> = {
 
 /** What every program's Ayarlar has beside the engine's sections. */
 const OWN_SETTINGS = Object.freeze([
-  { id: "display" as const, content: <TextSizeSettings /> },
+  {
+    id: "display" as const,
+    content: (
+      <>
+        <ThemeSettings />
+        <TextSizeSettings />
+      </>
+    ),
+  },
+]);
+
+/** What Yardım says of the sections every program has. */
+const OWN_HELP: readonly HelpArticle<never>[] = Object.freeze([
+  {
+    id: "program.theme",
+    title: "Koyu ekran (tema)",
+    summary: "Ekranı koyu ya da açık yapın.",
+    body: (
+      <p>
+        Ayarlar&apos;ı açın, Görünüm bölümünde Tema satırından Açık, Koyu ya da
+        Sistem&apos;i seçin. Seçiminiz hemen uygulanır. Sistem, bilgisayarınızın
+        ayarına uyar. Yazdırdığınız belgeler değişmez.
+      </p>
+    ),
+    keywords: ["tema", "koyu", "açık", "karanlık", "siyah", "gece modu"],
+  },
 ]);
 
 const NO_SHORTCUTS: readonly ProgramShortcut[] = Object.freeze([]);
@@ -378,7 +404,7 @@ const Inner = <Route extends RouteLike>({
         <HelpPanel<Route>
           isOpen={isHelpOpen}
           onClose={() => setHelpOpen(false)}
-          topics={help}
+          topics={[...help, ...OWN_HELP]}
           tours={tours}
           shortcuts={shortcuts.map((shortcut) => ({
             group: labels.templates.help.shortcuts,

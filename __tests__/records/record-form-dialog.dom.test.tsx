@@ -1,4 +1,4 @@
-import { ToastHub } from "@handijitcom/ui";
+import { toast, ToastHub } from "@handijitcom/ui";
 import {
   act,
   fireEvent,
@@ -288,6 +288,37 @@ describe("RecordFormDialog", () => {
     expect(within(screen.getByTestId("d")).getByRole("alert").textContent).toBe(
       "İçecekler 50'den sonraki raflara konmaz; rafı değiştirin."
     );
+  });
+
+  // Guard: a record named by a reference was "Eklendi: 01a2bd49-…".
+  test("the notice says a reference by its name, and no id when there is none", async () => {
+    const ID = "01a2bd49-0000-7000-8000-000000000001";
+    const saved = (name: string | null): RecordRow =>
+      ({
+        ...product(ID, { supplier: ID }),
+        supplier__display: name,
+      }) as unknown as RecordRow;
+    const products = createProducts();
+    products.calls.save
+      .mockResolvedValueOnce({ ok: true, row: saved("Ayşe Yılmaz") } as never)
+      .mockResolvedValueOnce({ ok: true, row: saved(null) } as never);
+    const definition = {
+      ...PRODUCT,
+      title: "supplier",
+    } as unknown as AnyRecordDefinition;
+    const said = vi.spyOn(toast, "success");
+    render(
+      dialog({ client: products.client, definition, initial: { name: "Su" } })
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
+    await flush();
+    expect(said.mock.calls.map(([text]) => text)).toEqual([
+      "Eklendi: Ayşe Yılmaz",
+      "Eklendi.",
+    ]);
+    said.mockRestore();
   });
 
   test("a failure that is no refusal is one sentence; the dialog stays", async () => {

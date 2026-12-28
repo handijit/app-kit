@@ -12,7 +12,8 @@ const BUDGETS = {
   // 7.1: WhatsApp's number, links and the opened links' test helper (24.00 kB measured).
   // 7.2: messages, payment balance, timeline ranges (25.69 kB measured).
   // 8.23: a debt and its late part in one sentence (28.33 kB measured).
-  "build/index.mjs": 28_800,
+  // 8.32: a discount, the fields a record fills, their labels (31.23 kB measured).
+  "build/index.mjs": 31_700,
   "build/main.mjs": 5_000,
   // 1.8: the page templates, first run and help (52.75 kB measured; was 47 kB).
   // 2.0: ShellBar, the canvas templates (58.56 kB measured).
@@ -28,12 +29,14 @@ const BUDGETS = {
   // 8.25.1: a button at work until its answer (89.41 kB measured).
   // 8.25.2: statement, list menu and grid rows at work until their answer (89.71 kB measured).
   // 8.26: a form waits for what it reads (90.19 kB measured).
-  "build/react.mjs": 97_800,
+  // 8.32: SuggestField, DiscountField, ChargeDialog, the statement's typed columns (102.30 kB measured).
+  "build/react.mjs": 103_500,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   // 8.20: a list's cells from the definition (42.06 kB measured).
   // 8.27: the import waits for its file and its counts (43.06 kB measured).
-  "build/records.mjs": 44_000,
+  // 8.32: one per cent of room again (43.95 kB measured).
+  "build/records.mjs": 44_500,
   // 3.0: a program's frame and hooks, out of /react.
   // 7.1: WhatsAppDialog and its sentences (6.92 kB measured).
   // 7.2: the engine provider, printouts, messages, settings and the first start (17.34 kB measured).
@@ -44,7 +47,8 @@ const BUDGETS = {
   // 8.22: the rows that stay where their cell was written (42.60 kB measured).
   // 8.24: the documents handed out are counted (43.25 kB measured).
   // 8.27.1: a field answered is no longer refused; one per cent of room (44.52 kB measured).
-  "build/program-react.mjs": 45_000,
+  // 8.32: the bank accounts and the theme in Ayarlar (48.15 kB measured).
+  "build/program-react.mjs": 48_800,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).
@@ -53,9 +57,10 @@ const BUDGETS = {
   // 8.21: the new record's one screen, the stages beside the actions (13.63 kB measured).
   // 8.23.2: a debt's late part on its own line, a list's button at its card's heading (13.88 kB measured).
   // 8.27: one per cent of room again (13.98 kB measured).
-  "build/styles.css": 14_200,
+  // 8.32: the suggestions under a field (14.64 kB measured).
+  "build/styles.css": 14_950,
   // 8.6: the import's table and the rows editor's own scroll (1.40 kB measured).
-  "build/records.css": 1_550,
+  "build/records.css": 1_800,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),

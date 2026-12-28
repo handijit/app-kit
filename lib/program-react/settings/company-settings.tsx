@@ -21,12 +21,28 @@ import type { OwnTexts } from "../own-texts";
 import { useProgramClient } from "../program-context";
 import { sayError } from "../say-error";
 import { useLoad } from "../use-load";
+import {
+  BANK_ACCOUNT_TEXTS,
+  BankAccountFields,
+  checkBankAccounts,
+  isSameAccounts,
+  readBankAccounts,
+  refusedAccounts,
+  saveBankAccounts,
+} from "./bank-accounts";
+import type { BankAccounts, BankAccountsEntry } from "./bank-accounts";
 import type { SettingsSectionState } from "./use-settings-form";
 import { readVatRate, saveVatRate } from "./vat-rate";
 import type { VatRateEntry } from "./vat-rate";
 
 type CompanyField = Exclude<keyof CompanyDetails, "version">;
 type CompanyForm = Readonly<Record<CompanyField, string>>;
+/** The bank accounts as typed over the answer they were read from. */
+type BanksEdit = {
+  readonly answer: BankAccountsEntry | null;
+  readonly stored: BankAccountsEntry | null;
+  readonly rows: BankAccounts;
+};
 type CompanyRow = CompanyDetails & { readonly version: number };
 
 const COMPANY_SETTINGS_TEXTS = Object.freeze({
@@ -89,7 +105,8 @@ const formOf = (company: CompanyDetails | null): CompanyForm =>
  * every printout, over engine-kit's company channels. Spread into the page's section:
  * `{ id: "company", ...useCompanySettings() }`. A refusal (a tax number that does
  * not check) stands under its field. "KDV oranı" (8.21) is there when the engine gives a default for
- * `VAT_RATE_SETTING`, filled in with it until the user writes another.
+ * `VAT_RATE_SETTING`, filled in with it until the user writes another; "Banka hesapları" (8.32) when it
+ * gives one for engine-kit's `BANK_ACCOUNTS_SETTING`.
  */
 const useCompanySettings = ({
   channels,
@@ -126,12 +143,26 @@ const useCompanySettings = ({
       ? ownVat
       : { answer: vat.data, stored: vat.data, rate: vat.data?.value ?? null };
   const isVatChanged = vatEdit.rate !== (vatEdit.stored?.value ?? null);
+  const banks = useLoad(() => readBankAccounts(client), []);
+  const [ownBanks, setOwnBanks] = useState<BanksEdit | null>(null);
+  const banksEdit =
+    ownBanks !== null && ownBanks.answer === banks.data
+      ? ownBanks
+      : {
+          answer: banks.data,
+          stored: banks.data,
+          rows: banks.data?.value ?? [],
+        };
+  const areBanksChanged = !isSameAccounts(
+    banksEdit.rows,
+    banksEdit.stored?.value ?? []
+  );
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   useAnsweredErrors(errors, setErrors);
   const [isSaving, setSaving] = useState(false);
   const before = formOf(stored);
-  const loadError = load.error ?? vat.error;
-  const isLoading = load.isLoading || vat.isLoading;
+  const loadError = load.error ?? vat.error ?? banks.error;
+  const isLoading = load.isLoading || vat.isLoading || banks.isLoading;
   const isReady = !isLoading && loadError === null;
   const isChanged = FIELDS.some(([field]) => form[field] !== before[field]);
   /** Saves the rate over the version read; one saved elsewhere meanwhile is asked for once more. */
@@ -163,12 +194,39 @@ const useCompanySettings = ({
       throw error;
     }
   };
+  /** The same for the bank accounts. */
+  const saveBanks = async (): Promise<void> => {
+    const { rows, stored } = banksEdit;
+    // Drawn only when the program has them.
+    const entry = stored as BankAccountsEntry;
+    try {
+      const version = await saveBankAccounts(client, rows, entry.version);
+      flushSync(() => {
+        setOwnBanks((now) => ({
+          // What was typed while it was saving stays.
+          ...(now as BanksEdit),
+          stored: { ...entry, value: rows, version },
+        }));
+      });
+    } catch (error) {
+      if (
+        error instanceof ProgramRefusalError &&
+        error.code === "VERSION_CONFLICT"
+      )
+        setOwnBanks({
+          ...banksEdit,
+          stored: await readBankAccounts(client).catch(() => entry),
+        });
+      throw error;
+    }
+  };
   const save = async (): Promise<void> => {
     const missing = {
       ...(form.name.trim() === "" ? { name: words.nameRequired } : {}),
       ...(vatEdit.stored !== null && vatEdit.rate === null
         ? { vat_rate: words.vatRequired }
         : {}),
+      ...checkBankAccounts(banksEdit.rows, BANK_ACCOUNT_TEXTS),
     };
     if (Object.keys(missing).length > 0) {
       setErrors(missing);
@@ -177,13 +235,12 @@ const useCompanySettings = ({
     setErrors({});
     setSaving(true);
     try {
-      if (isVatChanged) {
-        await saveRate(vatEdit.rate as number);
-        if (!isChanged && stored !== null) {
-          flushSync(() => setSaving(false));
-          toast.success(words.saved);
-          return;
-        }
+      if (isVatChanged) await saveRate(vatEdit.rate as number);
+      if (areBanksChanged) await saveBanks();
+      if ((isVatChanged || areBanksChanged) && !isChanged && stored !== null) {
+        flushSync(() => setSaving(false));
+        toast.success(words.saved);
+        return;
       }
       const saved = await client.run<CompanyRow>(names.save, {
         ...(stored === null ? {} : { version: stored.version }),
@@ -207,12 +264,13 @@ const useCompanySettings = ({
       const shown = fields.filter(({ field }) =>
         FIELDS.some(([known]) => known === field)
       );
-      if (shown.length > 0)
-        setErrors(
-          Object.fromEntries(
-            shown.map(({ field, message }) => [field, message])
-          )
-        );
+      const refused = {
+        ...Object.fromEntries(
+          shown.map(({ field, message }) => [field, message])
+        ),
+        ...refusedAccounts(banksEdit.rows, error),
+      };
+      if (Object.keys(refused).length > 0) setErrors(refused);
       else toast.error(sayError(error));
       if (
         error instanceof ProgramRefusalError &&
@@ -224,7 +282,7 @@ const useCompanySettings = ({
   };
   const isOwner = form.tax_number.replace(/\s/g, "").length === 11;
   return {
-    isDirty: isReady && (isChanged || isVatChanged),
+    isDirty: isReady && (isChanged || isVatChanged || areBanksChanged),
     isSaving,
     onSave: save,
     content: (
@@ -234,6 +292,7 @@ const useCompanySettings = ({
         onRetry={() => {
           load.reload();
           vat.reload();
+          banks.reload();
         }}
       >
         <FormGrid>
@@ -283,6 +342,27 @@ const useCompanySettings = ({
                   />
                 )}
               </Field>
+            </FormGridItem>
+          )}
+          {banksEdit.stored !== null && (
+            <FormGridItem span={12}>
+              <BankAccountFields
+                rows={banksEdit.rows}
+                suggested={banksEdit.stored.suggested}
+                errors={errors}
+                words={BANK_ACCOUNT_TEXTS}
+                onChange={(rows, isMoved) => {
+                  setOwnBanks({ ...banksEdit, rows });
+                  if (isMoved)
+                    setErrors(
+                      Object.fromEntries(
+                        Object.entries(errors).filter(
+                          ([field]) => !field.startsWith("bank.")
+                        )
+                      )
+                    );
+                }}
+              />
             </FormGridItem>
           )}
           <FormGridItem span={12}>

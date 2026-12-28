@@ -325,10 +325,12 @@ const RECORD_TEXTS: RecordTexts = {
   },
   remove: {
     action: "Sil",
-    done: (one, title) => `${one} silindi: ${title}`,
+    done: (one, title) =>
+      title === "" ? `${one} silindi` : `${one} silindi: ${title}`,
     doneMany: (count) => `${count} kayıt silindi`,
     undo: "Geri al",
-    restored: (title) => `Geri getirildi: ${title}`,
+    restored: (title) =>
+      title === "" ? "Geri getirildi." : `Geri getirildi: ${title}`,
     restoredMany: (count) => `${count} kayıt geri getirildi`,
     failed: "Silinemedi",
     restoreFailed: "Geri getirilemedi",

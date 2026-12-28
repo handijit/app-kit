@@ -304,7 +304,9 @@ describe("useCompanySettings", () => {
     ])("should keep the rate typed after %s", async (_, answer) => {
       let reads = 0;
       const program = await setup({
-        "core.settings.get": () => {
+        "core.settings.get": (input: unknown) => {
+          // The bank accounts are asked for by themselves.
+          if (!(input as { keys: string[] }).keys.includes(KEY)) return {};
           reads += 1;
           return reads === 1
             ? { [KEY]: { value: 2000, version: 1 } }
@@ -357,6 +359,219 @@ describe("useCompanySettings", () => {
       renderProgram(programWith(withRate(1000)), <Hints />);
       await screen.findByText("Boş bırakılırsa %10, Firma ayarından.");
       screen.getByText("Boş bırakılırsa %1, grubundan.");
+    });
+  });
+
+  describe("Banka hesapları", () => {
+    const KEY = "company.bank_accounts";
+    const FIRST = "TR330006100519786457841326";
+    const SECOND = "TR180006200119000006672315";
+    const ZIRAAT = { bank: "Ziraat", iban: FIRST, holder: "", isShown: true };
+    const GARANTI = {
+      bank: "Garanti",
+      iban: SECOND,
+      holder: "Ayşe Yılmaz",
+      isShown: true,
+    };
+    const withAccounts = (
+      value: unknown,
+      more: Record<string, unknown> = {},
+      suggested?: unknown
+    ) => ({
+      "core.settings.get": {
+        [KEY]: {
+          value,
+          version: 2,
+          ...(suggested === undefined ? {} : { suggested }),
+        },
+      },
+      "core.settings.save": 3,
+      "core.company.save": { ...COMPANY, version: 5 },
+      ...more,
+    });
+    const rows = () => screen.queryAllByRole("group", { name: /banka hesabı/ });
+    const inRow = (place: number) => within(rows()[place - 1] as HTMLElement);
+    const write = (place: number, label: RegExp, value: string): void => {
+      fireEvent.change(inRow(place).getByLabelText(label), {
+        target: { value },
+      });
+    };
+    const click = (place: number, name: string): void => {
+      fireEvent.click(inRow(place).getByRole("button", { name }));
+    };
+    const read = (label: RegExp) =>
+      rows().map(
+        (row) => (within(row).getByLabelText(label) as HTMLInputElement).value
+      );
+
+    test("should not be there in a program without them", async () => {
+      await setup({});
+      expect(screen.queryByText("Banka hesapları")).toBeNull();
+    });
+
+    test("should say so when they cannot be read", async () => {
+      await setup({
+        "core.settings.get": (input: unknown) =>
+          (input as { keys: string[] }).keys.includes(KEY)
+            ? refusal("Dosya okunamadı.")
+            : {},
+      });
+      expect(screen.getByText("Dosya okunamadı.")).toBeTruthy();
+      await press("Yeniden dene");
+      expect(screen.getByText("Dosya okunamadı.")).toBeTruthy();
+    });
+
+    test("should write a pasted account down in fours and save it plain, alone", async () => {
+      const program = await setup(withAccounts([]));
+      expect(rows()).toEqual([]);
+      await press("Banka hesabı ekle");
+      // A row opened and left asks for nothing.
+      expect(state()).toBe("clean");
+      write(1, /Banka adı/, " Ziraat ");
+      write(1, /IBAN/, "tr33-0006 1005 1978 6457 8413 26");
+      expect(read(/IBAN/)).toEqual(["TR33 0006 1005 1978 6457 8413 26"]);
+      await press("Banka hesabı ekle");
+      expect(state()).toBe("dirty");
+      expect(await violationsInBothThemes()).toEqual([]);
+      await press("Kaydet");
+      expect(program.inputs("core.settings.save")).toEqual([
+        { key: KEY, value: [ZIRAAT], version: 2 },
+      ]);
+      expect(program.inputs("core.company.save")).toEqual([]);
+      expect(state()).toBe("clean");
+      fireEvent.click(inRow(1).getByLabelText("Belgelerde göster"));
+      await press("Kaydet");
+      expect(program.inputs("core.settings.save")[1]).toEqual({
+        key: KEY,
+        value: [{ ...ZIRAAT, isShown: false }],
+        version: 3,
+      });
+    });
+
+    test("should leave an IBAN corrected in its middle as it is typed", async () => {
+      await setup(withAccounts([ZIRAAT]));
+      const box = inRow(1).getByLabelText(/IBAN/) as HTMLInputElement;
+      const descriptor = { configurable: true, value: 4 };
+      Object.defineProperty(box, "selectionStart", descriptor);
+      fireEvent.change(box, { target: { value: FIRST } });
+      expect(read(/IBAN/)).toEqual([FIRST]);
+    });
+
+    test("should put them in order and delete one, the problems gone with it", async () => {
+      const program = await setup(withAccounts([ZIRAAT, GARANTI]));
+      expect(inRow(1).queryByRole("button", { name: "Yukarı al" })).toBeNull();
+      write(1, /Banka adı/, "");
+      write(2, /IBAN/, "TR33 0006");
+      type(/Firma adı/, "");
+      await press("Kaydet");
+      expect(screen.getByText("Banka adını yazın.")).toBeTruthy();
+      expect(screen.getByText(/IBAN yanlış/)).toBeTruthy();
+      expect(program.inputs("core.settings.save")).toEqual([]);
+      click(2, "Yukarı al");
+      expect(read(/Banka adı/)).toEqual(["Garanti", ""]);
+      expect(screen.queryByText("Banka adını yazın.")).toBeNull();
+      // The company's own problem stays.
+      expect(screen.getByText("Firma adını yazın.")).toBeTruthy();
+      click(1, "Sil");
+      expect(read(/IBAN/)).toEqual(["TR33 0006 1005 1978 6457 8413 26"]);
+    });
+
+    test("should want an IBAN, and each once", async () => {
+      await setup(withAccounts([ZIRAAT, GARANTI]));
+      write(2, /IBAN/, FIRST);
+      await press("Kaydet");
+      expect(screen.getByText("Bu IBAN yukarıda yazılı.")).toBeTruthy();
+      write(2, /IBAN/, "");
+      await press("Kaydet");
+      expect(screen.getByText("IBAN yazın.")).toBeTruthy();
+    });
+
+    test("should offer the till's accounts, and never write one by itself", async () => {
+      const program = await setup(
+        withAccounts([ZIRAAT], {}, [
+          { bank: "Garanti", iban: SECOND, holder: "Ayşe Yılmaz" },
+          { bank: "Akbank", iban: "TR320010009999901234567890" },
+        ])
+      );
+      expect(state()).toBe("clean");
+      await press("Ekle: Garanti TR18 0006 2001 1900 0006 6723 15");
+      expect(read(/Banka adı/)).toEqual(["Ziraat", "Garanti"]);
+      expect(
+        screen.queryByRole("button", { name: /^Ekle: Garanti/ })
+      ).toBeNull();
+      await press(/^Ekle: Akbank/);
+      expect(read(/Hesap sahibi/)).toEqual(["", "Ayşe Yılmaz", ""]);
+      click(3, "Sil");
+      await press("Kaydet");
+      expect(program.inputs("core.settings.save")).toEqual([
+        { key: KEY, value: [ZIRAAT, GARANTI], version: 2 },
+      ]);
+    });
+
+    test("should put the engine's refusal under the row it was typed in", async () => {
+      await setup(
+        withAccounts([ZIRAAT], {
+          "core.settings.save": refusal("Geçersiz.", [
+            { field: "value.0.bank", message: "En çok 100 karakter yazın." },
+            { field: "value.7.bank", message: "Böyle bir satır yok." },
+            { field: "value", message: "Başka." },
+          ]),
+        })
+      );
+      click(1, "Sil");
+      await press("Banka hesabı ekle");
+      await press("Banka hesabı ekle");
+      write(2, /Banka adı/, "Uzun ad");
+      write(2, /IBAN/, SECOND);
+      await press("Kaydet");
+      expect(inRow(2).getByText("En çok 100 karakter yazın.")).toBeTruthy();
+      expect(state()).toBe("dirty");
+    });
+
+    test("should keep what was typed over another window's change, then save over it", async () => {
+      let version = 2;
+      let isReadable = false;
+      const program = await setup({
+        ...withAccounts([]),
+        "core.settings.get": () =>
+          version === 2 || isReadable
+            ? { [KEY]: { value: [ZIRAAT], version } }
+            : refusal("Okunamadı."),
+        "core.settings.save": (input: unknown) =>
+          (input as { version: number }).version === version
+            ? version + 1
+            : CONFLICT,
+      });
+      write(1, /Banka adı/, "Halkbank");
+      version = 9;
+      // The newer one cannot be read either: the version it has stays.
+      await press("Kaydet");
+      isReadable = true;
+      await press("Kaydet");
+      expect(read(/Banka adı/)).toEqual(["Halkbank"]);
+      await press("Kaydet");
+      expect(state()).toBe("clean");
+      expect(
+        program
+          .inputs("core.settings.save")
+          .map((input) => (input as { version: number }).version)
+      ).toEqual([2, 2, 9]);
+    });
+
+    test("should save them with the details, the first save without a version", async () => {
+      const program = await setup({
+        ...withAccounts([]),
+        "core.settings.get": { [KEY]: { value: [], version: null } },
+      });
+      await press("Banka hesabı ekle");
+      write(1, /Banka adı/, "Ziraat");
+      write(1, /IBAN/, FIRST);
+      type(/Firma adı/, "Yeni");
+      await press("Kaydet");
+      expect(program.inputs("core.settings.save")).toEqual([
+        { key: KEY, value: [ZIRAAT] },
+      ]);
+      expect(program.inputs("core.company.save")).toHaveLength(1);
     });
   });
 

@@ -86,8 +86,9 @@ const APP_KIT_UI_LABELS: UiLabels = {
   steps: { completed: "tamamlandı", current: "şu an", upcoming: "sırada" },
   timeline: { completed: "tamamlandı", current: "şu an", failed: "başarısız" },
   formDialog: {
-    discardTitle: "Yazdıklarınız silinsin mi?",
-    discardDescription: "Bu pencereye yazdıklarınız kaydedilmedi.",
+    discardTitle: "Yazdıklarınız kaydedilmedi",
+    discardDescription: "Kaydetmeden kapatırsanız yazdıklarınız silinir.",
+    discardSave: "Kaydet ve kapat",
     discardConfirm: "Sil ve kapat",
     discardCancel: "Yazmaya devam et",
   },

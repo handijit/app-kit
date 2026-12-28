@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -19,13 +20,18 @@ type AskedQuestion = {
   readonly withdraw: () => void;
 };
 
-/** Asks; `field` names the box a no goes back to. */
-type Ask = (sentence: string, field: string | null) => AskedQuestion;
+/** Asks; `field` names the box a no goes back to, `confirm` is the yes in the question's own words. */
+type Ask = (
+  sentence: string,
+  field: string | null,
+  confirm?: string
+) => AskedQuestion;
 
 const AskContext = createContext<Ask | null>(null);
 
 type Asked = {
   readonly sentence: string;
+  readonly confirm: string | undefined;
   readonly settle: (isYes: boolean) => void;
 };
 
@@ -51,7 +57,7 @@ const AcceptQuestionHost = ({
     correct(field);
   }, [asked, correct]);
 
-  const ask = useCallback<Ask>((sentence, field) => {
+  const ask = useCallback<Ask>((sentence, field, confirm) => {
     let close!: (isYes: boolean) => void;
     const answer = new Promise<boolean>((resolve) => {
       close = (isYes) => {
@@ -61,6 +67,7 @@ const AcceptQuestionHost = ({
     });
     setAsked({
       sentence,
+      confirm,
       settle: (isYes) => {
         if (!isYes) wanted.current = { field };
         close(isYes);
@@ -89,7 +96,7 @@ const AcceptQuestionHost = ({
                 variant={UIVariant.SECONDARY}
                 onClick={() => asked.settle(true)}
               >
-                {words.confirm}
+                {asked.confirm ?? words.confirm}
               </Button>
               <Button
                 type="button"
@@ -111,5 +118,31 @@ const AcceptQuestionHost = ({
 /** Null outside an `AppKitProvider`, which draws the questions. */
 const useAsk = (): Ask | null => useContext(AskContext);
 
-export type { AskedQuestion };
-export { AcceptQuestionHost, useAsk };
+/** Asks for the form it is used in and answers yes or no; the question leaves the screen with the form. */
+type AskInForm = (...question: Parameters<Ask>) => Promise<boolean>;
+
+/** `useAsk` for one form; null outside an `AppKitProvider`. */
+const useFormQuestion = (): AskInForm | null => {
+  const ask = useAsk();
+  const open = useRef<AskedQuestion | null>(null);
+  useEffect(
+    () => () => {
+      open.current?.withdraw();
+    },
+    []
+  );
+  return useMemo(
+    () =>
+      ask === null
+        ? null
+        : async (...question) => {
+            open.current = ask(...question);
+            const isYes = await open.current.answer;
+            open.current = null;
+            return isYes;
+          },
+    [ask]
+  );
+};
+
+export { AcceptQuestionHost, useFormQuestion };

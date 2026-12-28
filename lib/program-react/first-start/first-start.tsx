@@ -53,6 +53,7 @@ const FIRST_START_TEXTS = Object.freeze({
   companyLead:
     "Fişlerde ve faturalarda firmanızın adı yazar. Sonra Ayarlar > Firma'dan değiştirebilirsiniz.",
   companyName: "Firma adı",
+  companyMissing: "Firmanızın adını yazın.",
   sample: "Örnek veri",
   sampleLead:
     "Programı örnek kayıtlarla tanıyabilirsiniz; örnekler tek adımda silinir.",
@@ -113,12 +114,9 @@ const Steps = ({
   setup,
   names,
   words,
-  companyName,
 }: Omit<FirstStartProps, "channels" | "texts"> & {
   names: Required<Channels>;
   words: Required<OwnTexts<typeof FIRST_START_TEXTS>>;
-  /** The file's name until the user gives one. */
-  companyName: string;
 }): ReactElement => {
   const client = useProgramClient();
   const [answers, setAnswers] = useState<Answers>({
@@ -127,6 +125,7 @@ const Steps = ({
     isSample: true,
   });
   const { chosen, company, isSample } = answers;
+  const [isNameMissing, setNameMissing] = useState(false);
   const change = (patch: Partial<Answers>): void =>
     setAnswers((current) => ({ ...current, ...patch }));
   // What an earlier try finished is not done again: a sample is loaded once.
@@ -235,18 +234,28 @@ const Steps = ({
           id: "company",
           label: words.company,
           description: words.companyLead,
+          // Without it every slip and invoice would carry the file's stand-in name.
+          validate: () => {
+            const isMissing = company.trim() === "";
+            setNameMissing(isMissing);
+            return isMissing ? words.companyMissing : null;
+          },
           render: () => (
             <FormGrid>
               <FormGridItem span={12}>
-                <Field label={words.companyName}>
+                <Field
+                  label={words.companyName}
+                  isRequired
+                  error={isNameMissing ? words.companyMissing : undefined}
+                >
                   {(props) => (
                     <Input
                       {...props}
                       value={company}
-                      placeholder={companyName}
-                      onChange={(event) =>
-                        change({ company: event.target.value })
-                      }
+                      onChange={(event) => {
+                        setNameMissing(false);
+                        change({ company: event.target.value });
+                      }}
                     />
                   )}
                 </Field>
@@ -305,10 +314,7 @@ const FirstStart = ({
   };
   const client = useProgramClient();
   const load = useLoad(
-    () =>
-      client.run<{ due: boolean; company?: { name: string } | null }>(
-        names.firstRun
-      ),
+    () => client.run<{ due: boolean }>(names.firstRun),
     [names.firstRun]
   );
   const isPast = load.data?.due === false;
@@ -334,7 +340,6 @@ const FirstStart = ({
       {...props}
       names={names}
       words={withOwnTexts(FIRST_START_TEXTS, texts)}
-      companyName={load.data.company?.name ?? ""}
     />
   );
 };

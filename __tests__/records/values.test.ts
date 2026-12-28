@@ -319,6 +319,34 @@ describe("answers and titles", () => {
     expect(titleOf(PRODUCT, { name: null })).toBe("");
     expect(titleOf(PRODUCT, { name: true })).toBe("");
   });
+
+  // Guard: a treatment plan's line is named by its service, and "Eklendi: 01a2bd49-…" was said.
+  test("should name a record by its reference's name, and never by an id", () => {
+    const line = {
+      title: "service",
+      fields: {
+        service: {
+          kind: "ref",
+          label: "Hizmet",
+          record: "service",
+          display: "name",
+        },
+      },
+    } as const;
+    const row = { id: "r1", service: "01a2bd49-0000" };
+    expect(titleOf(line, row)).toBe("");
+    expect(titleOf(line, { ...row, service__display: "Dolgu" })).toBe("Dolgu");
+    expect(titleOf(line, row, () => "Kanal tedavisi")).toBe("Kanal tedavisi");
+    expect(titleOf(line, row, () => undefined)).toBe("");
+    expect(titleOf({ title: "id" }, row)).toBe("");
+    const { form, remove } = RECORD_TEXTS;
+    expect([
+      form.created(""),
+      form.saved(""),
+      remove.restored(""),
+      remove.done("Kalem", ""),
+    ]).toEqual(["Eklendi.", "Kaydedildi.", "Geri getirildi.", "Kalem silindi"]);
+  });
 });
 
 describe("RECORD_KEYS", () => {

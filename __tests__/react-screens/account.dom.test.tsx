@@ -18,6 +18,7 @@ import {
   StatementTable,
   useAccountStatus,
 } from "../../lib/react";
+import type { Period } from "../../lib/index";
 import type { AccountBalance, StatementRange } from "../../lib/react";
 import { violationsInBothThemes } from "../support/dom";
 import { renderUi } from "./ui";
@@ -315,6 +316,130 @@ describe("StatementTable", () => {
     }
   );
 
+  const cellsOf = (row: number): string[] =>
+    Array.from(
+      (screen.getAllByRole("row")[row] as HTMLElement).querySelectorAll(
+        "th, td"
+      ),
+      (cell) => cell.textContent.replaceAll("\u00a0", " ")
+    );
+
+  test("rows that say what they are: type, number, record, description, amounts", () => {
+    const openVehicle = vi.fn();
+    const openJob = vi.fn();
+    const [, job, paid] = ROWS(openJob);
+    renderUi(
+      <StatementTable
+        rows={[
+          {
+            ...job!,
+            type: "İş emri",
+            about: { label: "34 ABC 123", onOpen: openVehicle },
+            description: "Yağ değişimi, balata",
+          },
+          {
+            ...paid!,
+            type: "Tahsilat",
+            document: { label: "" },
+            about: null,
+            description: "Nakit",
+          },
+        ]}
+        opening={50000}
+        aboutLabel="Plaka"
+        onRangeChange={vi.fn()}
+        onPrint={vi.fn()}
+      />
+    );
+    expect(cellsOf(0)).toEqual([
+      "Tarih",
+      "Tür",
+      "No",
+      "Plaka",
+      "Açıklama",
+      "Tutar",
+      "Ödenen",
+      "Bakiye",
+    ]);
+    expect(cellsOf(1)).toEqual([
+      "",
+      "Önceki dönemden devreden",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "500,00 TL borçlu",
+    ]);
+    expect(cellsOf(2)).toEqual([
+      "01.12.2026",
+      "İş emri",
+      "IE000038",
+      "34 ABC 123",
+      "Yağ değişimi, balata",
+      "894,00 TL",
+      "",
+      "1.394,00 TL borçlu",
+    ]);
+    // What was paid is below zero; no amount is an empty cell, never "0,00".
+    expect(cellsOf(3)).toEqual([
+      "05.12.2026",
+      "Tahsilat",
+      "",
+      "",
+      "Nakit",
+      "",
+      "-194,00 TL",
+      "1.200,00 TL borçlu",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "34 ABC 123" }));
+    expect(openVehicle).toHaveBeenCalledTimes(1);
+    expect(openJob).not.toHaveBeenCalled();
+  });
+
+  test("a column no row fills is not drawn; a supplier's paid column is the one below zero", () => {
+    const [, job, paid] = ROWS(vi.fn());
+    const { rerender } = renderUi(
+      <StatementTable
+        rows={[{ ...job!, type: "Fatura", about: { label: "Oda 12" } }]}
+        onRangeChange={vi.fn()}
+        onPrint={vi.fn()}
+      />
+    );
+    expect(cellsOf(0)).toEqual([
+      "Tarih",
+      "Tür",
+      "No",
+      "İlgili kayıt",
+      "Tutar",
+      "Ödenen",
+      "Bakiye",
+    ]);
+    // A record with no page of its own is plain text.
+    expect(screen.queryByRole("button", { name: "Oda 12" })).toBeNull();
+    rerender(
+      <StatementTable
+        rows={[
+          { ...job!, type: "Ödeme", about: { label: "" }, description: "" },
+          { ...paid!, type: "Alış" },
+        ]}
+        isSupplier
+        onRangeChange={vi.fn()}
+        onPrint={vi.fn()}
+      />
+    );
+    expect(cellsOf(0)).toEqual([
+      "Tarih",
+      "Tür",
+      "No",
+      "Ödenen",
+      "Alacak",
+      "Kalan",
+    ]);
+    expect(cellsOf(1)[3]).toBe("-894,00 TL");
+    expect(cellsOf(2)[4]).toBe("194,00 TL");
+  });
+
   test("a year of a busy account draws the rows in sight only", () => {
     renderUi(
       <main>
@@ -372,7 +497,7 @@ describe("StatementTable", () => {
     );
     expect(open).toHaveBeenCalledTimes(1);
     expect(rows[3]?.textContent).toBe(
-      "05.12.2026Tahsilat T-12194,00 TL1.200,00 TL borçlu"
+      "05.12.2026Tahsilat T-12-194,00 TL1.200,00 TL borçlu"
     );
   });
 
@@ -412,6 +537,69 @@ describe("StatementTable", () => {
     fireEvent.click(rows[1] as HTMLElement);
     fireEvent.click(rows[3] as HTMLElement);
     expect(open).toHaveBeenCalledTimes(1);
+  });
+});
+
+/* 8.32: a statement opens with every movement there is; the user narrows it and goes back in one press. */
+describe("StatementTable without a range", () => {
+  const print = vi.fn<(range: Period) => void>();
+  const Open = ({
+    rows = ROWS(vi.fn()),
+    first,
+  }: {
+    rows?: ReturnType<typeof ROWS>;
+    first?: Period;
+  }): ReactElement => {
+    const [range, setRange] = useState<Period | undefined>(first);
+    return (
+      <StatementTable
+        rows={rows}
+        range={range}
+        onRangeChange={setRange}
+        onPrint={print}
+        onExport={print}
+      />
+    );
+  };
+
+  test("prints every day, then the days chosen, then every day again", () => {
+    renderUi(<Open />);
+    const press = (name: string): void => {
+      fireEvent.click(screen.getByRole("button", { name }));
+    };
+    press("Hesap dökümünü yazdır");
+    expect(print).toHaveBeenLastCalledWith({ from: null, to: null });
+    fireEvent.change(screen.getByLabelText("Başlangıç"), {
+      target: { value: "2026-12-01" },
+    });
+    fireEvent.change(screen.getByLabelText("Bitiş"), {
+      target: { value: "2026-12-10" },
+    });
+    press("Excel'e aktar");
+    expect(print).toHaveBeenLastCalledWith({
+      from: "2026-12-01",
+      to: "2026-12-10",
+    });
+    press("Tümünü göster");
+    press("Hesap dökümünü yazdır");
+    expect(print).toHaveBeenLastCalledWith({ from: null, to: null });
+  });
+
+  test("an account without a movement does not speak of a range", () => {
+    const { unmount } = renderUi(<Open rows={[]} />);
+    expect(screen.getByText("Henüz hareket yok.")).toBeTruthy();
+    unmount();
+    renderUi(<Open rows={[]} first={{ from: "2026-12-01", to: null }} />);
+    expect(screen.getByText("Bu tarih aralığında hareket yok.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Tümünü göster" })).toBeTruthy();
+  });
+
+  test("one that opens with two days keeps two days", () => {
+    renderUi(<Statement open={vi.fn()} print={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Tümünü göster" })).toBeNull();
+    fireEvent.click(screen.getByRole("combobox", { name: "Dönem" }));
+    expect(screen.queryByRole("option", { name: "Tümü" })).toBeNull();
+    expect(screen.getByRole("option", { name: "Bu yıl" })).toBeTruthy();
   });
 });
 

@@ -1,5 +1,6 @@
 import { basename, extname, join } from "node:path";
 
+import type { OutputName } from "@handijitcom/app-kit";
 import { wireRows } from "@handijitcom/data";
 import type { ReadResult } from "@handijitcom/data";
 import type { Handlers } from "@handijitcom/electron/main";
@@ -8,7 +9,7 @@ import type { PROGRAM_CONTRACT } from "./program-contract";
 import type { ProgramGuard } from "./program-guard";
 import { readTextFile } from "./read-text-file";
 import { refusalOf } from "./refusal-of";
-import { safeFileName } from "./safe-file-name";
+import { offeredFileName } from "./safe-file-name";
 
 /** The channels these handlers answer. */
 type OutputChannel =
@@ -78,6 +79,8 @@ type OutputHandlersOptions<Window> = {
 type Printed = {
   readonly html: string;
   readonly title?: string;
+  /** What its PDF is called (8.32); without it the title names the file. */
+  readonly fileName?: string | OutputName;
   readonly paper: string;
   readonly widthMm: number;
   readonly heightMm: number;
@@ -85,7 +88,8 @@ type Printed = {
 
 /** A file an operation makes: its name and its content, one of three. */
 type MadeFile = {
-  readonly fileName: string;
+  /** Its parts are written with `xml` for an XML and `txt` for a text; another file names itself. */
+  readonly fileName: string | OutputName;
   readonly xml?: string;
   readonly text?: string;
   readonly bytes?: Uint8Array;
@@ -177,7 +181,7 @@ const createOutputHandlers = <Window>({
   };
   const save = async (
     title: string,
-    fileName: string,
+    fileName: string | OutputName,
     filter: { name: string; extension: string },
     bytes: () => Uint8Array
   ): Promise<Saved> => {
@@ -185,7 +189,7 @@ const createOutputHandlers = <Window>({
       title,
       defaultPath: join(
         documentsFolder(),
-        safeFileName(fileName, filter.extension)
+        offeredFileName(fileName, filter.extension)
       ),
       filters: [{ name: filter.name, extensions: [filter.extension] }],
     });
@@ -209,11 +213,14 @@ const createOutputHandlers = <Window>({
         OUTPUT_ERRORS.render
       );
       if ("error" in printed) return { document: null, error: printed.error };
-      const { html, title, paper, widthMm, heightMm } = printed.value;
+      const { html, title, fileName, paper, widthMm, heightMm } = printed.value;
       return {
         document: {
           html,
           title: title ?? outputs.titleOf?.(first.output) ?? "Belge",
+          ...(fileName === undefined
+            ? {}
+            : { fileName: offeredFileName(fileName, "pdf") }),
           widthMm,
           ...(paper.startsWith("receipt") ? {} : { heightMm }),
         },
@@ -224,12 +231,13 @@ const createOutputHandlers = <Window>({
       // A report may be asked for as CSV (`params.format`); every other output is Excel.
       const isCsv = item.params?.["format"] === "csv";
       const format = isCsv ? "csv" : "xlsx";
-      const file = await op<{ fileName: string; tables: Uint8Array }>(
-        "outputs.excel",
-        item,
-        OUTPUT_ERRORS.file,
-        { format, at: ["value", "tables"] }
-      );
+      const file = await op<{
+        fileName: string | OutputName;
+        tables: Uint8Array;
+      }>("outputs.excel", item, OUTPUT_ERRORS.file, {
+        format,
+        at: ["value", "tables"],
+      });
       if ("error" in file) return refused(file.error);
       return save(
         isCsv ? "CSV dosyasını kaydedin" : "Excel dosyasını kaydedin",
@@ -244,12 +252,14 @@ const createOutputHandlers = <Window>({
       if (blocked !== null) return refused(blocked.message);
       const file = await op<MadeFile>(channel, input, OUTPUT_ERRORS.file);
       if ("error" in file) return refused(file.error);
+      const { fileName } = file.value;
       const extension =
-        extname(file.value.fileName).slice(1).toLowerCase() ||
-        (file.value.xml === undefined ? "txt" : "xml");
+        (typeof fileName === "string"
+          ? extname(fileName).slice(1).toLowerCase()
+          : "") || (file.value.xml === undefined ? "txt" : "xml");
       return save(
         title ?? "Dosyayı kaydedin",
-        file.value.fileName,
+        fileName,
         { name: extension.toUpperCase(), extension },
         () => bytesOf(file.value)
       );
@@ -264,7 +274,7 @@ const createOutputHandlers = <Window>({
       if ("error" in file) return refused(file.error);
       return save(
         "Excel dosyasını kaydedin",
-        `aktarim-${today()}`,
+        { document: "Aktarım", detail: today() },
         { name: "Excel", extension: "xlsx" },
         () => file.value
       );

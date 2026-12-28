@@ -456,3 +456,86 @@ describe("the way out of a record's form", () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 });
+
+/* 8.32: 40.000 typed for a debt of 4.000 went in without a word. */
+describe("more collected than is owed", () => {
+  const collect = vi.fn(async () => undefined);
+  const Collect = ({ suggested = 400000 }): ReactElement => (
+    <CollectDialog
+      isOpen
+      onClose={vi.fn()}
+      suggested={suggested}
+      onCollect={collect}
+      note="IE000038 · 34 ABC 123"
+    />
+  );
+  const amount = (): HTMLInputElement =>
+    screen.getByRole<HTMLInputElement>("textbox", { name: /Tutar/ });
+  const pay = async (typed: string): Promise<void> => {
+    fireEvent.focus(amount());
+    fireEvent.change(amount(), { target: { value: typed } });
+    fireEvent.click(screen.getByRole("button", { name: "Tahsil et" }));
+    await act(async () => undefined);
+  };
+  const question = (): HTMLElement | null =>
+    screen.queryByText("Kalan 4.000,00 TL, siz 40.000,00 TL yazdınız.");
+
+  test("is asked about; Düzelt goes back to the amount, selected, and writes nothing", async () => {
+    collect.mockClear();
+    render(
+      <AppKitProvider>
+        <Collect />
+      </AppKitProvider>
+    );
+    expect(screen.getByText("IE000038 · 34 ABC 123")).toBeTruthy();
+    await pay("40000");
+    expect(question()).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe("Düzelt");
+    fireEvent.click(screen.getByRole("button", { name: "Düzelt" }));
+    await waitFor(() => expect(document.activeElement).toBe(amount()));
+    expect(amount().selectionEnd).toBe(amount().value.length);
+    expect(amount().selectionStart).toBe(0);
+    expect(collect).not.toHaveBeenCalled();
+  });
+
+  test("is written on the question's own yes, which main is told", async () => {
+    collect.mockClear();
+    render(
+      <AppKitProvider>
+        <Collect />
+      </AppKitProvider>
+    );
+    await pay("40000");
+    fireEvent.click(screen.getByRole("button", { name: "Fazlasını da aldım" }));
+    await waitFor(() =>
+      expect(collect).toHaveBeenCalledWith({
+        amount: 4000000,
+        method: "cash",
+        accept: ["over_debt"],
+      })
+    );
+  });
+
+  test("the debt itself, a part of it and an advance without a debt are not asked", async () => {
+    collect.mockClear();
+    const { unmount } = render(
+      <AppKitProvider>
+        <Collect />
+      </AppKitProvider>
+    );
+    await pay("4000");
+    await pay("100");
+    unmount();
+    render(
+      <AppKitProvider>
+        <Collect suggested={0} />
+      </AppKitProvider>
+    );
+    await pay("500");
+    expect(collect.mock.calls).toEqual([
+      [{ amount: 400000, method: "cash" }],
+      [{ amount: 10000, method: "cash" }],
+      [{ amount: 50000, method: "cash" }],
+    ]);
+  });
+});

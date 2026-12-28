@@ -306,7 +306,7 @@ const RecordFormDialog = ({
       .then((saved) => {
         setSaving(false);
         if (saved === null) return;
-        const name = titleOf(definition, saved);
+        const name = titleOf(definition, saved, refNames.display);
         toast.success(isNew ? words.created(name) : words.saved(name));
         onSaved(saved, isNew);
         onClose();

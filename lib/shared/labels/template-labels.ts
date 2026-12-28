@@ -1,3 +1,5 @@
+import type { PeriodChoice } from "../format/period";
+
 /**
  * The words of the page templates and the first-run and help parts (1.8, TASARIM §3, §11). Part
  * of `AppKitLabels`; a program overrides any of them through `AppKitProvider`'s `labels`.
@@ -129,6 +131,40 @@ type TemplateLabels = {
     offerStart: string;
     offerLater: string;
   };
+  /** 8.32: a field both typed in and picked from. */
+  suggest: {
+    /** The button that takes the picked record back, by the list's name. */
+    clear: (label: string) => string;
+  };
+  /** 8.32: a customer's debt written by hand. */
+  charge: {
+    title: string;
+    correct: string;
+    amount: string;
+    amountRequired: string;
+    date: string;
+    dateRequired: string;
+    dateAhead: string;
+    description: string;
+    save: string;
+    failed: string;
+  };
+  /** 8.32: a discount on the whole of a job or a document. */
+  discount: {
+    name: string;
+    unreadable: string;
+    negative: string;
+    tooLarge: string;
+  };
+  /** The one period picker (8.32). */
+  period: {
+    label: string;
+    from: string;
+    to: string;
+    /** Takes a narrowed period back to every day. */
+    showAll: string;
+    choices: Record<PeriodChoice | "custom", string>;
+  };
   /** A customer's account, the cari kart (4.2, UX.md item 8). */
   account: {
     /** "1.200,00 TL borçlu" (TASARIM §9: never a signed balance). */
@@ -157,9 +193,17 @@ type TemplateLabels = {
     debit: string;
     credit: string;
     balance: string;
+    /** 8.32: the same three of a statement whose rows say what they are (`type`). */
+    typed: { debit: string; credit: string; balance: string };
+    type: string;
+    number: string;
+    about: string;
+    description: string;
     /** The same three columns of an account with a supplier (8.20): paid to them, billed by them, left. */
     supplier: { debit: string; credit: string; balance: string };
     statementEmpty: string;
+    /** The same with every day asked for. */
+    statementNone: string;
     /** The statement's first row: what was owed before its range. */
     carried: string;
     collect: string;
@@ -170,6 +214,9 @@ type TemplateLabels = {
     transfer: string;
     amountRequired: string;
     collectFailed: string;
+    /** 8.32: more is typed than is owed; both amounts with their currency. */
+    collectExcess: (remaining: string, typed: string) => string;
+    collectExcessConfirm: string;
     /** The bank account a transfer goes to (7.2). */
     bank: string;
     bankPlaceholder: string;
@@ -285,6 +332,40 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     offerStart: "Turu başlat",
     offerLater: "Sonra",
   },
+  suggest: { clear: (label) => `${label}: seçimi kaldır` },
+  charge: {
+    title: "Borç yaz",
+    correct: "Borcu düzelt",
+    amount: "Tutar",
+    amountRequired: "Borcun tutarını yazın.",
+    date: "Tarih",
+    dateRequired: "Borcun gününü seçin.",
+    dateAhead: "Bugünden ileri bir gün olamaz.",
+    description: "Açıklama",
+    save: "Kaydet",
+    failed: "Borç kaydedilemedi",
+  },
+  discount: {
+    name: "İskonto",
+    unreadable: "Tutar (250) ya da yüzde (%10) yazın.",
+    negative: "İskonto eksi olamaz.",
+    tooLarge: "Yüzde en çok %100 olabilir.",
+  },
+  period: {
+    label: "Dönem",
+    from: "Başlangıç",
+    to: "Bitiş",
+    showAll: "Tümünü göster",
+    choices: {
+      today: "Bugün",
+      month: "Bu ay",
+      lastMonth: "Geçen ay",
+      year: "Bu yıl",
+      lastYear: "Geçen yıl",
+      all: "Tümü",
+      custom: "Seçilen tarihler",
+    },
+  },
   account: {
     owes: (amount) => `${amount} borçlu`,
     owesLate: (amount, days) =>
@@ -307,8 +388,14 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     debit: "Borç",
     credit: "Ödenen",
     balance: "Kalan borç",
+    typed: { debit: "Tutar", credit: "Ödenen", balance: "Bakiye" },
+    type: "Tür",
+    number: "No",
+    about: "İlgili kayıt",
+    description: "Açıklama",
     supplier: { debit: "Ödenen", credit: "Alacak", balance: "Kalan" },
     statementEmpty: "Bu tarih aralığında hareket yok.",
+    statementNone: "Henüz hareket yok.",
     carried: "Önceki dönemden devreden",
     collect: "Tahsil et",
     amount: "Tutar",
@@ -318,6 +405,9 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     transfer: "Havale",
     amountRequired: "Tahsil edilecek tutarı yazın.",
     collectFailed: "Tahsilat kaydedilemedi",
+    collectExcess: (remaining, typed) =>
+      `Kalan ${remaining}, siz ${typed} yazdınız.`,
+    collectExcessConfirm: "Fazlasını da aldım",
     bank: "Banka",
     bankPlaceholder: "Banka seçin",
     bankRequired: "Paranın geldiği bankayı seçin.",

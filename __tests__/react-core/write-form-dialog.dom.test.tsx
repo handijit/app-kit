@@ -85,6 +85,19 @@ describe("WriteFormDialog follows what was entered (8.4.1)", () => {
     expect(isAsked()).toBe(true);
   });
 
+  // Guard: the question's main button threw away what was typed (ui 4.30).
+  test("should save from the question by its main button, and drop only by the other", async () => {
+    render(dialog(<Named />));
+    await type("Ad", "Çay");
+    await press("Vazgeç");
+    await press("Kaydet ve kapat");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    await press("Vazgeç");
+    await press("Sil ve kapat");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   test("should ask on Escape, by what stands at that moment", async () => {
     render(dialog(<Named />));
     const field = screen.getByLabelText("Ad");

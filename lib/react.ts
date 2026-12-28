@@ -123,8 +123,22 @@ export {
   isBeingCorrected,
   useAcceptQuestion,
 } from "./react/accept/use-accept-question";
+export type { Charge, ChargeDialogProps } from "./react/account/charge-dialog";
+export { ChargeDialog } from "./react/account/charge-dialog";
+export type {
+  DiscountCellOptions,
+  DiscountFieldProps,
+} from "./react/fields/discount-field";
+export { discountCell, DiscountField } from "./react/fields/discount-field";
+export type {
+  SuggestFieldProps,
+  SuggestOption,
+} from "./react/fields/suggest-field";
+export { SuggestField } from "./react/fields/suggest-field";
 export type { ReferenceProps } from "./react/fields/reference";
 export { Reference } from "./react/fields/reference";
+export type { PeriodPickerProps } from "./react/fields/period-picker";
+export { PeriodPicker } from "./react/fields/period-picker";
 export { useUnreadableCheck } from "./react/fields/use-unreadable-check";
 export type { WholeNumberInputProps } from "./react/fields/whole-number-input";
 export { WholeNumberInput } from "./react/fields/whole-number-input";

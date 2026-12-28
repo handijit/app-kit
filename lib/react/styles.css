@@ -18,6 +18,7 @@
 .hd-kanban__columns,
 .hd-kanban__cards,
 .hd-return__queue,
+.hd-suggest__list,
 .hd-app-key {
   scrollbar-width: thin;
   scrollbar-color: var(--hd-border-strong) transparent;
@@ -1372,6 +1373,21 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   color: var(--hd-text);
   font: inherit;
   text-align: inherit;
+}
+
+/* A cell's problem on its own line under the row. The width adds nothing to the columns' own. */
+.hd-grid__problem {
+  grid-column: 1 / -1;
+  inline-size: 0;
+  min-inline-size: 100%;
+  padding: var(--hd-space-1) var(--hd-space-2);
+  border-bottom: 1px solid var(--hd-border);
+}
+
+/* In sight however far a wide grid is scrolled. */
+.hd-grid__problem > .hd-grid__error {
+  position: sticky;
+  inset-inline-start: var(--hd-space-2);
 }
 
 .hd-grid__error {
@@ -3115,6 +3131,39 @@ button.hd-wizard__step-button {
   gap: var(--hd-space-3);
 }
 
+/* Ayarlar › Firma › "Banka hesapları": each account in a box of its own, its actions in one line. */
+.hd-bank-accounts {
+  display: grid;
+  gap: var(--hd-space-3);
+}
+
+.hd-bank-accounts__title,
+.hd-bank-accounts__hint {
+  margin: 0;
+}
+
+.hd-bank-accounts__title {
+  font-size: var(--hd-type-title-5-size);
+  font-weight: var(--hd-type-title-5-weight);
+}
+
+.hd-bank-accounts__hint {
+  color: var(--hd-text-2);
+}
+
+.hd-bank-accounts__row {
+  padding: var(--hd-space-3);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-md);
+}
+
+.hd-bank-accounts__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
 .hd-app-backup__title {
   margin: 0;
   font-size: var(--hd-type-title-5-size);
@@ -3438,11 +3487,88 @@ button.hd-wizard__step-button {
   gap: var(--hd-space-2);
 }
 
-/* The range on one line: from – to. */
-.hd-statement__range {
+/* What a collection is for, over its amount. */
+.hd-collect__note {
+  margin: 0;
+  color: var(--hd-text-2);
+}
+
+/* A period: its name, its two days and the way back to all of them; wraps in a narrow card. */
+.hd-period {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--hd-space-2);
+}
+
+/* A discount and why it cannot be read (8.32). */
+.hd-discount__problem {
+  display: block;
+  margin-top: var(--hd-space-1);
+  color: var(--hd-danger-fg);
+  font-size: var(--hd-type-small-size);
+}
+
+/* A text with the registered records it may be (8.32): the list hangs from the field, above every
+   dialog and card, and opens upwards when there is no room under it. */
+.hd-suggest {
+  position: relative;
+  min-width: 0;
+}
+
+.hd-suggest__clear {
+  position: absolute;
+  top: 0;
+  right: var(--hd-space-1);
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+
+.hd-suggest:has(> .hd-suggest__clear) input {
+  padding-right: var(--hd-space-8);
+}
+
+.hd-suggest__list {
+  position: fixed;
+  inset: auto;
+  top: anchor(bottom);
+  left: anchor(left);
+  box-sizing: border-box;
+  min-width: anchor-size(width);
+  max-width: min(480px, 100vw);
+  max-height: 320px;
+  margin: var(--hd-space-1) 0;
+  padding: var(--hd-space-1);
+  overflow-y: auto;
+  position-try-fallbacks: flip-block;
+  list-style: none;
+  color: var(--hd-text);
+  background: var(--hd-bg-surface);
+  border: 1px solid var(--hd-border-strong);
+  border-radius: var(--hd-radius-sm);
+}
+
+.hd-suggest__option {
+  display: flex;
+  flex-direction: column;
+  padding: var(--hd-space-2) var(--hd-space-3);
+  border-radius: var(--hd-radius-sm);
+  cursor: pointer;
+}
+
+.hd-suggest__option:hover,
+.hd-suggest__option[aria-selected="true"] {
+  background: var(--hd-bg-inset);
+}
+
+.hd-suggest__option mark {
+  font-weight: 700;
+  color: inherit;
+  background: none;
+}
+
+.hd-suggest__detail {
   color: var(--hd-text-2);
 }
 
@@ -3451,10 +3577,6 @@ button.hd-wizard__step-button {
   display: inline-flex;
   align-items: center;
   gap: var(--hd-space-2);
-}
-
-.hd-statement__date {
-  width: 10.5rem;
 }
 
 /* ------------------------------------------------ Payment lines (7.2) */

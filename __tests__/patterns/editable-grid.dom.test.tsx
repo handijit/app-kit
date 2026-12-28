@@ -146,6 +146,11 @@ const cell = (row: number, col: number): HTMLElement =>
   document.querySelector(
     `[data-cell="${String(row)}:${String(col)}"]`
   ) as HTMLElement;
+/** What a cell is refused with, as a screen reader is led to it. */
+const problem = (row: number, col: number): string | null | undefined =>
+  document.getElementById(
+    cell(row, col).getAttribute("aria-describedby") ?? "none"
+  )?.textContent;
 const active = (): string | null =>
   document.querySelector("[data-active]")?.getAttribute("data-cell") ?? null;
 const editor = (): HTMLInputElement | null =>
@@ -536,7 +541,7 @@ describe("EditableGrid", () => {
     focusCell(0, 1);
     press("Delete");
     expect(editor()?.defaultValue).toBe("");
-    expect(cell(0, 1).textContent).toBe("Puan: Puan zorunlu");
+    expect(problem(0, 1)).toBe("Puan: Puan zorunlu");
   });
 
   test("should remove the active row with Ctrl+Backspace", () => {
@@ -604,12 +609,12 @@ describe("EditableGrid", () => {
     press("a");
     press("Enter");
     await settle();
-    expect(cell(0, 2).textContent).toBe("Not: Sunucuya yazılamadı");
+    expect(problem(0, 2)).toBe("Not: Sunucuya yazılamadı");
     expect(cell(0, 2).getAttribute("aria-invalid")).toBe("true");
     // Editing again shows the message until the editor has its own.
     focusCell(0, 2);
     press("b");
-    expect(cell(0, 2).textContent).toBe("Not: Sunucuya yazılamadı");
+    expect(problem(0, 2)).toBe("Not: Sunucuya yazılamadı");
   });
 
   test("should show a rejection that is not an Error as text", async () => {
@@ -617,12 +622,12 @@ describe("EditableGrid", () => {
     focusCell(0, 2);
     press("Delete");
     await settle();
-    expect(cell(0, 2).textContent).toBe("Not: kilitli");
+    expect(problem(0, 2)).toBe("Not: kilitli");
   });
 
   test("should show the program's own messages on cells", () => {
     renderSheet({ errors: { "r2:score": "Ortalama düştü" } });
-    expect(cell(1, 1).textContent).toBe("Puan: Ortalama düştü");
+    expect(problem(1, 1)).toBe("Puan: Ortalama düştü");
     expect(cell(1, 1).getAttribute("aria-invalid")).toBe("true");
   });
 
@@ -646,7 +651,7 @@ describe("EditableGrid", () => {
     ]);
     expect(cell(0, 1).textContent).toBe("90");
     expect(cell(0, 2).textContent).toBe("iyi");
-    expect(cell(1, 1).textContent).toBe("Puan: 0 ile 100 arası");
+    expect(problem(1, 1)).toBe("Puan: 0 ile 100 arası");
     expect(cell(2, 1).textContent).toBe("95");
     expect(screen.getByRole("status").textContent).toBe("3 hücre yapıştırıldı");
   });
@@ -779,7 +784,7 @@ describe("EditableGrid", () => {
     });
     await settle();
     expect(onChange).not.toHaveBeenCalled();
-    expect(cell(1, 1).textContent).toBe("Puan: 0 ile 100 arası");
+    expect(problem(1, 1)).toBe("Puan: 0 ile 100 arası");
     expect(screen.getByRole("status").textContent).toBe("0 hücre yapıştırıldı");
     press("5");
     press("Enter");
@@ -1007,7 +1012,7 @@ describe("EditableGrid with a cell it could not read", () => {
     fireEvent.click(cell(0, 2));
     expect(editor()).toBeNull();
     expect(unread()).toBe(cell(1, 1));
-    expect(cell(1, 1).textContent).toContain("0 ile 100 arası");
+    expect(problem(1, 1)).toContain("0 ile 100 arası");
     // The focus a refused save gives it brings the cursor along.
     act(() => cell(1, 1).focus());
     expect(active()).toBe("1:1");
@@ -1018,6 +1023,40 @@ describe("EditableGrid with a cell it could not read", () => {
     expect(cell(1, 1).textContent).toBe("");
   });
 
+  // Guard: "yarım" in a 64 px column broke its reason into five lines, and the digits typed next
+  // were added to it ("5001,").
+  test("should say why on a line of its own under the row, and let the next text replace it", () => {
+    renderSheet();
+    const rows = screen.getAllByRole("row").length;
+    focusCell(1, 1);
+    press("y");
+    const field = editor() as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "yarım" } });
+    press("Enter");
+    expect(problem(1, 1)).toBe("Puan: 0 ile 100 arası");
+    const line = document.querySelector(".hd-grid__problem");
+    expect(line?.previousElementSibling).toBe(cell(1, 1).closest("[role=row]"));
+    expect(cell(1, 1).closest("[role=row]")?.contains(line)).toBe(false);
+    expect(screen.getAllByRole("row")).toHaveLength(rows);
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 5]);
+    // The page's shortcut leaves it as ready.
+    field.setSelectionRange(5, 5);
+    press("Enter", { ctrlKey: true });
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 5]);
+  });
+
+  test("should put the next key after the first one, over a cell refused before too", () => {
+    renderSheet();
+    leaveRefused();
+    fireEvent.click(cell(0, 2));
+    focusCell(1, 1);
+    press("2");
+    const field = editor() as HTMLInputElement;
+    expect(field.value).toBe("2");
+    expect(field.selectionStart).toBe(field.selectionEnd);
+  });
+
   test("should count a pasted text it refused, and not what the program refused", async () => {
     renderSheet({ reject: new Error("Kaydedilemedi") });
     focusCell(0, 1);
@@ -1025,7 +1064,7 @@ describe("EditableGrid with a cell it could not read", () => {
       clipboardData: { getData: () => "750\n60" },
     });
     await settle();
-    expect(cell(1, 1).textContent).toContain("Kaydedilemedi");
+    expect(problem(1, 1)).toContain("Kaydedilemedi");
     expect(document.querySelectorAll("[data-ui-unreadable]")).toHaveLength(1);
     expect(unread()).toBe(cell(0, 1));
   });

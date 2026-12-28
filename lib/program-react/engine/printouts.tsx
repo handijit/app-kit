@@ -153,7 +153,7 @@ const PrintoutProvider = ({
               ? {}
               : { heightMm: preview.heightMm }),
           }}
-          fileName={preview.title}
+          fileName={preview.fileName ?? preview.title}
           onPrint={async (document) => {
             const answer = await onPrint(document);
             if (answer.printed) await keep("print");

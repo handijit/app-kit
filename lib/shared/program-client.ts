@@ -101,6 +101,8 @@ type ProgramOutputItem = {
 type ProgramPrintable = {
   readonly html: string;
   readonly title: string;
+  /** What its PDF is called; default the title. */
+  readonly fileName?: string;
   readonly widthMm: number;
   readonly heightMm?: number;
 };

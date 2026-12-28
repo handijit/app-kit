@@ -340,7 +340,9 @@ const RecordScreenContent = ({
       .then((restored) => {
         toast.success(
           rows.length === 1
-            ? texts.remove.restored(titleOf(definition, rows[0] as RecordRow))
+            ? texts.remove.restored(
+                titleOf(definition, rows[0] as RecordRow, refDisplay)
+              )
             : texts.remove.restoredMany(count(restored))
         );
         list.reload();
@@ -398,7 +400,7 @@ const RecordScreenContent = ({
           gone.length === 1
             ? texts.remove.done(
                 terms.one,
-                titleOf(definition, gone[0] as RecordRow)
+                titleOf(definition, gone[0] as RecordRow, refDisplay)
               )
             : texts.remove.doneMany(count(gone.length)),
           {
@@ -889,13 +891,13 @@ const RecordScreenContent = ({
               }
             : null
         }
-        detailTitle={(row) => titleOf(definition, row) || terms.one}
+        detailTitle={(row) => titleOf(definition, row, refDisplay) || terms.one}
         renderDetail={(row) =>
           detailTabs.length === 0 && childTabs.length === 0 ? (
             form(row)
           ) : (
             <Tabs
-              ariaLabel={titleOf(definition, row) || terms.one}
+              ariaLabel={titleOf(definition, row, refDisplay) || terms.one}
               activeId={tab}
               onChange={setTab}
               items={[
