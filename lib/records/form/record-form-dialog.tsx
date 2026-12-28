@@ -210,7 +210,7 @@ const RecordFormDialog = ({
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [formProblem, setFormProblem] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
-  const { write, question } = useAcceptQuestion();
+  const write = useAcceptQuestion();
   const [isMoreOpen, setMoreOpen] = useState(false);
 
   const fieldOf = (key: string, on: FormValues = values): FieldDef =>
@@ -379,7 +379,6 @@ const RecordFormDialog = ({
           )}
         </FormGrid>
       </WriteFormDialog>
-      {question}
     </>
   );
 };

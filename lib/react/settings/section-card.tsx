@@ -5,7 +5,7 @@ import {
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { useUnreadableCheck } from "../fields/use-unreadable-check";
@@ -15,6 +15,8 @@ import { useAppKit } from "../provider/app-kit-provider";
 import { useReadOnly } from "../read-only/read-only-provider";
 import { WriteButton } from "../read-only/write-button";
 import { useFooterClearance } from "../shell/footer-clearance";
+import { saveAll } from "../unsaved-work/unsaved-work";
+import type { SaveWork } from "../unsaved-work/unsaved-work";
 import { SectionToolsContext } from "../templates/panel-lists";
 import { SettingsSectionContext } from "../templates/settings-section-context";
 
@@ -36,7 +38,39 @@ type SectionCardContent = {
   isWrite?: boolean;
 };
 
+/** The cards' saves by their ids, for the page's one question (`useSectionSaves`). */
+type SectionSaves = Map<string, SaveWork>;
+
+/** How long a card's save may take to be drawn as saved, and how often that is looked at (ms). */
+const DRAWN_MS = 200;
+const LOOK_MS = 20;
+
+/**
+ * The page's side of its cards' saves: `saves` for each `SectionCard`, and `save` for the page's
+ * `LeaveQuestion`: every changed card one after another, stopping at the first that is refused.
+ * Without `save` a changed card has none, or the program is read-only.
+ */
+const useSectionSaves = (
+  sections: readonly (SectionCardContent & { readonly id: string })[]
+): { saves: SectionSaves; save: SaveWork | undefined } => {
+  const isReadOnly = useReadOnly() !== null;
+  const [saves] = useState<SectionSaves>(() => new Map());
+  const changed = sections.filter(({ isDirty }) => isDirty === true);
+  const canSave = changed.every(
+    ({ onSave, isWrite = true }) =>
+      onSave !== undefined && !(isReadOnly && isWrite)
+  );
+  return {
+    saves,
+    save: canSave
+      ? () => saveAll(changed.map(({ id }) => saves.get(id) as SaveWork))
+      : undefined,
+  };
+};
+
 type SectionCardProps = SectionCardContent & {
+  /** Where the card leaves its save for the page's question. */
+  saves: SectionSaves;
   /** The section's id: a wizard drawn in it warns with it. */
   id: string;
   /** The card's heading. */
@@ -51,6 +85,7 @@ type SectionCardProps = SectionCardContent & {
 const SectionCard = ({
   id,
   label,
+  saves,
   cardId,
   nothingToSave,
   description,
@@ -71,6 +106,27 @@ const SectionCard = ({
     if (unreadable === null) await onSave?.();
     else toast.error(unreadable);
   };
+  const dirty = useRef(isDirty);
+  useLayoutEffect(() => {
+    dirty.current = isDirty;
+  }, [isDirty]);
+  useEffect(() => {
+    saves.set(id, async () => {
+      await save();
+      // A section says no more than that it is over: saved, it is drawn unchanged.
+      for (
+        let waited = 0;
+        dirty.current && waited < DRAWN_MS;
+        waited += LOOK_MS
+      )
+        await new Promise((done) => setTimeout(done, LOOK_MS));
+      if (dirty.current) focusFirstInvalid(cardRef.current);
+      return !dirty.current;
+    });
+    return () => {
+      saves.delete(id);
+    };
+  });
   return (
     <section
       ref={cardRef}
@@ -132,4 +188,4 @@ const SectionCard = ({
 };
 
 export type { SectionCardContent, SectionCardProps };
-export { SectionCard };
+export { SectionCard, useSectionSaves };

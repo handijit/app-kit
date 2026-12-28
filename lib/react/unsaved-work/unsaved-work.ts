@@ -1,4 +1,7 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { messageOf } from "@handijitcom/app-kit";
+import { toast } from "@handijitcom/ui";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 /**
  * Whether any screen holds changes not saved yet (every leave guard reports here), and the one
@@ -6,30 +9,70 @@ import { useEffect, useSyncExternalStore } from "react";
  * signing out, another user signing in at a lock, closing the window. A move between screens
  * is asked by the screen's own leave guard.
  */
-let dirtyScreens = 0;
+const works = new Set<{ readonly save: SaveWork | null }>();
+
+/**
+ * A screen's own save, as its "Kaydet" does it: true once everything is written; false when the
+ * screen kept it, having said why and taken the focus to the field.
+ */
+type SaveWork = () => boolean | Promise<boolean>;
 
 /** Whether a screen on view holds unsaved changes. */
-const hasUnsavedWork = (): boolean => dirtyScreens > 0;
+const hasUnsavedWork = (): boolean => works.size > 0;
+
+/** Whether everything unsaved can be saved from the question: every screen gave its save. */
+const canSaveUnsavedWork = (): boolean =>
+  works.size > 0 && [...works].every(({ save }) => save !== null);
+
+/** Saves one after another; false at the first one kept. A save that throws is said in a notice. */
+const saveAll = async (
+  saves: readonly (SaveWork | null)[]
+): Promise<boolean> => {
+  try {
+    for (const save of saves) if ((await save?.()) !== true) return false;
+    return true;
+  } catch (cause) {
+    toast.error(messageOf(cause));
+    return false;
+  }
+};
+
+/** Saves everything unsaved on view by the screens' own saves. */
+const saveUnsavedWork = (): Promise<boolean> =>
+  saveAll([...works].map(({ save }) => save));
 
 /**
  * Counts a screen's unsaved changes while `isDirty` (`useLeaveGuard` calls it). Alone it asks only at
  * the window's close: the menu and Back drop the changes. A screen that is typed into draws
- * `LeaveQuestion` instead, which counts them too.
+ * `LeaveQuestion` instead, which counts them too. With `save` the question offers "Kaydet ve çık".
  */
-const useUnsavedWork = (isDirty: boolean): void => {
+const useUnsavedWork = (isDirty: boolean, save?: SaveWork): void => {
+  const latest = useRef(save);
+  useEffect(() => {
+    latest.current = save;
+  });
+  const canSave = save !== undefined;
   useEffect(() => {
     if (!isDirty) return undefined;
-    dirtyScreens += 1;
+    const work = {
+      save: canSave ? () => (latest.current as SaveWork)() : null,
+    };
+    works.add(work);
     emit();
     return () => {
-      dirtyScreens -= 1;
+      works.delete(work);
       emit();
     };
-  }, [isDirty]);
+  }, [isDirty, canSave]);
 };
 
 /** The question on screen: what each answer does. */
-type LossQuestion = { proceed: () => void; stay: () => void };
+type LossQuestion = {
+  proceed: () => void;
+  stay: () => void;
+  /** Everything was saved: nothing is lost, so nothing was agreed to. */
+  saved: () => void;
+};
 
 let question: LossQuestion | null = null;
 /** The user already agreed to drop the work (a change of user): the sign-in does not ask again. */
@@ -64,6 +107,7 @@ const askBeforeLosingWork = (
       action();
     },
     stay,
+    saved: action,
   };
   emit();
 };
@@ -71,6 +115,10 @@ const askBeforeLosingWork = (
 /** `hasUnsavedWork` as a component follows it. */
 const useHasUnsavedWork = (): boolean =>
   useSyncExternalStore(subscribe, hasUnsavedWork);
+
+/** `canSaveUnsavedWork` as a component follows it. */
+const useCanSaveUnsavedWork = (): boolean =>
+  useSyncExternalStore(subscribe, canSaveUnsavedWork);
 
 /** The question on screen, if any. */
 const useLossQuestion = (): LossQuestion | null =>
@@ -83,6 +131,17 @@ const answerLossQuestion = (proceed: boolean): void => {
   emit();
   if (asked === null) return;
   if (proceed) asked.proceed();
+  else asked.stay();
+};
+
+/** The answer "Kaydet ve çık": goes on once everything is saved; else the user stays with it. */
+const saveAtLossQuestion = async (): Promise<void> => {
+  const asked = question;
+  question = null;
+  // Closed first: the field a refused save goes to takes the focus.
+  flushSync(emit);
+  if (asked === null) return;
+  if (await saveUnsavedWork()) asked.saved();
   else asked.stay();
 };
 
@@ -119,13 +178,17 @@ const signInKeepingWork = <R extends { ok: boolean }>(
   });
 };
 
-export type { LossQuestion };
+export type { LossQuestion, SaveWork };
 export {
   answerLossQuestion,
   askBeforeLosingWork,
   hasUnsavedWork,
   resetLossAcceptance,
+  saveAll,
+  saveAtLossQuestion,
+  saveUnsavedWork,
   signInKeepingWork,
+  useCanSaveUnsavedWork,
   useHasUnsavedWork,
   useLossQuestion,
   useUnsavedWork,

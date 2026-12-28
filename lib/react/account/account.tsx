@@ -30,6 +30,7 @@ import { WriteButton } from "../read-only/write-button";
 import { WriteFormDialog } from "../read-only/write-form-dialog";
 import { PatternState } from "../patterns/pattern-state";
 import { Choice } from "../fields/choice";
+import { isBeingCorrected } from "../accept/use-accept-question";
 import { useAppKit } from "../provider/app-kit-provider";
 import { useWorking } from "../working/use-working";
 import { methodsOf } from "./payment-methods";
@@ -456,7 +457,8 @@ const CollectDialog = <Method extends string = PaymentMethod>({
         ...(isToBank && bank !== null ? { bank } : {}),
       });
     } catch (error) {
-      setProblem(failureText(words.collectFailed, error));
+      if (!isBeingCorrected(error))
+        setProblem(failureText(words.collectFailed, error));
     } finally {
       setSaving(false);
     }

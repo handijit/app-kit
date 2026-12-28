@@ -8,6 +8,8 @@ import {
 } from "react";
 import type { RefCallback } from "react";
 
+import { keepAboveFooter } from "./footer-room";
+
 type RegisterFooter = (element: HTMLElement) => () => void;
 
 const FooterClearanceContext = createContext<RegisterFooter | null>(null);
@@ -100,15 +102,24 @@ const useFooterRegistry = (): {
 
 /**
  * A `ref` for a screen's action bar: inside `AppShell` the notices stand above it while it is
- * drawn (`Page`'s `footer` and `DocumentEditor`'s actions use it). Outside a shell it does nothing.
+ * drawn (`Page`'s `footer` and `DocumentEditor`'s actions use it). In a shell or not, a bar that
+ * sticks to the foot never covers the field that is scrolled to.
  */
 const useFooterClearance = <
   T extends HTMLElement = HTMLElement,
 >(): RefCallback<T> => {
   const register = useContext(FooterClearanceContext);
   return useCallback(
-    (element: T | null) =>
-      element === null || register === null ? undefined : register(element),
+    (element: T | null) => {
+      // An answer is given back, so React ends with it and never calls again with null.
+      const bar = element as T;
+      const unregister = register?.(bar);
+      const release = keepAboveFooter(bar);
+      return () => {
+        unregister?.();
+        release();
+      };
+    },
     [register]
   );
 };

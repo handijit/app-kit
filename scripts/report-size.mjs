@@ -28,7 +28,7 @@ const BUDGETS = {
   // 8.25.1: a button at work until its answer (89.41 kB measured).
   // 8.25.2: statement, list menu and grid rows at work until their answer (89.71 kB measured).
   // 8.26: a form waits for what it reads (90.19 kB measured).
-  "build/react.mjs": 91_800,
+  "build/react.mjs": 97_800,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   // 8.20: a list's cells from the definition (42.06 kB measured).

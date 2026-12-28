@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import { SectionCard } from "../settings/section-card";
+import { SectionCard, useSectionSaves } from "../settings/section-card";
 import type { SectionCardContent } from "../settings/section-card";
 import { LeaveQuestion } from "../unsaved-work/leave-question";
 
@@ -28,20 +28,25 @@ const RulesPanel = ({
   sections,
   nothingToSave,
   testId,
-}: RulesPanelProps): ReactElement => (
-  <div className="hd-rules" data-testid={testId}>
-    {sections.map((section) => (
-      <SectionCard
-        key={section.id}
-        {...section}
-        nothingToSave={nothingToSave}
+}: RulesPanelProps): ReactElement => {
+  const { saves, save } = useSectionSaves(sections);
+  return (
+    <div className="hd-rules" data-testid={testId}>
+      {sections.map((section) => (
+        <SectionCard
+          key={section.id}
+          {...section}
+          saves={saves}
+          nothingToSave={nothingToSave}
+        />
+      ))}
+      <LeaveQuestion
+        isDirty={sections.some((section) => section.isDirty === true)}
+        save={save}
       />
-    ))}
-    <LeaveQuestion
-      isDirty={sections.some((section) => section.isDirty === true)}
-    />
-  </div>
-);
+    </div>
+  );
+};
 
 export type { RulesPanelProps, RulesPanelSection };
 export { RulesPanel };

@@ -1,9 +1,18 @@
 import { formatShortcut } from "@handijitcom/app-kit";
 import type { KeyBinding } from "@handijitcom/app-kit";
-import { Alert, Badge, Button, UISize, UIVariant } from "@handijitcom/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  toast,
+  UISize,
+  UIVariant,
+} from "@handijitcom/ui";
 import type { BadgeTone } from "@handijitcom/ui";
+import { useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import { useUnreadableCheck } from "../../fields/use-unreadable-check";
 import { currentPlatform, useShortcuts } from "../../keymap/use-shortcuts";
 import { useAppKit } from "../../provider/app-kit-provider";
 import { useReadOnly } from "../../read-only/read-only-provider";
@@ -168,7 +177,14 @@ const DocumentEditor = <Line,>({
   const addButton =
     onAddLine !== undefined && !isLocked && addForm === undefined;
   const { isWorking, start } = useWorking();
-  const act = ({ id, run }: DocumentAction): void => void start(id, run);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const unreadableIn = useUnreadableCheck();
+  const act = ({ id, run, isWrite = true }: DocumentAction): void => {
+    // A line's cell that could not be read holds its old value: the document is not written yet.
+    const unreadable = isWrite ? unreadableIn(rootRef.current) : null;
+    if (unreadable === null) void start(id, run);
+    else toast.error(unreadable);
+  };
   const onKeyDown = useShortcuts(
     actions
       .filter((action) => action.shortcut !== undefined)
@@ -182,7 +198,12 @@ const DocumentEditor = <Line,>({
   );
   return (
     <PatternState isLoading={isLoading} error={error} onRetry={onRetry}>
-      <div className="hd-document" data-testid={testId} onKeyDown={onKeyDown}>
+      <div
+        ref={rootRef}
+        className="hd-document"
+        data-testid={testId}
+        onKeyDown={onKeyDown}
+      >
         <header className="hd-document__header">
           <h2 className="hd-document__title">{title}</h2>
           {status !== undefined && (

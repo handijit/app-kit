@@ -138,7 +138,7 @@ const RecordForm = ({
   const [conflict, setConflict] = useState<RecordRow | null>(null);
   const rootRef = useRef<HTMLFormElement>(null);
   const unreadableIn = useUnreadableCheck();
-  const { write, question } = useAcceptQuestion();
+  const write = useAcceptQuestion();
   const isDirty = !locked && !sameValues(values, base.values);
 
   // A newer version of the same record (saved here or elsewhere) replaces an untouched form.
@@ -152,7 +152,6 @@ const RecordForm = ({
     setValues(opened);
   }
 
-  useUnsavedWork(isDirty);
   const draft = useDraft<FormValues>({
     key: locked ? null : `${definition.id}:${row?.id ?? "new"}`,
     value: values,
@@ -224,12 +223,12 @@ const RecordForm = ({
     andNew: boolean,
     version = base.version,
     saving = values
-  ): void => {
-    if (locked || isSaving) return;
+  ): Promise<boolean> => {
+    if (locked || isSaving) return Promise.resolve(false);
     const unreadable = unreadableIn(rootRef.current);
     if (unreadable !== null) {
       setFormProblem(unreadable);
-      return;
+      return Promise.resolve(false);
     }
     const found = check(saving);
     if (Object.keys(found.fields).length > 0 || found.form.length > 0) {
@@ -240,13 +239,13 @@ const RecordForm = ({
           : words.invalid(Object.keys(found.fields).length)
       );
       focusFirstProblem();
-      return;
+      return Promise.resolve(false);
     }
     setSaving(true);
     setProblems({});
     setFormProblem(null);
     const isNew = row === null;
-    write((yes) =>
+    return write((yes) =>
       client
         .save({
           ...valuesToSave(definition, saving),
@@ -256,7 +255,7 @@ const RecordForm = ({
         .then(rowOf)
     )
       .then((saved) => {
-        if (saved === null) return;
+        if (saved === null) return false;
         draft.clear();
         const title = titleOf(definition, saved);
         // Drawn before the notice: whoever goes on as soon as it shows is not asked about saved work.
@@ -271,6 +270,7 @@ const RecordForm = ({
         });
         toast.success(isNew ? words.created(title) : words.saved(title));
         onSaved({ row: saved, isNew, andNew });
+        return true;
       })
       .catch((cause: unknown) => {
         if (!isNew && isRefusal(cause, "VERSION_CONFLICT")) {
@@ -279,6 +279,7 @@ const RecordForm = ({
             .then(rowOf)
             .then((theirs) => {
               setConflict(theirs);
+              return false;
             });
         }
         const fields: Problems = {};
@@ -289,15 +290,18 @@ const RecordForm = ({
         setProblems(fields);
         setFormProblem(failureText(words.saveFailed, cause));
         if (Object.keys(fields).length > 0) focusFirstProblem();
-        return undefined;
+        return false;
       })
       .catch((cause: unknown) => {
         setFormProblem(failureText(words.saveFailed, cause));
+        return false;
       })
       .finally(() => {
         setSaving(false);
       });
   };
+
+  useUnsavedWork(isDirty, () => save(false));
 
   const restore = (deleted: RecordRow): Promise<void> =>
     client
@@ -313,9 +317,9 @@ const RecordForm = ({
 
   // ⌘⇧S first: a shortcut of a letter matches with Shift held too.
   const onKeyDown = useShortcuts([
-    { shortcut: "Mod+Shift+S", run: () => save(true), isEnabled: !locked },
-    { shortcut: "Mod+S", run: () => save(false), isEnabled: !locked },
-    { shortcut: "Mod+Enter", run: () => save(false), isEnabled: !locked },
+    { shortcut: "Mod+Shift+S", run: () => void save(true), isEnabled: !locked },
+    { shortcut: "Mod+S", run: () => void save(false), isEnabled: !locked },
+    { shortcut: "Mod+Enter", run: () => void save(false), isEnabled: !locked },
   ]);
 
   if (conflict !== null && row !== null) {
@@ -374,7 +378,7 @@ const RecordForm = ({
               values: valuesOf(definition, theirs),
             });
             setValues(merged);
-            save(false, theirs.version, merged);
+            void save(false, theirs.version, merged);
           }}
         />
         <div className="hd-record-form__footer">
@@ -411,7 +415,7 @@ const RecordForm = ({
         onKeyDown={onKeyDown}
         onSubmit={(event) => {
           event.preventDefault();
-          save(false);
+          void save(false);
         }}
       >
         {isFinalDocument && <Alert tone="info">{words.finalNotice}</Alert>}
@@ -516,7 +520,7 @@ const RecordForm = ({
               variant={UIVariant.SECONDARY}
               size={UISize.SMALL}
               disabled={isSaving}
-              onClick={() => save(true)}
+              onClick={() => void save(true)}
             >
               {words.saveAndNew}
             </WriteButton>
@@ -531,7 +535,6 @@ const RecordForm = ({
           </div>
         )}
       </form>
-      {question}
     </>
   );
 };

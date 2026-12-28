@@ -1,18 +1,27 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { useState } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import {
   AppKitProvider,
+  askBeforeLosingWork,
+  CollectDialog,
+  isBeingCorrected,
   NewRecordPage,
+  UnsavedWorkGuard,
   useAcceptQuestion,
 } from "../../lib/react";
 import { RecordForm, RecordFormDialog, recordTerms } from "../../lib/records";
 import type { RecordFormDialogProps } from "../../lib/records";
 import { violationsInBothThemes } from "../support/dom";
 import { product, PRODUCT, term } from "./support/products";
-import { Ui } from "./support/ui";
 
 /* 8.31: main's question about a save (`details.accept`) is asked, not shown as a dead end. */
 
@@ -24,7 +33,7 @@ const asking = (word: string, message = SENTENCE) => ({
   code: "INSUFFICIENT_BALANCE",
   message,
   fields: [],
-  details: { accept: word },
+  details: { accept: word, field: "name" },
 });
 
 /** Main: asks each word it was not given, then writes. */
@@ -78,9 +87,9 @@ describe("a record's dialog", () => {
     render(dialog(save, onSaved));
     type("Çay");
     press("Ekle");
-    await answer("Evet, kaydet");
+    await answer("Evet, yine de");
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
-    await answer("Evet, kaydet");
+    await answer("Evet, yine de");
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
     const [first, second, third] = save.mock.calls.map(([input]) => input);
     expect(first).not.toHaveProperty("accept");
@@ -100,11 +109,12 @@ describe("a record's dialog", () => {
     render(dialog(save, onSaved));
     type("Çay");
     press("Ekle");
-    await answer("Hayır, düzelt");
+    await answer("Düzelt");
     await waitFor(() => expect(screen.queryByText(SENTENCE)).toBeNull());
-    expect(screen.getByTestId<HTMLInputElement>("field-name").value).toBe(
-      "Çay"
-    );
+    const name = screen.getByTestId<HTMLInputElement>("field-name");
+    expect(name.value).toBe("Çay");
+    expect(document.activeElement).toBe(name);
+    expect(name.selectionEnd).toBe(3);
     expect(save).toHaveBeenCalledTimes(1);
     expect(onSaved).not.toHaveBeenCalled();
     await waitFor(() =>
@@ -113,7 +123,7 @@ describe("a record's dialog", () => {
       ).toBe(false)
     );
     press("Ekle");
-    await answer("Evet, kaydet");
+    await answer("Evet, yine de");
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
   });
 
@@ -122,10 +132,97 @@ describe("a record's dialog", () => {
     render(dialog(save));
     type("Çay");
     press("Ekle");
-    await answer("Evet, kaydet");
+    await answer("Evet, yine de");
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(await screen.findByText(SENTENCE, { exact: false })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Evet, kaydet" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Evet, yine de" })).toBeNull();
+  });
+});
+
+describe("the way back to what may be a slip", () => {
+  const Form = ({ field }: { field?: string }): ReactElement => {
+    const write = useAcceptQuestion();
+    return (
+      <>
+        <input name="amount" aria-label="Tutar" defaultValue="40000" />
+        <textarea aria-label="Not" defaultValue="Peşin" />
+        <input type="checkbox" aria-label="Fiş" />
+        <button
+          type="button"
+          onClick={() => {
+            void write(async () => {
+              await Promise.resolve();
+              throw Object.assign(new Error(SENTENCE), {
+                details: { accept: "over_debt", field },
+              });
+            });
+          }}
+        >
+          Tahsil et
+        </button>
+      </>
+    );
+  };
+  const show = (field?: string) =>
+    render(
+      <AppKitProvider>
+        <Form field={field} />
+      </AppKitProvider>
+    );
+  const box = (name: string) =>
+    screen.getByLabelText<HTMLInputElement | HTMLTextAreaElement>(name);
+  const isSelectedWhole = (name: string): void => {
+    const { value, selectionStart, selectionEnd } = box(name);
+    expect(document.activeElement).toBe(box(name));
+    expect([selectionStart, selectionEnd]).toEqual([0, value.length]);
+  };
+
+  test("'Düzelt' is the main button with the focus, and goes to the box the question names", async () => {
+    show("amount");
+    act(() => box("Not").focus());
+    press("Tahsil et");
+    await screen.findByText(SENTENCE);
+    const main = screen.getByRole("button", { name: "Düzelt" });
+    expect(document.activeElement).toBe(main);
+    expect(main.className).toMatch(/primary/);
+    expect(
+      screen.getByRole("button", { name: "Evet, yine de" }).className
+    ).toMatch(/secondary/);
+    press("Düzelt");
+    await waitFor(() => isSelectedWhole("Tutar"));
+  });
+
+  test("Escape is 'Düzelt' too", async () => {
+    show("amount");
+    press("Tahsil et");
+    await screen.findByText(SENTENCE);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    fireEvent(
+      screen.getByRole("dialog"),
+      new Event("cancel", { cancelable: true })
+    );
+    await waitFor(() => isSelectedWhole("Tutar"));
+  });
+
+  test("a question that names none goes to the last box typed in, not to a tick", async () => {
+    show();
+    act(() => box("Not").focus());
+    act(() => box("Fiş").focus());
+    press("Tahsil et");
+    await answer("Düzelt");
+    await waitFor(() => isSelectedWhole("Not"));
+  });
+
+  test("a box that is gone, or a named one that takes no text, breaks nothing", async () => {
+    show("gone");
+    press("Tahsil et");
+    await answer("Düzelt");
+    await waitFor(() => expect(screen.queryByText(SENTENCE)).toBeNull());
+    const tick = box("Fiş");
+    tick.name = "gone";
+    press("Tahsil et");
+    await answer("Düzelt");
+    await waitFor(() => expect(document.activeElement).toBe(tick));
   });
 });
 
@@ -134,7 +231,7 @@ describe("a record's page form", () => {
     const save = main("insufficient_balance");
     const onSaved = vi.fn();
     render(
-      <Ui>
+      <AppKitProvider>
         <main>
           <RecordForm
             definition={PRODUCT}
@@ -144,26 +241,26 @@ describe("a record's page form", () => {
             onSaved={onSaved}
           />
         </main>
-      </Ui>
+      </AppKitProvider>
     );
     type("Çay");
     press("Kaydet");
     await screen.findByText(SENTENCE);
     expect(await violationsInBothThemes()).toEqual([]);
-    press("Hayır, düzelt");
+    press("Düzelt");
     await waitFor(() => expect(screen.queryByText(SENTENCE)).toBeNull());
     expect(screen.getByTestId<HTMLInputElement>("field-name").value).toBe(
       "Çay"
     );
     press("Kaydet");
-    await answer("Evet, kaydet");
+    await answer("Evet, yine de");
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
   });
 });
 
 describe("a new record page", () => {
   const page = (save: Save, hasQuestions?: boolean): ReactElement => (
-    <Ui>
+    <AppKitProvider>
       <main>
         <NewRecordPage
           title="Yeni gider"
@@ -180,14 +277,14 @@ describe("a new record page", () => {
           <input aria-label="Tutar" />
         </NewRecordPage>
       </main>
-    </Ui>
+    </AppKitProvider>
   );
 
   test("asks where its save sends the yes on", async () => {
     const save = main("insufficient_balance");
     render(page(save, true));
     press("Gideri yaz");
-    await answer("Evet, kaydet");
+    await answer("Evet, yine de");
     await waitFor(() =>
       expect(save).toHaveBeenLastCalledWith({
         amount: 80_000,
@@ -200,7 +297,74 @@ describe("a new record page", () => {
     render(page(main("insufficient_balance")));
     press("Gideri yaz");
     await screen.findByText(SENTENCE, { exact: false });
-    expect(screen.queryByRole("button", { name: "Evet, kaydet" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Evet, yine de" })).toBeNull();
+  });
+});
+
+describe("a question whose form is gone, and one without a provider", () => {
+  const Asker = ({ said }: { said: (result: unknown) => void }) => {
+    const write = useAcceptQuestion();
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          write(() => Promise.reject(refusal)).then(said, said);
+        }}
+      >
+        Sor
+      </button>
+    );
+  };
+  const refusal = Object.assign(new Error(SENTENCE), {
+    details: { accept: "over_debt" },
+  });
+
+  test("goes with the form that asked, and nothing was said to be corrected", async () => {
+    const said = vi.fn();
+    const view = (isOpen: boolean) => (
+      <AppKitProvider>{isOpen && <Asker said={said} />}</AppKitProvider>
+    );
+    const { rerender } = render(view(true));
+    press("Sor");
+    await screen.findByText(SENTENCE);
+    rerender(view(false));
+    await waitFor(() => expect(said).toHaveBeenCalledWith(null));
+    expect(screen.queryByText(SENTENCE)).toBeNull();
+  });
+
+  test("without a provider the refusal stands", async () => {
+    const said = vi.fn();
+    render(<Asker said={said} />);
+    press("Sor");
+    await waitFor(() => expect(said).toHaveBeenCalledWith(refusal));
+  });
+
+  test("'Tahsil et' says nothing more about an amount being corrected", async () => {
+    const Collect = (): ReactElement => {
+      const write = useAcceptQuestion();
+      return (
+        <CollectDialog
+          isOpen
+          onClose={vi.fn()}
+          suggested={400_000}
+          onCollect={async () => {
+            const written = await write(() => Promise.reject(refusal));
+            if (written === null) throw refusal;
+          }}
+        />
+      );
+    };
+    render(
+      <AppKitProvider>
+        <Collect />
+      </AppKitProvider>
+    );
+    press("Tahsil et");
+    await answer("Düzelt");
+    await waitFor(() => expect(screen.queryByText(SENTENCE)).toBeNull());
+    expect(isBeingCorrected(refusal)).toBe(true);
+    expect(isBeingCorrected("x")).toBe(false);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
@@ -209,7 +373,7 @@ describe("useAcceptQuestion", () => {
     const seen: unknown[] = [];
     let refuse: (cause: unknown) => void = () => undefined;
     const Form = (): ReactElement => {
-      const { write, question } = useAcceptQuestion();
+      const write = useAcceptQuestion();
       return (
         <>
           <button
@@ -225,7 +389,6 @@ describe("useAcceptQuestion", () => {
           >
             Yaz
           </button>
-          {question}
         </>
       );
     };
@@ -252,5 +415,39 @@ describe("useAcceptQuestion", () => {
     press("Git");
     refuse(asking("late"));
     await waitFor(() => expect(seen).toEqual([null, asking("late")]));
+  });
+});
+
+describe("the way out of a record's form", () => {
+  test("'Kaydet ve çık' saves the form and goes on; a missing name keeps the form, on the field", async () => {
+    const save = main();
+    const leave = vi.fn();
+    render(
+      <AppKitProvider>
+        <RecordForm
+          definition={PRODUCT}
+          terms={TERMS}
+          client={clientOf(save) as never}
+          row={null}
+          onSaved={vi.fn()}
+        />
+        <UnsavedWorkGuard />
+      </AppKitProvider>
+    );
+    fireEvent.change(screen.getByTestId("field-code"), {
+      target: { value: "C-1" },
+    });
+    act(() => askBeforeLosingWork(leave));
+    press("Kaydet ve çık");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId("field-name"))
+    );
+    expect(save).not.toHaveBeenCalled();
+    expect(leave).not.toHaveBeenCalled();
+    type("Çay");
+    act(() => askBeforeLosingWork(leave));
+    press("Kaydet ve çık");
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
+    expect(save).toHaveBeenCalledTimes(1);
   });
 });

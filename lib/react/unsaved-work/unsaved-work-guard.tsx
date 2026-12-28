@@ -1,11 +1,12 @@
-import { ConfirmDialog } from "@handijitcom/ui";
 import { useEffect } from "react";
 import type { ReactElement } from "react";
 
-import { useAppKit } from "../provider/app-kit-provider";
+import { UnsavedQuestion } from "./unsaved-question";
 import {
   answerLossQuestion,
   hasUnsavedWork,
+  saveAtLossQuestion,
+  useCanSaveUnsavedWork,
   useLossQuestion,
 } from "./unsaved-work";
 
@@ -18,8 +19,7 @@ import {
  */
 const UnsavedWorkGuard = (): ReactElement => {
   const question = useLossQuestion();
-  const { labels } = useAppKit();
-  const words = labels.unsavedWork;
+  const canSave = useCanSaveUnsavedWork();
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent): void => {
@@ -35,19 +35,15 @@ const UnsavedWorkGuard = (): ReactElement => {
   }, []);
 
   return (
-    <ConfirmDialog
+    <UnsavedQuestion
       isOpen={question !== null}
-      onClose={() => {
+      onStay={() => {
         answerLossQuestion(false);
       }}
-      onConfirm={() => {
+      onLeave={() => {
         answerLossQuestion(true);
       }}
-      title={words.title}
-      description={words.description}
-      confirmLabel={words.confirm}
-      cancelLabel={words.cancel}
-      variant="warning"
+      onSave={canSave ? () => void saveAtLossQuestion() : undefined}
     />
   );
 };

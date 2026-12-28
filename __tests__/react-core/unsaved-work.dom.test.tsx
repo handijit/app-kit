@@ -5,6 +5,7 @@ import {
   renderHook,
   screen,
 } from "@testing-library/react";
+import { toast } from "@handijitcom/ui";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
@@ -18,17 +19,20 @@ import {
   resetLossAcceptance,
   signInKeepingWork,
   UnsavedWorkGuard,
+  useLeaveGuard,
   useLossQuestion,
   useNavigation,
   useUnsavedWork,
   WriteFormDialog,
 } from "../../lib/react";
+import type { SaveWork } from "../../lib/react";
+import { saveAtLossQuestion } from "../../lib/react/unsaved-work/unsaved-work";
 import { violationsInBothThemes } from "../support/dom";
 import { Main } from "./support";
 
 /** A screen holding unsaved changes while `isDirty`. */
-const Work = ({ isDirty }: { isDirty: boolean }) => {
-  useUnsavedWork(isDirty);
+const Work = ({ isDirty, save }: { isDirty: boolean; save?: SaveWork }) => {
+  useUnsavedWork(isDirty, save);
   return null;
 };
 
@@ -88,6 +92,204 @@ describe("LeaveQuestion", () => {
     open(false);
     fireEvent.click(screen.getByText("Menü"));
     screen.getByText("menu");
+  });
+});
+
+/** Lets a save and what follows it finish. */
+const settle = () =>
+  act(async () => {
+    await new Promise((done) => setTimeout(done, 0));
+  });
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+/** The question's buttons without its ✕, and the one that is the main button. */
+const buttons = () => {
+  const all = [
+    ...(document
+      .querySelector("dialog[open] footer")
+      ?.querySelectorAll("button") ?? []),
+  ];
+  return {
+    names: all.map((button) => button.textContent),
+    main: all
+      .filter((button) => button.className.includes("primary"))
+      .map((button) => button.textContent),
+    focused: document.activeElement?.textContent,
+  };
+};
+
+describe("Kaydet ve çık", () => {
+  type Route = { view: string };
+  /** A form over a list; `after` is where its own save goes. */
+  const Form = ({
+    save,
+    after,
+  }: {
+    save?: () => boolean | Promise<boolean>;
+    after?: "back" | "navigate" | "replace";
+  }) => {
+    const nav = useNavigation<Route>();
+    return (
+      <>
+        <p>{nav.route.view}</p>
+        <button onClick={() => nav.navigate({ view: "form" })}>Yeni</button>
+        <button onClick={() => nav.navigate({ view: "menu" })}>Menü</button>
+        <button onClick={nav.back}>Geri</button>
+        {nav.route.view === "form" && (
+          <LeaveQuestion
+            isDirty
+            save={
+              save &&
+              (async () => {
+                if (!(await save())) return false;
+                if (after === "back") nav.back();
+                else if (after !== undefined) nav[after]({ view: "record" });
+                return true;
+              })
+            }
+          />
+        )}
+      </>
+    );
+  };
+  const open = (props: Parameters<typeof Form>[0]) => {
+    render(
+      <AppKitProvider>
+        <NavigationProvider<Route> initial={{ view: "list" }}>
+          <Form {...props} />
+        </NavigationProvider>
+      </AppKitProvider>
+    );
+    press("Yeni");
+  };
+  const view = () => document.querySelector("p")?.textContent;
+
+  test("should be the main button, and go where the person was going", async () => {
+    const save = vi.fn(() => true);
+    open({ save });
+    press("Menü");
+    expect(buttons()).toEqual({
+      names: ["Ekranda kal", "Sil ve çık", "Kaydet ve çık"],
+      main: ["Kaydet ve çık"],
+      focused: "Kaydet ve çık",
+    });
+    press("Kaydet ve çık");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await settle();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(view()).toBe("menu");
+  });
+
+  test("should leave 'Ekranda kal' the main button of a screen without a save", () => {
+    open({});
+    press("Menü");
+    expect(buttons()).toEqual({
+      names: ["Sil ve çık", "Ekranda kal"],
+      main: ["Ekranda kal"],
+      focused: "Ekranda kal",
+    });
+  });
+
+  test("should keep the screen when the save is refused, and ask again next time", async () => {
+    open({ save: () => false });
+    press("Menü");
+    press("Kaydet ve çık");
+    await settle();
+    expect(view()).toBe("form");
+    press("Menü");
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+  });
+
+  test("should keep the screen and say why when the save throws", async () => {
+    const said = vi.spyOn(toast, "error");
+    open({ save: () => Promise.reject(new Error("Disk dolu.")) });
+    press("Menü");
+    press("Kaydet ve çık");
+    await settle();
+    expect(view()).toBe("form");
+    expect(said).toHaveBeenCalledWith("Disk dolu.");
+  });
+
+  test.each([
+    // The saved record stands in the form's place under the screen asked for.
+    ["navigate", "Menü", "menu", "record"],
+    ["replace", "Menü", "menu", "record"],
+    ["back", "Menü", "menu", "list"],
+    ["navigate", "Geri", "list", "list"],
+    ["back", "Geri", "list", "list"],
+  ] as const)(
+    "should go on after a save that ends with %s, asked by %s",
+    async (after, way, to, before) => {
+      open({ save: () => true, after });
+      press(way);
+      press("Kaydet ve çık");
+      await settle();
+      expect(view()).toBe(to);
+      press("Geri");
+      expect(view()).toBe(before);
+    }
+  );
+
+  test("should not ask about a save's own move at a session's exit", async () => {
+    open({ save: () => true, after: "navigate" });
+    render(<UnsavedWorkGuard />, { wrapper: Main });
+    const action = vi.fn();
+    act(() => askBeforeLosingWork(action));
+    press("Kaydet ve çık");
+    await settle();
+    expect(view()).toBe("record");
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  test("should need the save of everything unsaved on view", () => {
+    render(<Work isDirty />);
+    open({ save: () => true });
+    press("Menü");
+    expect(buttons().main).toEqual(["Ekranda kal"]);
+  });
+
+  test("should do nothing when no move waits", async () => {
+    const save = vi.fn(() => true);
+    const Guarded = () => {
+      const { saveAndProceed } = useLeaveGuard(true, save);
+      return <button onClick={() => saveAndProceed?.()}>dene</button>;
+    };
+    render(
+      <NavigationProvider initial={{ view: "x" }}>
+        <Guarded />
+      </NavigationProvider>
+    );
+    press("dene");
+    await settle();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  test("should go on with a session's exit once everything is saved, or stay", async () => {
+    let isRight = false;
+    render(<Work isDirty save={() => isRight} />);
+    render(<UnsavedWorkGuard />, { wrapper: Main });
+    const action = vi.fn();
+    const stay = vi.fn();
+    act(() => askBeforeLosingWork(action, stay));
+    expect(buttons().main).toEqual(["Kaydet ve çık"]);
+    press("Kaydet ve çık");
+    await settle();
+    expect([action.mock.calls.length, stay.mock.calls.length]).toEqual([0, 1]);
+    isRight = true;
+    act(() => askBeforeLosingWork(action, stay));
+    press("Kaydet ve çık");
+    await settle();
+    expect(action).toHaveBeenCalledTimes(1);
+    // Nothing was dropped, so nothing was agreed to: the next loss is asked about.
+    askBeforeLosingWork(action);
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  test("should save nothing without a question", async () => {
+    const save = vi.fn(() => true);
+    render(<Work isDirty save={save} />);
+    await act(() => saveAtLossQuestion());
+    expect(save).not.toHaveBeenCalled();
   });
 });
 
@@ -332,9 +534,11 @@ describe("UnsavedWorkGuard", () => {
 describe("RecordPage with a draft in a tab", () => {
   const Record = ({
     isDirty,
+    save,
     onTabChange,
   }: {
     isDirty: boolean;
+    save?: SaveWork;
     onTabChange?: (id: string) => void;
   }) => (
     <AppKitProvider>
@@ -345,7 +549,7 @@ describe("RecordPage with a draft in a tab", () => {
             {
               id: "form",
               label: "Form",
-              content: <LeaveQuestion isDirty={isDirty} />,
+              content: <LeaveQuestion isDirty={isDirty} save={save} />,
             },
             { id: "past", label: "Geçmiş", content: <p>eskiler</p> },
           ]}
@@ -368,6 +572,20 @@ describe("RecordPage with a draft in a tab", () => {
     screen.getByText("eskiler");
     expect(onTabChange).toHaveBeenCalledWith("past");
     expect(hasUnsavedWork()).toBe(false);
+  });
+
+  test("should save it first and then change the tab, or stay", async () => {
+    let isRight = false;
+    render(<Record isDirty save={() => isRight} />);
+    fireEvent.click(past());
+    press("Kaydet ve çık");
+    await settle();
+    expect(screen.queryByText("eskiler")).toBeNull();
+    isRight = true;
+    fireEvent.click(past());
+    press("Kaydet ve çık");
+    await settle();
+    screen.getByText("eskiler");
   });
 
   test("should change the tab of a clean one at once", () => {

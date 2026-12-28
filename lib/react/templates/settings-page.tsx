@@ -9,7 +9,7 @@ import type { ReactElement, ReactNode } from "react";
 
 import { useAppKit } from "../provider/app-kit-provider";
 import { OwnSettingsSectionsContext } from "../settings/own-sections";
-import { SectionCard } from "../settings/section-card";
+import { SectionCard, useSectionSaves } from "../settings/section-card";
 import type { SectionCardContent } from "../settings/section-card";
 import { SettingsLayout } from "../settings/settings-layout";
 import type { SettingsSection } from "../settings/settings-layout";
@@ -139,6 +139,7 @@ const SettingsPage = ({
     ...given,
     ...own.filter(({ id }) => given.every((section) => section.id !== id)),
   ]);
+  const { saves, save } = useSectionSaves(sections);
   const isInShell = useInShell();
   // The section scrolled to, until another is chosen: the page's own, so a scroll never replaces the
   // route, asks about unsaved changes or draws the page anew.
@@ -258,6 +259,7 @@ const SettingsPage = ({
           <SectionCard
             key={section.id}
             {...section}
+            saves={saves}
             cardId={cardId(section.id)}
             nothingToSave={nothingToSave}
           />
@@ -265,6 +267,7 @@ const SettingsPage = ({
       </SettingsLayout>
       <LeaveQuestion
         isDirty={sections.some((section) => section.isDirty === true)}
+        save={save}
       />
     </section>
   );

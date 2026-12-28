@@ -402,6 +402,79 @@ describe("Wizard", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  test("should offer 'Kaydet ve çık' on the last step: its own finish, then the way asked for", async () => {
+    const finish = vi.fn<() => Promise<void>>(() => Promise.resolve());
+    let missing: string | null = "Ad yazın.";
+    const Screens = (): ReactElement => {
+      const { route, navigate } = useNavigation();
+      if (route.view !== "wizard") return <p>{route.view}</p>;
+      return (
+        <>
+          <button onClick={() => navigate({ view: "menu" })}>Menü</button>
+          <Wizard
+            title="Yeni kayıt"
+            steps={[
+              { id: "a", label: "Bir", render: () => <p>bir</p> },
+              {
+                id: "b",
+                label: "İki",
+                validate: () => missing,
+                render: () => (
+                  <>
+                    <input aria-label="Not" />
+                    <input aria-label="Ad" aria-invalid={missing !== null} />
+                  </>
+                ),
+              },
+            ]}
+            isDirty
+            onCancel={vi.fn()}
+            onFinish={async () => {
+              await finish();
+              navigate({ view: "record" });
+            }}
+          />
+        </>
+      );
+    };
+    renderPattern(
+      <NavigationProvider initial={{ view: "wizard" }}>
+        <Screens />
+      </NavigationProvider>
+    );
+    const click = (name: string): void => {
+      fireEvent.click(screen.getByRole("button", { name }));
+    };
+    const rest = async (): Promise<void> => {
+      for (let turn = 0; turn < 6; turn += 1) await settle();
+    };
+    const SAVE = "Kaydet ve çık";
+    // A step before the last has nothing to save yet.
+    click("Menü");
+    expect(screen.queryByRole("button", { name: SAVE })).toBeNull();
+    click("Ekranda kal");
+    click("İleri");
+    await rest();
+    // Refused: the page stays, on the field.
+    click("Menü");
+    click(SAVE);
+    await rest();
+    expect(finish).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByLabelText("Ad"));
+    // From Vazgeç the finish leaves by itself, as "Bitir" does.
+    click("Vazgeç");
+    click(SAVE);
+    await rest();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(finish).not.toHaveBeenCalled();
+    missing = null;
+    click("Menü");
+    click(SAVE);
+    await rest();
+    expect(finish).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("menu")).toBeTruthy();
+  });
+
   test("should ask before the menu or Back drops entered data (8.3), not at its own ends", async () => {
     const saving = vi.fn<() => Promise<void>>();
     const Screens = (): ReactElement => {

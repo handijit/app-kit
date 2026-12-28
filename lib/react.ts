@@ -117,9 +117,12 @@ export type {
 export { DuplicateNotice } from "./react/duplicates/duplicate-notice";
 export type {
   AcceptedAnswers,
-  AcceptQuestion,
+  AcceptWrite,
 } from "./react/accept/use-accept-question";
-export { useAcceptQuestion } from "./react/accept/use-accept-question";
+export {
+  isBeingCorrected,
+  useAcceptQuestion,
+} from "./react/accept/use-accept-question";
 export type { ReferenceProps } from "./react/fields/reference";
 export { Reference } from "./react/fields/reference";
 export { useUnreadableCheck } from "./react/fields/use-unreadable-check";
@@ -324,7 +327,7 @@ export type { TrashItem, TrashScreenProps } from "./react/trash/trash-screen";
 export { TrashScreen } from "./react/trash/trash-screen";
 export type { UndoButtonProps, UndoStepLike } from "./react/undo/undo-button";
 export { UndoButton } from "./react/undo/undo-button";
-export type { LossQuestion } from "./react/unsaved-work/unsaved-work";
+export type { LossQuestion, SaveWork } from "./react/unsaved-work/unsaved-work";
 export {
   answerLossQuestion,
   askBeforeLosingWork,

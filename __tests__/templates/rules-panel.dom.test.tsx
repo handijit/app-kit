@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from "vitest";
 import {
   ListPage,
   NavigationProvider,
+  ReadOnlyProvider,
   RulesPanel,
   SETTINGS_SECTION_IDS,
   SettingsPage,
@@ -169,6 +170,145 @@ describe("ListPage panel (8.0)", () => {
     );
     expect(screen.queryByText("randevular")).toBeNull();
     expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+});
+
+describe("Kaydet ve çık from the rules", () => {
+  type Saved = "done" | "refused";
+  /** Two groups of rules, each changed; `late` answers as told. */
+  const Rules = ({
+    late,
+    onSaved,
+    hasSave = true,
+  }: {
+    late: Saved;
+    onSaved: (id: string) => void;
+    hasSave?: boolean;
+  }): ReactElement => {
+    const navigation = useNavigation<Route>();
+    const [dirty, setDirty] = useState(["hours", "late"]);
+    const [tab, setTab] = useState("rules");
+    const [isWrong, setWrong] = useState(false);
+    const saved = (id: string): void => {
+      onSaved(id);
+      setDirty((all) => all.filter((each) => each !== id));
+    };
+    if (navigation.route.view !== "list") return <p>elsewhere</p>;
+    return (
+      <>
+        <button onClick={() => navigation.navigate({ view: "elsewhere" })}>
+          Menü
+        </button>
+        <ListPage
+          title="Takvim"
+          tabs={{
+            items: [
+              { id: "all", label: "Tümü" },
+              { id: "rules", label: "Kurallar" },
+            ],
+            activeId: tab,
+            onChange: setTab,
+          }}
+          panel={
+            tab === "rules" ? (
+              <RulesPanel
+                sections={[
+                  {
+                    id: "hours",
+                    label: "Çalışma saatleri",
+                    content: null,
+                    onSave: () => saved("hours"),
+                    isDirty: dirty.includes("hours"),
+                  },
+                  {
+                    id: "late",
+                    label: "Gecikme",
+                    content: <input aria-label="Gün" aria-invalid={isWrong} />,
+                    ...(hasSave
+                      ? {
+                          onSave: async () => {
+                            await Promise.resolve();
+                            if (late === "done") saved("late");
+                            else setWrong(true);
+                          },
+                        }
+                      : {}),
+                    isDirty: dirty.includes("late"),
+                  },
+                ]}
+              />
+            ) : undefined
+          }
+        >
+          <p>randevular</p>
+        </ListPage>
+      </>
+    );
+  };
+  const open = (
+    props: Omit<Parameters<typeof Rules>[0], "onSaved">,
+    readOnly: string | null = null
+  ): string[] => {
+    const all: string[] = [];
+    renderUi(
+      <ReadOnlyProvider
+        notice={
+          readOnly === null ? null : { message: readOnly, tooltip: readOnly }
+        }
+      >
+        <NavigationProvider<Route> initial={{ view: "list" }}>
+          <Rules {...props} onSaved={(id) => all.push(id)} />
+        </NavigationProvider>
+      </ReadOnlyProvider>
+    );
+    return all;
+  };
+  const SAVE = "Kaydet ve çık";
+
+  test.each([
+    ["the menu", () => press("Menü"), "elsewhere"],
+    [
+      "another tab",
+      () => fireEvent.click(screen.getByRole("tab", { name: "Tümü" })),
+      "randevular",
+    ],
+  ])(
+    "should save every changed group and go on to %s",
+    async (_, move, text) => {
+      const all = open({ late: "done" });
+      move();
+      press(SAVE);
+      // `act` would hold back what is drawn while the save waits for it; `findBy` does not.
+      expect(await screen.findByText(text, {}, { timeout: 4000 })).toBeTruthy();
+      expect(all).toEqual(["hours", "late"]);
+    }
+  );
+
+  test("should stay when a group is not saved, on its wrong field", async () => {
+    open({ late: "refused" });
+    fireEvent.click(screen.getByRole("tab", { name: "Tümü" }));
+    press(SAVE);
+    await waitFor(
+      () => expect(document.activeElement).toBe(screen.getByLabelText("Gün")),
+      { timeout: 4000 }
+    );
+    expect(screen.queryByText("randevular")).toBeNull();
+  });
+
+  test("should offer no save when a changed group has none", () => {
+    open({ late: "done", hasSave: false });
+    press("Menü");
+    expect(screen.queryByRole("button", { name: SAVE })).toBeNull();
+    press("Ekranda kal");
+    fireEvent.click(screen.getByRole("tab", { name: "Tümü" }));
+    expect(screen.getByRole("button", { name: LEAVE })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: SAVE })).toBeNull();
+  });
+
+  test("should offer no save while the program is read-only", () => {
+    open({ late: "done" }, "Lisans bitti.");
+    press("Menü");
+    expect(screen.queryByRole("button", { name: SAVE })).toBeNull();
   });
 });
 

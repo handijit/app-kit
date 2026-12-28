@@ -9,19 +9,37 @@ All notable changes to this package are documented here. The format follows
 ### Added
 
 - A record's form and its dialog (`RecordForm`, `RecordFormDialog`, `ProgramRecordDialog`) ask main's question: a save
-  refused with `details.accept` opens "Kaydetmeden önce" with the refusal's sentence. "Evet, kaydet" sends the same record
-  again with `accept: [word]` beside its fields; "Hayır, düzelt" writes nothing and keeps what was typed. The record's
+  refused with `details.accept` opens "Kaydetmeden önce" with the refusal's sentence. The main button is "Düzelt", which Enter
+  presses: nothing is written and the focus is in the box the question names (`details.field`), else the last one typed
+  in, its text selected. "Evet, yine de" sends the same record again with `accept: [word]` beside its fields. The record's
   save channel has to take `accept` (engine-kit 2.29.0); with an older one the yes is refused with a sentence.
 - `NewRecordPage` and `Wizard` `hasQuestions`: the same for their own save, `onSave(yes)` / `onFinish(yes)` spreading
   `yes` over what it sends. Off by default.
-- `useAcceptQuestion()`: the same for a program's own form: `write((yes) => call(channel, { ...input, ...yes }))`, null
-  when the answer was no, and `question` to draw.
+- `useAcceptQuestion()`: the same for a program's own form: `await write((yes) => call(channel, { ...input, ...yes }))`,
+  null when the person went back to correct it. `AppKitProvider` draws the question; a form draws nothing itself.
+  `isBeingCorrected(error)` tells a refusal that was answered with "Düzelt", about which `CollectDialog` says no more.
 - `RecordRefusal.details`.
+- "Kaydet ve çık" in "Yazdıklarınız kaydedilmedi": it saves by the screen's own way and then goes where the person was
+  going; a refused save keeps the screen, on the field. `RecordForm`, `SettingsPage`, `RulesPanel` and a `Wizard` or
+  `NewRecordPage` on its last step give their save; a program's own screen gives it with `LeaveQuestion` `save`,
+  `useLeaveGuard(isDirty, save)` or `useUnsavedWork(isDirty, save)` (`SaveWork`: true once written).
+
+### Changed
+
+- The main button of "Yazdıklarınız kaydedilmedi" is no longer "Sil ve çık": it is "Kaydet ve çık", or "Ekranda kal" when
+  the screen gives no save. Enter presses the main button.
 
 ### Fixed
 
 - `{term:lesson}` and `{lower:lesson}` inside a record's written label are said in the sector's words: a field's label and
   help, an option in the form, the list's cells and the filters, an import's columns (`recordTerms(…).label`).
+- A strip that sticks to the foot (`Page` `footer`, `Wizard`, a settings section, any bar with `useFooterClearance`) no
+  longer covers the field that is scrolled to: the box that scrolls gets the strip's height as scroll padding. A field
+  that comes up under it while a person types in another one ("Fark nedeni") is scrolled into view.
+- `EditableGrid` keeps the open cell on its own row and column: a row that came in above took what was being typed. When
+  the row itself goes the cell closes and writes nothing.
+- `EditableGrid` says a cell whose text could not be read, typed or pasted, to the form around it: a wizard, a record
+  form, a settings section and `DocumentEditor`'s write actions do not save until it is typed again or dropped with Escape.
 
 ## [8.30.0] - 2026-12-28
 

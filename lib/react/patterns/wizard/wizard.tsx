@@ -10,6 +10,7 @@ import {
   UIVariant,
 } from "@handijitcom/ui";
 import { useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   ReactElement,
@@ -37,7 +38,7 @@ import { useAppKit } from "../../provider/app-kit-provider";
 import { useSettingsSection } from "../../templates/settings-section-context";
 import type { LeaveGuard } from "../../navigation/navigation";
 import { useOptionalLeaveGuard } from "../../navigation/navigation";
-import { UnsavedQuestion } from "../../unsaved-work/leave-question";
+import { UnsavedQuestion } from "../../unsaved-work/unsaved-question";
 import { PatternState } from "../pattern-state";
 
 /** A step of a wizard. */
@@ -152,6 +153,10 @@ const FIRST_FIELD = [
   .concat("[contenteditable='true']")
   .join(", ");
 
+/** What stands in the way of the finish's own move; the guard opens it for a save it asked for. */
+type Gate = { readonly release: () => void; readonly hold: () => void };
+const NO_GATE: Gate = { release: () => undefined, hold: () => undefined };
+
 /** What answers a step by a press, not by typing: its button, choice, option or file. */
 const ANSWERS =
   "button, a, select, [role=option], [role=radio], [role=checkbox], [role=switch]";
@@ -192,11 +197,8 @@ const Wizard = ({
   const [isBusy, setBusy] = useState(false);
   const isOnScreen = useOnScreen();
   const unreadableIn = useUnreadableCheck();
-  const { write, question } = useAcceptQuestion();
+  const write = useAcceptQuestion();
   const [isAsking, setAsking] = useState(false);
-  // Asked only inside a provider, which has `proceed` and `stay`.
-  const guard = useOptionalLeaveGuard(isDirty) as LeaveGuard &
-    ReturnType<typeof useOptionalLeaveGuard>;
   const bodyRef = useRef<HTMLDivElement>(null);
   const problemRef = useRef<HTMLDivElement>(null);
   const footerRef = useFooterClearance<HTMLElement>();
@@ -257,44 +259,63 @@ const Wizard = ({
   const onAnswer = (): void => {
     if (problem !== null && !isBusy) setProblem(null);
   };
-  const forward = (): void => {
-    if (step === undefined || isBusy || isLocked || reason !== null) return;
+  // The last step's finish is the page's save; a step before it has nothing to save yet.
+  const canFinish =
+    isLast && step !== undefined && !isBusy && !isLocked && reason === null;
+  /** Goes on, or finishes; true once the finish is done. */
+  const goOn = async (gate: Gate): Promise<boolean> => {
+    if (step === undefined || isBusy || isLocked || reason !== null)
+      return false;
     const unreadable = unreadableIn(bodyRef.current);
     if (unreadable !== null) {
       setProblem(unreadable);
-      return;
+      return false;
     }
     setBusy(true);
     setProblem(null);
-    void Promise.resolve()
+    return Promise.resolve()
       .then(() => step.validate?.() ?? null)
       .then(async (missing) => {
         if (missing !== null) {
           setProblem(missing);
           setRefusals((count) => count + 1);
-          return;
+          return false;
         }
         if (!isLast) {
           go(index + 1);
-          return;
+          return false;
         }
-        guard.release();
-        if (hasQuestions) await write(async (yes) => onFinish(yes));
+        gate.release();
+        if (hasQuestions)
+          return (
+            (await write(async (yes) => {
+              await onFinish(yes);
+              return true;
+            })) === true
+          );
         // A handler that asks nothing gets nothing: its own first parameter keeps its default.
-        else await (onFinish as () => void | Promise<void>)();
+        await (onFinish as () => void | Promise<void>)();
+        return true;
       })
       .catch((cause: unknown) => {
         const refusal = failureText(title, cause);
         setProblem(refusal);
         // The page that would say it was left while it was being written.
         if (!isOnScreen()) toast.error(refusal);
+        return false;
       })
       .finally(() => {
         // Still here: a refused finish, or one that goes on in a dialog. Leaving asks again.
-        guard.hold();
+        gate.hold();
         setBusy(false);
       });
   };
+  // Asked only inside a provider, which has `proceed` and `stay`. It opens for its own save.
+  const guard = useOptionalLeaveGuard(
+    isDirty,
+    canFinish ? () => goOn(NO_GATE) : undefined
+  ) as LeaveGuard & ReturnType<typeof useOptionalLeaveGuard>;
+  const forward = (): Promise<boolean> => goOn(guard);
 
   // Offered only past the first step and while nothing is being checked.
   const back = (): void => {
@@ -325,7 +346,7 @@ const Wizard = ({
     );
 
   const onShortcut = useShortcuts([
-    { shortcut: "Mod+Enter", run: forward },
+    { shortcut: "Mod+Enter", run: () => void forward() },
     { shortcut: "Mod+Shift+Enter", run: back, isEnabled: index > 0 && !isBusy },
     {
       shortcut: "Escape",
@@ -342,7 +363,7 @@ const Wizard = ({
       isMainActionKey(event)
     ) {
       event.preventDefault();
-      forward();
+      void forward();
       return;
     }
     onShortcut(event);
@@ -475,7 +496,7 @@ const Wizard = ({
               isWrite={isWriting}
               reads={awaited}
               isLoading={isBusy}
-              onClick={forward}
+              onClick={() => void forward()}
             >
               {isLast
                 ? (finishLabel ?? words.finish)
@@ -485,12 +506,28 @@ const Wizard = ({
         </section>
       </div>
       {isAsking && (
-        <UnsavedQuestion onStay={() => setAsking(false)} onLeave={leave} />
+        <UnsavedQuestion
+          onStay={() => setAsking(false)}
+          onLeave={leave}
+          onSave={
+            canFinish
+              ? () => {
+                  // Closed first: the field a refused finish goes to takes the focus. The finish
+                  // leaves the page itself, as "Bitir" does.
+                  flushSync(() => setAsking(false));
+                  void forward();
+                }
+              : undefined
+          }
+        />
       )}
       {guard.isAsking && (
-        <UnsavedQuestion onStay={guard.stay} onLeave={guard.proceed} />
+        <UnsavedQuestion
+          onStay={guard.stay}
+          onLeave={guard.proceed}
+          onSave={guard.saveAndProceed ?? undefined}
+        />
       )}
-      {question}
     </PatternState>
   );
 };

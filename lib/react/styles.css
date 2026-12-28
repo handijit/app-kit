@@ -315,6 +315,16 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   flex-shrink: 0;
 }
 
+/* What is scrolled to stops above the strip that sticks to the foot (`useFooterClearance`). */
+[data-app-footer-room] {
+  scroll-padding-block-end: var(--app-footer-room);
+}
+
+/* The strip's own buttons are always in view: a focus on one scrolls nothing. */
+[data-app-footer] * {
+  scroll-margin-block-end: calc(-1 * var(--app-footer-room, 0px));
+}
+
 /* The action bar stays at the foot while the body scrolls; the shell keeps notices above it. */
 .hd-page__footer {
   position: sticky;
@@ -2819,10 +2829,8 @@ button.hd-wizard__step-button {
   padding-top: var(--hd-space-4);
 }
 
-/* Scrolled to, it stands above the foot that sticks there. */
 .hd-wizard__problem {
   padding: 0 28px var(--hd-space-4);
-  scroll-margin-block-end: 5rem;
 }
 
 /* The closed section's own padding is outside the fields: its name and fields line up with them. */

@@ -5,6 +5,7 @@ import type { UiLabels } from "@handijitcom/ui";
 import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import { AcceptQuestionHost } from "../accept/accept-question-host";
 import { TabCountsContext } from "../templates/tab-counts";
 import type { TabCounts } from "../templates/tab-counts";
 import { APP_KIT_UI_LABELS, layerUiLabels } from "./ui-labels";
@@ -70,7 +71,9 @@ const AppKitProvider = ({
     <UiProvider linkComponent={outer.linkComponent} labels={ui}>
       <AppKitContext.Provider value={value}>
         <TabCountsContext.Provider value={tabCounts}>
-          {children}
+          <AcceptQuestionHost words={value.labels.acceptQuestion}>
+            {children}
+          </AcceptQuestionHost>
         </TabCountsContext.Provider>
       </AppKitContext.Provider>
     </UiProvider>

@@ -97,6 +97,8 @@ type AppKitLabels = FeatureLabels & {
   unsavedWork: {
     title: string;
     description: string;
+    /** Save by the screen's own way, then go on; offered by a screen that gives one. */
+    save: string;
     /** Go on and drop them. */
     confirm: string;
     /** Stay with the work. */
@@ -107,7 +109,7 @@ type AppKitLabels = FeatureLabels & {
     title: string;
     /** Write it all the same. */
     confirm: string;
-    /** Back to the form, everything typed still there. */
+    /** The main button: back to the form, in the box the question is about. */
     cancel: string;
   };
   /** Main's question when a window with unsaved changes is closed (`will-prevent-unload`). */
@@ -188,14 +190,15 @@ const DEFAULT_LABELS: AppKitLabels = {
   },
   unsavedWork: {
     title: "Yazdıklarınız kaydedilmedi",
-    description: "Bu ekrandan çıkarsanız yazdıklarınız silinir.",
+    description: "Kaydetmeden çıkarsanız yazdıklarınız silinir.",
+    save: "Kaydet ve çık",
     confirm: "Sil ve çık",
     cancel: "Ekranda kal",
   },
   acceptQuestion: {
     title: "Kaydetmeden önce",
-    confirm: "Evet, kaydet",
-    cancel: "Hayır, düzelt",
+    confirm: "Evet, yine de",
+    cancel: "Düzelt",
   },
   unload: {
     title: "Yazdıklarınız kaydedilmedi",

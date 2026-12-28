@@ -11,13 +11,19 @@ import {
   useState,
 } from "react";
 import type { ReactElement, ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import {
   armEarlyInput,
   releaseEarlyInput,
 } from "../early-input/early-input-store";
 import { useEarlyInput } from "../early-input/use-early-input";
-import { useUnsavedWork } from "../unsaved-work/unsaved-work";
+import {
+  saveUnsavedWork,
+  useCanSaveUnsavedWork,
+  useUnsavedWork,
+} from "../unsaved-work/unsaved-work";
+import type { SaveWork } from "../unsaved-work/unsaved-work";
 
 /** Where the user is, the way back, and the leave guard. */
 type Navigation<Route extends RouteLike> = {
@@ -62,6 +68,11 @@ type LeaveGuard = {
   proceed: () => void;
   /** Stay on the screen. */
   stay: () => void;
+  /**
+   * Saves by the screen's own save, then carries the stopped move out; a refused save keeps the
+   * screen. Null when something unsaved on view gave no save.
+   */
+  saveAndProceed: (() => void) | null;
   /** Lets the next move through without asking (the screen's own "leave anyway"). */
   release: () => void;
 };
@@ -80,6 +91,8 @@ type InternalNavigation = Navigation<RouteLike> & {
    * with each, so a screen that is also where the move leads (another section of Ayarlar) drops them.
    */
   drops: number;
+  /** Closes the question and carries the stopped move out once `save` answers true. */
+  proceedAfter: (save: () => Promise<boolean>) => void;
   /** Sets which routes are not opened now (`useRefusedRoutes`); null: every route opens. */
   setRefusal: (refuses: ((route: RouteLike) => boolean) | null) => void;
 };
@@ -117,6 +130,10 @@ const NavigationProvider = <Route extends RouteLike>({
     setStack((previous) => applyMove(previous, move, options.current));
   }, []);
 
+  // The stopped move while the screen saves before it. Many a save ends by going somewhere itself
+  // (to the new record, back to the list): the way the user asked for comes after it.
+  const waiting = useRef<NavigationMove<Route>["kind"] | null>(null);
+
   const ask = useCallback((next: Pending<Route> | null) => {
     pendingRef.current = next;
     setPending(next);
@@ -129,6 +146,13 @@ const NavigationProvider = <Route extends RouteLike>({
         options.current.isSame(open.current, move.route)
       )
         return;
+      if (waiting.current !== null) {
+        // The saved record stands where its form stood; one Back is enough.
+        if (move.kind === "navigate")
+          apply({ kind: "replace", route: move.route });
+        else if (waiting.current !== "back") apply(move);
+        return;
+      }
       for (const blocker of blockers.current) {
         if (blocker()) {
           ask({ move, blocker });
@@ -168,6 +192,20 @@ const NavigationProvider = <Route extends RouteLike>({
     setDrops((count) => count + 1);
     apply(current.move);
   }, [apply, ask]);
+  const proceedAfter = useCallback(
+    (save: () => Promise<boolean>) => {
+      const current = pendingRef.current;
+      if (current === null) return;
+      // Closed first: the field a refused save goes to takes the focus.
+      flushSync(() => ask(null));
+      waiting.current = current.move.kind;
+      void save().then((isSaved) => {
+        waiting.current = null;
+        if (isSaved) apply(current.move);
+      });
+    },
+    [apply, ask]
+  );
   const stay = useCallback(() => ask(null), [ask]);
   const addBlocker = useCallback(
     (blocker: () => boolean) => {
@@ -194,6 +232,7 @@ const NavigationProvider = <Route extends RouteLike>({
       pendingBlocker: pending?.blocker ?? null,
       drops,
       proceed,
+      proceedAfter,
       stay,
       addBlocker,
       setRefusal,
@@ -207,6 +246,7 @@ const NavigationProvider = <Route extends RouteLike>({
       pending,
       drops,
       proceed,
+      proceedAfter,
       stay,
       addBlocker,
       setRefusal,
@@ -244,11 +284,12 @@ const useNavigation = <
 /**
  * Stops every way out of a screen while `isDirty`, and tells the screen when a move waits for
  * its answer. Several guards may be mounted at once (a screen and a drawer in it): the first
- * dirty one asks, and each removes only its own stop when it goes away.
+ * dirty one asks, and each removes only its own stop when it goes away. `save`: the screen's own
+ * save, for the question's "Kaydet ve çık" (`LeaveQuestion`).
  */
-const useLeaveGuard = (isDirty: boolean): LeaveGuard => {
+const useLeaveGuard = (isDirty: boolean, save?: SaveWork): LeaveGuard => {
   useNavigation();
-  return useOptionalLeaveGuard(isDirty) as LeaveGuard;
+  return useOptionalLeaveGuard(isDirty, save) as LeaveGuard;
 };
 
 /**
@@ -256,33 +297,53 @@ const useLeaveGuard = (isDirty: boolean): LeaveGuard => {
  * nothing, never asks, and has no `proceed` or `stay`.
  */
 const useOptionalLeaveGuard = (
-  isDirty: boolean
-): Pick<LeaveGuard, "isAsking" | "release"> & {
+  isDirty: boolean,
+  save?: SaveWork
+): Pick<LeaveGuard, "isAsking" | "release" | "saveAndProceed"> & {
   /** Takes `release` back: what was to leave did not. */
   hold: () => void;
 } & Partial<Pick<LeaveGuard, "proceed" | "stay">> => {
-  // The session's exits (a change of user, closing the window) ask before dropping it too.
-  useUnsavedWork(isDirty);
+  const canSave = useCanSaveUnsavedWork();
   const navigation = useOptionalNavigation() as InternalNavigation | null;
   const addBlocker = navigation?.addBlocker;
   const dirty = useRef(isDirty);
   const released = useRef(false);
   const [blocker] = useState(() => () => dirty.current && !released.current);
+  const release = useCallback(() => {
+    // Let through while clean, the next changes would go without a question.
+    if (dirty.current) released.current = true;
+  }, []);
+  const hold = useCallback(() => {
+    released.current = false;
+  }, []);
+  // The session's exits (a change of user, closing the window) ask before dropping it too. A save
+  // that ends by going somewhere is not asked about what it has just saved.
+  useUnsavedWork(
+    isDirty,
+    save === undefined
+      ? undefined
+      : async () => {
+          release();
+          try {
+            return await save();
+          } finally {
+            hold();
+          }
+        }
+  );
   useEffect(() => {
     dirty.current = isDirty;
     if (!isDirty) released.current = false;
   }, [isDirty]);
   useEffect(() => addBlocker?.(blocker), [addBlocker, blocker]);
-  const release = useCallback(() => {
-    released.current = true;
-  }, []);
-  const hold = useCallback(() => {
-    released.current = false;
-  }, []);
   return {
     isAsking: navigation?.pendingBlocker === blocker,
     proceed: navigation?.proceed,
     stay: navigation?.stay,
+    saveAndProceed:
+      navigation === null || !canSave
+        ? null
+        : () => navigation.proceedAfter(saveUnsavedWork),
     release,
     hold,
   };
@@ -307,7 +368,7 @@ const useRefusedRoutes = <Route extends RouteLike>(
 type TypedNavigation<Route extends RouteLike> = {
   NavigationProvider: (props: NavigationProviderProps<Route>) => ReactElement;
   useNavigation: () => Navigation<Route>;
-  useLeaveGuard: (isDirty: boolean) => LeaveGuard;
+  useLeaveGuard: (isDirty: boolean, save?: SaveWork) => LeaveGuard;
   /**
    * Arms or releases the holder of early keys for the route on view (`useEarlyInput`): call it
    * once, in the component that draws the current screen.

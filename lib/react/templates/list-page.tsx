@@ -13,6 +13,7 @@ import {
 import type { MenuItem, StatusTabItem } from "@handijitcom/ui";
 import { useCallback, useId, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Funnel, Search, ThreeDots } from "react-bootstrap-icons";
 
 import { CardScope } from "../layout/content-card";
@@ -22,11 +23,13 @@ import { useAppKit } from "../provider/app-kit-provider";
 import { WriteButton } from "../read-only/write-button";
 import { isNewRecordAction } from "../keymap/new-record";
 import { isWriteAction, useWriteLock } from "../read-only/write-lock";
-import { hasUnsavedWork } from "../unsaved-work/unsaved-work";
 import {
-  PanelLeaveContext,
-  UnsavedQuestion,
-} from "../unsaved-work/leave-question";
+  hasUnsavedWork,
+  saveUnsavedWork,
+  useCanSaveUnsavedWork,
+} from "../unsaved-work/unsaved-work";
+import { UnsavedQuestion } from "../unsaved-work/unsaved-question";
+import { PanelLeaveContext } from "../unsaved-work/leave-question";
 import type { RegisterRelease } from "../unsaved-work/leave-question";
 import { PanelListsProvider } from "./panel-lists";
 import { useTabCounts } from "./tab-counts";
@@ -205,6 +208,12 @@ const ListPage = ({
     },
     [releases]
   );
+  const canSave = useCanSaveUnsavedWork();
+  const leavePanel = (id: string): void => {
+    setAskedTab(null);
+    for (const release of releases) release();
+    tabs?.onChange(id);
+  };
   const isPanel = panel !== undefined;
   const emptyContent =
     isFiltered && onClearFilter !== undefined ? (
@@ -373,11 +382,18 @@ const ListPage = ({
       {askedTab !== null && (
         <UnsavedQuestion
           onStay={() => setAskedTab(null)}
-          onLeave={() => {
-            setAskedTab(null);
-            for (const release of releases) release();
-            tabs?.onChange(askedTab);
-          }}
+          onLeave={() => leavePanel(askedTab)}
+          onSave={
+            canSave
+              ? () => {
+                  // Closed first: the field a refused save goes to takes the focus.
+                  flushSync(() => setAskedTab(null));
+                  void saveUnsavedWork().then((isSaved) => {
+                    if (isSaved) leavePanel(askedTab);
+                  });
+                }
+              : undefined
+          }
         />
       )}
     </section>

@@ -3,7 +3,12 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
-import { EditableGrid, useShortcuts } from "../../lib/react";
+import {
+  DocumentEditor,
+  EditableGrid,
+  useShortcuts,
+  Wizard,
+} from "../../lib/react";
 import type {
   CellParse,
   EditableGridProps,
@@ -883,5 +888,173 @@ describe("EditableGrid", () => {
     );
     expect(screen.getByText("Öğrenci yok").textContent).toBe("Öğrenci yok");
     expect(await violationsInBothThemes()).toEqual([]);
+  });
+});
+
+describe("EditableGrid while its rows change", () => {
+  const NEW: Result = { id: "r0", name: "Ali", score: null, note: "" };
+  let setRows: (rows: readonly Result[]) => void = () => undefined;
+  let setColumns: (columns: GridColumn<Result>[]) => void = () => undefined;
+  const Live = ({
+    onChange,
+  }: {
+    onChange: (changes: readonly GridChange<Result>[]) => void;
+  }): ReactElement => {
+    const [rows, writeRows] = useState<readonly Result[]>(RESULTS);
+    const [columns, writeColumns] = useState(COLUMNS);
+    setRows = writeRows;
+    setColumns = writeColumns;
+    return (
+      <EditableGrid<Result>
+        label="Satırlar"
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        onChange={onChange}
+      />
+    );
+  };
+
+  test("should keep what is being typed on its own row when one comes in above", async () => {
+    const onChange = vi.fn();
+    renderPattern(<Live onChange={onChange} />);
+    focusCell(1, 1);
+    press("7");
+    const field = editor() as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "75" } });
+    act(() => setRows([NEW, ...RESULTS]));
+    expect(editor()).toBe(field);
+    expect(field.value).toBe("75");
+    expect(cell(2, 1).contains(field)).toBe(true);
+    press("Enter");
+    await settle();
+    expect(onChange.mock.calls).toEqual([
+      [[{ row: RESULTS[1], rowKey: "r2", columnKey: "score", value: 75 }]],
+    ]);
+    expect(active()).toBe("3:1");
+  });
+
+  test("should keep it on its own column too", async () => {
+    const onChange = vi.fn();
+    renderPattern(<Live onChange={onChange} />);
+    focusCell(1, 1);
+    press("7");
+    act(() => setColumns([COLUMNS[3], ...COLUMNS] as GridColumn<Result>[]));
+    press("Enter");
+    await settle();
+    expect(onChange.mock.calls[0]?.[0]).toMatchObject([
+      { rowKey: "r2", columnKey: "score", value: 7 },
+    ]);
+  });
+
+  test("should write nothing into another row when the row of the open cell goes", async () => {
+    const onChange = vi.fn();
+    renderPattern(<Live onChange={onChange} />);
+    focusCell(1, 1);
+    press("7");
+    act(() => setRows([RESULTS[0], RESULTS[2]] as Result[]));
+    await settle();
+    expect(editor()).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(active()).toBe("1:1");
+  });
+});
+
+describe("EditableGrid with a cell it could not read", () => {
+  const unread = (): Element | null =>
+    document.querySelector("[data-ui-unreadable]");
+  /** Types a refused text and leaves for a button outside. */
+  const leaveRefused = (): void => {
+    focusCell(1, 1);
+    press("7");
+    const field = editor() as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "750" } });
+    fireEvent.blur(field);
+  };
+
+  test("should keep the form around it from saving until it is right", async () => {
+    const onFinish = vi.fn();
+    renderPattern(
+      <Wizard
+        title="Notlar"
+        steps={[{ id: "one", label: "Notlar", render: () => <Sheet /> }]}
+        onFinish={onFinish}
+      />
+    );
+    const save = (): void => {
+      fireEvent.click(
+        document.querySelector(
+          ".hd-wizard__footer button:last-of-type"
+        ) as HTMLElement
+      );
+    };
+    leaveRefused();
+    save();
+    await settle();
+    expect(onFinish).not.toHaveBeenCalled();
+    expect(unread()).toBe(editor());
+    fireEvent.change(editor() as HTMLInputElement, { target: { value: "75" } });
+    fireEvent.blur(editor() as HTMLInputElement);
+    await settle();
+    save();
+    await settle();
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  test("should still say it once the cursor is elsewhere, and drop it with Escape", () => {
+    renderSheet();
+    leaveRefused();
+    fireEvent.click(cell(0, 2));
+    expect(editor()).toBeNull();
+    expect(unread()).toBe(cell(1, 1));
+    expect(cell(1, 1).textContent).toContain("0 ile 100 arası");
+    // The focus a refused save gives it brings the cursor along.
+    act(() => cell(1, 1).focus());
+    expect(active()).toBe("1:1");
+    press("Enter");
+    expect(unread()).toBe(editor());
+    press("Escape");
+    expect(unread()).toBeNull();
+    expect(cell(1, 1).textContent).toBe("");
+  });
+
+  test("should count a pasted text it refused, and not what the program refused", async () => {
+    renderSheet({ reject: new Error("Kaydedilemedi") });
+    focusCell(0, 1);
+    fireEvent.paste(cell(0, 1), {
+      clipboardData: { getData: () => "750\n60" },
+    });
+    await settle();
+    expect(cell(1, 1).textContent).toContain("Kaydedilemedi");
+    expect(document.querySelectorAll("[data-ui-unreadable]")).toHaveLength(1);
+    expect(unread()).toBe(cell(0, 1));
+  });
+
+  test("should hold back a document's writes, not its print", () => {
+    const issue = vi.fn();
+    const print = vi.fn();
+    renderPattern(
+      <DocumentEditor<Result>
+        title="Fatura"
+        columns={COLUMNS}
+        lines={RESULTS}
+        lineKey={(row) => row.id}
+        onLinesChange={() => undefined}
+        totals={[]}
+        actions={[
+          { id: "issue", label: "Faturayı kes", run: issue },
+          { id: "print", label: "Yazdır", run: print, isWrite: false },
+        ]}
+      />
+    );
+    leaveRefused();
+    fireEvent.click(screen.getByRole("button", { name: "Faturayı kes" }));
+    expect(issue).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Yazdır" }));
+    expect(print).toHaveBeenCalledTimes(1);
+    fireEvent.change(editor() as HTMLInputElement, { target: { value: "75" } });
+    fireEvent.blur(editor() as HTMLInputElement);
+    fireEvent.click(screen.getByRole("button", { name: "Faturayı kes" }));
+    expect(issue).toHaveBeenCalledTimes(1);
   });
 });

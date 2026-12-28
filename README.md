@@ -711,6 +711,13 @@ palette, the window's close or a change of `RecordPage`'s tab drops what was typ
 window's close. `RecordForm`, `RulesPanel`, `SettingsPage` and `Wizard` ask by themselves. After a save
 that also leaves the screen, clear the draft first: a dirty screen asks.
 
+With the screen's own save, `<LeaveQuestion isDirty={isDirty} save={save} />`, the question's main button is
+"Kaydet ve çık". `save` does what the screen's "Kaydet" does and answers `true` once it is written, `false`
+when it was refused, having said why and focused the field: the screen then stays. A `navigate` or `back`
+the save ends with is not in the way: the saved record takes the form's place and the way the person asked
+for comes after it. Without `save` on every changed part of the screen the main button is "Ekranda kal";
+"Sil ve çık" never is. `RecordForm`, `SettingsPage`, `RulesPanel` and a `Wizard` on its last step give theirs.
+
 ### Unsaved work at the close (8.1)
 
 `ProgramFrame` tells main whether a screen holds unsaved changes (`useLeaveGuard`, `RecordForm`,
@@ -938,13 +945,13 @@ out what a program does not draw):
 
 | File                      | Gzip     | Budget  |
 | ------------------------- | -------- | ------- |
-| `build/index.mjs`         | 25.69 kB | 28.3 kB |
+| `build/index.mjs`         | 28.66 kB | 28.8 kB |
 | `build/main.mjs`          | 4.49 kB  | 5.0 kB  |
-| `build/react.mjs`         | 71.32 kB | 78.5 kB |
-| `build/records.mjs`       | 33.28 kB | 36.6 kB |
-| `build/program-react.mjs` | 22.97 kB | 25.0 kB |
-| `build/styles.css`        | 11.41 kB | 12.6 kB |
-| `build/records.css`       | 1.02 kB  | 1.05 kB |
+| `build/react.mjs`         | 96.92 kB | 97.8 kB |
+| `build/records.mjs`       | 43.83 kB | 44.0 kB |
+| `build/program-react.mjs` | 44.74 kB | 45.0 kB |
+| `build/styles.css`        | 14.06 kB | 14.2 kB |
+| `build/records.css`       | 1.52 kB  | 1.55 kB |
 
 | Entry      | ESM                 | CommonJS            | Types                                        |
 | ---------- | ------------------- | ------------------- | -------------------------------------------- |

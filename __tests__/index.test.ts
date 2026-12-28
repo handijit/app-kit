@@ -254,6 +254,7 @@ const REACT = [
   "useRefusedRoutes",
   "useReleaseEarlyInput",
   "useShortcuts",
+  "isBeingCorrected",
   "useAcceptQuestion",
   "useUnreadableCheck",
   "useUnsavedWork",

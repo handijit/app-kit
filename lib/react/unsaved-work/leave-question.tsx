@@ -1,4 +1,3 @@
-import { ConfirmDialog } from "@handijitcom/ui";
 import {
   createContext,
   useCallback,
@@ -8,35 +7,13 @@ import {
   useState,
 } from "react";
 import type { ReactElement } from "react";
+import { flushSync } from "react-dom";
 
 import type { LeaveGuard } from "../navigation/navigation";
 import { useOptionalLeaveGuard } from "../navigation/navigation";
-import { useAppKit } from "../provider/app-kit-provider";
-
-type UnsavedQuestionProps = {
-  onStay: () => void;
-  onLeave: () => void;
-};
-
-/** "Yazdıklarınız kaydedilmedi": the one question before a screen's changes are dropped. */
-const UnsavedQuestion = ({
-  onStay,
-  onLeave,
-}: UnsavedQuestionProps): ReactElement => {
-  const words = useAppKit().labels.unsavedWork;
-  return (
-    <ConfirmDialog
-      isOpen
-      onClose={onStay}
-      onConfirm={onLeave}
-      title={words.title}
-      description={words.description}
-      confirmLabel={words.confirm}
-      cancelLabel={words.cancel}
-      variant="warning"
-    />
-  );
-};
+import { UnsavedQuestion } from "./unsaved-question";
+import { saveAll } from "./unsaved-work";
+import type { SaveWork } from "./unsaved-work";
 
 /** Registers what lets the panel's next move through, once its tab strip has asked. */
 type RegisterRelease = (release: () => void) => () => void;
@@ -44,7 +21,12 @@ type RegisterRelease = (release: () => void) => () => void;
 const PanelLeaveContext = createContext<RegisterRelease | null>(null);
 
 /** A draft inside a tab of a record: whether it holds something, and what lets the move through. */
-type TabDraft = { isDirty: () => boolean; release: () => void };
+type TabDraft = {
+  isDirty: () => boolean;
+  release: () => void;
+  /** Its save; null: it cannot be saved from the question. */
+  save: () => SaveWork | null;
+};
 const TabDraftContext = createContext<((draft: TabDraft) => () => void) | null>(
   null
 );
@@ -61,7 +43,10 @@ type TabLeave = {
 
 /** A draft kept above the tabs is not asked about: a change of tab does not drop it. */
 const useTabLeave = (onChange: (id: string) => void): TabLeave => {
-  const [asked, setAsked] = useState<string | null>(null);
+  const [asked, setAsked] = useState<{
+    readonly id: string;
+    readonly canSave: boolean;
+  } | null>(null);
   const [drafts] = useState(() => new Set<TabDraft>());
   const register = useCallback(
     (draft: TabDraft) => {
@@ -72,21 +57,36 @@ const useTabLeave = (onChange: (id: string) => void): TabLeave => {
     },
     [drafts]
   );
+  const leave = (id: string): void => {
+    setAsked(null);
+    for (const draft of drafts) draft.release();
+    onChange(id);
+  };
+  const unsaved = (): (SaveWork | null)[] =>
+    [...drafts].filter((draft) => draft.isDirty()).map((draft) => draft.save());
   return {
     register,
     change: (id) => {
-      if ([...drafts].some((draft) => draft.isDirty())) setAsked(id);
-      else onChange(id);
+      const saves = unsaved();
+      if (saves.length === 0) onChange(id);
+      else setAsked({ id, canSave: !saves.includes(null) });
     },
     question:
       asked === null ? null : (
         <UnsavedQuestion
           onStay={() => setAsked(null)}
-          onLeave={() => {
-            setAsked(null);
-            for (const draft of drafts) draft.release();
-            onChange(asked);
-          }}
+          onLeave={() => leave(asked.id)}
+          onSave={
+            asked.canSave
+              ? () => {
+                  // Closed first: the field a refused save goes to takes the focus.
+                  flushSync(() => setAsked(null));
+                  void saveAll(unsaved()).then((isSaved) => {
+                    if (isSaved) leave(asked.id);
+                  });
+                }
+              : undefined
+          }
         />
       ),
   };
@@ -99,35 +99,47 @@ const useInPanel = (): boolean => useContext(PanelLeaveContext) !== null;
  * Asks before a move between screens, or the window's close, drops the unsaved changes of the cards
  * beside it: `<LeaveQuestion isDirty={isDirty} />` anywhere in a screen that keeps a draft of its own. Inside a
  * `ListPage`'s panel and in a tab of `RecordPage` the page asks for a change of tab too and releases
- * this guard.
+ * this guard. With `save`, the screen's own save, the question's main button is "Kaydet ve çık": it
+ * goes on once `save` answers true; on false the screen stays, as after its own "Kaydet".
  */
 const LeaveQuestion = ({
   isDirty,
+  save,
 }: {
   isDirty: boolean;
+  save?: SaveWork | undefined;
 }): ReactElement | null => {
-  const { isAsking, proceed, stay, release } = useOptionalLeaveGuard(
-    isDirty
-  ) as LeaveGuard; // asked only inside a provider, which has them
+  const { isAsking, proceed, stay, release, saveAndProceed } =
+    useOptionalLeaveGuard(isDirty, save) as LeaveGuard; // asked only inside a provider, which has them
   const register = useContext(PanelLeaveContext);
   useEffect(() => register?.(release), [register, release]);
   const registerDraft = useContext(TabDraftContext);
-  const dirty = useRef(isDirty);
+  const draft = useRef({ isDirty, save });
   useEffect(() => {
-    dirty.current = isDirty;
-  }, [isDirty]);
+    draft.current = { isDirty, save };
+  });
   useEffect(
-    () => registerDraft?.({ isDirty: () => dirty.current, release }),
+    () =>
+      registerDraft?.({
+        isDirty: () => draft.current.isDirty,
+        save: () => draft.current.save ?? null,
+        release,
+      }),
     [registerDraft, release]
   );
-  return isAsking ? <UnsavedQuestion onStay={stay} onLeave={proceed} /> : null;
+  return isAsking ? (
+    <UnsavedQuestion
+      onStay={stay}
+      onLeave={proceed}
+      onSave={saveAndProceed ?? undefined}
+    />
+  ) : null;
 };
 
 export {
   LeaveQuestion,
   PanelLeaveContext,
   TabDraftContext,
-  UnsavedQuestion,
   useInPanel,
   useTabLeave,
 };
