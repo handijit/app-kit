@@ -55,7 +55,8 @@ const KeptContext = createContext<number | null>(null);
 /**
  * Yazdır, toplu yazdır and Excel over main's output channels (7.2), for every screen under it: the
  * documents wait in a queue and are shown one after the other in `DocumentPreview`. A refusal is
- * said in its own sentence. Needs `ProgramFrame` above it; `EngineProvider` brings it.
+ * said in its own sentence. `ProgramFrame` brings it over the open tabs (8.35), so a notice's "Yazdır"
+ * prints when the tab it came from is closed or behind another.
  *
  * A document only looked at follows its record. Once it is printed or saved as a PDF it was handed
  * out: the engine's `outputs.keep` (`{ items, by }`, `by` 8.24: `print` or `pdf`) keeps it as it was
@@ -172,6 +173,14 @@ const PrintoutProvider = ({
   );
 };
 
+/** `PrintoutProvider` where none is above: `EngineProvider` in a further window, or drawn alone. */
+const OwnPrintouts = ({ children }: { children: ReactNode }): ReactElement =>
+  useContext(PrintoutContext) === null ? (
+    <PrintoutProvider>{children}</PrintoutProvider>
+  ) : (
+    <>{children}</>
+  );
+
 /** The screens' way to print and to save: `usePrintouts().print({ output, record })`. */
 const usePrintouts = (): Printouts => {
   const value = useContext(PrintoutContext);
@@ -192,4 +201,10 @@ const useKeptPrintouts = (): number => {
 };
 
 export type { Printouts };
-export { PRINTOUT_TEXTS, PrintoutProvider, useKeptPrintouts, usePrintouts };
+export {
+  OwnPrintouts,
+  PRINTOUT_TEXTS,
+  PrintoutProvider,
+  useKeptPrintouts,
+  usePrintouts,
+};

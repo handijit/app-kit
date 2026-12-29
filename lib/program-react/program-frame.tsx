@@ -55,6 +55,7 @@ import type {
 import { EncryptionGate, EncryptionBanner } from "./encryption/encryption-gate";
 import type { BACKUP_TEXTS } from "./backup/backup-texts";
 import { ENCRYPTION_TEXTS } from "./encryption/encryption-texts";
+import { PrintoutProvider } from "./engine/printouts";
 import { StatusBar } from "./status-bar";
 import type { ProgramBar } from "./status-bar";
 import { TextSizeSettings } from "./settings/text-size-settings";
@@ -376,76 +377,80 @@ const Inner = <Route extends RouteLike>({
   useProgramShortcuts(shortcuts);
   return (
     <ReadOnlyProvider notice={readOnly}>
-      <AppShell<Route>
-        brand={{
-          name,
-          logo: (
-            <ProgramLogo glyph={glyph} size={22} label={`${name} logosu`} />
-          ),
-        }}
-        items={items}
-        {...(settings === undefined ? {} : { settings })}
-        {...(help === undefined ? {} : { onOpenHelp: () => setHelpOpen(true) })}
-        {...(search === undefined ? {} : { search })}
-        // The license's strip: its last 14 days, or why the program is read-only.
-        banner={
-          <>
-            <LicenseBanner />
-            <EncryptionBanner />
-          </>
-        }
-        {...(bar === undefined
-          ? {}
-          : {
-              statusBar: (
-                <StatusBar<Route>
-                  bar={bar}
-                  run={client.run}
-                  listen={bridge.on}
-                />
-              ),
-            })}
-      >
-        <OwnSettingsSectionsContext.Provider value={OWN_SETTINGS}>
-          <CurrentScreen<Route> draw={children} />
-        </OwnSettingsSectionsContext.Provider>
-      </AppShell>
-      <GuidedTourRunner<Route>
-        tour={tours.find((tour) => tour.id === tourId) ?? null}
-        onNavigate={(route) => navigation.navigate(route)}
-        onClose={() => setTourId(null)}
-      />
-      {offered !== undefined && (
-        <TourOffer
-          isOpen={offer.isSeen === false && tourId === null}
-          onStart={() => {
-            void offer.markSeen();
-            setTourId(offered.id);
+      <PrintoutProvider>
+        <AppShell<Route>
+          brand={{
+            name,
+            logo: (
+              <ProgramLogo glyph={glyph} size={22} label={`${name} logosu`} />
+            ),
           }}
-          onLater={() => void offer.markSeen()}
+          items={items}
+          {...(settings === undefined ? {} : { settings })}
+          {...(help === undefined
+            ? {}
+            : { onOpenHelp: () => setHelpOpen(true) })}
+          {...(search === undefined ? {} : { search })}
+          // The license's strip: its last 14 days, or why the program is read-only.
+          banner={
+            <>
+              <LicenseBanner />
+              <EncryptionBanner />
+            </>
+          }
+          {...(bar === undefined
+            ? {}
+            : {
+                statusBar: (
+                  <StatusBar<Route>
+                    bar={bar}
+                    run={client.run}
+                    listen={bridge.on}
+                  />
+                ),
+              })}
+        >
+          <OwnSettingsSectionsContext.Provider value={OWN_SETTINGS}>
+            <CurrentScreen<Route> draw={children} />
+          </OwnSettingsSectionsContext.Provider>
+        </AppShell>
+        <GuidedTourRunner<Route>
+          tour={tours.find((tour) => tour.id === tourId) ?? null}
+          onNavigate={(route) => navigation.navigate(route)}
+          onClose={() => setTourId(null)}
         />
-      )}
-      {help === undefined ? null : (
-        <HelpPanel<Route>
-          isOpen={isHelpOpen}
-          onClose={() => setHelpOpen(false)}
-          topics={[...help, ...OWN_HELP]}
-          tours={tours}
-          shortcuts={shortcuts.map((shortcut) => ({
-            group: labels.templates.help.shortcuts,
-            ...shortcut,
-          }))}
-          onStartTour={(id) => {
-            setHelpOpen(false);
-            setTourId(id);
-          }}
-          {...(helpScreen === undefined ? {} : { screen: helpScreen })}
-          onNavigate={(route) => {
-            setHelpOpen(false);
-            navigation.navigate(route);
-          }}
-        />
-      )}
+        {offered !== undefined && (
+          <TourOffer
+            isOpen={offer.isSeen === false && tourId === null}
+            onStart={() => {
+              void offer.markSeen();
+              setTourId(offered.id);
+            }}
+            onLater={() => void offer.markSeen()}
+          />
+        )}
+        {help === undefined ? null : (
+          <HelpPanel<Route>
+            isOpen={isHelpOpen}
+            onClose={() => setHelpOpen(false)}
+            topics={[...help, ...OWN_HELP]}
+            tours={tours}
+            shortcuts={shortcuts.map((shortcut) => ({
+              group: labels.templates.help.shortcuts,
+              ...shortcut,
+            }))}
+            onStartTour={(id) => {
+              setHelpOpen(false);
+              setTourId(id);
+            }}
+            {...(helpScreen === undefined ? {} : { screen: helpScreen })}
+            onNavigate={(route) => {
+              setHelpOpen(false);
+              navigation.navigate(route);
+            }}
+          />
+        )}
+      </PrintoutProvider>
     </ReadOnlyProvider>
   );
 };

@@ -1,3 +1,4 @@
+import { toast } from "@handijitcom/ui";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import type { ReactElement } from "react";
@@ -28,7 +29,9 @@ vi.mock("@handijitcom/license/react", () => ({
 }));
 
 import {
+  EngineProvider,
   ProgramFrame,
+  useEngine,
   useLoad,
   useProgramClient,
   useTakenBack,
@@ -49,6 +52,11 @@ const refusal = { ok: false, code: "NOT_FOUND", message: "Kayıt bulunamadı." }
 const bridge = {
   invoke: vi.fn(async (channel: string, input?: unknown) => {
     if (channel === "program:seen") return ["first-run"];
+    if (channel === "outputs:render")
+      return {
+        document: { html: "<p>Makbuz</p>", title: "Makbuz", widthMm: 80 },
+        error: null,
+      };
     if (channel !== "program:invoke") return undefined;
     if ((input as { channel: string }).channel === "bar.read") {
       if (main.figuresFail) throw new Error("IpcError");
@@ -135,6 +143,35 @@ const Counter = ({ view }: { view: string }): ReactElement => {
   );
 };
 
+/** A form whose notice offers the paper of what it saved. */
+const Saver = (): ReactElement => {
+  const { print } = useEngine();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        toast.success("Kaydedildi.", {
+          action: {
+            label: "Yazdır",
+            onClick: () => void print({ output: "receipt", record: "1" }),
+          },
+        });
+      }}
+    >
+      Kaydet
+    </button>
+  );
+};
+const saver = (): ReactElement => (
+  <EngineProvider
+    profile={{ menu: [], modules: [] }}
+    terms={() => undefined}
+    records={[]}
+  >
+    <Saver />
+  </EngineProvider>
+);
+
 const draw = async (props: Partial<ProgramFrameProps<Route>> = {}) => {
   const drawn = render(
     <ProgramFrame<Route>
@@ -142,7 +179,7 @@ const draw = async (props: Partial<ProgramFrameProps<Route>> = {}) => {
       glyph="bookmarked-page"
       bridge={bridge}
       initial={{ view: "today" }}
-      items={["today", "record"].map((view) => ({
+      items={["today", "record", "form"].map((view) => ({
         id: view,
         label: view,
         route: { view },
@@ -151,7 +188,10 @@ const draw = async (props: Partial<ProgramFrameProps<Route>> = {}) => {
       bar={BAR}
       {...props}
     >
-      {({ view }) => (view === "record" ? <Record /> : <Counter view={view} />)}
+      {({ view }) => {
+        if (view === "record") return <Record />;
+        return view === "form" ? saver() : <Counter view={view} />;
+      }}
     </ProgramFrame>
   );
   await settle();
@@ -286,4 +326,32 @@ describe("a record in a tab", () => {
     await menu("today");
     expect(screen.getByText("today 0")).toBeTruthy();
   });
+});
+
+describe("the paper a notice offers", () => {
+  test.each(["closed", "behind another"])(
+    "is shown when the tab it came from is %s",
+    async (state) => {
+      await draw();
+      await menu("form");
+      press("Kaydet");
+      if (state === "closed") {
+        const strip = screen.getByRole("navigation", { name: "Açık sekmeler" });
+        fireEvent.click(
+          within(strip)
+            .getAllByRole("button", { name: /kapat/i })
+            .at(-1) as HTMLElement
+        );
+        await settle();
+      } else await menu("today");
+      press("Yazdır");
+      await settle();
+      expect(
+        screen
+          .getByTestId("document-preview")
+          .closest('[style*="display: none"]')
+      ).toBeNull();
+      expect(screen.getByRole("dialog", { name: "Makbuz" })).toBeTruthy();
+    }
+  );
 });

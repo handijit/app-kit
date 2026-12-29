@@ -14,6 +14,12 @@ All notable changes to this package are documented here. The format follows
   ("Kaydı aç", "Geri al" in a notice). With `useNavigation` it did nothing once the screen's tab was closed, and changed
   a tab nobody looked at while it was behind another.
 
+### Fixed
+
+- "Yazdır" of a notice did nothing once the tab it came from was closed, and opened the paper in a tab nobody looked at
+  while it was behind another: `ProgramFrame` holds the printouts over the tabs, and `EngineProvider` uses those. An
+  engine changes nothing.
+
 ## [8.34.0] - 2026-12-29
 
 ### Added

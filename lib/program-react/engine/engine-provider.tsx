@@ -11,7 +11,7 @@ import type { ReactElement, ReactNode } from "react";
 
 import { useProgramClient } from "../program-context";
 import { CellSavesContext, createCellSaves } from "./cell-saves";
-import { PrintoutProvider, usePrintouts } from "./printouts";
+import { OwnPrintouts, usePrintouts } from "./printouts";
 import type { Printouts } from "./printouts";
 
 /** What an engine tells its screens of the program. */
@@ -112,9 +112,9 @@ const EngineProvider = <Profile extends ProgramProfile>({
   children,
   ...source
 }: EngineSource<Profile> & { children: ReactNode }): ReactElement => (
-  <PrintoutProvider>
+  <OwnPrintouts>
     <Provider<Profile> {...source}>{children}</Provider>
-  </PrintoutProvider>
+  </OwnPrintouts>
 );
 
 /** The screens' context; name the engine's own profile (`useEngine<SalonProfile>()`). */
