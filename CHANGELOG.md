@@ -19,6 +19,9 @@ All notable changes to this package are documented here. The format follows
 - "Yazdır" of a notice did nothing once the tab it came from was closed, and opened the paper in a tab nobody looked at
   while it was behind another: `ProgramFrame` holds the printouts over the tabs, and `EngineProvider` uses those. An
   engine changes nothing.
+- `DayStart` prepared the day again, behind "Gün hazırlanıyor…", in every tab that opened. It is prepared once for the
+  program, and again after a restore.
+- `StatementTable`: a long Açıklama takes a second line. On one line it pushed the amounts out of a 1280 px window.
 
 ## [8.34.0] - 2026-12-29
 

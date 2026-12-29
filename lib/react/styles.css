@@ -3939,6 +3939,13 @@ button.hd-wizard__step-button {
   white-space: nowrap;
 }
 
+/* What a movement was for, on as many lines as it needs. */
+.hd-statement__text {
+  display: block;
+  min-width: 15rem;
+  white-space: normal;
+}
+
 /* A document at work: its spinner beside the link. */
 .hd-statement__document {
   display: inline-flex;

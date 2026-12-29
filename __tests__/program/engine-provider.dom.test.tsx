@@ -1,5 +1,11 @@
 import { defineRecord } from "@handijitcom/engine-kit";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -15,6 +21,7 @@ import {
   usePrintouts,
 } from "../../lib/program-react";
 import type { Engine } from "../../lib/program-react";
+import { useTakenBack } from "../../lib/program-react/program-context";
 import { ReadOnlyProvider, useNavigation, useOpen } from "../../lib/react";
 import { product, term } from "../records/support/products";
 import { readIn, violationsInBothThemes } from "../support/dom";
@@ -84,6 +91,51 @@ describe("DayStart", () => {
   test("should open the screens although the day could not be prepared", async () => {
     renderEngine(programWith({ "shell.day.start": refusal("Olmadı.") }), day);
     await screen.findByText("Bugün");
+  });
+
+  test("should prepare the day once for every tab, a later one drawn at once", async () => {
+    const program = programWith({ "shell.day.start": undefined });
+    renderEngine(
+      program,
+      <>
+        {day}
+        {day}
+      </>
+    );
+    await waitFor(() => expect(screen.getAllByText("Bugün")).toHaveLength(2));
+    cleanup();
+    renderEngine(program, day);
+    expect(screen.queryByRole("status")).toBeNull();
+    screen.getByText("Bugün");
+    await act(async () => undefined);
+    expect(program.inputs("shell.day.start")).toEqual([{}]);
+  });
+
+  test("should prepare the day again after what was read in is taken back", async () => {
+    const program = programWith({ "shell.day.start": undefined });
+    const { Probe, read } = probe(() => useTakenBack());
+    renderEngine(
+      program,
+      <>
+        {day}
+        <Probe />
+      </>
+    );
+    await screen.findByText("Bugün");
+    const takenBack = read();
+    await act(async () => takenBack());
+    expect(program.inputs("shell.day.start")).toEqual([{}, {}]);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  test("should try a day that could not be prepared again in the next tab", async () => {
+    const program = programWith({ "shell.day.start": refusal("Olmadı.") });
+    renderEngine(program, day);
+    await screen.findByText("Bugün");
+    cleanup();
+    renderEngine(program, day);
+    await screen.findByText("Bugün");
+    expect(program.inputs("shell.day.start")).toEqual([{}, {}]);
   });
 
   test("should write nothing in a read-only program", async () => {

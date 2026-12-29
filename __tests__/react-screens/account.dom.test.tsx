@@ -447,6 +447,10 @@ describe("StatementTable", () => {
           .getByRole("button", { name: code })
           .closest(".hd-statement__code")
       ).not.toBeNull();
+    // What it was for may take a second line, so the amounts are not pushed out of sight.
+    expect(screen.getByText("Yağ değişimi, balata").className).toBe(
+      "hd-statement__text"
+    );
     fireEvent.click(screen.getByRole("button", { name: "34 ABC 123" }));
     expect(openVehicle).toHaveBeenCalledTimes(1);
     expect(openJob).not.toHaveBeenCalled();

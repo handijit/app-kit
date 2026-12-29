@@ -373,7 +373,13 @@ const StatementTable = <Range extends Period = StatementRange>({
             key: "description",
             label: words.description,
             isAlwaysVisible: true,
-            render: (row: StatementRow) => row.description,
+            // A long one takes a second line: the amounts beside it stay in sight.
+            render: ({ description }: StatementRow) =>
+              isFilled(description) ? (
+                <span className="hd-statement__text">{description}</span>
+              ) : (
+                ""
+              ),
           },
         ]
       : []),
