@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.36.3] - 2026-12-29
+
+### Fixed
+
+- In a window lower than 800 px a page (`.hd-page`) kept the wide gap between its blocks while a list page narrowed it, so
+  the tabs moved a few pixels between the two. Both keep the page's rhythm (`--app-rhythm`).
+- `StartChecklist` in a side column squeezed its heading to one word a line beside the progress bar. In a card narrower
+  than 480 px the bar goes under the heading.
+
 ## [8.36.2] - 2026-12-29
 
 ### Fixed

@@ -438,7 +438,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 .hd-page {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-4);
+  gap: var(--app-rhythm);
   height: 100%;
   min-height: 0;
 }
@@ -3256,6 +3256,7 @@ button.hd-wizard__step-button {
 /* Start checklist. */
 
 .hd-checklist {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: calc(var(--hd-space-3) + 2px);
@@ -3284,6 +3285,22 @@ button.hd-wizard__step-button {
 .hd-checklist__progress {
   width: 160px;
   flex-shrink: 0;
+}
+
+/* In a side column the bar goes under the heading, which keeps the line to itself and the close button. */
+@container (max-width: 479.98px) {
+  .hd-checklist__head {
+    flex-wrap: wrap;
+  }
+
+  .hd-checklist__titles {
+    flex-basis: calc(100% - 4rem);
+  }
+
+  .hd-checklist__progress {
+    order: 1;
+    width: 100%;
+  }
 }
 
 .hd-checklist__list {

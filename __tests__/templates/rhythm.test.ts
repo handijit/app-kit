@@ -23,6 +23,8 @@ const ruleOf = (selector: string): string => {
 };
 
 const STACKS = [
+  // 8.36.3: in a low window its tabs stood 4 px lower than a list page's.
+  ".hd-page",
   ".hd-wizard__fields",
   ".hd-tpl",
   ".hd-record__layout",
