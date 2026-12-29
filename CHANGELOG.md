@@ -14,7 +14,8 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
-- `ReportsList` has its name over its cards, where Bugün and the lists have theirs, not in the top bar.
+- `ReportsList` and `SettingsPage` have their name over their cards, where Bugün and the lists have theirs, not in the top
+  bar. A wizard, one job and no page of the menu, keeps its name there.
 - A bar of figures without an amount, which has no "Gizle", ended in a line and an empty cell. Its last figure goes on to
   the window's edge.
 

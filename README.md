@@ -194,8 +194,8 @@ Every screen of a Han Dijit program is one of these templates, built from `@hand
 parts (the design standard, TASARIM) and drawn as the approved design canvas. A program fills them
 with its words and data; it draws no frame, header, tab strip or empty state of its own. Inside
 `AppShell` a page fills the top bar through `ShellBar`: the search stands first,
-right after Back, at one place and one width on every page; Ayarlar and a wizard have their name
-after it, a record its crumb (cut when it is long); on Bugün, the lists and Raporlar the name is the body's `h1`; the
+right after Back, at one place and one width on every page; a wizard has the name of its job
+after it, a record its crumb (cut when it is long); on every other page the name is the body's `h1`; the
 one primary is at the bar's end. Screenshots: `docs/catalogue/` (1280×800,
 `data-density="app"`, light; the gallery also checks dark and 1920×1080).
 
@@ -987,7 +987,7 @@ out what a program does not draw):
 | `build/react.mjs`         | 109.85 kB | 111.6 kB |
 | `build/records.mjs`       | 44.50 kB  | 45.0 kB  |
 | `build/program-react.mjs` | 50.47 kB  | 51.0 kB  |
-| `build/styles.css`        | 16.59 kB  | 16.8 kB  |
+| `build/styles.css`        | 16.59 kB  | 16.7 kB  |
 | `build/records.css`       | 1.52 kB   | 1.8 kB   |
 
 | Entry      | ESM                 | CommonJS            | Types                                        |

@@ -19,7 +19,6 @@ import {
   SETTINGS_SECTION_NAMES,
 } from "../settings/settings-sections";
 import type { SettingsSectionId } from "../settings/settings-sections";
-import { ShellBar, useInShell } from "../shell/shell-bar";
 import { LeaveQuestion } from "../unsaved-work/leave-question";
 import { TemplateHeader } from "./template-header";
 
@@ -140,7 +139,6 @@ const SettingsPage = ({
     ...own.filter(({ id }) => given.every((section) => section.id !== id)),
   ]);
   const { saves, save } = useSectionSaves(sections);
-  const isInShell = useInShell();
   // The section scrolled to, until another is chosen: the page's own, so a scroll never replaces the
   // route, asks about unsaved changes or draws the page anew.
   const [read, setRead] = useState<{
@@ -243,12 +241,7 @@ const SettingsPage = ({
   useEffect(() => () => clearTimeout(release.current), []);
   return (
     <section className="hd-tpl hd-tpl--settings" data-testid={testId}>
-      {/* 2.0 (the approved canvas): the page's name is the top bar's title inside `AppShell`. */}
-      {isInShell ? (
-        <ShellBar title={title ?? words.title} />
-      ) : (
-        <TemplateHeader title={title ?? words.title} />
-      )}
+      <TemplateHeader title={title ?? words.title} />
       <SettingsLayout
         sections={sections}
         current={shown}

@@ -163,20 +163,19 @@ describe("the templates in the shell", () => {
     expect(barEnd().childElementCount).toBe(0);
   });
 
-  // Guard: Raporlar alone among the menu's pages had its name in the top bar.
-  test("ReportsList names the page over its cards, as a list does", () => {
+  // Guard: Raporlar and Ayarlar had their names in the top bar, every other page over its content.
+  test("ReportsList and SettingsPage name the page over their cards, as a list does", () => {
     const { rerender } = renderUi(inShell(<ReportsList groups={[]} />));
-    const name = (): HTMLElement => screen.getByRole("heading", { level: 1 });
+    const expectName = (name: string): void => {
+      const heading = screen.getByRole("heading", { level: 1 });
+      expect(heading.textContent).toBe(name);
+      expect(heading.className).toBe("hd-tpl__title");
+      expect(barRow().contains(heading)).toBe(false);
+    };
 
-    expect(name().textContent).toBe("Raporlar");
-    expect(name().className).toBe("hd-tpl__title");
-    expect(barRow().contains(name())).toBe(false);
+    expectName("Raporlar");
     rerender(inShell(<ReportsList title="Dökümler" groups={[]} />));
-    expect(name().textContent).toBe("Dökümler");
-  });
-
-  test("SettingsPage names the page in the bar; a section says what it is for", () => {
-    const { rerender } = renderUi(inShell(<p>boş</p>));
+    expectName("Dökümler");
 
     rerender(
       inShell(
@@ -194,9 +193,7 @@ describe("the templates in the shell", () => {
         />
       )
     );
-    expect(
-      within(barRow()).getByRole("heading", { name: "Ayarlar" })
-    ).toBeTruthy();
+    expectName("Ayarlar");
     expect(screen.getByText("Belgelerde görünen bilgiler.")).toBeTruthy();
     rerender(
       inShell(
@@ -208,9 +205,7 @@ describe("the templates in the shell", () => {
         />
       )
     );
-    expect(
-      within(barRow()).getByRole("heading", { name: "Seçenekler" })
-    ).toBeTruthy();
+    expectName("Seçenekler");
   });
 });
 
@@ -459,7 +454,7 @@ describe("2.1 findings (W2's reference screens)", () => {
         current="company"
         onSelect={vi.fn()}
       />,
-      "title",
+      "search",
     ],
     ["ReportsList", <ReportsList key="p" groups={[]} />, "search"],
     [
