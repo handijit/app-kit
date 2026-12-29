@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.36.1] - 2026-12-29
+
+### Fixed
+
+- A guided tour's selector (`target`, `open`, `tourTargets.recordHeader`) found the first element of the page, also one in
+  a tab left open behind the one on view: the step was skipped and the tour lost it from its count. It finds what is seen.
+
 ## [8.36.0] - 2026-12-29
 
 ### Added

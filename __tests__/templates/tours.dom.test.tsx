@@ -82,6 +82,24 @@ describe("tourSteps", () => {
     }
   });
 
+  test("points at what is on view, not at its like in a tab left open behind", () => {
+    document.body.innerHTML = `
+      <div hidden><header class="head" id="behind"></header></div>
+      <div><header class="head" id="seen"></header></div>`;
+    const at = (target: GuidedTour<Route>["steps"][number]["target"]) => {
+      const step = { id: "head", target, title: "Kayıt", content: "Kayıt." };
+      const [aimed] = tourSteps<Route>(
+        { id: "tour", title: "Tur", steps: [step] },
+        vi.fn()
+      );
+      return (aimed?.target as () => Element | null)();
+    };
+    expect(at(".head")?.id).toBe("seen");
+    expect(at(() => document.querySelector("#seen"))?.id).toBe("seen");
+    expect(at(".gone")).toBeNull();
+    document.body.innerHTML = "";
+  });
+
   test("gives up on an `open` element that never comes (an empty list)", () => {
     vi.useFakeTimers();
     let looks = 0;

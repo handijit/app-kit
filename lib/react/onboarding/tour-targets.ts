@@ -77,4 +77,4 @@ const tourTargets = Object.freeze({
 });
 
 export type { TourTarget };
-export { tourTargets };
+export { outsideTour, tourTargets };

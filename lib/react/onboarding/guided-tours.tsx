@@ -3,6 +3,7 @@ import type { TourStep, TourTarget } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 
 import { useAppKit } from "../provider/app-kit-provider";
+import { outsideTour } from "./tour-targets";
 
 /**
  * A step of a guided tour (4.4, TASARIM §11 "Rehber turları"): ui's `TourStep` and, when it is on
@@ -37,11 +38,14 @@ type GuidedTour<Route> = {
 const TOUR_OPEN_WAIT_MS = 2500;
 const OPEN_POLL_MS = 50;
 
-/** The element a target names, or null (a getter that throws finds nothing: a tour never breaks). */
+/**
+ * The element a target names, or null (a getter that throws finds nothing: a tour never breaks). A
+ * selector names the first one on view: a tab left open behind may hold another like it.
+ */
 const elementOf = (target: OpenTarget): Element | null => {
   try {
     return typeof target === "string"
-      ? document.querySelector(target)
+      ? (outsideTour(target)[0] ?? null)
       : (target() ?? null);
   } catch {
     return null;
@@ -75,17 +79,21 @@ const tourSteps = <Route,>(
   tour: GuidedTour<Route>,
   onNavigate: (route: Route) => void
 ): TourStep[] =>
-  tour.steps.map(({ route, open, ...step }) =>
-    route === undefined && open === undefined
-      ? step
+  tour.steps.map(({ route, open, target, ...step }) => {
+    const aimed = {
+      ...step,
+      target: target === null ? null : () => elementOf(target),
+    };
+    return route === undefined && open === undefined
+      ? aimed
       : {
-          ...step,
+          ...aimed,
           onEnter: () => {
             if (route !== undefined) onNavigate(route);
             if (open !== undefined) clickWhenPresent(open);
           },
-        }
-  );
+        };
+  });
 
 type GuidedTourRunnerProps<Route> = {
   /** The tour shown, or null for none. */
