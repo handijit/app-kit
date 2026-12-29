@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.36.0] - 2026-12-29
+
 ### Added
 
 - `EditableGrid` is only read while the program is read-only (`ReadOnlyProvider`), and says why under it. `isWrite={false}`
