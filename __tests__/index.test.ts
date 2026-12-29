@@ -153,6 +153,8 @@ const REACT = [
   "DocumentPreview",
   "DuplicateNotice",
   "EditableGrid",
+  "Fact",
+  "Facts",
   "FirstRun",
   "GlobalSearch",
   "GuidedTourRunner",

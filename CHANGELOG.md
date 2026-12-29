@@ -6,6 +6,12 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `Facts` and `Fact` (`/react`): what a record says of itself, each name over its value, as many beside each other as fit.
+  An empty value reads "–" or is left out (`isOptional`), `onOpen` makes it a link, `isWide` gives it a line of its own. A
+  long e-mail address or IBAN breaks at its own marks, not in the middle of a word.
+
 ### Fixed
 
 - `ReportsList` has its name over its cards, where Bugün and the lists have theirs, not in the top bar.

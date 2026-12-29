@@ -64,7 +64,8 @@ const BUDGETS = {
   // 8.33: the table that scrolls sideways (14.92 kB measured).
   // 8.34: the strip of tabs and the bar (16.12 kB measured).
   // 8.36: a statement's text at 1280 and the list's "Süzgeci temizle" (16.61 kB measured).
-  "build/styles.css": 16_780,
+  // A record's facts, the bar without amounts (16.59 kB measured).
+  "build/styles.css": 16_840,
   // 8.6: the import's table and the rows editor's own scroll (1.40 kB measured).
   "build/records.css": 1_800,
 };

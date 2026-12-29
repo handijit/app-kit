@@ -106,6 +106,8 @@ export {
   TableCard,
   useInCard,
 } from "./react/layout/content-card";
+export type { FactProps, FactsProps } from "./react/layout/facts";
+export { Fact, Facts } from "./react/layout/facts";
 export type {
   DebtorRow,
   DebtorsTableProps,
