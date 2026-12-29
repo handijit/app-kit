@@ -366,6 +366,15 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   border-inline-end: 1px solid var(--hd-border);
 }
 
+/* Without an amount there is no "Gizle" after the figures: the last one goes on to the edge. */
+.hd-status-bar:has(> .hd-status-bar__items:last-child) {
+  padding-inline-end: 0;
+}
+
+.hd-status-bar__items:last-child > li:last-child {
+  border-inline-end: 0;
+}
+
 .hd-status-bar__item,
 .hd-status-bar__hide {
   border: 0;

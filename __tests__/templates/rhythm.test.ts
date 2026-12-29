@@ -137,6 +137,16 @@ describe("one rhythm between blocks (4.1)", () => {
     ]);
   });
 
+  // Guard: a bar without an amount ended in a line and an empty cell.
+  test("without Gizle the last figure goes on to the edge of the bar, with no line", () => {
+    expect(
+      ruleOf(".hd-status-bar:has(> .hd-status-bar__items:last-child)")
+    ).toMatch(/padding-inline-end:\s*0/u);
+    expect(ruleOf(".hd-status-bar__items:last-child > li:last-child")).toMatch(
+      /border-inline-end:\s*0/u
+    );
+  });
+
   test("a card is the white surface, a hairline, 14px corners and the card padding", () => {
     const card = ruleOf(".hd-card");
     expect(card).toMatch(/border:\s*1px solid var\(--hd-border\)/u);

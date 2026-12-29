@@ -4,7 +4,6 @@ import type { ReactElement, ReactNode } from "react";
 import { BarChartLine, ChevronRight } from "react-bootstrap-icons";
 
 import { useAppKit } from "../provider/app-kit-provider";
-import { ShellBar, useInShell } from "../shell/shell-bar";
 import { TemplateHeader } from "./template-header";
 
 /** A report as the list shows it: a name and one sentence, never a code. */
@@ -87,15 +86,9 @@ const ReportsList = ({
   const { labels } = useAppKit();
   const words = labels.templates.reports;
   const filled = groups.filter((group) => group.reports.length > 0);
-  const isInShell = useInShell();
   return (
     <section className="hd-tpl hd-tpl--reports" data-testid={testId}>
-      {/* 2.0 (the approved canvas): the page's name is the top bar's title inside `AppShell`. */}
-      {isInShell ? (
-        <ShellBar title={title ?? words.title} />
-      ) : (
-        <TemplateHeader title={title ?? words.title} />
-      )}
+      <TemplateHeader title={title ?? words.title} />
       {filled.length === 0 ? (
         <div className="hd-card">
           <EmptyState title={words.empty} />

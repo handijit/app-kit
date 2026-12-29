@@ -283,6 +283,10 @@ describe("the figures at the foot", () => {
   test("a figure opens the list it is of; counts alone have nothing to hide", async () => {
     await draw({ bar: { ...BAR, items: BAR.items.slice(0, 1) } });
     expect(screen.queryByRole("button", { name: "Gizle" })).toBeNull();
+    // The figures are the bar's last part, which is what draws them to its edge.
+    expect(
+      document.querySelector(".hd-status-bar__items:last-child")
+    ).not.toBeNull();
     press(/^Açık adisyon/);
     expect(screen.getByText("orders open 0")).toBeTruthy();
   });

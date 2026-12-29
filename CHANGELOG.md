@@ -6,6 +6,12 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `ReportsList` has its name over its cards, where Bugün and the lists have theirs, not in the top bar.
+- A bar of figures without an amount, which has no "Gizle", ended in a line and an empty cell. Its last figure goes on to
+  the window's edge.
+
 ## [8.37.1] - 2026-12-31
 
 ### Fixed

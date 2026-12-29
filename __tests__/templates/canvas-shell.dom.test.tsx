@@ -163,16 +163,20 @@ describe("the templates in the shell", () => {
     expect(barEnd().childElementCount).toBe(0);
   });
 
-  test("ReportsList and SettingsPage name the page in the bar; a section says what it is for", () => {
+  // Guard: Raporlar alone among the menu's pages had its name in the top bar.
+  test("ReportsList names the page over its cards, as a list does", () => {
     const { rerender } = renderUi(inShell(<ReportsList groups={[]} />));
+    const name = (): HTMLElement => screen.getByRole("heading", { level: 1 });
 
-    expect(
-      within(barRow()).getByRole("heading", { name: "Raporlar" })
-    ).toBeTruthy();
+    expect(name().textContent).toBe("Raporlar");
+    expect(name().className).toBe("hd-tpl__title");
+    expect(barRow().contains(name())).toBe(false);
     rerender(inShell(<ReportsList title="Dökümler" groups={[]} />));
-    expect(
-      within(barRow()).getByRole("heading", { name: "Dökümler" })
-    ).toBeTruthy();
+    expect(name().textContent).toBe("Dökümler");
+  });
+
+  test("SettingsPage names the page in the bar; a section says what it is for", () => {
+    const { rerender } = renderUi(inShell(<p>boş</p>));
 
     rerender(
       inShell(
@@ -457,7 +461,7 @@ describe("2.1 findings (W2's reference screens)", () => {
       />,
       "title",
     ],
-    ["ReportsList", <ReportsList key="p" groups={[]} />, "title"],
+    ["ReportsList", <ReportsList key="p" groups={[]} />, "search"],
     [
       "Wizard",
       <Wizard key="w" title="Araç kabul" steps={steps} onFinish={vi.fn()} />,
