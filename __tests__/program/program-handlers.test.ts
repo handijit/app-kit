@@ -158,6 +158,28 @@ describe("createProgramHandlers", () => {
     }
   );
 
+  test("should bring a thrown question to the page with what it asks to accept", async () => {
+    const { handlers, data, event } = setup();
+    const question = {
+      code: "DUPLICATE_PERSON",
+      details: { accept: "samePerson", field: "phone" },
+    };
+    data.request.mockRejectedValueOnce(
+      Object.assign(new Error("Bu telefonla zaten kayıtlı."), question)
+    );
+    expect(
+      await handlers["program:invoke"](
+        { channel: "records:list", input: {} },
+        event
+      )
+    ).toEqual({
+      ok: false,
+      message: "Bu telefonla zaten kayıtlı.",
+      fields: [],
+      ...question,
+    });
+  });
+
   test("should answer a data refusal and throw a fault", async () => {
     const { handlers, data, event } = setup();
     data.request.mockRejectedValueOnce(

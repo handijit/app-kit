@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.36.2] - 2026-12-29
+
+### Fixed
+
+- A refusal the data process threw lost its `details` on the way to the page, so a question (`details.accept`, "zaten
+  kayıtlı. Yine de ikinci bir kart açılsın mı?") was written as a plain error without "Evet, yine de" and the user could
+  not go on. An answered refusal (`{ ok: false }`) always kept them.
+
 ## [8.36.1] - 2026-12-29
 
 ### Fixed

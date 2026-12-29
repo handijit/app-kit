@@ -1,6 +1,7 @@
 import { EngineError } from "@handijitcom/engine-kit";
 
 import { refusalOf } from "./refusal-of";
+import type { RefusalDetails } from "./refusal-of";
 
 /** The part of the data process's client main's operations use (`program.data`). */
 type OperationData = {
@@ -28,10 +29,7 @@ type Answer = {
   readonly code?: string;
   readonly message?: string;
   readonly fields?: readonly { field: string; message: string }[];
-  readonly details?: ConstructorParameters<typeof EngineError>[2] extends
-    { details?: infer D } | undefined
-    ? D
-    : never;
+  readonly details?: RefusalDetails;
 };
 
 /** An operation call over the data process's client: a setup, a job, a main-side handler. */
