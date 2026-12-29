@@ -2,7 +2,7 @@ import { failureText, isDevelopment } from "@handijitcom/app-kit";
 import { useAcceptQuestion, WriteFormDialog } from "@handijitcom/app-kit/react";
 import { Disclosure, FormGrid, FormGridItem, toast } from "@handijitcom/ui";
 import type { FormGridSpan } from "@handijitcom/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { isRefusal, rowOf } from "../client";
@@ -76,7 +76,10 @@ type RecordFormDialogProps = {
    * own. One left out without `fields` or this is told on the console of a development build.
    */
   omitted?: readonly string[];
-  /** A new record's starting values (a date of today, the record it belongs to). */
+  /**
+   * A new record's starting values (a date of today, the record it belongs to). One that comes after
+   * the dialog opened (it was still being read) fills a field nobody has touched.
+   */
   initial?: Readonly<Record<string, unknown>>;
   /** The dialog's title: what it makes or changes ("Parça ya da işçilik ekle"). */
   title: string;
@@ -199,7 +202,15 @@ const RecordFormDialog = ({
     row === null
       ? { ...initialValues(definition), ...initial }
       : valuesOf(definition, row);
-  const [values, setValues] = useState<FormValues>(opened);
+  // What the form starts from, as last given: the same values keep their identity.
+  const [base, setBase] = useState<FormValues>(opened);
+  if (!sameValues(base, opened)) setBase(opened);
+  // Only what the person changed is kept over it: the rest follows, and is no change of theirs.
+  const [typed, setTyped] = useState<FormValues>({});
+  const values = useMemo<FormValues>(
+    () => ({ ...base, ...typed }),
+    [base, typed]
+  );
   const refNames = useFormRefNames(
     definition,
     row,
@@ -212,6 +223,20 @@ const RecordFormDialog = ({
   const [isSaving, setSaving] = useState(false);
   const write = useAcceptQuestion();
   const [isMoreOpen, setMoreOpen] = useState(false);
+
+  const clear = (): void => {
+    setMoreOpen(false);
+    setTyped({});
+    setProblems({});
+    setFormProblem(null);
+  };
+  // Closed by its screen, or on another record: nothing of the one before stays.
+  const subject = isOpen ? `open:${row?.id ?? ""}` : "closed";
+  const [shownSubject, setShownSubject] = useState(subject);
+  if (shownSubject !== subject) {
+    setShownSubject(subject);
+    clear();
+  }
 
   const fieldOf = (key: string, on: FormValues = values): FieldDef =>
     inRecordCurrency(definition, key, on);
@@ -235,15 +260,24 @@ const RecordFormDialog = ({
   };
 
   const close = (): void => {
-    setMoreOpen(false);
-    setValues(opened);
-    setProblems({});
-    setFormProblem(null);
+    clear();
     onClose();
   };
 
   const change = (key: string, value: unknown): void => {
-    setValues((before) => withValue(definition, before, key, value));
+    setTyped((before) => {
+      const from = { ...base, ...before };
+      const after = withValue(definition, from, key, value);
+      return {
+        ...before,
+        // A new currency writes the amounts anew too.
+        ...Object.fromEntries(
+          Object.entries(after).filter(
+            ([name, next]) => name === key || next !== from[name]
+          )
+        ),
+      };
+    });
     if (problems[key] === undefined) return;
     const problem = fieldProblem(
       fieldOf(key, { ...values, [key]: value }),
@@ -356,7 +390,7 @@ const RecordFormDialog = ({
         submitLabel={submitLabel}
         onSubmit={submit}
         isSubmitting={isSaving}
-        isDirty={!sameValues(values, opened)}
+        isDirty={!sameValues(values, base)}
         error={formProblem ?? undefined}
         size={width}
         testId={testId}

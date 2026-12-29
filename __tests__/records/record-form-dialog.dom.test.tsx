@@ -156,6 +156,88 @@ describe("RecordFormDialog", () => {
     });
   });
 
+  describe("a starting value that comes after the dialog opened", () => {
+    const box = (label: RegExp | string): HTMLInputElement =>
+      screen.getByLabelText<HTMLInputElement>(label);
+    const type = (label: RegExp | string, value: string): void => {
+      fireEvent.change(box(label), { target: { value } });
+    };
+    const cancel = (): void => {
+      fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    };
+
+    // The question stands in the page closed too: only `open` says it is asked.
+    const isAsking = (): boolean =>
+      screen.getByTestId<HTMLDialogElement>("ui-form-discard").open;
+
+    test("fills a field nobody touched, and the form is still untouched", async () => {
+      const products = createProducts();
+      const onClose = vi.fn();
+      const props = { client: products.client, onClose };
+      const { rerender } = render(dialog(props));
+      rerender(dialog({ ...props, initial: { name: "Ayran", code: "U7" } }));
+      expect(box(/Ürün adı/).value).toBe("Ayran");
+      expect(box("Ürün kodu").value).toBe("U7");
+      cancel();
+      expect(isAsking()).toBe(false);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
+      await flush();
+      expect(products.calls.save).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Ayran", code: "U7" })
+      );
+    });
+
+    test("leaves what was typed, or emptied by hand, as it is", () => {
+      const early = { name: "Süt" };
+      const { rerender } = render(dialog({ initial: early }));
+      type(/Ürün adı/, "");
+      type("Ürün kodu", "U1");
+      rerender(dialog({ initial: { name: "Ayran", code: "U7", price: 500 } }));
+      expect(box(/Ürün adı/).value).toBe("");
+      expect(box("Ürün kodu").value).toBe("U1");
+      expect(box(/fiyat/i).value).toContain("5");
+    });
+
+    test("only a form its user changed asks before it is dropped", () => {
+      const onClose = vi.fn();
+      const { rerender } = render(dialog({ onClose }));
+      rerender(dialog({ onClose, initial: { code: "U7" } }));
+      type(/Ürün adı/, "Ayran");
+      cancel();
+      expect(isAsking()).toBe(true);
+      expect(onClose).not.toHaveBeenCalled();
+      fireEvent.click(
+        within(screen.getByTestId("ui-form-discard")).getByRole("button", {
+          name: "Yazmaya devam et",
+        })
+      );
+      type(/Ürün adı/, "");
+      cancel();
+      expect(isAsking()).toBe(false);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test("another record, or the dialog opened again, has nothing of the one before", () => {
+      const first = product("1", { name: "Süt", code: "U1" });
+      const second = product("2", { name: "Peynir", code: "U2" });
+      const { rerender } = render(dialog({ row: first }));
+      type(/Ürün adı/, "Ayran");
+      rerender(dialog({ row: second }));
+      expect(box(/Ürün adı/).value).toBe("Peynir");
+      type(/Ürün adı/, "Ayran");
+      // Closed by its screen, not by its own button.
+      rerender(dialog({ row: second, isOpen: false }));
+      rerender(dialog({ row: second }));
+      expect(box(/Ürün adı/).value).toBe("Peynir");
+      type(/Ürün adı/, "Ayran");
+      rerender(dialog({ row: null, isOpen: false }));
+      rerender(dialog({ row: null, initial: { code: "U9" } }));
+      expect(box(/Ürün adı/).value).toBe("");
+      expect(box("Ürün kodu").value).toBe("U9");
+    });
+  });
+
   describe("a field that belongs to one answer of another", () => {
     const definition = {
       ...PRODUCT,

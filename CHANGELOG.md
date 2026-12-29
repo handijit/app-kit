@@ -16,6 +16,10 @@ All notable changes to this package are documented here. The format follows
 
 - `ReportsList` and `SettingsPage` have their name over their cards, where Bugün and the lists have theirs, not in the top
   bar. A wizard, one job and no page of the menu, keeps its name there.
+- `RecordFormDialog` took a starting value (`initial`) that came after it opened for a change of the user's: the field
+  stayed empty and "Vazgeç" of an untouched form asked. It fills a field nobody has touched, never one that was typed in or
+  emptied, and only what the user changed makes the form ask. Another record, or the dialog closed by its screen and opened
+  again, starts without what was typed before. An engine need not hold the dialog back until its values are read.
 - A bar of figures without an amount, which has no "Gizle", ended in a line and an empty cell. Its last figure goes on to
   the window's edge.
 
