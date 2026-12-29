@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from "vitest";
 import {
   DocumentEditor,
   EditableGrid,
+  ReadOnlyProvider,
   useShortcuts,
   Wizard,
 } from "../../lib/react";
@@ -167,6 +168,53 @@ const settle = async (): Promise<void> => {
     await Promise.resolve();
   });
 };
+
+describe("EditableGrid while the program is read-only", () => {
+  const NOTICE = {
+    message: "Lisans süreniz doldu.",
+    tooltip: "Lisans süreniz doldu. Kayıt eklenemez, değiştirilemez.",
+  };
+  const renderLocked = (props: Props = {}): void => {
+    renderPattern(
+      <ReadOnlyProvider notice={NOTICE}>
+        <Sheet onAddRow={vi.fn()} onRemoveRow={vi.fn()} {...props} />
+      </ReadOnlyProvider>
+    );
+  };
+  const typeIn = (): void => {
+    focusCell(0, 1);
+    press("5");
+  };
+
+  test("it is only read, and says why", async () => {
+    const onChange = vi.fn();
+    renderLocked({ onChange });
+    typeIn();
+    expect(editor()).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+    const grid = screen.getByRole("grid");
+    expect(grid.getAttribute("aria-readonly")).toBe("true");
+    const said = (grid.getAttribute("aria-describedby") as string)
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(said).toContain(NOTICE.tooltip);
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
+  test("one that writes nothing is typed in", () => {
+    renderLocked({ isWrite: false });
+    typeIn();
+    expect(editor()?.value).toBe("5");
+    expect(screen.queryByText(NOTICE.tooltip)).toBeNull();
+  });
+
+  test("one closed by itself does not blame the license", () => {
+    renderLocked({ isReadOnly: true });
+    typeIn();
+    expect(editor()).toBeNull();
+    expect(screen.queryByText(NOTICE.tooltip)).toBeNull();
+  });
+});
 
 describe("EditableGrid under a page's Mod+Enter", () => {
   /** What the page would save: the cell as it stands when the shortcut runs. */

@@ -6,9 +6,10 @@ import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import { discountName, discountText, parseDiscount } from "../../lib/index";
-import type { Discount } from "../../lib/index";
+import type { Discount, ReadOnlyNotice } from "../../lib/index";
 import {
   AppKitProvider,
+  ReadOnlyProvider,
   discountCell,
   DiscountField,
   useUnreadableCheck,
@@ -218,6 +219,60 @@ describe("discountCell", () => {
     ]);
     expect(screen.queryByRole("textbox")).toBeNull();
   });
+
+  // Guard: every table's cells are closed from one place, whichever provider stands outside.
+  test.each([
+    [
+      "inside the kit's provider",
+      (cells: ReactElement, notice: ReadOnlyNotice | null) => (
+        <AppKitProvider>
+          <ReadOnlyProvider notice={notice}>{cells}</ReadOnlyProvider>
+        </AppKitProvider>
+      ),
+    ],
+    [
+      "around it",
+      (cells: ReactElement, notice: ReadOnlyNotice | null) => (
+        <ReadOnlyProvider notice={notice}>
+          <AppKitProvider>{cells}</AppKitProvider>
+        </ReadOnlyProvider>
+      ),
+    ],
+  ])(
+    "is only read while the program is read-only, and says why: the notice %s",
+    async (_, wrap) => {
+      const save = vi.fn(() => null);
+      const notice = {
+        message: "Lisans süreniz doldu.",
+        tooltip: "Lisans süreniz doldu; kayıtlar değiştirilemez.",
+      };
+      const cells = (
+        <DataTable<Job>
+          label="İşler"
+          rows={[{ id: "1", discount: share(1000) }]}
+          getRowKey={({ id }) => id}
+          columns={[
+            {
+              key: "discount",
+              label: "İskonto",
+              render: ({ discount }) => discountText(discount),
+              edit: discountCell({
+                value: ({ discount }) => discount,
+                onSave: save,
+              }),
+            },
+          ]}
+        />
+      );
+      const { rerender } = render(wrap(cells, notice));
+      fireEvent.click(screen.getByText("%10"));
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.getByTitle(notice.tooltip).textContent).toBe("%10");
+      rerender(wrap(cells, null));
+      await write("250");
+      expect(save).toHaveBeenCalledTimes(1);
+    }
+  );
 
   test("a new row is typed through `set`; a text that is no discount leaves it", () => {
     const edit = discountCell<Job>({

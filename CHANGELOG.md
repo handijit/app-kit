@@ -6,6 +6,33 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `EditableGrid` is only read while the program is read-only (`ReadOnlyProvider`), and says why under it. `isWrite={false}`
+  leaves a grid that writes nothing (what to print, how many labels) open. A wrapper that passed `isReadOnly` for the
+  license goes.
+
+- `ReadOnlyProvider` closes the editable cells of every table below it, with the notice's sentence on them (ui 4.33
+  `readOnlyReason`): `textCell`, `moneyCell`, `discountCell` and the rest, and no new row opens. A table that writes
+  nothing says `isAlwaysEditable`.
+
+### Changed
+
+- The peer `@handijitcom/ui` is 4.33.1.
+- A customer or a supplier who owes nothing reads "Borç yok" (`templates.account.closed`). "Hesabı kapalı" was read as an
+  account that had been closed.
+- `SuggestField` is ui's `Combobox` with a free text: the list, its keys, its marks and its place are the ones of every
+  other list. Its props are the same; `label` names the box as well as its list, so it is the label of the field around
+  it. The clear button is there while the box holds a text.
+- In a window lower than 800 px the room between things narrows: under the top bar, in the cards, between them, in a
+  record's head and under its tabs. A record's content starts 60 px higher at 1280×720. Letters, buttons and rows keep
+  their size, and from 800 px up nothing changes.
+
+### Fixed
+
+- An empty `StatementTable` draws the headings of a full one ("Tür, No, Tutar, Ödenen, Bakiye"), not those of rows
+  without a type.
+
 ## [8.35.0] - 2026-12-29
 
 ### Added

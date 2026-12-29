@@ -37,7 +37,8 @@ const BUDGETS = {
   // 8.20: a list's cells from the definition (42.06 kB measured).
   // 8.27: the import waits for its file and its counts (43.06 kB measured).
   // 8.33: the questions of an import (44.20 kB measured).
-  "build/records.mjs": 44_700,
+  // 8.36: what 8.35 left at half a per cent (44.50 kB measured).
+  "build/records.mjs": 44_950,
   // 3.0: a program's frame and hooks, out of /react.
   // 7.1: WhatsAppDialog and its sentences (6.92 kB measured).
   // 7.2: the engine provider, printouts, messages, settings and the first start (17.34 kB measured).
@@ -50,7 +51,8 @@ const BUDGETS = {
   // 8.27.1: a field answered is no longer refused; one per cent of room (44.52 kB measured).
   // 8.32: the bank accounts and the theme in Ayarlar (48.15 kB measured).
   // 8.34: the figures under every screen (50.17 kB measured).
-  "build/program-react.mjs": 50_680,
+  // 8.36: the same (50.47 kB measured).
+  "build/program-react.mjs": 50_980,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).

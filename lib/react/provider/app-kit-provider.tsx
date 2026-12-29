@@ -68,7 +68,12 @@ const AppKitProvider = ({
     [outer.labels, uiLabels]
   );
   return (
-    <UiProvider linkComponent={outer.linkComponent} labels={ui} hasOneLineCells>
+    <UiProvider
+      linkComponent={outer.linkComponent}
+      labels={ui}
+      hasOneLineCells
+      readOnlyReason={outer.readOnlyReason}
+    >
       <AppKitContext.Provider value={value}>
         <TabCountsContext.Provider value={tabCounts}>
           <AcceptQuestionHost words={value.labels.acceptQuestion}>

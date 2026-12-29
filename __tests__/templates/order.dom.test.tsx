@@ -227,6 +227,29 @@ describe("RecordPage: card and print in sight", () => {
   });
 });
 
+describe("RecordPage in a low window", () => {
+  test("its head and its tabs carry the names the narrower room is written for", () => {
+    renderUi(
+      <RecordPage
+        title="IE-1042"
+        tabs={[
+          { id: "job", label: "İş", content: <p>İş içeriği</p> },
+          { id: "facts", label: "Bilgiler", content: null },
+        ]}
+      />
+    );
+    expect(screen.getByRole("heading").closest("header")?.className).toContain(
+      "hd-record__head"
+    );
+    expect(
+      screen
+        .getByText("İş içeriği")
+        .closest(".hd-record__layout")
+        ?.closest(".hd-record__tabs")
+    ).not.toBeNull();
+  });
+});
+
 describe("RecordPage with one tab", () => {
   test("draws no tab strip, only the tab's content in its card", () => {
     renderUi(

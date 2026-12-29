@@ -124,7 +124,7 @@ const linesOf = (
 /**
  * The account's state for a `RecordPage` `status`: "X TL borçlu" amber when due later, "X TL
  * borç · 2 gün gecikti" red when late; of a debt late in part the whole sentence amber, "X TL borç,
- * gecikmiş Y TL (2 gün)"; "X TL alacaklı"; "Hesabı kapalı" green.
+ * gecikmiş Y TL (2 gün)"; "X TL alacaklı"; "Borç yok" green.
  */
 const useAccountStatus = (balance: AccountBalance): AccountStatus => {
   const { label, late, tone } = linesOf(
@@ -282,7 +282,9 @@ const StatementTable = <Range extends Period = StatementRange>({
   const [hasEveryDay] = useState(days.from === null || days.to === null);
   const words = useAppKit().labels.templates.account;
   // Rows that say what they are read as the printed statement does: type, number, amount.
-  const isTyped = movements.some(({ type }) => type !== undefined);
+  // Without a row it draws the headings its rows will have.
+  const isTyped =
+    movements.length === 0 || movements.some(({ type }) => type !== undefined);
   const { debit, credit, balance } = isSupplier
     ? words.supplier
     : isTyped

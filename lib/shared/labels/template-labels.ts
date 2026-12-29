@@ -375,7 +375,7 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
       `gecikmiş ${amount}${days === undefined ? "" : ` (${String(days)}\u00a0gün)`}`,
     inCredit: (amount) => `${amount} alacaklı`,
     settled: "–",
-    closed: "Hesabı kapalı",
+    closed: "Borç yok",
     due: (date) => `vadesi ${date}`,
     currentDebt: "Güncel borç",
     statement: "Hesap dökümü",

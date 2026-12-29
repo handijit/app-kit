@@ -34,7 +34,7 @@ const Host = ({
             <SuggestField<Customer>
               {...field}
               {...props}
-              label="Kayıtlı müşteriler"
+              label="Müşteri adı"
               value={text}
               search={search}
               onChange={(next, event) => {
@@ -58,10 +58,13 @@ const field = (): HTMLInputElement =>
 const type = (text: string): void => {
   fireEvent.change(field(), { target: { value: text } });
 };
-/** The pause in typing passes and the answer comes. */
+/** The pause in typing passes, the answer comes and its list is placed (hidden until it is). */
 const wait = async (): Promise<void> => {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(300);
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(100);
   });
 };
 const names = (): string[] =>
@@ -77,7 +80,6 @@ beforeEach(() => {
   HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {
-  Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
   vi.useRealTimers();
 });
 
@@ -95,7 +97,7 @@ describe("SuggestField", () => {
       "Ali Kaya0532 111 22 33 · 34 ABC 123",
       "Aliye Kaya",
     ]);
-    const list = screen.getByRole("listbox", { name: "Kayıtlı müşteriler" });
+    const list = screen.getByRole("listbox", { name: "Müşteri adı" });
     expect(field().getAttribute("aria-controls")).toBe(list.id);
     // The press leaves the focus in the field: leaving it would take the list away first.
     expect(fireEvent.mouseDown(screen.getAllByRole("option")[0]!)).toBe(false);
@@ -163,7 +165,7 @@ describe("SuggestField", () => {
     render(<Host search={async () => [ISIK, ALI]} />);
     type("cin işik");
     await wait();
-    const marks = [...document.querySelectorAll("mark")];
+    const marks = [...document.querySelectorAll("[role=option] b")];
     expect(marks.map(({ textContent }) => textContent)).toEqual([
       "IŞIK",
       "Çın",
@@ -172,9 +174,14 @@ describe("SuggestField", () => {
 
   test("a text nothing is found for says it is a new one, and stays as typed", async () => {
     const onPick = vi.fn();
+    // An answer that takes a moment, as the disk's does.
+    const search = async (): Promise<Customer[]> => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return [];
+    };
     render(
       <Host
-        search={async () => []}
+        search={search}
         onPick={onPick}
         newLabel={(text) => `Yeni müşteri: ${text}`}
       />
@@ -231,7 +238,8 @@ describe("SuggestField", () => {
     expect(activeName()).toContain("Ali Kaya");
     expect(press("Escape")).toBe(false);
     expect(names()).toEqual([]);
-    expect(onKey).not.toHaveBeenCalled();
+    // The dialog around the form does not hear it.
+    expect(onKey.mock.calls.map(([{ key }]) => key)).not.toContain("Escape");
     type("aliy");
     await wait();
     press("ArrowDown");
@@ -267,25 +275,15 @@ describe("SuggestField", () => {
     expect(names()).toEqual(["Aliye Kaya"]);
   });
 
-  // Guard: under a dialog's edge or a card's the list would be cut.
-  test("a browser draws the list in its top layer", async () => {
-    const show = vi.fn();
-    HTMLElement.prototype.showPopover = show;
-    render(<Host search={async () => [ALI]} />);
-    type("ali");
-    await wait();
-    const list = screen.getByRole("listbox", { hidden: true });
-    expect(list.getAttribute("popover")).toBe("manual");
-    expect(show.mock.contexts).toEqual([list]);
-  });
-
   test("a pick is taken back by its button, which gives the focus to the field", () => {
     const onClear = vi.fn();
     const { rerender } = render(
       <Host search={async () => []} onClear={onClear} />
     );
+    // Something is picked: its text stands in the field.
+    type("Ali Kaya");
     fireEvent.click(
-      screen.getByRole("button", { name: "Kayıtlı müşteriler: seçimi kaldır" })
+      screen.getByRole("button", { name: "Müşteri adı: seçimi kaldır" })
     );
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toBe(field());
@@ -304,6 +302,8 @@ describe("SuggestField", () => {
     type("ali");
     await wait();
     vi.useRealTimers();
-    expect(await violationsInBothThemes()).toEqual([]);
+    // The list is drawn in the body, outside the page's landmarks.
+    for (const root of [screen.getByRole("main"), screen.getByRole("listbox")])
+      expect(await violationsInBothThemes(root)).toEqual([]);
   });
 });

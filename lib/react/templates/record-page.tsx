@@ -193,6 +193,7 @@ const RecordPage = ({
         onClose={closeTab}
       >
         <RecordHeader
+          className="hd-record__head"
           title={title}
           status={status}
           meta={meta}
@@ -218,6 +219,7 @@ const RecordPage = ({
         ) : (
           <TabDraftContext.Provider value={leave.register}>
             <Tabs
+              className="hd-record__tabs"
               ariaLabel={words.tabs}
               size="lg"
               items={tabs.map((tab) => ({

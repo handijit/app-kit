@@ -8,6 +8,7 @@ import type {
 } from "react";
 
 import { useAppKit } from "../../provider/app-kit-provider";
+import { useReadOnly } from "../../read-only/read-only-provider";
 import { useWorking } from "../../working/use-working";
 import { PatternState } from "../pattern-state";
 import type { EmptyContent } from "../pattern-state";
@@ -78,6 +79,11 @@ type EditableGridProps<Row> = {
   /** A row drawn muted (a document's rejected line): still read and moved through. */
   isRowMuted?: (row: Row) => boolean;
   isReadOnly?: boolean;
+  /**
+   * 8.35: `false` for a grid that writes nothing (what to print, how many labels): it is typed in
+   * while the program is read-only. Any other is only read then, and says why under it. Default true.
+   */
+  isWrite?: boolean;
   isLoading?: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -147,7 +153,8 @@ const EditableGrid = <Row,>({
   onAddRows,
   onRemoveRow,
   isRowMuted,
-  isReadOnly = false,
+  isReadOnly: isClosed = false,
+  isWrite = true,
   isLoading = false,
   error = null,
   onRetry,
@@ -157,6 +164,10 @@ const EditableGrid = <Row,>({
   const { labels, locale } = useAppKit();
   const words = labels.grid;
   const { isWorking, start } = useWorking();
+  const notice = useReadOnly();
+  /** Why nothing can be typed that could be with a license in force. */
+  const lock = isWrite && !isClosed ? notice : null;
+  const isReadOnly = isClosed || lock !== null;
   const [active, setActive] = useState<Anchor>({
     row: 0,
     col: 0,
@@ -616,7 +627,9 @@ const EditableGrid = <Row,>({
           aria-rowcount={rowCount + (hasTotals ? 2 : 1)}
           aria-colcount={columns.length}
           aria-readonly={isReadOnly || undefined}
-          aria-describedby={`${base}-help`}
+          aria-describedby={
+            lock === null ? `${base}-help` : `${base}-help ${base}-lock`
+          }
           onKeyDown={onKeyDown}
           onPaste={onPaste}
         >
@@ -765,6 +778,11 @@ const EditableGrid = <Row,>({
             </div>
           )}
         </div>
+        {lock !== null && (
+          <p id={`${base}-lock`} className="hd-grid__lock">
+            {lock.tooltip}
+          </p>
+        )}
         {leftOut !== null && (
           <p className="hd-grid__error" role="alert">
             {leftOut}

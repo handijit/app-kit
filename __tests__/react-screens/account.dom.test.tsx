@@ -58,7 +58,7 @@ describe("the account's state", () => {
     ],
     [{ balance: 120000, dueDate: null }, "1.200,00 TL borçlu", "warning"],
     [{ balance: -5000 }, "50,00 TL alacaklı", "info"],
-    [{ balance: 0 }, "Hesabı kapalı", "success"],
+    [{ balance: 0 }, "Borç yok", "success"],
   ] as const)("%o reads %s in %s", (input, label, tone) => {
     renderUi(<Status balance={{ today: TODAY, ...input }} />);
     expect(screen.getAllByText(label)[0]?.getAttribute("data-tone")).toBe(tone);
@@ -155,7 +155,7 @@ describe("the account's state", () => {
     rerender(
       <AccountState testId="state" balance={{ balance: 0, today: TODAY }} />
     );
-    expect(screen.getByTestId("state").textContent).toBe("Hesabı kapalı");
+    expect(screen.getByTestId("state").textContent).toBe("Borç yok");
   });
 });
 
@@ -338,6 +338,16 @@ describe("StatementTable", () => {
     expect(screen.queryByText("Önceki dönemden devreden")).toBeNull();
     rerender(table());
     expect(screen.queryByText("Önceki dönemden devreden")).toBeNull();
+  });
+
+  // Guard: an empty account read "Belge, Borç, Kalan borç", and the first movement renamed them.
+  test("an empty one has the headings of a full one", () => {
+    renderUi(
+      <StatementTable rows={[]} onRangeChange={vi.fn()} onPrint={vi.fn()} />
+    );
+    expect(
+      screen.getAllByRole("columnheader").map(({ textContent }) => textContent)
+    ).toEqual(["Tarih", "Tür", "No", "Tutar", "Ödenen", "Bakiye"]);
   });
 
   test.each([

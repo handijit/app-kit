@@ -246,7 +246,7 @@ const DocumentEditor = <Line,>({
               onAddRows={onAddLines}
               onRemoveRow={isLocked || isReadOnly ? undefined : onRemoveLine}
               isRowMuted={isLineMuted}
-              isReadOnly={isLocked || isReadOnly}
+              isReadOnly={isLocked}
               empty={{
                 title: words.noLines,
                 action: addButton ? (

@@ -98,6 +98,43 @@ describe("one rhythm between blocks (4.1)", () => {
     );
   });
 
+  test("a window lower than 800 px narrows the room, in one place (8.36)", () => {
+    // Guard: at 1280×720 a job's parts were under the foot of the window.
+    expect(
+      css.match(/@media[^{]*height[^{]*/gu)?.map((at) => at.trim())
+    ).toEqual(["@media (max-height: 799.98px)"]);
+    const block =
+      /@media \(max-height: 799\.98px\) \{((?:[^{}]*\{[^}]*\})*)/u.exec(
+        css
+      )?.[1];
+    const low = [...(block ?? "").matchAll(/([^{}]+)\{([^}]*)\}/gu)].map(
+      ([, head = "", body = ""]) => [
+        head.trim(),
+        body.trim().split(/\s*\n\s*/u),
+      ]
+    );
+    // Room alone: no letter, button or row changes its size.
+    expect(low).toEqual([
+      [
+        ":root",
+        [
+          "--app-rhythm: var(--hd-space-3);",
+          "--app-card-padding: var(--hd-space-3) var(--hd-space-6);",
+        ],
+      ],
+      [
+        ".hd-app-shell__frame .hd-app-shell__content",
+        ["padding-block-start: var(--app-rhythm);"],
+      ],
+      [
+        ".hd-record__head",
+        ["gap: var(--app-rhythm);", "padding: var(--app-card-padding);"],
+      ],
+      [".hd-record__tabs", ["gap: var(--app-rhythm);"]],
+      [".hd-record__tabs .hd-record__layout", ["padding-top: 0;"]],
+    ]);
+  });
+
   test("a card is the white surface, a hairline, 14px corners and the card padding", () => {
     const card = ruleOf(".hd-card");
     expect(card).toMatch(/border:\s*1px solid var\(--hd-border\)/u);
