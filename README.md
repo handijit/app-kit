@@ -490,7 +490,8 @@ import { ProgramFrame } from "@handijitcom/app-kit/program-react";
   `HelpPanel`), the theme followed from main.
 - `ProgramFrame`'s `tabs` (8.34): every screen in a tab that stays as it was left, one for each view and record (`identity`
   says otherwise: `start` and `tables` are one place). A screen keeps its section with `useSection`, its search and filter
-  with `useTabState`, and names its tab with `useTabTitle`; a save goes on with `land(route, "replace")`. A screen that is
+  with `useTabState`, and names its tab with `useTabTitle`; a save goes on with `land(route, "replace")`. The button
+  of a notice ("Kaydı aç", "Geri al") opens its screen with `useShellNavigate`, as its tab may be closed by then. A screen that is
   a form from the start is one of `isWriteRoute`: saved, it makes room for what it opens. A dialog that saves closes itself.
 - `ProgramFrame`'s `bar` (8.34): the figures under every screen, a module constant. `read(run)` answers each item's figure
   from the query of the list its `open` leads to; null where it is not known.

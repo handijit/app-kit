@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.35.0] - 2026-12-29
+
+### Added
+
+- `useShellNavigate` (`/react`): opens a screen as the menu does, for a button the user presses outside the screen
+  ("Kaydı aç", "Geri al" in a notice). With `useNavigation` it did nothing once the screen's tab was closed, and changed
+  a tab nobody looked at while it was behind another.
+
 ## [8.34.0] - 2026-12-29
 
 ### Added

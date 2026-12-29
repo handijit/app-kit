@@ -88,6 +88,7 @@ export type {
 export { useOpenTabs } from "./react/navigation/tabbed-navigation";
 export { useLanding } from "./react/navigation/use-landing";
 export { useOpen } from "./react/navigation/use-open";
+export { useShellNavigate } from "./react/navigation/use-shell-navigate";
 export {
   useSection,
   useTabState,

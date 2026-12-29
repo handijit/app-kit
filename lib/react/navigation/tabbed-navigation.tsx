@@ -428,4 +428,10 @@ const TabScope = ({
 };
 
 export type { OpenTabsView, TabsOptions };
-export { TabbedNavigationProvider, TabScope, useCloseTab, useOpenTabs };
+export {
+  MovesContext,
+  TabbedNavigationProvider,
+  TabScope,
+  useCloseTab,
+  useOpenTabs,
+};

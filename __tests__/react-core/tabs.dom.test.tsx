@@ -26,6 +26,7 @@ import {
   useOpenTabs,
   useRefusedRoutes,
   useSection,
+  useShellNavigate,
   useTabState,
   useTabTitle,
 } from "../../lib/react";
@@ -557,14 +558,18 @@ describe("another screen in the same tab", () => {
 describe("the moves themselves", () => {
   type Moves = Navigation<Route> & Pick<InternalNavigation, "proceedAfter">;
   let inTab: Record<string, Moves> = {};
+  /** What a notice's button of each screen does. */
+  let onPress: Record<string, (route: Route) => void> = {};
   let shell: Moves;
   let refuses = false;
   const View = (): ReactElement => {
     const moves = useNavigation<Route>() as Moves;
     const view = moves.route.view;
+    const open = useShellNavigate<Route>();
     useEffect(() => {
       inTab[view] = moves;
-    }, [moves, view]);
+      onPress[view] = open;
+    }, [moves, open, view]);
     return <p>{view}</p>;
   };
   const Shell = (): ReactElement => {
@@ -589,6 +594,7 @@ describe("the moves themselves", () => {
     document.querySelector("output")?.textContent ?? null;
   const drawMoves = (): void => {
     inTab = {};
+    onPress = {};
     refuses = false;
     render(
       <NavigationProvider<Route> initial={{ view: "today" }} tabs={{}}>
@@ -626,6 +632,46 @@ describe("the moves themselves", () => {
     expect(tabs()).toBe("today");
     go(() => gone.replace({ view: "customer" }));
     expect(tabs()).toBe("today");
+  });
+
+  test("the button of a notice opens its screen, its own tab closed or behind another", () => {
+    drawMoves();
+    go(() => shell.navigate({ view: "orders" }));
+    const pressLater = onPress["orders"] as (route: Route) => void;
+    go(() => shell.navigate({ view: "today" }));
+    go(() => pressLater({ view: "customer" }));
+    expect(tabs()).toBe("today orders customer");
+    expect(shell.route).toEqual({ view: "customer" });
+    // The deleted record's tab went back to its list; "Geri al" opens the record again.
+    go(() => shell.replace({ view: "today" }));
+    go(() => (inTab["orders"] as Moves).replace({ view: "today" }));
+    expect(tabs()).toBe("today");
+    go(() => pressLater({ view: "orders" }));
+    expect(tabs()).toBe("today orders");
+    expect(shell.route).toEqual({ view: "orders" });
+  });
+
+  test("without tabs it is the navigation's own move", () => {
+    let route: Route | null = null;
+    const Alone = (): ReactElement => {
+      const open = useShellNavigate<Route>();
+      const navigation = useNavigation<Route>();
+      useEffect(() => {
+        route = navigation.route;
+      });
+      return (
+        <button type="button" onClick={() => open({ view: "order", id: "3" })}>
+          Kaydı aç
+        </button>
+      );
+    };
+    render(
+      <NavigationProvider<Route> initial={{ view: "today" }}>
+        <Alone />
+      </NavigationProvider>
+    );
+    press("Kaydı aç");
+    expect(route).toEqual({ view: "order", id: "3" });
   });
 
   test("while a save runs Back waits; a guard that goes takes its question with it", async () => {

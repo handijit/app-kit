@@ -260,6 +260,7 @@ const REACT = [
   "useHasUnsavedWorkHere",
   "useOpenTabs",
   "useSection",
+  "useShellNavigate",
   "useTabState",
   "useTabTitle",
   "useInCard",
