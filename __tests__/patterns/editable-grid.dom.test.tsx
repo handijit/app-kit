@@ -198,6 +198,11 @@ describe("EditableGrid while the program is read-only", () => {
       .split(" ")
       .map((id) => document.getElementById(id)?.textContent);
     expect(said).toContain(NOTICE.tooltip);
+    // Inside the frame: under it the line stood on the page's bare ground.
+    expect(
+      screen.getByText(NOTICE.tooltip).closest(".hd-grid__problem")
+        ?.parentElement
+    ).toBe(grid);
     expect(await violationsInBothThemes()).toEqual([]);
   });
 

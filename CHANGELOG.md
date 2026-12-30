@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.36.4] - 2026-12-30
+
+### Fixed
+
+- `EditableGrid` in a program that is only read wrote its line ("Program şu an yalnız okunur…") under its frame, on the
+  page's ground or on its card's edge. It is the frame's last line.
+
 ## [8.36.3] - 2026-12-29
 
 ### Fixed

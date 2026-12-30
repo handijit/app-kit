@@ -777,12 +777,15 @@ const EditableGrid = <Row,>({
               ))}
             </div>
           )}
+          {/* In the frame: under it the line stood on the page's ground, or on its card's edge. */}
+          {lock !== null && (
+            <span className="hd-grid__problem">
+              <span id={`${base}-lock`} className="hd-grid__lock">
+                {lock.tooltip}
+              </span>
+            </span>
+          )}
         </div>
-        {lock !== null && (
-          <p id={`${base}-lock`} className="hd-grid__lock">
-            {lock.tooltip}
-          </p>
-        )}
         {leftOut !== null && (
           <p className="hd-grid__error" role="alert">
             {leftOut}

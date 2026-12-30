@@ -1683,13 +1683,17 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 /* In sight however far a wide grid is scrolled. */
-.hd-grid__problem > .hd-grid__error {
+.hd-grid__problem > .hd-grid__error,
+.hd-grid__problem > .hd-grid__lock {
   position: sticky;
   inset-inline-start: var(--hd-space-2);
 }
 
+.hd-grid__problem:last-child {
+  border-bottom: 0;
+}
+
 .hd-grid__lock {
-  margin: var(--hd-space-2) 0 0;
   color: var(--hd-neutral-fg);
   font-size: var(--hd-type-caption-size);
 }
