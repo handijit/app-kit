@@ -129,3 +129,13 @@ describe("one scrollbar on a page (8.34)", () => {
     );
   });
 });
+
+// At 15rem the balance of an account was cut at the edge of a 1280 screen (76px of it).
+describe("the balance of an account stays in sight (8.36.5)", () => {
+  test("what a movement was for keeps no more than 9rem for itself", () => {
+    const css = readFileSync("lib/react/styles.css", "utf8");
+    const [, width] =
+      /\.hd-statement__text \{[^}]*min-width: ([\d.]+)rem;/u.exec(css) ?? [];
+    expect(Number(width)).toBeLessThanOrEqual(9);
+  });
+});

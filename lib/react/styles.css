@@ -3933,10 +3933,11 @@ button.hd-wizard__step-button {
   white-space: nowrap;
 }
 
-/* What a movement was for, on as many lines as it needs. */
+/* What a movement was for, on as many lines as it needs. Never wider by itself than the balance beside it
+   can spare: with a plate, a document and three amounts the table fits a page of 962px. */
 .hd-statement__text {
   display: block;
-  min-width: 15rem;
+  min-width: 9rem;
   white-space: normal;
 }
 

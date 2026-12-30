@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.36.5] - 2026-12-30
+
+### Fixed
+
+- `StatementTable` on a 1280 screen cut its "Bakiye" at the edge when its rows name a record and say what they were for:
+  the description kept 15rem for itself. It keeps 9rem and takes a second line; the balance stays in sight.
+
 ## [8.36.4] - 2026-12-30
 
 ### Fixed
