@@ -12,6 +12,9 @@ All notable changes to this package are documented here. The format follows
 
 - `useOpeningHours`: a day closed by mistake and opened again took the usual hours (09:00 to 18:00) instead of its own, and
   the week was asked about as unsaved although nothing had changed.
+- `ListPage`: a list narrowed by its filter, or opened narrowed from a figure of the bar, did not say so and records
+  seemed to be missing. "Süzgeci temizle" now stands before the search box while `isFiltered` is set and nothing is typed.
+  The styles grew by this one rule to 16.61 kB gzip; the budget is 16.78 kB.
 
 ## [8.36.5] - 2026-12-30
 

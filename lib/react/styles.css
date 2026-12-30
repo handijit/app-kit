@@ -2824,6 +2824,15 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   margin-inline-start: auto;
 }
 
+/*
+ * 8.36.6: a list still answers for the text a moment after the search box was emptied; the button
+ * waits that long, so that it never blinks.
+ */
+.hd-list__clear {
+  flex-shrink: 0;
+  animation: hd-late 0s 0.5s both;
+}
+
 /* Wide enough for its hint ("İş emri no, plaka, müşteri ya da araç"). */
 .hd-list__search {
   flex: 0 1 320px;
@@ -3555,10 +3564,10 @@ button.hd-wizard__step-button {
 .hd-day-start {
   margin: 0;
   color: var(--hd-text-2);
-  animation: hd-day-start 0s 0.5s both;
+  animation: hd-late 0s 0.5s both;
 }
 
-@keyframes hd-day-start {
+@keyframes hd-late {
   from {
     visibility: hidden;
   }

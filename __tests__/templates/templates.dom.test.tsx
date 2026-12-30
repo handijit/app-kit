@@ -510,6 +510,37 @@ describe("ListPage", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("tablist")).toBeNull();
   });
+
+  test("8.36.6: a narrowed list says so in its toolbar, unless the search box already does", async () => {
+    const spy = vi.fn();
+    const { rerender } = renderUi(<List spy={spy} />);
+    const clear = (): HTMLElement | null =>
+      screen.queryByRole("button", { name: "Süzgeci temizle" });
+
+    expect(clear()).toBeNull();
+    rerender(<List spy={spy} isFiltered />);
+    expect(await violationsInBothThemes()).toEqual([]);
+    fireEvent.click(clear()!);
+    expect(spy).toHaveBeenCalledOnce();
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "34" },
+    });
+    expect(clear()).toBeNull();
+    // Without a search box there is nothing else to say it.
+    rerender(
+      <ListPage
+        title="Kurallar"
+        panel={undefined}
+        search={undefined as never}
+        empty={{ title: "Yok." }}
+        isFiltered
+        onClearFilter={spy}
+      >
+        <p>Satır</p>
+      </ListPage>
+    );
+    expect(clear()).not.toBeNull();
+  });
 });
 
 describe("RecordPage", () => {

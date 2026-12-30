@@ -101,7 +101,10 @@ type ListPageCommonProps = {
   onRetry?: () => void;
   /** Nothing to show. */
   isEmpty?: boolean;
-  /** The search or a tab narrowed the list: an empty result offers "Süzgeci temizle". */
+  /**
+   * The search or a filter narrowed the list: an empty result offers "Süzgeci temizle". So does the
+   * toolbar while the search box is empty (8.36.6): nothing else would say that records are left out.
+   */
   isFiltered?: boolean;
   onClearFilter?: () => void;
   testId?: string;
@@ -217,6 +220,12 @@ const ListPage = ({
     tabs?.onChange(id);
   };
   const isPanel = panel !== undefined;
+  // What is typed shows itself in the box; a filter behind "Süz", or one the page was opened with, does not.
+  const isNarrowedUnseen =
+    isFiltered &&
+    onClearFilter !== undefined &&
+    !isEmpty &&
+    (search === undefined || search.value === "");
   const emptyContent =
     isFiltered && onClearFilter !== undefined ? (
       <EmptyState
@@ -285,6 +294,17 @@ const ListPage = ({
         )}
         {!isPanel && (
           <div className="hd-list__find">
+            {isNarrowedUnseen && (
+              <Button
+                type="button"
+                variant={UIVariant.GHOST}
+                size={UISize.MEDIUM}
+                className="hd-list__clear"
+                onClick={onClearFilter}
+              >
+                {words.clearFilter}
+              </Button>
+            )}
             {search !== undefined && (
               <div className="hd-list__search">
                 <label htmlFor={searchId} className="hd-visually-hidden">
