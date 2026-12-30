@@ -412,6 +412,12 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   background-color: var(--hd-bg-raised);
 }
 
+.hd-status-bar__item[aria-current] {
+  background-color: var(--hd-primary-soft);
+  box-shadow: inset 0 2px var(--hd-primary);
+  color: var(--hd-primary-text);
+}
+
 /* A further window of the program (8.14): one screen, without the menu and the top bar. */
 .hd-program-window {
   position: fixed;

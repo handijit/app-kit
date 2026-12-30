@@ -146,6 +146,7 @@ export {
   applyMove,
   createRouteIdentity,
   sameRoute,
+  standsAt,
 } from "./shared/navigation/navigation-stack";
 export type { WindowPlatform } from "./shared/platform/platform";
 export { modifierLabel, platformOf } from "./shared/platform/platform";

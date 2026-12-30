@@ -42,6 +42,14 @@ const sameRoute = (a: unknown, b: unknown): boolean => {
   return false;
 };
 
+/** Whether a screen already stands where `route` asks: what it does not say is left as it is. */
+const standsAt = (current: RouteLike, route: RouteLike): boolean =>
+  Object.entries(route).every(
+    ([name, value]) =>
+      value === undefined ||
+      sameRoute((current as Record<string, unknown>)[name], value)
+  );
+
 /**
  * The stack after a move. Navigating to the route already on top changes nothing (a second
  * click on the same section adds no step to Back); Back on the first route stays there.
@@ -96,4 +104,4 @@ export type {
   RouteIdentityOptions,
   RouteLike,
 };
-export { applyMove, createRouteIdentity, sameRoute };
+export { applyMove, createRouteIdentity, sameRoute, standsAt };

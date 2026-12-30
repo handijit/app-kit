@@ -97,6 +97,7 @@ const INDEX = [
   "reasonFirst",
   "redact",
   "sameRoute",
+  "standsAt",
   "shiftRange",
   "shortcutKeys",
   "todayIso",

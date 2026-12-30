@@ -1,4 +1,4 @@
-import { formatMoney } from "@handijitcom/app-kit";
+import { formatMoney, standsAt } from "@handijitcom/app-kit";
 import type {
   ProgramBridge,
   ProgramClient,
@@ -111,7 +111,7 @@ const StatusBar = <Route extends RouteLike>({
 }): ReactElement => {
   const { labels } = useAppKit();
   const words = labels.shell;
-  const { navigate } = useNavigation<Route>();
+  const { navigate, route } = useNavigation<Route>();
   const figures = useFigures(bar, run, listen);
   const [isHidden, toggle] = useHiddenAmounts();
   const ref = useFooterClearance<HTMLElement>();
@@ -137,6 +137,8 @@ const StatusBar = <Route extends RouteLike>({
             <button
               type="button"
               className="hd-status-bar__item"
+              // Its list is on view: pressing it leads nowhere else.
+              aria-current={standsAt(route, item.open) ? "page" : undefined}
               onClick={() => navigate(item.open)}
             >
               <span>{item.label}</span>{" "}

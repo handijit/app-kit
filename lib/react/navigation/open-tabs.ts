@@ -1,4 +1,4 @@
-import { sameRoute } from "@handijitcom/app-kit";
+import { sameRoute, standsAt } from "@handijitcom/app-kit";
 import type { RouteLike } from "@handijitcom/app-kit";
 
 /**
@@ -75,14 +75,6 @@ const shownTab = <Route extends RouteLike>(
   const { tab } = lastVisit(state);
   return state.tabs.find(({ id }) => id === tab) as OpenTab<Route>;
 };
-
-/** Whether a tab already stands where `route` asks: what it does not say is left as it is. */
-const standsAt = (current: RouteLike, route: RouteLike): boolean =>
-  Object.entries(route).every(
-    ([name, value]) =>
-      value === undefined ||
-      sameRoute((current as Record<string, unknown>)[name], value)
-  );
 
 /** Drawn anew, a screen starts without what was chosen in it. */
 const redrawn = <Route extends RouteLike>(

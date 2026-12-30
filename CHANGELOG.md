@@ -6,6 +6,17 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.37.0] - 2026-12-31
+
+### Added
+
+- `standsAt(route, asked)`: whether a screen already stands where a route asks.
+
+### Fixed
+
+- The bar of figures: a figure whose list is on view did nothing when pressed and did not say why. It is marked now
+  (`aria-current="page"`, the look of a selected item).
+
 ## [8.36.6] - 2026-12-30
 
 ### Fixed

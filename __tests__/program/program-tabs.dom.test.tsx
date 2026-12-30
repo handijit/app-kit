@@ -287,6 +287,22 @@ describe("the figures at the foot", () => {
     expect(screen.getByText("orders open 0")).toBeTruthy();
   });
 
+  test("the figure whose list is on view says so, and no other", async () => {
+    await draw();
+    const current = (): (string | null)[] =>
+      within(bar())
+        .getAllByRole("button")
+        .filter((each) => each.getAttribute("aria-current") === "page")
+        .map((each) => each.textContent);
+    expect(current()).toEqual([]);
+    press(/^Açık adisyon/);
+    expect(current()).toEqual(["Açık adisyon 3"]);
+    press(/^Veresiye/);
+    expect(current()).toEqual(["Veresiye —"]);
+    await menu("today");
+    expect(current()).toEqual([]);
+  });
+
   test("a program without tabs has them too, one with neither is as it was", async () => {
     const { unmount } = await draw({ tabs: undefined as never });
     expect(bar()).toBeTruthy();
