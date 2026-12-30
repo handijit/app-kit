@@ -460,6 +460,30 @@ describe("useOpeningHours", () => {
     expect(state()).toBe("clean");
   });
 
+  test("8.36.6: a day closed and opened again has its own hours, and nothing is left to save", async () => {
+    const program = programWith({
+      "calendar.hours.get": {
+        ...HOURS,
+        hours: [
+          { day: "2", start: "09:00", end: "18:00" },
+          { day: "1", start: "10:00", end: "20:00" },
+        ],
+      },
+    });
+    renderEngine(program, <Page />);
+    await settle();
+    fireEvent.click(screen.getByLabelText("Pazartesi"));
+    expect(state()).toBe("dirty");
+    fireEvent.click(screen.getByLabelText("Pazartesi"));
+    expect(
+      screen.getByLabelText<HTMLInputElement>("Pazartesi, Açılış").value
+    ).toBe("10:00");
+    expect(
+      screen.getByLabelText<HTMLInputElement>("Pazartesi, Kapanış").value
+    ).toBe("20:00");
+    expect(state()).toBe("clean");
+  });
+
   test("should say a refused week and keep what was typed", async () => {
     const program = programWith({
       "calendar.hours.get": HOURS,

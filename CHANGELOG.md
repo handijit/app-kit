@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.36.6] - 2026-12-30
+
+### Fixed
+
+- `useOpeningHours`: a day closed by mistake and opened again took the usual hours (09:00 to 18:00) instead of its own, and
+  the week was asked about as unsaved although nothing had changed.
+
 ## [8.36.5] - 2026-12-30
 
 ### Fixed

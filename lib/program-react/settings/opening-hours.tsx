@@ -95,6 +95,12 @@ const OPENING_HOURS_TEXTS = Object.freeze({
 
 type Words = Required<OwnTexts<typeof OPENING_HOURS_TEXTS>>;
 
+/** A week as it is stored and compared: in its days' order, nothing but the hours. */
+const weekOf = (hours: readonly DayHours[]): DayHours[] =>
+  [...hours]
+    .sort((a, b) => a.day.localeCompare(b.day))
+    .map(({ day, start, end }) => ({ day, start, end }));
+
 /** What a day is first opened with. */
 const USUAL = { start: "09:00", end: "18:00" };
 
@@ -103,7 +109,7 @@ type OpeningHoursOptions = {
     Record<keyof typeof OPENING_HOURS_CHANNELS, string>
   >;
   readonly texts?: OwnTexts<typeof OPENING_HOURS_TEXTS>;
-  /** The hours a day starts with once it is ticked. Default 09:00 to 18:00. */
+  /** The hours a day that has none stored starts with once it is ticked. Default 09:00 to 18:00. */
   readonly usual?: { readonly start: string; readonly end: string };
 };
 
@@ -123,7 +129,8 @@ const useOpeningHours = ({
   const [typed, setTyped] = useState<readonly DayHours[] | null>(null);
   const [isSaving, setSaving] = useState(false);
   const [isAdding, setAdding] = useState(false);
-  const hours = typed ?? load.data?.hours ?? [];
+  const stored = load.data?.hours ?? [];
+  const hours = typed ?? stored;
   const days = words.weekdays.map((label, index) => ({
     day: String(index + 1),
     label,
@@ -165,13 +172,14 @@ const useOpeningHours = ({
     },
   });
   return {
-    isDirty: typed !== null,
+    // A day closed and opened again is the week as it was: nothing to save, nothing to ask.
+    isDirty: JSON.stringify(weekOf(hours)) !== JSON.stringify(weekOf(stored)),
     isSaving,
     onSave: async () => {
       setSaving(true);
       await attempt(async () => {
         await client.run(names.save, {
-          hours: [...hours].sort((a, b) => a.day.localeCompare(b.day)),
+          hours: weekOf(hours),
         });
         // Drawn before the notice: whoever goes on as soon as it shows is not asked about saved work.
         flushSync(() => {
@@ -205,7 +213,13 @@ const useOpeningHours = ({
                       label={label}
                       checked={hours.some((row) => row.day === day)}
                       onChange={(event) =>
-                        change(day, event.target.checked ? usual : null)
+                        change(
+                          day,
+                          // Closed by mistake: it opens with its own hours again.
+                          event.target.checked
+                            ? (stored.find((row) => row.day === day) ?? usual)
+                            : null
+                        )
                       }
                     />
                   ),
