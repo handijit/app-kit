@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.39.1] - 2026-12-31
+
+### Fixed
+
+- `ListPage`: beside many tabs the search went to a line of its own at 320 px, at the end of an empty row, though it may
+  be 260. It narrows first; where even that has no room it fills the row under the tabs.
+- `RecordPage`: the first card stands as far under the tabs as the cards stand from each other; it was more than twice that.
+
 ## [8.39.0] - 2026-12-31
 
 ### Changed

@@ -2847,16 +2847,18 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--hd-space-3);
+  container-type: inline-size;
 }
 
 /*
- * 4.1: the search keeps its place at the row's right end, also when many tabs push it to a line
- * of its own; the filter and the "…" beside it go with it, never to a line by themselves.
+ * The search stands at the row's end, narrower beside many tabs; on a line of its own it fills it. The filter
+ * and the "…" beside it go with it, never to a line by themselves.
  */
 .hd-list__find {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--hd-space-3);
   min-width: 0;
   margin-inline-start: auto;
@@ -2871,11 +2873,17 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   animation: hd-late 0s 0.5s both;
 }
 
-/* Wide enough for its hint ("İş emri no, plaka, müşteri ya da araç"). */
+/* Wide enough for its hint ("İş emri no, plaka, müşteri ya da araç"). A line breaks by the width asked for. */
 .hd-list__search {
-  flex: 0 1 320px;
-  width: 320px;
+  flex: 1 1 auto;
+  width: 260px;
   min-width: 260px;
+  max-width: 320px;
+}
+
+/* Under the tabs, where its box is as wide as the toolbar, it has no width of its own. */
+.hd-list__toolbar > * + .hd-list__find .hd-list__search {
+  max-width: max(320px, (100% - 100cqi + 1px) * 9999);
 }
 
 .hd-list__row-actions {
@@ -2926,12 +2934,10 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--app-rhythm);
   align-items: start;
-  padding-top: var(--app-rhythm);
 }
 
-/* One tab draws no strip: its content follows the head card one rhythm down. */
-.hd-tpl--record > .hd-record__layout {
-  padding-top: 0;
+.hd-tpl--record .hd-record__tabs {
+  gap: var(--app-rhythm);
 }
 
 .hd-record__main {
@@ -3784,15 +3790,6 @@ button.hd-wizard__step-button {
   .hd-record__head {
     gap: var(--app-rhythm);
     padding: var(--app-card-padding);
-  }
-
-  /* The strip's own room is the only one under it. */
-  .hd-record__tabs {
-    gap: var(--app-rhythm);
-  }
-
-  .hd-record__tabs .hd-record__layout {
-    padding-top: 0;
   }
 }
 

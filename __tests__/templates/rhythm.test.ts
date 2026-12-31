@@ -77,6 +77,21 @@ describe("one rhythm between blocks (4.1)", () => {
     expect(ruleOf(".hd-list__search")).toMatch(/min-width:\s*260px/u);
   });
 
+  test("the search narrows before it leaves the tabs' row, and fills a row of its own", () => {
+    // Guard: seven tabs at 1440 left it 320 px at the end of an empty line. A line is broken by what a box asks
+    // for (`width`), not by its `min-width`: it asked for 320 and never narrowed.
+    expect(ruleOf(".hd-list__find")).toMatch(/flex:\s*1 1 auto/u);
+    expect(ruleOf(".hd-list__search")).toMatch(/\bwidth:\s*260px/u);
+    expect(ruleOf(".hd-list__search")).toMatch(/max-width:\s*320px/u);
+    expect(ruleOf(".hd-list__toolbar")).toMatch(
+      /container-type:\s*inline-size/u
+    );
+    // As wide as the toolbar is only what has the row to itself.
+    expect(
+      ruleOf(".hd-list__toolbar > * + .hd-list__find .hd-list__search")
+    ).toMatch(/max-width:\s*max\(320px, \(100% - 100cqi \+ 1px\) \* 9999\)/u);
+  });
+
   test("a board in the list's card keeps the card padding (4.1.2)", () => {
     for (const selector of [
       ".hd-list__body > .hd-calendar-board",
@@ -95,9 +110,11 @@ describe("one rhythm between blocks (4.1)", () => {
   });
 
   test("a tab's content starts one rhythm under the tabs", () => {
-    expect(ruleOf(".hd-record__layout")).toMatch(
-      /padding-top:\s*var\(--app-rhythm\)/u
+    // Guard: the strip's own gap and the content's came one on the other, 32 px under the line.
+    expect(ruleOf(".hd-tpl--record .hd-record__tabs")).toMatch(
+      /gap:\s*var\(--app-rhythm\)/u
     );
+    expect(ruleOf(".hd-record__layout")).not.toMatch(/padding/u);
   });
 
   test("a window lower than 800 px narrows the room, in one place (8.36)", () => {
@@ -132,8 +149,6 @@ describe("one rhythm between blocks (4.1)", () => {
         ".hd-record__head",
         ["gap: var(--app-rhythm);", "padding: var(--app-card-padding);"],
       ],
-      [".hd-record__tabs", ["gap: var(--app-rhythm);"]],
-      [".hd-record__tabs .hd-record__layout", ["padding-top: 0;"]],
     ]);
   });
 
