@@ -18,6 +18,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- The peer `@handijitcom/ui` is 4.35.0.
 - The notices stand in the bottom corner at the end, over the figures and a screen's action bar. `AppShell`'s
   `toasts.placement` is deprecated and ignored.
 - A supplier's statement calls its running column "Bakiye", as a customer's does; it was "Kalan".
