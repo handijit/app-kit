@@ -15,6 +15,8 @@ All notable changes to this package are documented here. The format follows
 - `RecordPage`: the first card stands as far under the tabs as the cards stand from each other; it was more than twice that.
 - `ReportsList`: the icon and the name stand at the top of their box, so the names of a row are on one line whatever the
   length of their sentences.
+- `AppShell`: at the end of a table scrolled sideways a pixel of the hidden columns showed; the pane stood half a pixel
+  off.
 
 ## [8.39.0] - 2026-12-31
 

@@ -205,6 +205,14 @@ describe("what stands still", () => {
     expect(ruleOf(".hd-reports__chevron")).toMatch(/align-self:\s*center/u);
   });
 
+  // Guard: `--hd-space-1` is 3.5 px in a program. The pane, drawn half a pixel off, let a pixel of what a table
+  // had scrolled away through at its edge.
+  test("the pane that scrolls stands on whole pixels", () => {
+    expect(ruleOf(".hd-app-shell__content")).toMatch(
+      /margin-inline:\s*-4px;\s*padding-inline:\s*4px/u
+    );
+  });
+
   test("the cards of a choice at the first start are of one height", () => {
     expect(ruleOf(".hd-first-run__choices")).toMatch(/grid-auto-rows:\s*1fr/u);
   });
