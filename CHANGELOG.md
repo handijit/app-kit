@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.38.0] - 2026-12-31
+
 ### Added
 
 - `ReasonDialog` `isOptional`: an act that needs no reason (a cancellation, a payment taken back) is done without one;
