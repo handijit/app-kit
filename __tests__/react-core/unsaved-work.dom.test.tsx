@@ -576,6 +576,15 @@ describe("RecordPage with a draft in a tab", () => {
     expect(hasUnsavedWork()).toBe(false);
   });
 
+  test("should ask nothing when the tab on view is pressed again", () => {
+    const onTabChange = vi.fn();
+    render(<Record isDirty onTabChange={onTabChange} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Form" }));
+    expect(screen.queryByRole("button", { name: "Sil ve çık" })).toBeNull();
+    expect(onTabChange).not.toHaveBeenCalled();
+    expect(hasUnsavedWork()).toBe(true);
+  });
+
   test("should save it first and then change the tab, or stay", async () => {
     let isRight = false;
     render(<Record isDirty save={() => isRight} />);

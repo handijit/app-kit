@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.37.1] - 2026-12-31
+
+### Fixed
+
+- `RecordPage`: pressing the tab already on view asked about what was half written there ("Yazdıklarınız kaydedilmedi"),
+  though nobody was leaving. It does nothing now, as on `ListPage`.
+
 ## [8.37.0] - 2026-12-31
 
 ### Added

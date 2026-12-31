@@ -154,6 +154,7 @@ const RecordPage = ({
     setOwnTabId(id);
     onTabChange?.(id);
   });
+  const shownTabId = activeTabId ?? ownTabId ?? tabs[0]?.id;
   const layoutOf = (tab: RecordTab): ReactElement => (
     <div
       className="hd-record__layout"
@@ -228,8 +229,11 @@ const RecordPage = ({
                 count: tab.count,
                 content: layoutOf(tab),
               }))}
-              activeId={activeTabId ?? ownTabId ?? tabs[0]?.id}
-              onChange={leave.change}
+              activeId={shownTabId}
+              // The tab on view pressed again goes nowhere: nothing is dropped, so nothing is asked.
+              onChange={(id) => {
+                if (id !== shownTabId) leave.change(id);
+              }}
             />
           </TabDraftContext.Provider>
         )}
