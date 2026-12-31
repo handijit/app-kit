@@ -175,3 +175,14 @@ test("a calendar without a pool keeps no column, and no gap, for one", () => {
     ruleOf(".hd-calendar-board__body:has(> .hd-calendar-board__pool)")
   ).toMatch(/minmax\(0, 1fr\) auto/u);
 });
+
+describe("what stands still", () => {
+  test("a page's head is as high without its button as with it", () => {
+    // ui draws the screen's one primary 44px high.
+    expect(ruleOf(".hd-tpl__head")).toMatch(/min-height:\s*44px/u);
+  });
+
+  test("the cards of a choice at the first start are of one height", () => {
+    expect(ruleOf(".hd-first-run__choices")).toMatch(/grid-auto-rows:\s*1fr/u);
+  });
+});

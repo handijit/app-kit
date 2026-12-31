@@ -239,6 +239,28 @@ const redrawTab = <Route extends RouteLike>(
   };
 };
 
+/**
+ * The state with an open tab put back to what `route` says, for a screen that must be seen as it opens
+ * (a guided tour): a section the route does not name is its first again. One that is `isHeld` (something is
+ * typed in it) is left as it is, and a route that names another section is the move's own business.
+ */
+const resetTab = <Route extends RouteLike>(
+  state: OpenTabs<Route>,
+  route: Route,
+  { identity }: TabRules<Route>,
+  isHeld: (tab: number) => boolean
+): OpenTabs<Route> => {
+  const tab = state.tabs.find(
+    (each) => identity(each.route) === identity(route)
+  );
+  return tab === undefined ||
+    sameRoute(tab.route, route) ||
+    !standsAt(tab.route, route) ||
+    isHeld(tab.id)
+    ? state
+    : withTab(state, redrawn(tab, route));
+};
+
 /** The tabs after a move. What cannot be done (closing the only tab) changes nothing. */
 const applyTabMove = <Route extends RouteLike>(
   state: OpenTabs<Route>,
@@ -308,6 +330,7 @@ export {
   lostTabs,
   openTabs,
   redrawTab,
+  resetTab,
   restTabs,
   shownTab,
   TAB_LIMIT,

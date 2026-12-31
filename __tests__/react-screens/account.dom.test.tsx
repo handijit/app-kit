@@ -352,7 +352,7 @@ describe("StatementTable", () => {
 
   test.each([
     [false, ["Tarih", "Belge", "Borç", "Ödenen", "Kalan borç"]],
-    [true, ["Tarih", "Belge", "Ödenen", "Alacak", "Kalan"]],
+    [true, ["Tarih", "Belge", "Ödenen", "Alacak", "Bakiye"]],
   ])(
     "names its columns for whose account it is (supplier: %s)",
     (isSupplier, names) => {
@@ -503,7 +503,7 @@ describe("StatementTable", () => {
       "No",
       "Ödenen",
       "Alacak",
-      "Kalan",
+      "Bakiye",
     ]);
     expect(cellsOf(2)[3]).toBe("-894,00 TL");
     expect(cellsOf(1)[4]).toBe("194,00 TL");

@@ -203,3 +203,43 @@ describe("FirstStart", () => {
     expect(screen.getByText("Salon kurulumu", { selector: "h1" })).toBeTruthy();
   });
 });
+
+describe("FirstStart's company field under another name", () => {
+  const missingOf = async (
+    texts: NonNullable<Parameters<typeof FirstStart>[0]["texts"]>
+  ): Promise<string | null> => {
+    renderProgram(
+      programWith({ "shell.firstRun": DUE }),
+      <FirstStart
+        name="Kurs"
+        glyph="bookmarked-page"
+        objects="öğrenciler"
+        done={vi.fn()}
+        texts={texts}
+      />
+    );
+    await settle();
+    await next();
+    return screen.getAllByText(/yazın\.|bırakılamaz\.|gerekli\./u)[0]
+      ?.textContent as string;
+  };
+
+  test("should say what is missing by the name the field has", async () => {
+    expect(await missingOf({ companyName: "Kurum adı" })).toBe(
+      "Kurum adını yazın."
+    );
+  });
+
+  test("should say it of a name that ends otherwise, and in the program's own words", async () => {
+    expect(await missingOf({ companyName: "Unvan" })).toBe(
+      "Unvan boş bırakılamaz."
+    );
+    document.body.innerHTML = "";
+    expect(
+      await missingOf({
+        companyName: "Unvan",
+        companyMissing: "Unvan gerekli.",
+      })
+    ).toBe("Unvan gerekli.");
+  });
+});

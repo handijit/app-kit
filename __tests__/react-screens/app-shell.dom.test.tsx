@@ -526,18 +526,18 @@ describe("AppShell", () => {
       "var(--app-sidebar-width, 0px)"
     );
     expect(hub.style.getPropertyValue("--ui-toast-inset-bottom")).toBe("");
-    expect(hub.className).toContain("bottom");
+    expect(hub.className).not.toMatch(/top|start|center/u);
   });
 
-  test("should place the notices where the program asks, with its inset", () => {
+  test("should lift the notices by the program's inset, and by nothing else it asks", () => {
     renderUi(
       shell({
-        toasts: { placement: "top-start", inset: { inlineStart: "8px" } },
+        toasts: { placement: "top-start", inset: { bottom: "8px" } },
       })
     );
     const hub = toastRegion();
-    expect(hub.className).toContain("top");
-    expect(hub.style.getPropertyValue("--ui-toast-inset-start")).toBe("8px");
+    expect(hub.className).not.toMatch(/top|start/u);
+    expect(hub.style.getPropertyValue("--ui-toast-inset-bottom")).toBe("8px");
   });
 
   test("should draw no notices when the program keeps its own", () => {

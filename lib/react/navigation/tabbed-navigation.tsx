@@ -3,6 +3,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -25,6 +26,7 @@ import {
   lostTabs,
   openTabs,
   redrawTab,
+  resetTab,
   restTabs,
   shownTab,
   TAB_LIMIT,
@@ -70,6 +72,7 @@ type Moves = Pick<
   | "pendingBlocker"
   | "proceed"
   | "proceedAfter"
+  | "reset"
   | "setRefusal"
   | "stay"
 > & {
@@ -104,6 +107,18 @@ type Pending = {
 
 const DEFAULT_MAX_DEPTH = 50;
 
+const settingsOf = <Route extends RouteLike>(
+  { identity, isForm, limit }: TabsOptions<Route>,
+  maxDepth: number
+) => ({
+  limit: Math.max(1, limit ?? TAB_LIMIT),
+  isForm: (isForm ?? (() => false)) as (route: RouteLike) => boolean,
+  rules: {
+    identity: (identity ?? tabIdentity) as (route: RouteLike) => string,
+    maxDepth: Math.max(1, maxDepth),
+  } satisfies TabRules<RouteLike>,
+});
+
 /**
  * `NavigationProvider` with `tabs`: a screen opens in a tab, and another tab leaves it as it is.
  * Only what takes a screen away asks about what is typed in it: closing its tab, or another
@@ -120,14 +135,11 @@ const TabbedNavigationProvider = <Route extends RouteLike>({
   options: TabsOptions<Route>;
   children: ReactNode;
 }): ReactElement => {
-  const [{ limit, isForm, rules }] = useState(() => ({
-    limit: Math.max(1, options.limit ?? TAB_LIMIT),
-    isForm: (options.isForm ?? (() => false)) as (r: RouteLike) => boolean,
-    rules: {
-      identity: (options.identity ?? tabIdentity) as (r: RouteLike) => string,
-      maxDepth: Math.max(1, maxDepth),
-    } satisfies TabRules<RouteLike>,
-  }));
+  // The rules given last: a program may know them only after its first drawing.
+  const given = useRef(settingsOf(options, maxDepth));
+  useLayoutEffect(() => {
+    given.current = settingsOf(options, maxDepth);
+  }, [options, maxDepth]);
   const [state, setState] = useState<OpenTabs<RouteLike>>(() =>
     openTabs<RouteLike>(initial)
   );
@@ -143,17 +155,14 @@ const TabbedNavigationProvider = <Route extends RouteLike>({
   /** The tab whose question is open: where its save would go is not gone to. */
   const leaving = useRef<number | null>(null);
 
-  const commit = useCallback(
-    (next: OpenTabs<RouteLike>) => {
-      latest.current = restTabs(next, limit, hasUnsavedWorkIn);
-      setState(latest.current);
-    },
-    [limit]
-  );
+  const commit = useCallback((next: OpenTabs<RouteLike>) => {
+    latest.current = restTabs(next, given.current.limit, hasUnsavedWorkIn);
+    setState(latest.current);
+  }, []);
   const apply = useCallback(
     (move: TabMove<RouteLike>) =>
-      commit(applyTabMove(latest.current, move, rules)),
-    [commit, rules]
+      commit(applyTabMove(latest.current, move, given.current.rules)),
+    [commit]
   );
   const ask = useCallback((next: Pending | null) => {
     pendingRef.current = next;
@@ -184,6 +193,7 @@ const TabbedNavigationProvider = <Route extends RouteLike>({
   const decide = useCallback(
     (move: TabMove<RouteLike>) => {
       const before = latest.current;
+      const { isForm, rules } = given.current;
       const after = applyTabMove(before, move, rules);
       const shown = shownTab(before).id;
       if (move.kind === "navigate" && after.trail === before.trail) return;
@@ -209,7 +219,7 @@ const TabbedNavigationProvider = <Route extends RouteLike>({
       if (lost === undefined) apply(move);
       else askTab(lost, move);
     },
-    [apply, ask, askTab, isForm, rules]
+    [apply, ask, askTab]
   );
   const attempt = useCallback(
     (move: TabMove<RouteLike>) => {
@@ -218,7 +228,7 @@ const TabbedNavigationProvider = <Route extends RouteLike>({
         return;
       }
       const { current } = latest;
-      const after = applyTabMove(current, move, rules);
+      const after = applyTabMove(current, move, given.current.rules);
       const isDropping =
         lostTabs(current, after).some(hasUnsavedWorkIn) ||
         (after.trail !== current.trail &&
@@ -230,7 +240,7 @@ const TabbedNavigationProvider = <Route extends RouteLike>({
         decide(move);
       });
     },
-    [apply, decide, rules]
+    [apply, decide]
   );
 
   const navigate = useCallback<Moves["navigate"]>(
@@ -253,6 +263,7 @@ const TabbedNavigationProvider = <Route extends RouteLike>({
       const id = from ?? shownTab(latest.current).id;
       const tab = latest.current.tabs.find((each) => each.id === id);
       if (tab === undefined) return;
+      const { rules } = given.current;
       // Another record is another name.
       if (rules.identity(tab.route) !== rules.identity(route))
         setNames((now) => {
@@ -262,7 +273,7 @@ const TabbedNavigationProvider = <Route extends RouteLike>({
         });
       apply({ kind: "replace", route, from: id });
     },
-    [apply, rules]
+    [apply]
   );
   const back = useCallback(() => attempt({ kind: "back" }), [attempt]);
   const show = useCallback(
@@ -282,8 +293,22 @@ const TabbedNavigationProvider = <Route extends RouteLike>({
     ask(null);
     const { id } = shownTab(latest.current);
     // Drawn anew, so a screen that is also where the move leads drops what was typed.
-    commit(redrawTab(applyTabMove(latest.current, current.move, rules), id));
-  }, [ask, commit, rules]);
+    const moved = applyTabMove(
+      latest.current,
+      current.move,
+      given.current.rules
+    );
+    commit(redrawTab(moved, id));
+  }, [ask, commit]);
+  const reset = useCallback<InternalNavigation["reset"]>(
+    (route) => {
+      const { current } = latest;
+      const { rules } = given.current;
+      const next = resetTab(current, route, rules, hasUnsavedWorkIn);
+      if (next !== current) commit(next);
+    },
+    [commit]
+  );
   const proceedAfter = useCallback(
     (save: () => Promise<boolean>) => {
       const current = pendingRef.current;
@@ -336,6 +361,7 @@ const TabbedNavigationProvider = <Route extends RouteLike>({
       pendingBlocker: pending?.blocker ?? null,
       proceed,
       proceedAfter,
+      reset,
       stay,
       addBlocker,
       setRefusal,
@@ -350,6 +376,7 @@ const TabbedNavigationProvider = <Route extends RouteLike>({
       pending,
       proceed,
       proceedAfter,
+      reset,
       stay,
       addBlocker,
       setRefusal,

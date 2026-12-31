@@ -5,6 +5,7 @@ import {
   lostTabs,
   openTabs,
   redrawTab,
+  resetTab,
   restTabs,
   shownTab,
   tabIdentity,
@@ -247,5 +248,36 @@ describe("resting and redrawing", () => {
     expect(shownTab(state).round).toBe(1);
     expect(state.trail.at(-1)?.round).toBe(1);
     expect(redrawTab(state, 9)).toBe(state);
+  });
+});
+
+describe("a tab put back to what a route says", () => {
+  const left = run(
+    start,
+    go({ view: "orders" }),
+    put({ view: "orders", section: "closed" }, 1),
+    show(0)
+  );
+  const reset = (state: State, route: Route, held: readonly number[] = []) =>
+    resetTab(state, route, rules, (id) => held.includes(id));
+
+  test("goes back to its first section, drawn anew, and nobody moves", () => {
+    const state = reset(left, { view: "orders" });
+    expect(state.tabs[1]).toMatchObject({
+      route: { view: "orders" },
+      round: 1,
+    });
+    expect(shownTab(state).id).toBe(0);
+  });
+
+  test("stays when it stands there, when something is typed in it, when it is not open", () => {
+    const there = run(start, go({ view: "orders" }));
+    expect(reset(there, { view: "orders" })).toBe(there);
+    expect(reset(left, { view: "orders" }, [1])).toBe(left);
+    expect(reset(left, { view: "stock" })).toBe(left);
+  });
+
+  test("is left to the move itself when the route names another section", () => {
+    expect(reset(left, { view: "orders", section: "open" })).toBe(left);
   });
 });

@@ -92,6 +92,21 @@ type Answers = {
   readonly isSample: boolean;
 };
 
+/** What is missing, by the name the field has: "Kurum adını yazın.". */
+const missingText = (
+  words: Required<OwnTexts<typeof FIRST_START_TEXTS>>
+): string => {
+  const { companyMissing, companyName } = words;
+  if (
+    companyMissing !== FIRST_START_TEXTS.companyMissing ||
+    companyName === FIRST_START_TEXTS.companyName
+  )
+    return companyMissing;
+  return companyName.endsWith("adı")
+    ? `${companyName}nı yazın.`
+    : `${companyName} boş bırakılamaz.`;
+};
+
 /** A choice's name over what it means. */
 const Choice = ({
   label,
@@ -192,7 +207,7 @@ const Steps = ({
                       ? words.chooseSome
                       : words.chooseOne,
                 render: () => (
-                  <FormGrid>
+                  <FormGrid className="hd-first-run__choices">
                     {setup.options.map((option) => (
                       <FormGridItem key={option.value} span={6}>
                         {setup.multiple === true ? (
@@ -238,7 +253,7 @@ const Steps = ({
           validate: () => {
             const isMissing = company.trim() === "";
             setNameMissing(isMissing);
-            return isMissing ? words.companyMissing : null;
+            return isMissing ? missingText(words) : null;
           },
           render: () => (
             <FormGrid>
@@ -246,7 +261,7 @@ const Steps = ({
                 <Field
                   label={words.companyName}
                   isRequired
-                  error={isNameMissing ? words.companyMissing : undefined}
+                  error={isNameMissing ? missingText(words) : undefined}
                 >
                   {(props) => (
                     <Input
@@ -268,7 +283,7 @@ const Steps = ({
           label: words.sample,
           description: words.sampleLead,
           render: () => (
-            <FormGrid>
+            <FormGrid className="hd-first-run__choices">
               {(
                 [
                   [true, words.withSample, words.withSampleHint(objects)],

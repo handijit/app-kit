@@ -393,7 +393,7 @@ const DEFAULT_TEMPLATE_LABELS: TemplateLabels = {
     number: "No",
     about: "İlgili kayıt",
     description: "Açıklama",
-    supplier: { debit: "Ödenen", credit: "Alacak", balance: "Kalan" },
+    supplier: { debit: "Ödenen", credit: "Alacak", balance: "Bakiye" },
     statementEmpty: "Bu tarih aralığında hareket yok.",
     statementNone: "Henüz hareket yok.",
     carried: "Önceki dönemden devreden",

@@ -535,7 +535,7 @@ const WindowScreen = <Route extends RouteLike>({
           </ScreenErrorBoundary>
         </div>
       </main>
-      <ToastHub placement="bottom-end" />
+      <ToastHub />
     </ReadOnlyProvider>
   );
 };
@@ -554,6 +554,7 @@ const ProgramFrame = <Route extends RouteLike>({
   backupTexts,
   windows,
   tabs,
+  firstRun,
   ...props
 }: ProgramFrameProps<Route>): ReactElement => {
   const client = useMemo(
@@ -609,7 +610,7 @@ const ProgramFrame = <Route extends RouteLike>({
     );
   const program = (
     <ProgramStateProvider client={client} listen={listen}>
-      <FirstRunGate firstRun={props.firstRun}>
+      <FirstRunGate firstRun={firstRun}>
         <NavigationProvider<Route>
           initial={initial}
           tabs={

@@ -19,6 +19,7 @@ const Choice = <T extends string>({
   id?: string;
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
+  required?: boolean;
 }): ReactElement =>
   options.length > MAX_CHIPS ? (
     <Select<T>

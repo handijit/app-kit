@@ -128,7 +128,13 @@ type AppShellProps<Route extends RouteLike> = {
    * bottom they stand above the screen's footer (`Page`'s `footer`, `useFooterClearance`), so
    * they never cover its buttons; `inset.bottom` is added to that room.
    */
-  toasts?: false | { placement?: ToastPlacement; inset?: ToastInset };
+  toasts?:
+    | false
+    | {
+        /** @deprecated The notices have one place, the bottom corner at the end; ignored. */
+        placement?: ToastPlacement;
+        inset?: ToastInset;
+      };
   /**
    * @deprecated 2.3: the sidebar is always full, as the approved canvas draws it (a 1280px window
    * fits it); there is no collapse toggle. Ignored.
@@ -207,15 +213,14 @@ const SIDEBAR_WIDTH = "var(--app-sidebar-width, 0px)";
 
 /** Clear of the sidebar and, at the bottom, of the screen's footer (plus the program's inset). */
 const toastInset = (
-  toasts: { placement?: ToastPlacement; inset?: ToastInset },
+  toasts: { inset?: ToastInset },
   clearance: number
 ): ToastInset => {
   const inset: ToastInset = {
     inlineStart: SIDEBAR_WIDTH,
     ...toasts.inset,
   };
-  if (clearance === 0 || toasts.placement?.startsWith("top") === true)
-    return inset;
+  if (clearance === 0) return inset;
   const room = `${String(clearance)}px`;
   inset.bottom =
     inset.bottom === undefined ? room : `calc(${inset.bottom} + ${room})`;
@@ -538,11 +543,8 @@ const AppShell = <Route extends RouteLike>({
         </FooterClearanceContext.Provider>
       </UiAppShell>
       {toasts !== false && (
-        // ui places the stack itself: at the end, clear of the sidebar, at every width.
-        <ToastHub
-          placement={toasts.placement ?? "bottom-end"}
-          inset={toastInset(toasts, footers.clearance)}
-        />
+        // ui places the stack itself: in the bottom corner at the end, at every width.
+        <ToastHub inset={toastInset(toasts, footers.clearance)} />
       )}
     </>
   );

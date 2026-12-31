@@ -15,6 +15,7 @@ import {
   AppKitProvider,
   AppShell,
   askBeforeLosingWork,
+  GuidedTourRunner,
   LeaveQuestion,
   ListPage,
   NavigationProvider,
@@ -760,5 +761,97 @@ describe("a save under way", () => {
     await answer();
     await waitFor(() => expect(valueOf(note())).toBe(""));
     expect(asked()).toBeNull();
+  });
+});
+
+describe("the rules of the tabs", () => {
+  test("are the ones given last, not the ones of the first drawing", () => {
+    const Frame = ({
+      tabs,
+    }: {
+      tabs?: TabsOptions<Route> | undefined;
+    }): ReactElement => (
+      <AppKitProvider>
+        <NavigationProvider<Route> initial={{ view: "today" }} tabs={tabs}>
+          <AppShell<Route>
+            brand={{ name: "Deneme" }}
+            items={ITEMS}
+            settings={{ id: "settings", route: { view: "settings" } }}
+          >
+            <Screen />
+          </AppShell>
+        </NavigationProvider>
+      </AppKitProvider>
+    );
+    const { rerender } = render(<Frame tabs={{}} />);
+    rerender(<Frame tabs={{ identity: () => "one" }} />);
+    menu("Siparişler");
+    expect(names()).toHaveLength(1);
+    // The tabs stay when their rules are taken away: what is typed in them would go.
+    rerender(<Frame />);
+    menu("Sipariş al");
+    expect(names()).toHaveLength(2);
+  });
+});
+
+describe("a guided tour over the tabs", () => {
+  const steps = [
+    { id: "orders", target: null, title: "Siparişler", content: "Liste." },
+    { id: "form", target: null, title: "Sipariş al", content: "Form." },
+  ].map((step) => ({ ...step, route: { view: step.id } }));
+  const Toured = (): ReactElement => {
+    const { navigate } = useNavigation<Route>();
+    const [isOn, setOn] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOn(true)}>
+          Turu başlat
+        </button>
+        <GuidedTourRunner<Route>
+          tour={isOn ? { id: "general", title: "Tur", steps } : null}
+          onNavigate={navigate}
+          onClose={() => setOn(false)}
+        />
+      </>
+    );
+  };
+  const drawTour = () =>
+    render(
+      <AppKitProvider>
+        <NavigationProvider<Route> initial={{ view: "today" }} tabs={{}}>
+          <AppShell<Route>
+            brand={{ name: "Deneme" }}
+            items={ITEMS}
+            settings={{ id: "settings", route: { view: "settings" } }}
+          >
+            <Screen />
+          </AppShell>
+          <Toured />
+        </NavigationProvider>
+        <UnsavedWorkGuard />
+      </AppKitProvider>
+    );
+
+  test("shows a page on its first section, not the one it was left at", () => {
+    drawTour();
+    menu("Siparişler");
+    fireEvent.click(screen.getByRole("tab", { name: "Teslim edilen" }));
+    expect(screen.getByText("bölüm delivered")).toBeTruthy();
+    menu("Bugün");
+    press("Turu başlat");
+    expect(screen.getByText("bölüm open")).toBeTruthy();
+  });
+
+  test("leaves what is half written in a tab as it is", () => {
+    drawTour();
+    menu("Sipariş al");
+    write("yarım");
+    menu("Bugün");
+    press("Turu başlat");
+    press("İleri");
+    expect(shown()).toBe("Yeni sipariş");
+    expect(
+      screen.getByRole<HTMLInputElement>("textbox", { name: "Not" }).value
+    ).toBe("yarım");
   });
 });

@@ -197,7 +197,8 @@ const draw = async (props: Partial<ProgramFrameProps<Route>> = {}) => {
   await settle();
   return drawn;
 };
-const bar = () => screen.getByRole("contentinfo", { name: "Durum çubuğu" });
+// A `<footer>` inside `main` has no role, and its name is read by nobody.
+const bar = () => screen.getByRole("region", { name: "Durum çubuğu" });
 const figure = (label: string): string =>
   within(bar()).getByRole("button", { name: new RegExp(`^${label}`) })
     .textContent;

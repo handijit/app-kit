@@ -165,27 +165,12 @@ describe("useFooterClearance", () => {
     expect(bottomOf()).toBe("12px");
   });
 
-  test.each(["top-end", "top-start", "top-center"] as const)(
-    "should leave the footer alone with the notices at %s",
-    async (placement) => {
-      spyBoxes();
-      setBox("hd-page__footer", BAR);
-      renderUi(shell(editor(), { placement }));
-      // One frame for the measure; the top stack still takes no bottom room.
-      await nextFrame();
-      expect(bottomOf()).toBe("");
-    }
-  );
-
-  test.each(["bottom-start", "bottom-center"] as const)(
-    "should stand the notices at %s above the footer too",
-    async (placement) => {
-      spyBoxes();
-      setBox("hd-page__footer", BAR);
-      renderUi(shell(editor(), { placement }));
-      await waitFor(() => expect(bottomOf()).toBe("60px"));
-    }
-  );
+  test("should stand over the footer whatever placement a program still asks for", async () => {
+    spyBoxes();
+    setBox("hd-page__footer", BAR);
+    renderUi(shell(editor(), { placement: "top-center" }));
+    await waitFor(() => expect(bottomOf()).toBe("60px"));
+  });
 
   test("should take no room for a screen without a footer, a hidden footer or one below the window", async () => {
     spyBoxes();

@@ -79,6 +79,9 @@ type SectionCardProps = SectionCardContent & {
   cardId?: string;
   /** The sentence of a passive "Kaydet": nothing changed yet. */
   nothingToSave?: string;
+  /** The section list's own (`SettingsLayout`): the card draws neither. */
+  icon?: ReactNode;
+  tourId?: string;
 };
 
 /** One section as a card: its name, one sentence, its fields and its own sticky "Kaydet". */

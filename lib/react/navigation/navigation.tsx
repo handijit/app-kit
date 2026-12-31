@@ -39,7 +39,7 @@ type NavigationProviderProps<Route extends RouteLike> = {
   isSame?: (a: Route, b: Route) => boolean;
   /**
    * 8.34: every screen opens in a tab of its own that stays as it was left, and Back returns to the
-   * one looked at before. Read once. Draw the screens with `AppShell`'s `children` as a function.
+   * one looked at before. Whether there are tabs is read once, their rules each time. Draw the screens with `AppShell`'s `children` as a function.
    */
   tabs?: TabsOptions<Route> | undefined;
   /** The program. */
@@ -68,6 +68,8 @@ type Pending<Route extends RouteLike> = {
   blocker: () => boolean;
 };
 
+const NO_OPTIONS = Object.freeze({});
+
 /**
  * The navigation of a program without a URL bar and without a router: a screen is a name and a
  * few parameters, and Back returns the way the user came. A screen with unsaved changes stops
@@ -78,14 +80,14 @@ const NavigationProvider = <Route extends RouteLike>({
   isSame,
   ...props
 }: NavigationProviderProps<Route>): ReactElement => {
-  const [options] = useState(tabs);
-  return options === undefined ? (
+  const [hasTabs] = useState(tabs !== undefined);
+  return !hasTabs ? (
     <StackNavigationProvider<Route>
       {...props}
       {...(isSame === undefined ? {} : { isSame })}
     />
   ) : (
-    <TabbedNavigationProvider<Route> {...props} options={options} />
+    <TabbedNavigationProvider<Route> {...props} options={tabs ?? NO_OPTIONS} />
   );
 };
 
@@ -220,6 +222,7 @@ const StackNavigationProvider = <Route extends RouteLike>({
       drops,
       proceed,
       proceedAfter,
+      reset: () => undefined,
       stay,
       addBlocker,
       setRefusal,

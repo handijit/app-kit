@@ -36,6 +36,11 @@ type InternalNavigation = Navigation<RouteLike> & {
   drops: number;
   /** Closes the question and carries the stopped move out once `save` answers true. */
   proceedAfter: (save: () => Promise<boolean>) => void;
+  /**
+   * Puts the open tab of a route back to what the route says, unless something is typed in it: a screen
+   * left on another section is on its first again. Without tabs a route says it by itself.
+   */
+  reset: (route: RouteLike) => void;
   /** Sets which routes are not opened now (`useRefusedRoutes`); null: every route opens. */
   setRefusal: (refuses: ((route: RouteLike) => boolean) | null) => void;
 };

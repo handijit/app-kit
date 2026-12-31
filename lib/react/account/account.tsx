@@ -231,7 +231,7 @@ type StatementTableProps<Range extends Period = StatementRange> = {
   /** The account's currency code; default "TRY". The rows' amounts are in its minor unit. */
   currency?: string;
   /**
-   * The account is a supplier's (8.20): the columns read "Ödenen", "Alacak", "Kalan" (what was paid
+   * The account is a supplier's (8.20): the columns read "Ödenen", "Alacak", "Bakiye" (what was paid
    * to them, what they billed), as their printed statement does.
    */
   isSupplier?: boolean;

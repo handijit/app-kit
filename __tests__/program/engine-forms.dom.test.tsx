@@ -311,6 +311,24 @@ describe("ReasonDialog", () => {
 });
 
 describe("ReasonDialog without a description", () => {
+  test("should do the act without a reason where it is not asked for", async () => {
+    const onSubmit = vi.fn(async () => null);
+    renderEngine(
+      programWith({}),
+      <ReasonDialog
+        isOptional
+        title="Tahsilatı geri al"
+        submitLabel="Geri al"
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />
+    );
+    const field = screen.getByRole("textbox", { name: "Neden (isteğe bağlı)" });
+    expect(field.hasAttribute("required")).toBe(false);
+    await press("Geri al");
+    expect(onSubmit).toHaveBeenCalledWith("");
+  });
+
   test("should be given up without asking anything", async () => {
     const onClose = vi.fn();
     const onSubmit = vi.fn();

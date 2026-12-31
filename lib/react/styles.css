@@ -1537,6 +1537,11 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   margin-inline-start: calc(-1 * var(--hd-space-3));
 }
 
+/* One with a longer sentence makes no other shorter than itself. */
+.hd-first-run__choices {
+  grid-auto-rows: 1fr;
+}
+
 .hd-first-run__choice {
   display: grid;
   gap: var(--hd-space-1);
@@ -2431,7 +2436,8 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   align-items: center;
   justify-content: space-between;
   gap: var(--hd-space-3);
-  min-height: 40px;
+  /* The height of the screen's primary button: a tab that brings one moves nothing under the head. */
+  min-height: 44px;
 }
 
 .hd-tpl__titles {

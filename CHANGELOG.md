@@ -8,12 +8,31 @@ All notable changes to this package are documented here. The format follows
 
 ### Added
 
+- `ReasonDialog` `isOptional`: an act that needs no reason (a cancellation, a payment taken back) is done without one;
+  `onSubmit` gets "" and the field reads "Neden (isteğe bağlı)".
 - `Facts` and `Fact` (`/react`): what a record says of itself, each name over its value, as many beside each other as fit.
   An empty value reads "–" or is left out (`isOptional`), `onOpen` makes it a link, `isWide` gives it a line of its own. A
   long e-mail address or IBAN breaks at its own marks, not in the middle of a word.
 
+### Changed
+
+- The notices stand in the bottom corner at the end, over the figures and a screen's action bar. `AppShell`'s
+  `toasts.placement` is deprecated and ignored.
+- A supplier's statement calls its running column "Bakiye", as a customer's does; it was "Kalan".
+- The strip of figures is a named region. It was a `<footer>` inside `main`, which has no role, so its name was read by
+  nobody. **Tests**: `getByRole("contentinfo", { name: "Durum çubuğu" })` becomes `getByRole("region", …)`.
+
 ### Fixed
 
+- A guided tour opened a screen on the section the user had left it at: the step's target was not there and the step was
+  passed over in silence. The screen is on the section the step's route names, else on its first. A screen with
+  something half written in it is left as it is.
+- `NavigationProvider`: the rules of the tabs (`identity`, `isForm`, `limit`) were the ones of the first drawing; one a
+  program gave later was ignored in silence. The last ones hold.
+- A page's head is as high without a button as with the primary one: a tab that brings one moved the strip of tabs 4 px.
+- `FirstStart`: the field called "Kurum adı" asked for "Firmanızın adını"; what is missing is said by the field's own
+  name. The cards of a choice are of one height, whatever their sentences.
+- A required choice in the payment dialog is marked required for a screen reader.
 - `ReportsList` and `SettingsPage` have their name over their cards, where Bugün and the lists have theirs, not in the top
   bar. A wizard, one job and no page of the menu, keeps its name there.
 - `RecordFormDialog` took a starting value (`initial`) that came after it opened for a change of the user's: the field

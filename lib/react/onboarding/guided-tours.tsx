@@ -1,7 +1,10 @@
 import { ConfirmDialog, Tour } from "@handijitcom/ui";
 import type { TourStep, TourTarget } from "@handijitcom/ui";
+import type { RouteLike } from "@handijitcom/app-kit";
+import { useContext } from "react";
 import type { ReactElement } from "react";
 
+import { NavigationContext } from "../navigation/navigation-context";
 import { useAppKit } from "../provider/app-kit-provider";
 import { outsideTour } from "./tour-targets";
 
@@ -13,7 +16,10 @@ import { outsideTour } from "./tour-targets";
 type OpenTarget = Exclude<TourTarget, null>;
 
 type GuidedTourStep<Route> = Omit<TourStep, "onEnter"> & {
-  /** The screen of the step: the tour opens it, then points at the step's target there. */
+  /**
+   * The screen of the step: the tour opens it, then points at the step's target there. A screen left open on
+   * another section is on the one the route names, else on its first; what is half written in it stays.
+   */
   route?: Route;
   /**
    * 4.5: a record's page has no route of its own a tour could know (its id is the user's data).
@@ -107,16 +113,21 @@ const GuidedTourRunner = <Route,>({
   tour,
   onNavigate,
   onClose,
-}: GuidedTourRunnerProps<Route>): ReactElement | null =>
-  tour === null ? null : (
+}: GuidedTourRunnerProps<Route>): ReactElement | null => {
+  const reset = useContext(NavigationContext)?.reset;
+  return tour === null ? null : (
     <Tour
       key={tour.id}
-      steps={tourSteps(tour, onNavigate)}
+      steps={tourSteps(tour, (route) => {
+        reset?.(route as RouteLike);
+        onNavigate(route);
+      })}
       isOpen
       onClose={onClose}
       testId="guided-tour"
     />
   );
+};
 
 type TourOfferProps = {
   isOpen: boolean;

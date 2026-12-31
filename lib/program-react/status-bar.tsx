@@ -130,7 +130,8 @@ const StatusBar = <Route extends RouteLike>({
     );
   };
   return (
-    <footer ref={ref} className="hd-status-bar" aria-label={words.statusBar}>
+    // A `<footer>` inside `main` has no role: its name would be read by nobody.
+    <section ref={ref} className="hd-status-bar" aria-label={words.statusBar}>
       <ul className="hd-status-bar__items">
         {bar.items.map((item) => (
           <li key={item.id}>
@@ -161,7 +162,7 @@ const StatusBar = <Route extends RouteLike>({
           {isHidden ? words.showAmounts : words.hideAmounts}
         </button>
       )}
-    </footer>
+    </section>
   );
 };
 
