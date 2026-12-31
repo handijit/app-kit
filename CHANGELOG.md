@@ -6,6 +6,26 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.39.0] - 2026-12-31
+
+### Changed
+
+- The strip of open screens: every tab has its own edge (3:1 on the page, light and dark) and ground, another ground
+  under the pointer; the one on view stands on the page's ground, open to it, under a line and in letters of the primary
+  color. Where more tabs are hidden the strip fades out; a line stood there that read as a broken edge.
+- `Wizard` and `NewRecordPage` have their name over their steps, where every page has its own, not in the top bar.
+  "Vazgeç" stays at the bar's end. **Tests** that look for the name inside the bar look for it in the page.
+- `Facts`: four beside each other at the most, in closer rows; a wide screen drew one line of six or seven.
+
+### Fixed
+
+- `Screen`'s head is as high as `ListPage`'s: a page that has both under one strip of tabs moved it 4 px (since 8.38.0).
+- "Yazdıklarınız kaydedilmedi" keeps its words and buttons while it fades out: "Sil ve kapat" turned into "Sil ve çık".
+
+### Added
+
+- `Facts` `isOptional`: the whole group leaves out what is empty. A group with nothing in it takes no room.
+
 ## [8.38.0] - 2026-12-31
 
 ### Added

@@ -36,6 +36,7 @@ import { useFooterClearance } from "../../shell/footer-clearance";
 import { ShellBar, useInShell } from "../../shell/shell-bar";
 import { useAppKit } from "../../provider/app-kit-provider";
 import { useSettingsSection } from "../../templates/settings-section-context";
+import { TemplateHeader } from "../../templates/template-header";
 import type { LeaveGuard } from "../../navigation/navigation";
 import { useOptionalLeaveGuard } from "../../navigation/navigation";
 import { UnsavedQuestion } from "../../unsaved-work/unsaved-question";
@@ -377,11 +378,13 @@ const Wizard = ({
       isEmpty={steps.length === 0}
     >
       {/*
-        2.0 (the approved canvas): the job's name and Vazgeç in the top bar inside `AppShell`.
-        Outside a shell its host names the job (a dialog, the first run) and Vazgeç opens the foot.
+        Inside `AppShell` the job is named over its steps, where every page has its name, and Vazgeç
+        stands in the top bar. Outside a shell its host names the job (a dialog, the first run) and
+        Vazgeç opens the foot.
       */}
-      {isInShell && <ShellBar title={title} actions={cancelButton} />}
+      {isInShell && <ShellBar actions={cancelButton} />}
       <div className="hd-wizard" data-testid={testId} onKeyDown={onKeyDown}>
+        {isInShell && <TemplateHeader title={title} />}
         {/* One step is no list of steps: "Adım 1 / 1" says nothing. */}
         {steps.length > 1 && (
           <ol className="hd-wizard__steps" aria-label={words.steps}>

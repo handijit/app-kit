@@ -1,5 +1,5 @@
 import { EMPTY_VALUE, RecordLink } from "@handijitcom/ui";
-import { Fragment } from "react";
+import { createContext, Fragment, useContext } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 /** A word this short stands whole on any column. */
@@ -37,6 +37,9 @@ const breakable = (text: string): ReactNode =>
 const isEmpty = (value: ReactNode): boolean =>
   value === null || value === undefined || value === "" || value === false;
 
+/** Whether the group leaves out the facts without a value. */
+const LeavesOutEmpty = createContext(false);
+
 type FactProps = {
   /** What the value is ("E-posta"). */
   label: string;
@@ -46,7 +49,7 @@ type FactProps = {
   onOpen?: (() => void) | undefined;
   /** A line of its own (an address, a note). */
   isWide?: boolean;
-  /** Without a value it is left out, instead of "–". */
+  /** Without a value it is left out, instead of "–". Default: as its `Facts` says. */
   isOptional?: boolean;
   testId?: string;
 };
@@ -57,11 +60,12 @@ const Fact = ({
   children,
   onOpen,
   isWide = false,
-  isOptional = false,
+  isOptional,
   testId,
 }: FactProps): ReactElement | null => {
+  const leavesOutEmpty = useContext(LeavesOutEmpty);
   const isBlank = isEmpty(children);
-  if (isBlank && isOptional) return null;
+  if (isBlank && (isOptional ?? leavesOutEmpty)) return null;
   const value = typeof children === "string" ? breakable(children) : children;
   return (
     <div
@@ -87,17 +91,25 @@ const Fact = ({
 type FactsProps = {
   /** `Fact`s, in the order they are read. */
   children: ReactNode;
+  /** Every fact without a value is left out, instead of "–"; with none left there is no list. */
+  isOptional?: boolean;
   testId?: string;
 };
 
 /**
  * What a record says of itself, only to be read (a summary tab, a drawer): as many `Fact`s beside each
- * other as fit. In a form, beside fields, a value is ui's `ReadOnlyValue`, which stands level with them.
+ * other as fit, four at the most. In a form, beside fields, a value is ui's `ReadOnlyValue`, which stands level with them.
  */
-const Facts = ({ children, testId }: FactsProps): ReactElement => (
-  <dl className="hd-facts" data-testid={testId}>
-    {children}
-  </dl>
+const Facts = ({
+  children,
+  isOptional = false,
+  testId,
+}: FactsProps): ReactElement => (
+  <LeavesOutEmpty.Provider value={isOptional}>
+    <dl className="hd-facts" data-testid={testId}>
+      {children}
+    </dl>
+  </LeavesOutEmpty.Provider>
 );
 
 export type { FactProps, FactsProps };

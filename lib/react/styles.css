@@ -214,13 +214,18 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   display: contents;
 }
 
+/*
+ * The open screens as the tabs of a folder: each with its own edge and ground, the one on view on the
+ * page's ground and open to it, so it is seen at a glance which one the page belongs to. The line under
+ * the strip is the strip's own; a tab lies over it.
+ */
 .hd-tab-strip {
   flex: none;
   box-sizing: border-box;
   height: 44px;
   padding: 6px 28px 0;
-  border-block-end: 1px solid var(--hd-border);
   background-color: var(--hd-bg-page);
+  box-shadow: inset 0 -1px 0 var(--hd-border-control);
   container-type: inline-size;
 }
 
@@ -228,6 +233,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   position: relative;
   display: flex;
   gap: var(--hd-space-1);
+  height: 100%;
   margin: 0;
   padding: 0;
   overflow: auto hidden;
@@ -236,7 +242,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   container-type: scroll-state;
 }
 
-/* More tabs on that side: a shaded edge, over the tabs and without room of its own. */
+/* More tabs on that side: the strip fades out over the last one, without a line and without room of its own. */
 .hd-tab-strip__list::before,
 .hd-tab-strip__list::after {
   content: "";
@@ -244,18 +250,20 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   z-index: 1;
   inset-inline: 0;
   flex: none;
-  width: 1px;
-  background-color: var(--hd-border-strong);
-  box-shadow: var(--hd-shadow-2);
+  width: var(--hd-space-5);
+  height: calc(100% - 1px);
   visibility: hidden;
+  pointer-events: none;
 }
 
 .hd-tab-strip__list::before {
-  margin-inline-end: calc(-1px - var(--hd-space-1));
+  margin-inline-end: calc(-1 * var(--hd-space-5) - var(--hd-space-1));
+  background-image: linear-gradient(to right, var(--hd-bg-page), transparent);
 }
 
 .hd-tab-strip__list::after {
-  margin-inline-start: calc(-1px - var(--hd-space-1));
+  margin-inline-start: calc(-1 * var(--hd-space-5) - var(--hd-space-1));
+  background-image: linear-gradient(to left, var(--hd-bg-page), transparent);
 }
 
 @container scroll-state(scrollable: inline-start) {
@@ -276,30 +284,34 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
  */
 .hd-tab-strip__tab {
   display: flex;
+  box-sizing: border-box;
   flex: 0 1 190px;
   align-items: center;
   min-width: calc(
     (100cqi + var(--hd-space-1)) /
       round(down, (100cqi + var(--hd-space-1)) / 140px, 1) - var(--hd-space-1)
   );
+  border: 1px solid var(--hd-border-control);
   border-radius: 9px 9px 0 0;
+  background-color: color-mix(in srgb, var(--hd-text) 6%, var(--hd-bg-page));
   color: var(--hd-text-2);
 }
 
-.hd-tab-strip__tab:hover {
+.hd-tab-strip__tab:not([data-shown]):hover {
+  background-color: color-mix(in srgb, var(--hd-text) 13%, var(--hd-bg-page));
   color: var(--hd-text);
 }
 
-/* The line, beside the fill: on the white light page the fill alone is hardly seen. */
 .hd-tab-strip__tab[data-shown] {
-  background-color: var(--hd-bg-raised);
-  box-shadow: inset 0 2px 0 var(--hd-primary);
-  color: var(--hd-text);
+  border-block-end-color: var(--hd-bg-page);
+  background-color: var(--hd-bg-page);
+  box-shadow: inset 0 3px 0 var(--hd-primary);
+  color: var(--hd-primary-text);
 }
 
 .hd-tab-strip__name,
 .hd-tab-strip__close {
-  height: 37px;
+  height: 100%;
   padding: 0;
   border: 0;
   border-radius: inherit;
@@ -312,13 +324,17 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 .hd-tab-strip__name {
   flex: 1;
   min-width: 0;
-  padding-inline: 13px var(--hd-space-1);
+  padding-inline: var(--hd-space-3) var(--hd-space-1);
   overflow: hidden;
   font-size: var(--hd-type-small-size);
   font-weight: var(--hd-font-weight-medium);
   text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.hd-tab-strip__tab[data-shown] .hd-tab-strip__name {
+  font-weight: var(--hd-font-weight-semibold);
 }
 
 .hd-tab-strip__close {
@@ -328,7 +344,7 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 }
 
 .hd-tab-strip__close:hover {
-  background-color: var(--hd-bg-disabled);
+  background-color: color-mix(in srgb, var(--hd-text) 12%, transparent);
 }
 
 .hd-tab-strip button:focus-visible,
@@ -468,7 +484,8 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
   align-items: center;
   justify-content: space-between;
   gap: var(--hd-space-4);
-  min-height: 40px;
+  /* As high as `.hd-tpl__head`: the two stand over one strip of tabs. */
+  min-height: 44px;
 }
 
 .hd-page__heading {
@@ -3041,9 +3058,16 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 
 .hd-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
-  gap: var(--app-rhythm);
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(10rem, (100% - 3 * var(--app-rhythm)) / 4)), 1fr)
+  );
+  gap: var(--hd-space-3) var(--app-rhythm);
   margin: 0;
+}
+
+.hd-facts:empty {
+  display: none;
 }
 
 .hd-facts__fact {

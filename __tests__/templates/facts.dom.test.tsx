@@ -47,6 +47,37 @@ describe("Facts", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
+  test("a group that leaves out what is empty has only what is known, and nothing at all is no list", () => {
+    const { container } = renderUi(
+      <>
+        <Facts isOptional>
+          <Fact label="Tür">Firma</Fact>
+          <Fact label="Sektör">{null}</Fact>
+          <Fact label="Borç">{0}</Fact>
+        </Facts>
+        <Facts isOptional>
+          <Fact label="Not">{""}</Fact>
+        </Facts>
+      </>
+    );
+    const [known, none] = container.querySelectorAll("dl");
+    expect(known?.textContent).toBe("TürFirmaBorç0");
+    expect(none?.childElementCount).toBe(0);
+    const css = readFileSync("lib/react/styles.css", "utf8");
+    expect(css).toMatch(/\.hd-facts:empty \{\s*display: none;/u);
+  });
+
+  test("four beside each other at the most, in close rows", () => {
+    const [, rule = ""] =
+      /\.hd-facts \{([^}]*)\}/u.exec(
+        readFileSync("lib/react/styles.css", "utf8")
+      ) ?? [];
+    expect(rule.replace(/\s+/gu, " ")).toContain(
+      "minmax(min(100%, max(10rem, (100% - 3 * var(--app-rhythm)) / 4)), 1fr)"
+    );
+    expect(rule).toContain("gap: var(--hd-space-3) var(--app-rhythm)");
+  });
+
   test("a value that names a record opens it; without a value there is no link", () => {
     const open = vi.fn();
     renderUi(
@@ -92,7 +123,7 @@ describe("Facts", () => {
   test("as many stand beside each other as fit, a wide one alone on its line", () => {
     const css = readFileSync("lib/react/styles.css", "utf8");
     expect(css).toMatch(
-      /\.hd-facts \{[^}]*repeat\(auto-fill, minmax\(min\(100%, 10rem\), 1fr\)\)/u
+      /\.hd-facts \{[^}]*repeat\(\s*auto-fill,\s*minmax\(min\(100%, max\(10rem,/u
     );
     expect(css).toMatch(/\.hd-facts__fact--wide \{\s*grid-column: 1 \/ -1;/u);
   });

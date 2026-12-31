@@ -215,7 +215,7 @@ const steps = [
 ];
 
 describe("Wizard", () => {
-  test("in the shell its job and Vazgeç fill the bar; a done step jumps back; the foot names the next step", () => {
+  test("in the shell Vazgeç is at the bar's end and the job's name over the steps; a done step jumps back; the foot names the next step", () => {
     const cancel = vi.fn();
     renderUi(
       inShell(
@@ -229,8 +229,8 @@ describe("Wizard", () => {
     );
 
     expect(
-      within(barRow()).getByRole("heading", { name: "Araç kabul" })
-    ).toBeTruthy();
+      within(barRow()).queryByRole("heading", { name: "Araç kabul" })
+    ).toBeNull();
     expect(screen.getByText("Sonraki adım: Şikâyet")).toBeTruthy();
     fireEvent.click(within(barEnd()).getByRole("button", { name: "Vazgeç" }));
     expect(cancel).toHaveBeenCalledTimes(1);
@@ -460,7 +460,7 @@ describe("2.1 findings (W2's reference screens)", () => {
     [
       "Wizard",
       <Wizard key="w" title="Araç kabul" steps={steps} onFinish={vi.fn()} />,
-      "title",
+      "search",
     ],
   ] as const)(
     "%s: the name in the bar or the body, never both; one h1",
@@ -473,8 +473,31 @@ describe("2.1 findings (W2's reference screens)", () => {
         barRow().querySelector(".hd-shell-bar__title") !== null,
         barRow().querySelector(".hd-shell-bar__crumb") !== null,
       ];
-      expect(start).toEqual([true, mode === "title", mode === "crumb"]);
+      expect(start).toEqual([true, false, mode === "crumb"]);
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     }
   );
+
+  // Guard: "Araç kabul" had its name in the top bar while every page of the menu had it in the body.
+  test("a wizard is named over its steps, where a page is; Vazgeç stays in the bar", () => {
+    renderUi(
+      inShell(
+        <Wizard
+          title="Araç kabul"
+          steps={steps}
+          onFinish={vi.fn()}
+          onCancel={vi.fn()}
+          testId="job"
+        />
+      )
+    );
+    const name = screen.getByRole("heading", { level: 1, name: "Araç kabul" });
+    expect(screen.getByTestId("job").firstElementChild?.contains(name)).toBe(
+      true
+    );
+    expect(name.className).toBe("hd-tpl__title");
+    expect(
+      within(barEnd()).getByRole("button", { name: "Vazgeç" })
+    ).toBeTruthy();
+  });
 });

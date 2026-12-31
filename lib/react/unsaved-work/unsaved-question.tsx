@@ -1,4 +1,5 @@
 import { Button, Modal, UISize, UIVariant } from "@handijitcom/ui";
+import { useState } from "react";
 import type { ReactElement } from "react";
 import { ExclamationTriangleFill } from "react-bootstrap-icons";
 
@@ -27,12 +28,17 @@ const UnsavedQuestion = ({
   onSave,
 }: UnsavedQuestionProps): ReactElement => {
   const words = useAppKit().labels.unsavedWork;
+  // What was asked stays on the dialog while it fades out: by then its screen has no question left.
+  const canSave = onSave !== undefined;
+  const [asked, setAsked] = useState({ isClosing, canSave });
+  if (isOpen && (asked.isClosing !== isClosing || asked.canSave !== canSave))
+    setAsked({ isClosing, canSave });
   const stay = (
     <Button
       type="button"
       size={UISize.MEDIUM}
-      variant={onSave === undefined ? UIVariant.PRIMARY : UIVariant.SECONDARY}
-      data-ui-autofocus={onSave === undefined ? "" : undefined}
+      variant={asked.canSave ? UIVariant.SECONDARY : UIVariant.PRIMARY}
+      data-ui-autofocus={asked.canSave ? undefined : ""}
       onClick={onStay}
     >
       {words.cancel}
@@ -45,7 +51,7 @@ const UnsavedQuestion = ({
       variant={UIVariant.SECONDARY}
       onClick={onLeave}
     >
-      {isClosing ? words.confirmClose : words.confirm}
+      {asked.isClosing ? words.confirmClose : words.confirm}
     </Button>
   );
   return (
@@ -53,12 +59,12 @@ const UnsavedQuestion = ({
       isOpen={isOpen}
       onClose={onStay}
       title={words.title}
-      description={isClosing ? words.descriptionClose : words.description}
+      description={asked.isClosing ? words.descriptionClose : words.description}
       icon={<ExclamationTriangleFill aria-hidden />}
       tone="warning"
       size="compact"
       footer={
-        onSave === undefined ? (
+        !asked.canSave ? (
           <>
             {leave}
             {stay}
@@ -74,7 +80,7 @@ const UnsavedQuestion = ({
               data-ui-autofocus=""
               onClick={onSave}
             >
-              {isClosing ? words.saveClose : words.save}
+              {asked.isClosing ? words.saveClose : words.save}
             </Button>
           </>
         )

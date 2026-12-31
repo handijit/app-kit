@@ -179,7 +179,9 @@ test("a calendar without a pool keeps no column, and no gap, for one", () => {
 describe("what stands still", () => {
   test("a page's head is as high without its button as with it", () => {
     // ui draws the screen's one primary 44px high.
-    expect(ruleOf(".hd-tpl__head")).toMatch(/min-height:\s*44px/u);
+    // Both heads: `Screen` beside `ListPage` under one strip of tabs moved it 4 px (8.38.0).
+    for (const head of [".hd-tpl__head", ".hd-page__head"])
+      expect(ruleOf(head), head).toMatch(/min-height:\s*44px/u);
   });
 
   test("the cards of a choice at the first start are of one height", () => {

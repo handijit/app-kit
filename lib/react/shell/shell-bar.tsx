@@ -20,7 +20,7 @@ const ShellBarContext = createContext<ShellBarSlots | null>(null);
 const useInShell = (): boolean => useContext(ShellBarContext) !== null;
 
 type ShellBarProps = {
-  /** The page's name in the bar (Archivo 22/700): a wizard's job. */
+  /** A name in the bar (Archivo 22/700). A page of the kit has its name in its body. */
   title?: string;
   /** "İş emirleri / IE-1042": the record's list (a link, no arrow) and its own reference. */
   crumb?: { back: { label: string; onClick: () => void }; current: string };

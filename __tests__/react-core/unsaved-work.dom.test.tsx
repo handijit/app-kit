@@ -28,6 +28,7 @@ import {
   WriteFormDialog,
 } from "../../lib/react";
 import type { SaveWork } from "../../lib/react";
+import { UnsavedQuestion } from "../../lib/react/unsaved-work/unsaved-question";
 import { saveAtLossQuestion } from "../../lib/react/unsaved-work/unsaved-work";
 import { violationsInBothThemes } from "../support/dom";
 import { Main } from "./support";
@@ -530,6 +531,38 @@ describe("UnsavedWorkGuard", () => {
     render(<Work isDirty />);
     unmount();
     expect(unload().defaultPrevented).toBe(false);
+  });
+});
+
+describe("UnsavedQuestion", () => {
+  // Guard: "Sil ve kapat" turned into "Sil ve çık", and the save went, while the dialog faded out.
+  test("keeps its words and buttons until it is gone, and asks anew the next time", () => {
+    const at = (isOpen: boolean, isClosing: boolean, onSave?: () => void) => (
+      <AppKitProvider>
+        <UnsavedQuestion
+          isOpen={isOpen}
+          isClosing={isClosing}
+          onStay={vi.fn()}
+          onLeave={vi.fn()}
+          onSave={onSave}
+        />
+      </AppKitProvider>
+    );
+    const save = vi.fn();
+    const words = () => document.querySelector("dialog")?.textContent ?? "";
+    const { rerender } = render(at(true, true, save));
+    const asked = words();
+    expect(asked).toContain("Sil ve kapat");
+    expect(asked).toContain("Kaydet ve kapat");
+
+    rerender(at(false, false));
+    expect(words()).toBe(asked);
+    fireEvent.click(screen.getByText("Kaydet ve kapat"));
+    expect(save).not.toHaveBeenCalled();
+
+    rerender(at(true, false));
+    expect(words()).toContain("Sil ve çık");
+    expect(words()).not.toContain("Kaydet ve");
   });
 });
 
