@@ -38,7 +38,8 @@ const BUDGETS = {
   // 8.27: the import waits for its file and its counts (43.06 kB measured).
   // 8.33: the questions of an import (44.20 kB measured).
   // 8.36: what 8.35 left at half a per cent (44.50 kB measured).
-  "build/records.mjs": 44_950,
+  // 8.39: one per cent of room again (44.81 kB measured).
+  "build/records.mjs": 45_260,
   // 3.0: a program's frame and hooks, out of /react.
   // 7.1: WhatsAppDialog and its sentences (6.92 kB measured).
   // 7.2: the engine provider, printouts, messages, settings and the first start (17.34 kB measured).
@@ -52,7 +53,8 @@ const BUDGETS = {
   // 8.32: the bank accounts and the theme in Ayarlar (48.15 kB measured).
   // 8.34: the figures under every screen (50.17 kB measured).
   // 8.36: the same (50.47 kB measured).
-  "build/program-react.mjs": 50_980,
+  // 8.39: one per cent of room again (50.87 kB measured).
+  "build/program-react.mjs": 51_380,
   // 1.8: the templates' layout rules (7.82 kB measured; was 6.2 kB).
   // 2.0: the canvas layout rules (9.02 kB measured).
   // 4.1: the order rules' cards and rhythm (10.09 kB measured); 4.3.3: the cari kart and Bugün's row (10.63 kB).
@@ -66,7 +68,8 @@ const BUDGETS = {
   // 8.36: a statement's text at 1280 and the list's "Süzgeci temizle" (16.61 kB measured).
   // A record's facts, the bar without amounts (16.59 kB measured).
   // The first start's cards of one height, a template's head (16.93 kB measured).
-  "build/styles.css": 17_100,
+  // The open tabs as a folder's, a record's facts in four columns (17.12 kB measured).
+  "build/styles.css": 17_300,
   // 8.6: the import's table and the rows editor's own scroll (1.40 kB measured).
   "build/records.css": 1_800,
 };
