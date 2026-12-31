@@ -2,6 +2,8 @@ import { EMPTY_VALUE, RecordLink } from "@handijitcom/ui";
 import { createContext, Fragment, useContext } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import { withWholeAmounts } from "./whole-amounts";
+
 /** A word this short stands whole on any column. */
 const SHORT_WORD = 12;
 const IBAN = /^[A-Z]{2}\d{2}[A-Z\d]{11,30}$/u;
@@ -66,7 +68,10 @@ const Fact = ({
   const leavesOutEmpty = useContext(LeavesOutEmpty);
   const isBlank = isEmpty(children);
   if (isBlank && (isOptional ?? leavesOutEmpty)) return null;
-  const value = typeof children === "string" ? breakable(children) : children;
+  const value =
+    typeof children === "string"
+      ? breakable(withWholeAmounts(children))
+      : children;
   return (
     <div
       className={

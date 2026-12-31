@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.39.2] - 2026-12-31
+
+### Fixed
+
+- `RecordPage` (its title and a `meta` of text) and `Fact`: a line could end between an amount and its currency, "5.820,00"
+  over "TL". They are drawn with a no-break space between them; `formatMoney` still answers a plain one, so exports,
+  papers and searches are as they were. A test that reads the raw `textContent` of such a line sees U+00A0.
+
 ## [8.39.1] - 2026-12-31
 
 ### Fixed

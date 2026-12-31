@@ -47,6 +47,20 @@ describe("Facts", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
+  test("an amount and its currency stay on one line", () => {
+    renderUi(
+      <Facts>
+        <Fact label="Son ödeme">13.12.2026 · 12.500.000,00 TL</Fact>
+        <Fact label="Araç">34 ABC 123</Fact>
+      </Facts>
+    );
+    expect(valueOf("Son ödeme").textContent).toBe(
+      "13.12.2026 · 12.500.000,00\u00a0TL"
+    );
+    expect(breaksOf("Son ödeme")).not.toContain("|");
+    expect(valueOf("Araç").textContent).toBe("34 ABC 123");
+  });
+
   test("a group that leaves out what is empty has only what is known, and nothing at all is no list", () => {
     const { container } = renderUi(
       <>
@@ -113,7 +127,7 @@ describe("Facts", () => {
     expect(breaksOf("E-posta")).toBe("bilgi27@|example|.com");
     expect(breaksOf("IBAN")).toBe("TR33|0006|1005|1978|6457|8413|26");
     expect(breaksOf("Belge")).toBe("Sözleşme HKD|-2026|/000123|_ek ve ekleri");
-    expect(breaksOf("Ciro")).toBe("12.500.000,00 TL");
+    expect(breaksOf("Ciro")).toBe("12.500.000,00&nbsp;TL");
     expect(breaksOf("Telefon")).toBe("0555 000 20 26");
     expect(breaksOf("Uzun")).toBe("Afyonkarahisarlılaştıramadıklarımızdan");
     expect(breaksOf("Durum")).toBe("<strong>Açık</strong>");

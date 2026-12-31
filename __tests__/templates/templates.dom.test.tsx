@@ -544,6 +544,27 @@ describe("ListPage", () => {
 });
 
 describe("RecordPage", () => {
+  test("no line of the head ends between an amount and its currency", () => {
+    const page = (meta: ReactElement | string) => (
+      <RecordPage
+        title="Kira · 5.820,00 TL"
+        meta={meta}
+        tabs={[{ id: "a", label: "Özet", content: "İçerik" }]}
+      />
+    );
+    const { rerender } = renderBare(
+      page("12.12.2026 · 5.820,00 TL · 34 ABC 123")
+    );
+    expect(screen.getByRole("heading").textContent).toBe(
+      "Kira · 5.820,00\u00a0TL"
+    );
+    expect(screen.getByText(/34 ABC/u).textContent).toBe(
+      "12.12.2026 · 5.820,00\u00a0TL · 34 ABC 123"
+    );
+    rerender(page(<b>5.820,00 TL</b>));
+    expect(screen.getByText("5.820,00 TL").textContent).toBe("5.820,00 TL");
+  });
+
   const record = (
     spy: () => void,
     extra: Partial<Parameters<typeof RecordPage>[0]> = {}

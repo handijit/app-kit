@@ -9,6 +9,7 @@ import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { CardScope, ContentCard } from "../layout/content-card";
+import { withWholeAmounts } from "../layout/whole-amounts";
 import { PatternState } from "../patterns/pattern-state";
 import { useCloseTab } from "../navigation/tabbed-navigation";
 import { usePageTabTitle } from "../navigation/use-tab-state";
@@ -195,9 +196,9 @@ const RecordPage = ({
       >
         <RecordHeader
           className="hd-record__head"
-          title={title}
+          title={withWholeAmounts(title)}
           status={status}
-          meta={meta}
+          meta={typeof meta === "string" ? withWholeAmounts(meta) : meta}
           stages={stages}
           currentStageId={currentStageId}
           stagesAt={stagesAt}
