@@ -199,6 +199,12 @@ describe("what stands still", () => {
       expect(ruleOf(head), head).toMatch(/min-height:\s*44px/u);
   });
 
+  // Guard: a report of a short sentence had its name 10 px under its neighbours' in the same row.
+  test("the names of a row of reports are on one line, the arrow in the middle", () => {
+    expect(ruleOf(".hd-reports__item")).toMatch(/align-items:\s*flex-start/u);
+    expect(ruleOf(".hd-reports__chevron")).toMatch(/align-self:\s*center/u);
+  });
+
   test("the cards of a choice at the first start are of one height", () => {
     expect(ruleOf(".hd-first-run__choices")).toMatch(/grid-auto-rows:\s*1fr/u);
   });
