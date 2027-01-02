@@ -152,6 +152,8 @@ export type { ReferenceProps } from "./react/fields/reference";
 export { Reference } from "./react/fields/reference";
 export type { PeriodPickerProps } from "./react/fields/period-picker";
 export { PeriodPicker } from "./react/fields/period-picker";
+export type { DayRange, DayRangeOptions } from "./react/fields/use-day-range";
+export { useDayRange } from "./react/fields/use-day-range";
 export { useUnreadableCheck } from "./react/fields/use-unreadable-check";
 export type { WholeNumberInputProps } from "./react/fields/whole-number-input";
 export { WholeNumberInput } from "./react/fields/whole-number-input";

@@ -284,6 +284,7 @@ const REACT = [
   "useShortcuts",
   "isBeingCorrected",
   "useAcceptQuestion",
+  "useDayRange",
   "useUnreadableCheck",
   "useUnsavedWork",
 ] as const;

@@ -31,7 +31,8 @@ const BUDGETS = {
   // 8.26: a form waits for what it reads (90.19 kB measured).
   // 8.33: every column of a table, the first one in place (102.78 kB measured).
   // 8.34: the open tabs and what is left in them (110.46 kB measured).
-  "build/react.mjs": 111_550,
+  // 8.40: the last day of a range goes with the first (111.87 kB measured).
+  "build/react.mjs": 112_990,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   // 8.20: a list's cells from the definition (42.06 kB measured).

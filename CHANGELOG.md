@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.40.0] - 2027-01-02
+
+### Added
+
+- `useDayRange(range, onChange)`: the last day of a range goes with the first while that is typed. `setStart`, `setEnd` for
+  two fields, `setRange` for ui's `DateRange`. What counts is the range the first day's field was entered with: of one day
+  the last follows the first; of more days it is the first day only while that is past it, and comes back. With
+  `{ keeps: "length" }` the range stays as long as it was (a stay's nights). An empty or
+  half-typed first day leaves the last one as it was. "`if (to < next) setTo(next)`" in an `onChange` kept the farthest day
+  passed on the way: 28.12.2026 typed over 02.01.2027 wrote a leave up to 28.12.2027. Typed in a `DateRange` it needs ui
+  4.36.3, where a bound that moves takes no digit.
+
 ## [8.39.2] - 2026-12-31
 
 ### Fixed
