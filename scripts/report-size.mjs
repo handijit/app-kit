@@ -32,7 +32,8 @@ const BUDGETS = {
   // 8.33: every column of a table, the first one in place (102.78 kB measured).
   // 8.34: the open tabs and what is left in them (110.46 kB measured).
   // 8.40: the last day of a range goes with the first (111.87 kB measured).
-  "build/react.mjs": 112_990,
+  // 8.40.1: a cell's long text takes a second line (112.67 kB measured).
+  "build/react.mjs": 113_800,
   // 7.2: the import wizard's own steps (33.28 kB measured).
   // 8.6: the rows the program already has, and what happens to each (38.54 kB measured).
   // 8.20: a list's cells from the definition (42.06 kB measured).
@@ -70,7 +71,8 @@ const BUDGETS = {
   // A record's facts, the bar without amounts (16.59 kB measured).
   // The first start's cards of one height, a template's head (16.93 kB measured).
   // The open tabs as a folder's, a record's facts in four columns (17.12 kB measured).
-  "build/styles.css": 17_300,
+  // 8.40.1: the same, and a form of layers of its own (17.38 kB measured).
+  "build/styles.css": 17_560,
   // 8.6: the import's table and the rows editor's own scroll (1.40 kB measured).
   "build/records.css": 1_800,
 };

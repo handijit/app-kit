@@ -3,7 +3,6 @@ import type { Kurus } from "@handijitcom/decimal";
 import {
   DataTable,
   formatDate,
-  RecordLink,
   StatusBadge,
   TableCheckbox,
 } from "@handijitcom/ui";
@@ -12,6 +11,7 @@ import type { ReactElement } from "react";
 
 import { PatternState } from "../patterns/pattern-state";
 import { useAppKit } from "../provider/app-kit-provider";
+import { CellText } from "../table/cell-text";
 
 /** A customer who owes, as domain-party's `debtors` gives them. */
 type DebtorRow = {
@@ -110,7 +110,7 @@ const DebtorsTable = ({
       label: words.customer,
       isAlwaysVisible: true,
       render: (row) => (
-        <RecordLink onOpen={() => onOpen(row.account)}>{row.name}</RecordLink>
+        <CellText text={row.name} onOpen={() => onOpen(row.account)} />
       ),
     },
     {

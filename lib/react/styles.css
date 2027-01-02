@@ -3182,7 +3182,9 @@ html[data-platform="mac"] .hd-app-shell__brand[data-long] {
 
 /* 4.0.1 (TASARIM §6): every page in the shell fills the content pane alike — no page keeps
    a narrower column of its own (the canvas's centred wizard column is not used). */
+/* Layers of its own: its foot stands over a table's shades and under the shell's search list. */
 .hd-wizard {
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: var(--app-rhythm);
@@ -3308,10 +3310,11 @@ button.hd-wizard__step-button {
   margin-inline: calc(-1 * var(--hd-space-4));
 }
 
+/* Over the edge shade and the head of a table in the form (ui's sticky layer). */
 .hd-wizard__footer {
   position: sticky;
   bottom: 0;
-  z-index: 1;
+  z-index: var(--hd-z-sticky);
   display: flex;
   align-items: center;
   gap: calc(var(--hd-space-2) + 2px);
@@ -4010,17 +4013,31 @@ button.hd-wizard__step-button {
   white-space: pre-line;
 }
 
-/* A number or a plate is read whole: never broken at its dash. */
-.hd-statement__code {
+/* A number or a plate is read whole: never broken at its dash or space. */
+.hd-cell-text--code {
   white-space: nowrap;
 }
 
-/* What a movement was for, on as many lines as it needs. Never wider by itself than the balance beside it
-   can spare: with a plate, a document and three amounts the table fits a page of 962px. */
+/* A longer text beside amounts: as many lines as it needs, never narrower than its longest word. */
+.hd-cell-text {
+  display: block;
+  white-space: normal;
+}
+
+/* Rows that all stand as tall: what does not fit in three lines is in the cell's tip. */
+.hd-cell-text--clamped,
+.hd-cell-text--clamped > button {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* What a movement was for, on as many lines as it needs. What is left over goes to it; beside long names
+   and amounts of millions it keeps this much. */
 .hd-statement__text {
   display: block;
-  min-width: 9rem;
-  white-space: normal;
+  min-width: 5rem;
 }
 
 /* A document at work: its spinner beside the link. */

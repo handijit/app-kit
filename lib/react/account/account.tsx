@@ -15,7 +15,6 @@ import {
   formatDate,
   MoneyInput,
   ReadOnlyValue,
-  RecordLink,
   Spinner,
   StatusBadge,
   UISize,
@@ -32,7 +31,7 @@ import { WriteFormDialog } from "../read-only/write-form-dialog";
 import { PatternState } from "../patterns/pattern-state";
 import { Choice } from "../fields/choice";
 import { PeriodPicker } from "../fields/period-picker";
-import { Reference } from "../fields/reference";
+import { CellText } from "../table/cell-text";
 import { useFormQuestion } from "../accept/accept-question-host";
 import { isBeingCorrected } from "../accept/use-accept-question";
 import { useAppKit } from "../provider/app-kit-provider";
@@ -99,6 +98,28 @@ const formatBalance = (
   if (kurus > 0) return words.owes(moneyOf(kurus, currency));
   if (kurus < 0) return words.inCredit(moneyOf(-kurus, currency));
   return words.settled;
+};
+
+/** As long as "100.000,00 TL": from here a balance may put its word under the amount. */
+const LONG_AMOUNT = 13;
+
+/** A balance in a column beside two more amounts; the amount itself stays on one line. */
+const balanceCell = (
+  kurus: number,
+  words: AccountWords,
+  currency: string
+): ReactNode => {
+  const text = formatBalance(kurus, words, currency);
+  const amount = moneyOf(Math.abs(kurus), currency);
+  const at = text.indexOf(amount);
+  if (amount.length < LONG_AMOUNT || at === -1) return text;
+  return (
+    <span className="hd-cell-text">
+      {text.slice(0, at)}
+      <span className="hd-cell-text--code">{amount}</span>
+      {text.slice(at + amount.length)}
+    </span>
+  );
 };
 
 const linesOf = (
@@ -253,6 +274,9 @@ const CARRIED = "hd-carried";
 /** Past this many rows only those in sight are drawn: a year of a busy account is thousands. */
 const VIRTUAL_FROM = 200;
 
+/** The height of such a row (px), the same for each: three lines of text and the cell's padding. */
+const VIRTUAL_ROW = 76;
+
 /**
  * The account statement (UX.md item 8, "Hesap" tab), the newest first: one row per movement (date, type, number, the
  * record it is about, description, amount, paid, balance; a column no row fills is not drawn),
@@ -311,6 +335,7 @@ const StatementTable = <Range extends Period = StatementRange>({
           },
         ]),
   ];
+  const isVirtualized = rows.length > VIRTUAL_FROM;
   const { isWorking, start } = useWorking();
   const open = ({ id, document: { onOpen } }: StatementRow): void => {
     if (onOpen !== undefined) void start(id, onOpen);
@@ -328,7 +353,9 @@ const StatementTable = <Range extends Period = StatementRange>({
             key: "type",
             label: words.type,
             isAlwaysVisible: true,
-            render: (row: StatementRow) => row.type,
+            render: (row: StatementRow) => (
+              <CellText isClamped={isVirtualized} text={row.type} />
+            ),
           },
         ]
       : []),
@@ -338,15 +365,17 @@ const StatementTable = <Range extends Period = StatementRange>({
       isAlwaysVisible: true,
       render: (row) =>
         row.document.onOpen === undefined || row.document.label === "" ? (
-          <span className="hd-statement__code">{row.document.label}</span>
+          <CellText isClamped={isVirtualized} text={row.document.label} />
         ) : (
           <span
-            className="hd-statement__document hd-statement__code"
+            className="hd-statement__document"
             aria-busy={isWorking(row.id) || undefined}
           >
-            <RecordLink onOpen={() => open(row)}>
-              {row.document.label}
-            </RecordLink>
+            <CellText
+              isClamped={isVirtualized}
+              text={row.document.label}
+              onOpen={() => open(row)}
+            />
             {isWorking(row.id) && <Spinner size="sm" label="" />}
           </span>
         ),
@@ -358,14 +387,13 @@ const StatementTable = <Range extends Period = StatementRange>({
             label: aboutLabel ?? words.about,
             isAlwaysVisible: true,
             // A movement about no record of its own is an empty cell, as its amounts are.
-            render: ({ about }: StatementRow) =>
-              isFilled(about?.label) ? (
-                <span className="hd-statement__code">
-                  <Reference text={about?.label} onOpen={about?.onOpen} />
-                </span>
-              ) : (
-                ""
-              ),
+            render: ({ about }: StatementRow) => (
+              <CellText
+                isClamped={isVirtualized}
+                text={about?.label}
+                onOpen={about?.onOpen}
+              />
+            ),
           },
         ]
       : []),
@@ -378,7 +406,9 @@ const StatementTable = <Range extends Period = StatementRange>({
             // A long one takes a second line: the amounts beside it stay in sight.
             render: ({ description }: StatementRow) =>
               isFilled(description) ? (
-                <span className="hd-statement__text">{description}</span>
+                <span className="hd-statement__text">
+                  <CellText isClamped={isVirtualized} text={description} />
+                </span>
               ) : (
                 ""
               ),
@@ -406,7 +436,7 @@ const StatementTable = <Range extends Period = StatementRange>({
       // Words, not a bare amount ("1.200,00 TL borçlu"): numeric for its place, not money.
       isNumeric: true,
       isAlwaysVisible: true,
-      render: (row) => formatBalance(row.balance, words, currency),
+      render: (row) => balanceCell(row.balance, words, currency),
     },
   ];
   return (
@@ -450,7 +480,8 @@ const StatementTable = <Range extends Period = StatementRange>({
           columns={columns}
           rows={rows}
           getRowKey={(row) => row.id}
-          isVirtualized={rows.length > VIRTUAL_FROM}
+          isVirtualized={isVirtualized}
+          {...(isVirtualized ? { rowHeight: VIRTUAL_ROW } : {})}
           onRowActivate={open}
           emptyMessage={
             emptyText ??

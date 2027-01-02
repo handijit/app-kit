@@ -10,6 +10,7 @@ import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import {
+  AppKitProvider,
   AccountState,
   CollectDialog,
   formatBalance,
@@ -18,7 +19,7 @@ import {
   StatementTable,
   useAccountStatus,
 } from "../../lib/react";
-import type { Period } from "../../lib/index";
+import type { AppKitLabelOverrides, Period } from "../../lib/index";
 import type { AccountBalance, StatementRange } from "../../lib/react";
 import { violationsInBothThemes } from "../support/dom";
 import { renderUi } from "./ui";
@@ -455,11 +456,11 @@ describe("StatementTable", () => {
       expect(
         screen
           .getByRole("button", { name: code })
-          .closest(".hd-statement__code")
+          .closest(".hd-cell-text--code")
       ).not.toBeNull();
     // What it was for may take a second line, so the amounts are not pushed out of sight.
     expect(screen.getByText("Yağ değişimi, balata").className).toBe(
-      "hd-statement__text"
+      "hd-cell-text"
     );
     fireEvent.click(screen.getByRole("button", { name: "34 ABC 123" }));
     expect(openVehicle).toHaveBeenCalledTimes(1);
@@ -827,5 +828,72 @@ describe("CustomerSideCard", () => {
       screen.getByTestId("customer").querySelector(".hd-account__debt")
         ?.textContent
     ).toBe("50,00 TL alacaklı");
+  });
+});
+
+// A long name kept to one line pushed "Bakiye" 476 px out of a 1280 window (8.40.1).
+describe("a statement's long texts leave its amounts in sight (8.40.1)", () => {
+  const NAME = "Abdurrahman Karaosmanoğlu Büyükçekmeceli";
+  const movement = (id: string) => ({
+    id,
+    date: "2026-12-01",
+    type: "Kulüp üyeliği yenileme bedeli",
+    document: { label: "Makbuz TH-2026-000123", onOpen: vi.fn() },
+    about: { label: NAME, onOpen: vi.fn() },
+    description: "Bina ortak gider payı",
+    debit: 123456789,
+    credit: 0,
+    balance: 123456789,
+  });
+  const draw = (count: number, labels?: AppKitLabelOverrides) =>
+    renderUi(
+      <AppKitProvider {...(labels === undefined ? {} : { labels })}>
+        <StatementTable
+          rows={Array.from({ length: count }, (_, i) => movement(String(i)))}
+          onRangeChange={vi.fn()}
+          onPrint={vi.fn()}
+        />
+      </AppKitProvider>
+    );
+
+  test("they wrap; a dashed number and an amount stay in one piece", () => {
+    draw(1);
+    const name = screen.getByRole("button", { name: NAME });
+    expect(name.parentElement?.className).toBe("hd-cell-text");
+    expect(name.parentElement?.getAttribute("title")).toBeNull();
+    for (const text of [
+      "Kulüp üyeliği yenileme bedeli",
+      "Bina ortak gider payı",
+    ])
+      expect(screen.getByText(text).className).toBe("hd-cell-text");
+    expect(screen.getByText("TH-2026-000123").className).toBe(
+      "hd-cell-text--code"
+    );
+    expect(
+      screen.getByRole("button", { name: "Makbuz TH-2026-000123" })
+    ).toBeTruthy();
+    const [, balance] = screen.getAllByText("1.234.567,89 TL");
+    expect(balance?.className).toBe("hd-cell-text--code");
+    expect(balance?.parentElement?.textContent).toBe("1.234.567,89 TL borçlu");
+  });
+
+  test("a program's own sentence without the amount is drawn as it is", () => {
+    draw(1, { templates: { account: { owes: () => "borcu var" } } });
+    expect(screen.getByText("borcu var").tagName).toBe("TD");
+  });
+
+  // Rows of other heights than the table reckons with left its end empty.
+  test("past 200 rows each is as tall, and a text cut at three lines is in its tip", () => {
+    draw(201);
+    const [name] = screen.getAllByRole("button", { name: NAME });
+    expect(name?.parentElement?.className).toBe(
+      "hd-cell-text hd-cell-text--clamped"
+    );
+    expect(name?.parentElement?.title).toBe(NAME);
+    expect(
+      name
+        ?.closest("table")
+        ?.parentElement?.style.getPropertyValue("--ui-data-table-row-height")
+    ).toBe("76px");
   });
 });

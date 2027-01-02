@@ -6,6 +6,21 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.40.1] - 2027-01-02
+
+### Fixed
+
+- `StatementTable`: a long name ("Kişi"), type or document kept to one line pushed the amounts out of sight; in a 1280 px
+  window with names and 1.234.567,89 TL "Bakiye" stood 476 px outside. They take a second line now, as the description
+  does; a code (a plate, a number, up to 16 characters or without a space) and an amount stay in one piece. From
+  100.000,00 TL a balance may put "borçlu" under its amount. What still cannot fit (a 16-digit invoice number beside a
+  name, a description and amounts of millions) scrolls sideways as before.
+- `StatementTable` past 200 rows: every row is 76 px tall with three lines of text at most, the whole text in the cell's
+  tip. Rows of several lines were taller than the table reckoned with, and its end could be drawn empty.
+- `DebtorsTable`: a firm's long name wraps instead of pushing the debt and its days out of sight.
+- `Wizard`, `NewRecordPage`: the edge shade of a table in the form was drawn over the bar at the foot. The form has layers
+  of its own now, its foot over its tables; the shell's search list, menus and notices stay above both.
+
 ## [8.40.0] - 2027-01-02
 
 ### Added
